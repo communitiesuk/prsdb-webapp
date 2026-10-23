@@ -15,7 +15,7 @@ class IntegrationTestHelper {
         // Scripts appended after whatever seed scripts a test asks for, so that every seed does not have to
         // repeat them. They must be idempotent, since they also run over data a seed script has already set
         // up, and order matters: each runs after the scripts a test named. Anything added here must also be
-        // added to spring.sql.init.data-locations in application-local.yml. See docs/IntegrationTestReadMe.md.
+        // added to spring.sql.init.data-locations in application-local.yml. See docs/documentation/IntegrationTestReadMe.md.
         private val ALWAYS_APPENDED_SCRIPTS = listOf("data-placeholder-freeholders.sql", "data-landlord-anniversaries.sql")
 
         fun resetAndSeedDatabase(

@@ -214,7 +214,7 @@ Recovery must not be reported as successful unless its checks pass. Missing/corr
 or an unverified writer/restore-task shutdown blocks automatic reset and requires operator recovery. Use the retained
 checkpoints and job errors to reconcile the original services and database; do not bypass the ownership guards or
 start another load run until the QA baseline and services are verified. Private report retrieval and recovery
-instructions are in [the Gatling guide](docs/GatlingPerformanceTestsReadMe.md#nft-workflow-and-recovery).
+instructions are in [the Gatling guide](docs/documentation/GatlingPerformanceTestsReadMe.md#nft-workflow-and-recovery).
 No reset or deployment is performed merely by merging these workflow changes.
 
 #### Testing a branch in integration
@@ -364,7 +364,7 @@ the `flywayMigrate` Gradle task. When developing locally using the `local` profi
 application start up. If you are using the `local` launch profile in IntelliJ, this will also run the `flywayClean` task
 before running the migrations. After the migrations have run Spring Boot will then run the SQL scripts listed under
 `spring.sql.init.data-locations` in `application-local.yml` to populate the database with seed data. That list ends
-with the integration tests' `ALWAYS_APPENDED_SCRIPTS` (see `docs/IntegrationTestReadMe.md`), which must stay after the
+with the integration tests' `ALWAYS_APPENDED_SCRIPTS` (see `docs/documentation/IntegrationTestReadMe.md`), which must stay after the
 ordinary seeds since they fill in data for whatever those inserted.
 
 ### Updating Local Council Data
@@ -626,7 +626,7 @@ so no infra release is required.
 Every flag is present in each environment override file, so the `application.yml` base values only affect production.
 
 Feature flags are usually created without being assigned to a release group until it is clear which release they belong
-to. If a feature should go live as part of a release group (see [Feature flags](docs/FeatureFlagsReadMe.md)) that does
+to. If a feature should go live as part of a release group (see [Feature flags](docs/documentation/FeatureFlagsReadMe.md)) that does
 not exist yet, create that release and associate the flag as part of the `main` change in the first step below.
 
 To make a feature release (the example uses `test`; other environments follow the same steps):

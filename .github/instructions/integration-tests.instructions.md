@@ -5,7 +5,7 @@ applyTo: "**/integration/**"
 # Integration Test Instructions
 
 ## Documentation Reference
-- Full guide: [docs/IntegrationTestReadMe.md](../../docs/IntegrationTestReadMe.md)
+- Full guide: [docs/documentation/IntegrationTestReadMe.md](../../docs/documentation/IntegrationTestReadMe.md)
 
 ## Test Base Classes
 
@@ -56,7 +56,7 @@ user is requires a seed data change rather than a different login.
 `IntegrationTestHelper` appends the scripts in `ALWAYS_APPENDED_SCRIPTS` after the scripts a test names, so a new seed
 script does not need to repeat them. They must be idempotent. `data-test.sql` and `data-integration.sql` are loaded
 via `spring.sql.init.platform` instead, so they are not covered and keep their own copies. See
-`docs/IntegrationTestReadMe.md` before adding another.
+`docs/documentation/IntegrationTestReadMe.md` before adding another.
 
 ## Page Objects
 
@@ -166,6 +166,6 @@ Test classes follow the pattern: `{JourneyName}{SinglePageTests|JourneyTests}`
 ## Feature Flags in Integration Tests
 - Flags reset automatically after each test
 - Use `FeatureFlagManager` to enable/disable flags
-- See `docs/FeatureFlagsReadMe.md` for complex flag updates
+- See `docs/documentation/FeatureFlagsReadMe.md` for complex flag updates
 
 Feature flags are automatically reset after each test via `@AfterEach` in the base `IntegrationTest` class, preventing test pollution.
