@@ -10,15 +10,15 @@ import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordService
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ActingAsLandlordRedirectFilterTests {
-    private val actingAsLandlordService: ActingAsLandlordService = mock()
-    private val filter = ActingAsLandlordRedirectFilter(actingAsLandlordService)
+    private val actingAsLandlordSessionService: ActingAsLandlordSessionService = mock()
+    private val filter = ActingAsLandlordRedirectFilter(actingAsLandlordSessionService)
 
     private var chainInvoked = false
     private val chain = FilterChain { _, _ -> chainInvoked = true }
@@ -26,7 +26,7 @@ class ActingAsLandlordRedirectFilterTests {
     @Test
     fun `doFilter redirects a landlord route to the acting route while acting`() {
         // Arrange
-        whenever(actingAsLandlordService.isActingAsLandlord()).thenReturn(true)
+        whenever(actingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
         val response = MockHttpServletResponse()
 
         // Act
@@ -41,7 +41,7 @@ class ActingAsLandlordRedirectFilterTests {
     @Test
     fun `doFilter keeps the query string when redirecting while acting`() {
         // Arrange
-        whenever(actingAsLandlordService.isActingAsLandlord()).thenReturn(true)
+        whenever(actingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
         val request = MockHttpServletRequest("GET", "/$LANDLORD_ROUTE").apply { queryString = QUERY_STRING }
         val response = MockHttpServletResponse()
 
@@ -57,7 +57,7 @@ class ActingAsLandlordRedirectFilterTests {
     @Test
     fun `doFilter passes the request through when not acting`() {
         // Arrange
-        whenever(actingAsLandlordService.isActingAsLandlord()).thenReturn(false)
+        whenever(actingAsLandlordSessionService.isActingAsLandlord()).thenReturn(false)
         val response = MockHttpServletResponse()
 
         // Act
@@ -71,7 +71,7 @@ class ActingAsLandlordRedirectFilterTests {
     @Test
     fun `doFilter passes the landlord login callback through while acting`() {
         // Arrange
-        whenever(actingAsLandlordService.isActingAsLandlord()).thenReturn(true)
+        whenever(actingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
         val response = MockHttpServletResponse()
 
         // Act
