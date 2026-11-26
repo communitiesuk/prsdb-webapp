@@ -1,5 +1,8 @@
 package uk.gov.communities.prsdb.webapp.services
 
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -8,15 +11,19 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mock
 import org.mockito.Mockito.lenient
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.test.util.ReflectionTestUtils
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
@@ -35,6 +42,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberData
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordRegistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.OrganisationalLandlordRegistrationConfirmationEmail
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
@@ -69,6 +77,9 @@ class LandlordRegistrationServiceTests {
     @Mock
     private lateinit var mockFeatureFlagManager: FeatureFlagManager
 
+    @Mock
+    private lateinit var mockAssistedConfirmationService: AssistedLandlordRegistrationConfirmationService
+
     private lateinit var landlordRegistrationService: LandlordRegistrationService
 
     private val baseUser = PrsdbUser("user-123")
@@ -89,8 +100,8 @@ class LandlordRegistrationServiceTests {
                 mockAbsoluteUrlProvider,
                 mockCurrentUserService,
                 mockFeatureFlagManager,
+                mockAssistedConfirmationService,
             )
-        whenever(mockPrsdbUserService.findOrCreatePrsdbUser("user-123")).thenReturn(baseUser)
     }
 
     private fun verifyCreatedOrganisationLandlord(
@@ -218,6 +229,7 @@ class LandlordRegistrationServiceTests {
 
         @BeforeEach
         fun stubIndividualLandlord() {
+            whenever(mockPrsdbUserService.findOrCreatePrsdbUser("user-123")).thenReturn(baseUser)
             whenever(
                 mockLandlordService.createIndividualLandlord(
                     any(),
@@ -321,6 +333,92 @@ class LandlordRegistrationServiceTests {
     }
 
     @Nested
+    inner class AssistedIndividualLandlordRegistration {
+        private val landlord = MockLandlordData.createIndividualLandlord(email = null, dateOfBirth = LocalDate.of(1990, 1, 1))
+
+        @BeforeEach
+        fun setup() {
+            whenever(mockPrsdbUserService.findOrCreatePrsdbUser(any())).thenAnswer { PrsdbUser(it.getArgument(0)) }
+            whenever(
+                mockLandlordService.createIndividualLandlord(
+                    any(),
+                    any(),
+                    anyOrNull(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    anyOrNull(),
+                    any(),
+                ),
+            ).thenReturn(landlord)
+        }
+
+        @Test
+        fun `registerAssistedIndividualLandlord creates an individual landlord with a distinct ADS subject`() {
+            repeat(2) {
+                assertEquals(
+                    landlord,
+                    landlordRegistrationService.registerAssistedIndividualLandlord(
+                        landlord.name,
+                        landlord.phoneNumber,
+                        AddressDataModel.fromAddress(landlord.address),
+                        landlord.dateOfBirth!!,
+                        landlord.countryOfResidence,
+                        landlord.hasAcceptedPrivacyNotice,
+                        landlord.nonEnglandOrWalesAddress,
+                    ),
+                )
+            }
+
+            val subjects = argumentCaptor<String>()
+            verify(mockPrsdbUserService, times(2)).findOrCreatePrsdbUser(subjects.capture())
+            subjects.allValues.forEach { assertTrue(Regex("^ads-ind:landlord:prsdb:[0-9a-f]{32}$").matches(it)) }
+            assertNotEquals(subjects.firstValue, subjects.secondValue)
+
+            val users = argumentCaptor<PrsdbUser>()
+            verify(mockLandlordService, times(2)).createIndividualLandlord(
+                users.capture(),
+                eq(landlord.name),
+                isNull(),
+                eq(landlord.phoneNumber),
+                eq(AddressDataModel.fromAddress(landlord.address)),
+                eq(landlord.countryOfResidence),
+                isVerified = eq(false),
+                eq(landlord.hasAcceptedPrivacyNotice),
+                eq(landlord.nonEnglandOrWalesAddress),
+                eq(landlord.dateOfBirth!!),
+            )
+            assertEquals(subjects.allValues, users.allValues.map { it.id })
+
+            verifyNoInteractions(mockRegistrationConfirmationSender)
+            verify(mockAssistedConfirmationService, times(2)).setLastLandlordRegisteredThisSession(landlord.id)
+        }
+
+        @Test
+        fun `registration confirmation is recorded only after the transaction commits`() {
+            TransactionSynchronizationManager.initSynchronization()
+            try {
+                landlordRegistrationService.registerAssistedIndividualLandlord(
+                    landlord.name,
+                    landlord.phoneNumber,
+                    AddressDataModel.fromAddress(landlord.address),
+                    landlord.dateOfBirth!!,
+                    landlord.countryOfResidence,
+                    landlord.hasAcceptedPrivacyNotice,
+                )
+
+                verify(mockAssistedConfirmationService, never()).setLastLandlordRegisteredThisSession(any())
+                TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
+                verify(mockAssistedConfirmationService).setLastLandlordRegisteredThisSession(landlord.id)
+            } finally {
+                TransactionSynchronizationManager.clearSynchronization()
+            }
+        }
+    }
+
+    @Nested
     inner class OrganisationLandlordRegistration {
         private val orgRegistrationNumber = RegistrationNumber(RegistrationNumberType.LANDLORD, 7654321)
         private val orgDashboardUri = URI("https://www.example.com/landlord/dashboard")
@@ -354,6 +452,7 @@ class LandlordRegistrationServiceTests {
 
         @BeforeEach
         fun stubOrganisationLandlord() {
+            whenever(mockPrsdbUserService.findOrCreatePrsdbUser("user-123")).thenReturn(baseUser)
             whenever(
                 mockLandlordService.createOrganisationLandlord(
                     any(),
