@@ -78,6 +78,19 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
         }
 
         @Nested
+        inner class LandlordWithoutEmail :
+            NestedIntegrationTestWithImmutableData(listOf("data-local.sql", "data-overlay-mockuser-landlord-no-email.sql")) {
+            @Test
+            fun `the landlord record shows not provided and no change link when email is missing`() {
+                val detailsPage = navigator.goToLandlordDetails()
+                val emailRow = detailsPage.personalDetailsSummaryList.emailRow
+
+                assertThat(emailRow.value).hasText("Not provided")
+                assertThat(emailRow.actions.firstActionLink).isHidden()
+            }
+        }
+
+        @Nested
         inner class LandlordWithoutProperties : NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-no-properties.sql") {
             // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
             @Test

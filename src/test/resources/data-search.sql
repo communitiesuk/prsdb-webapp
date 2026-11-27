@@ -35,7 +35,8 @@ VALUES ('urn:fdc:gov.uk:2022:ABCDE', '09/13/24'),
        ('urn:fdc:gov.uk:2022:X', '01/15/25'),
        ('urn:fdc:gov.uk:2022:Y', '01/15/25'),
        ('urn:fdc:gov.uk:2022:Z', '01/15/25'),
-       ('ia-mock-user-12345', '10/14/24');
+       ('ia-mock-user-12345', '10/14/24'),
+       ('urn:fdc:gov.uk:2022:NoEmailSearchTest', '01/15/25');
 
 INSERT INTO local_council_user (subject_identifier, is_manager, local_council_id, created_date, last_modified_date,
                                   name, email, has_accepted_privacy_notice)
@@ -106,7 +107,8 @@ VALUES (1, '09/13/24', 2001001001, 1),
        (62, '12/10/24', 0006001030, 0),
        (63, '12/10/24', 0006001031, 0),
        (64, '12/10/24', 0006001032, 0),
-       (65, '12/10/24', 0006001033, 0);
+       (65, '12/10/24', 0006001033, 0),
+       (68, '01/15/25', 9006001035, 1);
 
 
 INSERT INTO address (id, created_date, last_modified_date, uprn, single_line_address, local_council_id, postcode)
@@ -193,7 +195,9 @@ VALUES (1, '09/13/24', '09/13/24', 1, 1, '09/13/2000', true, 07111111111, 'urn:f
        (30, '01/15/25', '01/15/25', 30, 5, '06/13/1989', true, 0, 'urn:fdc:gov.uk:2022:W', 'PRSDB', 'test@example.com', 'England or Wales', true, true),
        (31, '01/15/25', '01/15/25', 31, 5, '06/13/1989', true, 0, 'urn:fdc:gov.uk:2022:X', 'PRSDB', 'test@example.com', 'England or Wales', true, true),
        (32, '01/15/25', '01/15/25', 32, 5, '06/13/1989', true, 0, 'urn:fdc:gov.uk:2022:Y', 'PRSDB', 'test@example.com', 'England or Wales', true, true),
-       (33, '01/15/25', '01/15/25', 33, 5, '06/13/1989', true, 0, 'urn:fdc:gov.uk:2022:Z', 'PRSDB', 'test@example.com', 'England or Wales', true, true);
+       (33, '01/15/25', '01/15/25', 33, 5, '06/13/1989', true, 0, 'urn:fdc:gov.uk:2022:Z', 'PRSDB', 'test@example.com', 'England or Wales', true, true),
+       (35, '01/15/25', '01/15/25', 68, 5, '01/01/1990', true, 07111111111, 'urn:fdc:gov.uk:2022:NoEmailSearchTest',
+         'Landlord Without Email', null, 'England or Wales', true, true);
 
 INSERT INTO license (id, license_type, license_number)
 VALUES (1, 3, ''),
