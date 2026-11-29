@@ -35,7 +35,7 @@ import uk.gov.communities.prsdb.webapp.journeys.acceptOrRejectJointLandlordInvit
 import uk.gov.communities.prsdb.webapp.journeys.acceptOrRejectJointLandlordInvitation.steps.ValidateTokenStep
 import uk.gov.communities.prsdb.webapp.journeys.acceptOrganisationalLandlordInvitation.steps.InvalidLinkStep
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.IdentityVerifyingStep
-import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordService
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.UserRolesService
 import uk.gov.communities.prsdb.webapp.journeys.acceptOrganisationalLandlordInvitation.steps.ValidateTokenStep as OrganisationalLandlordInvitationValidateTokenStep
 
@@ -45,7 +45,7 @@ class LandlordSecurityConfig(
     val clientRegistrationRepository: ClientRegistrationRepository,
     val securityContextRepository: SecurityContextRepository,
     val userRolesService: UserRolesService,
-    private val actingAsLandlordService: ActingAsLandlordService,
+    private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
 ) {
     @Bean
     @Order(3)
@@ -107,7 +107,7 @@ class LandlordSecurityConfig(
                 oauth.redirectionEndpoint { redirection ->
                     redirection.baseUri("${LANDLORD_LOGIN_ROUTE_PREFIX}oauth2/code/one-login")
                 }
-            }.addFilterAfter(ActingAsLandlordRedirectFilter(actingAsLandlordService), SecurityContextHolderFilter::class.java)
+            }.addFilterAfter(ActingAsLandlordRedirectFilter(actingAsLandlordSessionService), SecurityContextHolderFilter::class.java)
 
         return http.build()
     }
