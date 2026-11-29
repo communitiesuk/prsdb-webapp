@@ -5,18 +5,17 @@ import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
-import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
 import uk.gov.communities.prsdb.webapp.database.repository.SystemOperatorRepository
 
 @PrsdbWebService
 class ActingAsLandlordService(
     private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
     private val landlordService: LandlordService,
-    private val organisationalLandlordUserRepository: OrganisationalLandlordUserRepository,
+    private val organisationalLandlordUserService: OrganisationalLandlordUserService,
     private val systemOperatorRepository: SystemOperatorRepository,
     private val securityContextService: SecurityContextService,
 ) {
-    // Every check runs before the reset, so a rejected request leaves the system operator's session untouched
+    // All checks happen before resetSession(), so a rejected request leaves the system operator's session unchanged
     fun startActingAsLandlord(
         landlordId: Long,
         memberId: Long?,
@@ -43,10 +42,8 @@ class ActingAsLandlordService(
                 if (memberId == null) {
                     throw ResponseStatusException(HttpStatus.BAD_REQUEST, "A member ID is needed to act as an organisation")
                 }
-                organisationalLandlordUserRepository
-                    .findById(memberId)
-                    .orElse(null)
-                    ?.takeIf { it.organisationalLandlord.id == landlord.id }
+                organisationalLandlordUserService
+                    .getOrganisationalLandlordUserInOrganisationOrNull(landlord.id, memberId)
                     ?.baseUser
                     ?.id
                     ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Member $memberId not found in landlord $landlordId")

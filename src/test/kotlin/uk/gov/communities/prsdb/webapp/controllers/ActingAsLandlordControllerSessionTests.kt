@@ -18,10 +18,10 @@ import org.springframework.web.context.WebApplicationContext
 import uk.gov.communities.prsdb.webapp.constants.ACTING_AS_USER_ID
 import uk.gov.communities.prsdb.webapp.controllers.ActingAsLandlordController.Companion.STOP_ACTING_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.ActingAsLandlordController.Companion.getActAsLandlordPath
-import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
 import uk.gov.communities.prsdb.webapp.database.repository.SystemOperatorRepository
 import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordService
 import uk.gov.communities.prsdb.webapp.services.LandlordService
+import uk.gov.communities.prsdb.webapp.services.OrganisationalLandlordUserService
 import uk.gov.communities.prsdb.webapp.services.SecurityContextService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createIndividualLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPrsdbUser
@@ -37,7 +37,7 @@ class ActingAsLandlordControllerSessionTests(
     private lateinit var landlordService: LandlordService
 
     @MockitoBean
-    private lateinit var organisationalLandlordUserRepository: OrganisationalLandlordUserRepository
+    private lateinit var organisationalLandlordUserService: OrganisationalLandlordUserService
 
     @MockitoBean
     private lateinit var systemOperatorRepository: SystemOperatorRepository

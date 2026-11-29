@@ -15,14 +15,12 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
 import uk.gov.communities.prsdb.webapp.database.repository.SystemOperatorRepository
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createIndividualLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOrgLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOrganisationalLandlordUser
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPrsdbUser
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockSystemOperatorData.Companion.createSystemOperator
-import java.util.Optional
 
 @ExtendWith(MockitoExtension::class)
 class ActingAsLandlordServiceTests {
@@ -33,7 +31,7 @@ class ActingAsLandlordServiceTests {
     private lateinit var landlordService: LandlordService
 
     @Mock
-    private lateinit var organisationalLandlordUserRepository: OrganisationalLandlordUserRepository
+    private lateinit var organisationalLandlordUserService: OrganisationalLandlordUserService
 
     @Mock
     private lateinit var systemOperatorRepository: SystemOperatorRepository
@@ -69,7 +67,8 @@ class ActingAsLandlordServiceTests {
                 organisationalLandlord = landlord,
             )
         whenever(landlordService.retrieveLandlordById(landlord.id)).thenReturn(landlord)
-        whenever(organisationalLandlordUserRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member))
+        whenever(organisationalLandlordUserService.getOrganisationalLandlordUserInOrganisationOrNull(landlord.id, MEMBER_ID))
+            .thenReturn(member)
 
         // Act
         actingAsLandlordService.startActingAsLandlord(landlord.id, MEMBER_ID)
@@ -94,7 +93,7 @@ class ActingAsLandlordServiceTests {
 
         // Assert
         verify(actingAsLandlordSessionService).setActingAsUserId("landlord-user-id")
-        verifyNoInteractions(organisationalLandlordUserRepository)
+        verifyNoInteractions(organisationalLandlordUserService)
     }
 
     @Test
@@ -108,23 +107,12 @@ class ActingAsLandlordServiceTests {
     }
 
     @Test
-    fun `startActingAsLandlord throws NOT_FOUND for an organisation landlord with an unknown member ID`() {
+    fun `startActingAsLandlord throws NOT_FOUND for a member ID that is not in the organisation`() {
         // Arrange
         val landlord = createOrgLandlord()
         whenever(landlordService.retrieveLandlordById(landlord.id)).thenReturn(landlord)
-        whenever(organisationalLandlordUserRepository.findById(MEMBER_ID)).thenReturn(Optional.empty())
-
-        // Assert
-        assertRejected(HttpStatus.NOT_FOUND) { actingAsLandlordService.startActingAsLandlord(landlord.id, MEMBER_ID) }
-    }
-
-    @Test
-    fun `startActingAsLandlord throws NOT_FOUND for a member of a different organisation`() {
-        // Arrange
-        val landlord = createOrgLandlord()
-        val member = createOrganisationalLandlordUser(organisationalLandlord = createOrgLandlord())
-        whenever(landlordService.retrieveLandlordById(landlord.id)).thenReturn(landlord)
-        whenever(organisationalLandlordUserRepository.findById(MEMBER_ID)).thenReturn(Optional.of(member))
+        whenever(organisationalLandlordUserService.getOrganisationalLandlordUserInOrganisationOrNull(landlord.id, MEMBER_ID))
+            .thenReturn(null)
 
         // Assert
         assertRejected(HttpStatus.NOT_FOUND) { actingAsLandlordService.startActingAsLandlord(landlord.id, MEMBER_ID) }
