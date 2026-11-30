@@ -216,6 +216,7 @@ class NftDataSeeder(
 
         try {
             // The first system operator is an admin so that each seeded environment has one
+            // TODO PDJB-1934: regenerate the NFT seed dump so it includes an SO admin
             repeat(numOfSystemOperators) { index ->
                 val role = if (index == 0) SystemOperatorRole.ADMIN else SystemOperatorRole.STANDARD
                 addSystemOperatorToBatch(prsdbUserStmt, systemOperatorStmt, role)
