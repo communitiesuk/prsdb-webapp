@@ -67,7 +67,7 @@ class PropertyReactivationService(
     ) {
         val propertyOwnership = checkNotNull(payment.associatedProperty) { "Payment ${payment.paymentId} is not for a property" }
         val reactivatingLandlord = userToLandlordService.getCurrentLandlordForUser()
-        if (propertyOwnership.landlords.none { it.id == reactivatingLandlord.id }) {
+        if (!propertyOwnership.isOwnedBy(reactivatingLandlord)) {
             throw ResponseStatusException(
                 HttpStatus.NOT_FOUND,
                 "Landlord ${reactivatingLandlord.id} is not a landlord of property ownership ${propertyOwnership.id}",

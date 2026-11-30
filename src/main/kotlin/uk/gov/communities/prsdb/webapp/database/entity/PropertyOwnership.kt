@@ -264,6 +264,8 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
     val rentIncludesBills: Boolean
         get() = billsIncludedList != null
 
+    fun isOwnedBy(landlord: Landlord): Boolean = ownershipLinks.any { it.landlord.id == landlord.id }
+
     fun isSolelyOwnedBy(landlord: Landlord): Boolean = ownershipLinks.singleOrNull()?.landlord?.id == landlord.id
 
     fun removeLandlord(landlord: Landlord) {

@@ -218,7 +218,7 @@ class PropertyReactivationPaymentPersistenceTests : IntegrationTestWithMutableDa
 
         assertThrows<PropertyAlreadyReactivatedException> { finaliseReactivationPayment(paymentId) }
 
-        verify(mockGovUkPayClient, never()).capturePayment(any())
+        verify(mockGovUkPayClient, never()).capturePayment(any(), any())
         verify(mockGovUkPayClient).cancelPayment(paymentId)
         assertEquals(PaymentStatus.CANCELLED, paymentRepository.findStatusByPaymentId(paymentId))
         assertEquals(renewalDateBefore, propertyOwnershipRepository.findById(JOINT_PROPERTY_ID).get().renewalDate)
