@@ -1,6 +1,5 @@
 package uk.gov.communities.prsdb.webapp.journeys.acceptOrRejectJointLandlordInvitation.steps
 
-import org.springframework.security.core.context.SecurityContextHolder
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
@@ -8,11 +7,13 @@ import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator.RedirectingStepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.acceptOrRejectJointLandlordInvitation.AcceptOrRejectJointLandlordInvitationJourneyState
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.NoInputFormModel
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.UserRolesService
 
 @JourneyFrameworkComponent
 class CheckUserRoleStepConfig(
     private val userRolesService: UserRolesService,
+    private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
 ) : AbstractRequestableStepConfig<UserRoleStatus, NoInputFormModel, AcceptOrRejectJointLandlordInvitationJourneyState>() {
     override val formModelClass = NoInputFormModel::class
 
@@ -40,7 +41,7 @@ class CheckUserRoleStepConfig(
         }
 
     override fun afterStepIsReached(state: AcceptOrRejectJointLandlordInvitationJourneyState) {
-        val userId = SecurityContextHolder.getContext().authentication!!.name
+        val userId = actingAsLandlordSessionService.getActingAsUserIdOrCurrentUserId()
         val userIsLandlord = userRolesService.getUserHasLandlordRole(userId)
         state.userIsLandlord = userIsLandlord
         state.propertyOwnershipIdUserIsAlreadyLandlordOn =
