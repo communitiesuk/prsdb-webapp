@@ -1670,7 +1670,7 @@ class PaymentServiceTests {
                     throw PropertyAlreadyReactivatedException(PROPERTY_ID)
                 }
             }
-            verify(mockGovUkPayClient, never()).capturePayment(any())
+            verify(mockGovUkPayClient, never()).capturePayment(any(), any())
             val inOrder = inOrder(mockTransactionManager, mockPaymentReconciliationService)
             inOrder.verify(mockTransactionManager).rollback(any())
             inOrder.verify(mockPaymentReconciliationService).markForCancellation(PAYMENT_ID)

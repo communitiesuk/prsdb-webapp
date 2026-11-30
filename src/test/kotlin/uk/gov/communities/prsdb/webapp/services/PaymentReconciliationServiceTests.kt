@@ -137,7 +137,7 @@ class PaymentReconciliationServiceTests {
 
             // Act & Assert
             assertNull(paymentReconciliationService.cancelCreatedPaymentForProperty(PROPERTY_ID))
-            verify(mockGovUkPayClient, never()).cancelPayment(any())
+            verify(mockGovUkPayClient, never()).cancelPayment(any(), any())
         }
 
         @Test
