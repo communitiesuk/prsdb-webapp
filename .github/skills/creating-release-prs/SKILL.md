@@ -105,7 +105,10 @@ gh pr create --base test --head release/main-to-test-N --title "Release main to 
 - If no commits exist between branches, no PR is needed.
 - Stop if fetching fails. Run the merge check separately for each repository and target; a clean test merge does not
   establish that NFT is conflict-free.
-- Include any special release instructions if commits require manual steps (e.g., database migrations, secret population).
-- When updating a draft PR, preserve any existing special release instructions that were added manually.
+- Manual tasks needed during a release (e.g. populating a new secret in AWS) are tracked on the Jira release ticket,
+  where developers add them when they merge the PR that needs them. Most releases have none.
+- Leave the PR's `## Special release instructions` section empty unless a task has to happen at a specific point while
+  merging the PR, and then just point to the Jira release ticket.
+- When updating a draft PR, preserve any existing special release instructions.
 - Repeat the process for both `prsdb-infra` and `prsdb-webapp` repositories.
 - All release PRs made at the same time should use the same release number for consistency. This may lead to infra skipping a release. This is fine.

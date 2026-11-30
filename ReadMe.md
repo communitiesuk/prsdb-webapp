@@ -489,6 +489,9 @@ For the PR description add a list of all the commits that will be included and t
 In most cases this will be all that is required as all features on integration will have been QA'd, demoed, and be ready for review.
 Use the same release number between the webapp repo and infra repo.
 
+Manual tasks needed during a release, such as populating a new secret in AWS, are tracked on the Jira release ticket
+(see below). Developers add them, referencing their ticket number, when they merge a change that needs them.
+
 Go and find the release tracking Jira ticket:
 
 - Open this [filter](https://mhclgdigital.atlassian.net/issues/?filter=23406).
