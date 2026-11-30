@@ -107,7 +107,6 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.EpcSuperseededFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FindYourEpcFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholdTypeFormPagePropertyRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholderProvideDetailsFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholdersInfoFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholdersListFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FurnishedStatusFormPagePropertyRegistration
@@ -146,7 +145,6 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.ProvideEpcLaterFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.ProvideGasCertLaterFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.ProvideTenancyDetailsLaterFormPagePropertyRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.RegisterPropertyStartPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.RemoveEicUploadFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.RemoveEicrUploadFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.RemoveGasCertUploadFormPagePropertyRegistration
@@ -168,12 +166,12 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.Cert
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.BedroomsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FreeholdType
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OwnershipKind
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PaymentFailedStep
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PaymentReturnStep
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PaymentSummaryStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentFailedStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentReturnStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentSummaryStep
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.FreeholderDataModel
-import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyRegistrationPaymentQuote
+import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.SuperiorLandlordDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
@@ -317,7 +315,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
             )
         }
         govUkPayPaymentStatus = GovUkPayPaymentStatus.CAPTURABLE
-        whenever(govUkPayClient.getPayment(any())).thenAnswer { invocation ->
+        whenever(govUkPayClient.getPayment(any(), any())).thenAnswer { invocation ->
             MockGovUkPayData.createGovUkPayPayment(paymentId = invocation.getArgument(0), status = govUkPayPaymentStatus)
         }
     }
@@ -492,7 +490,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
             assertPageIs(page, PaymentReturnFormPagePropertyRegistration::class)
             assertEquals(PaymentStatus.CREATED, getCreatedPayment().status)
-            verify(govUkPayClient, never()).capturePayment(any())
+            verify(govUkPayClient, never()).capturePayment(any(), any())
         }
     }
 
@@ -574,7 +572,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
             assertThat(paymentFailedPage.tryAgainLink).isVisible()
             assertEquals(PaymentStatus.CANCELLING, paymentRepository.findStatusByPaymentId(replacedPayment.paymentId))
             verify(govUkPayClient).cancelPayment(replacedPayment.paymentId)
-            verify(govUkPayClient, never()).capturePayment(any())
+            verify(govUkPayClient, never()).capturePayment(any(), any())
         }
     }
 
@@ -632,7 +630,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
             val payment = getCreatedPayment()
             assertEquals(PaymentStatus.CANCELLED, payment.status)
             verify(govUkPayClient).cancelPayment(payment.paymentId)
-            verify(govUkPayClient, never()).capturePayment(any())
+            verify(govUkPayClient, never()).capturePayment(any(), any())
             verify(propertyOwnershipRepository, never()).save(any())
         }
     }
@@ -705,7 +703,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `submitting a payment summary page rendered on a previous day refreshes the summary without creating a payment`(page: Page) {
         val today = LocalDate.now(DateTimeHelper.UK_ZONE)
         val staleQuote =
-            PropertyRegistrationPaymentQuote(
+            PropertyPaymentQuote(
                 amountInPence = 1000,
                 quoteDate = today.minusDays(1),
                 renewalDate = today.plusYears(1),
@@ -763,7 +761,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
             assertPageIs(page, PaymentSummaryFormPagePropertyRegistration::class)
             assertEquals(PaymentStatus.CANCELLED, paymentRepository.findById(payment.paymentId).get().status)
             verify(govUkPayClient).cancelPayment(payment.paymentId)
-            verify(govUkPayClient, never()).capturePayment(any())
+            verify(govUkPayClient, never()).capturePayment(any(), any())
         }
     }
 
@@ -772,11 +770,8 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `user can navigate the whole journey if pages are correctly filled in (select address, non-custom property type, selective license, occupied, compliance certificates uploaded)`(
         page: Page,
     ) {
-        // Start page (not a journey step, but it is how the user accesses the journey)
-        val registerPropertyStartPage = navigator.goToPropertyRegistrationStartPage()
-        assertThat(registerPropertyStartPage.heading).containsText("Register a property")
-        registerPropertyStartPage.startButton.clickAndWait()
-        val taskListPage = assertPageIs(page, TaskListPagePropertyRegistration::class)
+        // The register route redirects to the task list, which is how the user accesses the journey
+        val taskListPage = navigator.startPropertyRegistration()
 
         // Task list page (part of the journey to support redirects)
         taskListPage.clickAboutYourPropertyTaskWithName("Property details")
@@ -1140,7 +1135,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         // Check confirmation email
         verifyConfirmationEmailSent(
             expectedPrn = expectedPropertyRegNum.toString(),
-            expectedAddress = "1 Fictional Road\nFA1 1AA",
+            expectedAddress = "1 Fictional Road\nFA1 1AA\nEngland",
             expectedIsOccupied = true,
             expectedJointLandlordEmails = listOf("email2@address.com"),
         )
@@ -1155,11 +1150,8 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `user can navigate the whole journey in the enabled flow (manual address, custom property type, no license, unoccupied, no joint landlords, no certificates)`(
         page: Page,
     ) {
-        // Start page (not a journey step, but it is how the user accesses the journey)
-        val registerPropertyStartPage = navigator.goToPropertyRegistrationStartPage()
-        assertThat(registerPropertyStartPage.heading).containsText("Register a property")
-        registerPropertyStartPage.startButton.clickAndWait()
-        val taskListPage = assertPageIs(page, TaskListPagePropertyRegistration::class)
+        // The register route redirects to the task list, which is how the user accesses the journey
+        val taskListPage = navigator.startPropertyRegistration()
 
         // Task list page (part of the journey to support redirects)
         taskListPage.clickAboutYourPropertyTaskWithName("Property details")
@@ -1227,9 +1219,9 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val freeholdTypePage = assertPageIs(page, FreeholdTypeFormPagePropertyRegistration::class)
         freeholdTypePage.submitFreeholdType(FreeholdType.JOINT_TENANTS)
         assertPageIs(page, FreeholdersInfoFormPagePropertyRegistration::class).submit()
-        assertPageIs(page, FreeholderProvideDetailsFormPagePropertyRegistration::class).submitNo()
         val freeholdersListPage = assertPageIs(page, FreeholdersListFormPagePropertyRegistration::class)
         assertThat(freeholdersListPage.heading).containsText("added 1 joint freeholder")
+        assertThat(freeholdersListPage.getSummaryCard(0).title).hasText(LOGGED_IN_LANDLORD_NAME)
         freeholdersListPage.submit()
         assertPageIs(page, AnyoneInOwnershipChainFormPagePropertyRegistration::class).submitNo()
         val propertyManagerPage = assertPageIs(page, PropertyManagerFormPagePropertyRegistration::class)
@@ -1387,7 +1379,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         // Check confirmation email
         verifyConfirmationEmailSent(
             expectedPrn = expectedPropertyRegNum.toString(),
-            expectedAddress = "Test address line 1\nTestville\nEG1 2AB",
+            expectedAddress = "Test address line 1\nTestville\nEG1 2AB\nEngland",
             expectedIsOccupied = false,
             expectedJointLandlordEmails = null,
         )
@@ -2190,20 +2182,16 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     }
 
     @Test
-    fun `task list back link navigates to start page after entering from start page`(page: Page) {
-        val registerPropertyStartPage = navigator.goToPropertyRegistrationStartPage()
-        registerPropertyStartPage.startButton.clickAndWait()
-        val taskListPage = assertPageIs(page, TaskListPagePropertyRegistration::class)
+    fun `task list back link navigates to dashboard when entered without a stored back link`(page: Page) {
+        val taskListPage = navigator.startPropertyRegistration()
 
         taskListPage.backLink.clickAndWait()
-        assertPageIs(page, RegisterPropertyStartPage::class)
+        assertPageIs(page, LandlordDashboardPage::class)
     }
 
     @Test
-    fun `task list back link navigates to start page after entering from start page and returning from a task`(page: Page) {
-        val registerPropertyStartPage = navigator.goToPropertyRegistrationStartPage()
-        registerPropertyStartPage.startButton.clickAndWait()
-        var taskListPage = assertPageIs(page, TaskListPagePropertyRegistration::class)
+    fun `task list back link navigates to dashboard when entered without a stored back link and returning from a task`(page: Page) {
+        var taskListPage = navigator.startPropertyRegistration()
 
         taskListPage.clickAboutYourPropertyTaskWithName("Property details")
         assertPageIs(page, LookupAddressFormPagePropertyRegistration::class)
@@ -2213,14 +2201,12 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         taskListPage = assertPageIs(page, TaskListPagePropertyRegistration::class)
 
         taskListPage.backLink.clickAndWait()
-        assertPageIs(page, RegisterPropertyStartPage::class)
+        assertPageIs(page, LandlordDashboardPage::class)
     }
 
     @Test
     fun `task list shows three sections with expected task order`(page: Page) {
-        val registerPropertyStartPage = navigator.goToPropertyRegistrationStartPage()
-        registerPropertyStartPage.startButton.clickAndWait()
-        val taskListPage = assertPageIs(page, TaskListPagePropertyRegistration::class)
+        val taskListPage = navigator.startPropertyRegistration()
 
         assertEquals(3, taskListPage.getSectionCount())
         assertThat(taskListPage.getSectionHeading(0)).hasText("About your property")
@@ -2303,9 +2289,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     @Test
     @Suppress("ktlint:standard:max-line-length")
     fun `occupied journey reaches check answers after EPC and tenancy details`(page: Page) {
-        val registerPropertyStartPage = navigator.goToPropertyRegistrationStartPage()
-        registerPropertyStartPage.startButton.clickAndWait()
-        var taskListPage = assertPageIs(page, TaskListPagePropertyRegistration::class)
+        var taskListPage = navigator.startPropertyRegistration()
 
         taskListPage.clickAboutYourPropertyTaskWithName("Property details")
         val addressLookupPage = assertPageIs(page, LookupAddressFormPagePropertyRegistration::class)
@@ -2560,10 +2544,8 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     }
 
     @Test
-    fun `task list shows grouping tasks as cannot start yet until unlocked on a new journey`(page: Page) {
-        val registerPropertyStartPage = navigator.goToPropertyRegistrationStartPage()
-        registerPropertyStartPage.startButton.clickAndWait()
-        val taskListPage = assertPageIs(page, TaskListPagePropertyRegistration::class)
+    fun `task list shows grouping tasks as cannot start yet until unlocked on a new journey`() {
+        val taskListPage = navigator.startPropertyRegistration()
 
         val propertyDetailsTask = taskListPage.getAboutYourPropertyTask("Property details")
         assertEquals("Not\u00A0started", propertyDetailsTask.statusText.trim())
@@ -2798,6 +2780,11 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
     @Test
     fun `registering a property sets the registering landlord's anniversary to the registration date when it is null`(page: Page) {
+        jdbcTemplate.update(
+            "UPDATE landlord SET anniversary_day = NULL, anniversary_month = NULL" +
+                " WHERE individual_subject_identifier = 'urn:fdc:gov.uk:2022:UVWXY'",
+        )
+
         val taskListPage =
             navigator.goToPropertyRegistrationTaskList(
                 PropertyStateSessionBuilder
@@ -2838,7 +2825,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val existingAnniversary = MonthDay.of(1, 1)
         val today = LocalDate.now(DateTimeHelper.UK_ZONE)
         val chargeableQuote =
-            PropertyRegistrationPaymentQuote(amountInPence = 1000, quoteDate = today, renewalDate = today.plusYears(1))
+            PropertyPaymentQuote(amountInPence = 1000, quoteDate = today, renewalDate = today.plusYears(1))
         doReturn(chargeableQuote).whenever(paymentService).getPropertyRegistrationPaymentQuote(any())
         jdbcTemplate.update(
             "UPDATE landlord SET anniversary_day = ?, anniversary_month = ?" +
@@ -2926,9 +2913,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `manual address selection is cached when an address search returns no results`(page: Page) {
         val existingIncompletePropertyIds = landlordIncompletePropertiesRepository.findAll().map { it.id }.toSet()
 
-        val registerPropertyStartPage = navigator.goToPropertyRegistrationStartPage()
-        registerPropertyStartPage.startButton.clickAndWait()
-        val taskListPage = assertPageIs(page, TaskListPagePropertyRegistration::class)
+        val taskListPage = navigator.startPropertyRegistration()
 
         taskListPage.clickAboutYourPropertyTaskWithName("Property details")
         val addressLookupPage = assertPageIs(page, LookupAddressFormPagePropertyRegistration::class)
@@ -3473,5 +3458,8 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
                 .minus(DatePeriod(years = EIC_VALIDITY_YEARS, days = 5))
 
         val uprnForSelectedAddress = 1L // This matches the uprn in data-local.sql for address 1 Fictional Road, FA1 1AA
+
+        // The logged-in mock user's landlord record in data-local.sql
+        private const val LOGGED_IN_LANDLORD_NAME = "Alexander Smith"
     }
 }

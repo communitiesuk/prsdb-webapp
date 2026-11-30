@@ -6,6 +6,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordDeactivationReason
+import uk.gov.communities.prsdb.webapp.constants.enums.ReactivationTaskType
 import uk.gov.communities.prsdb.webapp.constants.enums.RegistrationNumberType
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.testHelpers.NotifyTemplateMetadataFactory
@@ -152,6 +153,18 @@ class EmailTemplateModelsTests {
                             ),
                     ),
                     "/emails/PropertyRegistrationConfirmationWithPayment.md",
+                    allowExtraKeys = true,
+                ),
+                EmailTemplateTestData(
+                    AutomatedPropertyDeactivationEmail(
+                        landlordName = "James",
+                        multiLineAddress = "Flat 1\n11 Elm Street\nLondon\nNE1 2EB",
+                        prn = "P-XXX-YYY",
+                        reactivationUrl = "https://example.test/landlord/reactivate",
+                        reasons = listOf(ReactivationTaskType.GAS_SAFETY),
+                        landlordDeactivated = true,
+                    ),
+                    "/emails/AutomatedPropertyDeactivation.md",
                     allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
@@ -433,6 +446,15 @@ class EmailTemplateModelsTests {
                     ),
                     "/emails/JointLandlordOtherLandlordLeftNotification.md",
                 ),
+                EmailTemplateTestData(
+                    JointLandlordPropertyReactivatedNotification(
+                        recipientName = "Bob",
+                        multiLineAddress = "Flat 1\n11 Elm Drive\nLondon\nNW8 2DK",
+                        registrationNumber = RegistrationNumberDataModel(RegistrationNumberType.PROPERTY, 123456L).toString(),
+                        propertyRecordUrl = "https://example.com/property",
+                    ),
+                    "/emails/JointLandlordPropertyReactivatedNotification.md",
+                ),
                 // TODO PDJB-2149: Remove this entry when the ACTIVE_INACTIVE flag is removed
                 EmailTemplateTestData(
                     JointLandlordOtherLandlordLeftNotification(
@@ -450,19 +472,10 @@ class EmailTemplateModelsTests {
                         multiLineAddress = "Flat 1\n11 Elm Drive\nLondon\nNW8 2DK",
                         registrationNumber = RegistrationNumberDataModel(RegistrationNumberType.PROPERTY, 123456L).toString(),
                         landlordDeactivated = false,
-                        dashboardUrl = "https://example.com/landlord/dashboard",
+                        propertyRecordUrl = "https://example.com/property",
                     ),
                     "/emails/PropertyDeactivationConfirmation.md",
-                ),
-                EmailTemplateTestData(
-                    PropertyDeactivationConfirmationEmail(
-                        recipientName = "Alice",
-                        multiLineAddress = "Flat 1\n11 Elm Drive\nLondon\nNW8 2DK",
-                        registrationNumber = RegistrationNumberDataModel(RegistrationNumberType.PROPERTY, 123456L).toString(),
-                        landlordDeactivated = true,
-                        dashboardUrl = "https://example.com/landlord/dashboard",
-                    ),
-                    "/emails/PropertyDeactivationConfirmationAccountDeactivated.md",
+                    allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
                     LandlordDeactivatedEmail(
@@ -472,6 +485,47 @@ class EmailTemplateModelsTests {
                         dashboardUrl = "https://example.com/landlord/dashboard",
                     ),
                     "/emails/LandlordDeactivatedNoPropertiesRegistered.md",
+                ),
+                EmailTemplateTestData(
+                    PropertyReactivationConfirmationEmail(
+                        recipientName = "Alice Smith",
+                        multiLineAddress = "Flat 1\n11 Elm Drive\nLondon\nNW8 2DK",
+                        registrationNumber = RegistrationNumberDataModel(RegistrationNumberType.PROPERTY, 123456L).toString(),
+                        dashboardUrl = "https://example.com/landlord/dashboard",
+                        hasJointLandlords = true,
+                        landlordReactivated = true,
+                    ),
+                    "/emails/PropertyReactivationConfirmation.md",
+                    allowExtraKeys = true,
+                ),
+                EmailTemplateTestData(
+                    PropertyReactivationConfirmationEmail(
+                        recipientName = "Alice Smith",
+                        multiLineAddress = "Flat 1\n11 Elm Drive\nLondon\nNW8 2DK",
+                        registrationNumber = RegistrationNumberDataModel(RegistrationNumberType.PROPERTY, 123456L).toString(),
+                        dashboardUrl = "https://example.com/landlord/dashboard",
+                        hasJointLandlords = false,
+                        landlordReactivated = false,
+                        paymentDetails =
+                            PropertyRegistrationConfirmationEmail.PaymentDetails(
+                                amountInPence = 1000,
+                                paymentDate = LocalDate.of(2026, 10, 5),
+                                renewalDate = LocalDate.of(2027, 3, 31),
+                            ),
+                    ),
+                    "/emails/PropertyReactivationConfirmationWithPayment.md",
+                    allowExtraKeys = true,
+                ),
+                EmailTemplateTestData(
+                    PropertyManagerAddedToPropertyEmail(
+                        propertyManagerName = "James Smith",
+                        propertyManagerEmail = "james.smith@example.com",
+                        propertyAddress = "12 Real Street\nBristol\nBS8 1AA",
+                        landlords = listOf("Jamie Jameson (jamie.jameson@example.com)", "Janie Jameson (janie.jameson@example.com)"),
+                        gdsStartPageUrl = "https://example.test/gds-start-page",
+                        privacyNoticeUrl = "https://example.com/landlord/privacy-notice",
+                    ),
+                    "/emails/PropertyManagerAddedToProperty.md",
                 ),
                 EmailTemplateTestData(
                     CancelDelegationLandlordConfirmationEmail(
@@ -578,6 +632,19 @@ class EmailTemplateModelsTests {
                     "/emails/LettingAgentComplianceUpdateNotification.md",
                 ),
                 EmailTemplateTestData(
+                    LettingAgentPropertyDeactivatedNotificationEmail(
+                        propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
+                        singleLineAddress = "Flat 1, 11 Elm Street, London, NW1 1AA",
+                    ),
+                    "/emails/LettingAgentPropertyDeactivatedNotification.md",
+                ),
+                EmailTemplateTestData(
+                    PropertyDeactivationInviteeCancellationEmail(
+                        multiLineAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
+                    ),
+                    "/emails/PropertyDeactivationInviteeCancellation.md",
+                ),
+                EmailTemplateTestData(
                     ChangeOrgTeamMemberAccessLevelEmail(
                         memberName = "Anita Locke",
                         roleName = "administrator",
@@ -614,6 +681,32 @@ class EmailTemplateModelsTests {
                     ),
                     "/emails/RemoveOrgTeamMemberNotification.md",
                 ),
+                EmailTemplateTestData(
+                    FreeholderAddedToPropertyEmail(
+                        freeholderName = "Sarah Thompson",
+                        freeholderEmail = "sarah@example.com",
+                        propertyAddress = "12 Real Street\nBristol\nBS8 1AA",
+                        landlords = listOf("Jamie Jameson (jamie@example.com)"),
+                        gdsStartPageUrl = "https://example.test/gds-start-page",
+                        privacyNoticeUrl = "https://example.test/landlord/privacy-notice",
+                    ),
+                    "/emails/FreeholderAddedToPropertyEmail.md",
+                ),
+                EmailTemplateTestData(
+                    SuperiorLandlordAddedToPropertyEmail(
+                        superiorLandlordName = "James Smith",
+                        superiorLandlordEmail = "james.smith@example.com",
+                        propertyAddress = "12 Real Street\nBristol\nBS8 1AA",
+                        landlords = listOf("Jamie Jameson (jamie.jameson@example.com)"),
+                        gdsStartPageUrl = "https://example.test/gds-start-page",
+                        privacyNoticeUrl = "https://example.test/landlord/privacy-notice",
+                    ),
+                    "/emails/SuperiorLandlordAddedToPropertyEmail.md",
+                ),
+                EmailTemplateTestData(
+                    PassphraseEmail("time anything costume"),
+                    "/emails/Passphrase.md",
+                ),
             )
     }
 
@@ -636,7 +729,7 @@ class EmailTemplateModelsTests {
                 metadata.enumName == testData.model.template.name
             }
 
-        val subjectParameters = extractParameters(storedMetadata.subject)
+        val subjectParameters = storedMetadata.subject?.let(::extractParameters).orEmpty()
         val bodyParameters = extractParameters(storedBody)
         val parameters = (subjectParameters + bodyParameters).distinct()
 
@@ -807,6 +900,58 @@ class EmailTemplateModelsTests {
         Assertions.assertFalse(hashMap.keys.any { it in listOf("payment amount", "payment date", "renewal date") })
     }
 
+    @ParameterizedTest
+    @CsvSource("true,yes", "false,no")
+    fun `property reactivation email includes whether the landlord was reactivated as yes or no personalisation`(
+        landlordReactivated: Boolean,
+        expectedPersonalisation: String,
+    ) {
+        val email = createPropertyReactivationConfirmationEmail(landlordReactivated = landlordReactivated)
+
+        Assertions.assertEquals(expectedPersonalisation, email.toHashMap()["landlordReactivated"])
+    }
+
+    @ParameterizedTest
+    @CsvSource("true,yes", "false,no")
+    fun `property reactivation email includes whether the property has joint landlords as yes or no personalisation`(
+        hasJointLandlords: Boolean,
+        expectedPersonalisation: String,
+    ) {
+        val email = createPropertyReactivationConfirmationEmail(hasJointLandlords = hasJointLandlords)
+
+        Assertions.assertEquals(expectedPersonalisation, email.toHashMap()["hasJointLandlords"])
+    }
+
+    @Test
+    fun `property reactivation email uses the template with payment information and formats the payment details when they are given`() {
+        val email =
+            createPropertyReactivationConfirmationEmail(
+                paymentDetails =
+                    PropertyRegistrationConfirmationEmail.PaymentDetails(
+                        amountInPence = 2550,
+                        paymentDate = LocalDate.of(2026, 10, 5),
+                        renewalDate = LocalDate.of(2027, 3, 31),
+                    ),
+            )
+
+        val hashMap = email.toHashMap()
+
+        Assertions.assertEquals(EmailTemplate.PROPERTY_REACTIVATION_CONFIRMATION_WITH_PAYMENT, email.template)
+        Assertions.assertEquals("£25.50", hashMap["payment amount"])
+        Assertions.assertEquals("5 October 2026", hashMap["payment date"])
+        Assertions.assertEquals("31 March 2027", hashMap["renewal date"])
+    }
+
+    @Test
+    fun `property reactivation email uses the template without payment information when no payment details are given`() {
+        val email = createPropertyReactivationConfirmationEmail()
+
+        val hashMap = email.toHashMap()
+
+        Assertions.assertEquals(EmailTemplate.PROPERTY_REACTIVATION_CONFIRMATION, email.template)
+        Assertions.assertFalse(hashMap.keys.any { it in listOf("payment amount", "payment date", "renewal date") })
+    }
+
     @Test
     fun `landlord registration email uses the template with the scheduled deactivation date and formats it when it is given`() {
         val email = LandlordRegistrationConfirmationEmail("L-CCCC-CCCC", "prsdUrl", scheduledDeactivationDate = LocalDate.of(2027, 2, 7))
@@ -853,6 +998,20 @@ class EmailTemplateModelsTests {
         Assertions.assertEquals(EmailTemplate.ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844, email.template)
         Assertions.assertFalse(email.toHashMap().containsKey("deactivation date"))
     }
+
+    private fun createPropertyReactivationConfirmationEmail(
+        hasJointLandlords: Boolean = false,
+        landlordReactivated: Boolean = false,
+        paymentDetails: PropertyRegistrationConfirmationEmail.PaymentDetails? = null,
+    ) = PropertyReactivationConfirmationEmail(
+        recipientName = "Alice Smith",
+        multiLineAddress = "Flat 1\n11 Elm Drive\nLondon\nNW8 2DK",
+        registrationNumber = "P-XXXX-YYYY",
+        dashboardUrl = "https://example.com/landlord/dashboard",
+        hasJointLandlords = hasJointLandlords,
+        landlordReactivated = landlordReactivated,
+        paymentDetails = paymentDetails,
+    )
 
     private fun isOptionalContentParameter(parameter: String): Boolean = extractOptionalContentParameter(parameter).isNotEmpty()
 

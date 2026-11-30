@@ -20,10 +20,13 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdateBedroomsController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateFreeholdersController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipController
 import uk.gov.communities.prsdb.webapp.controllers.UpdatePropertyManagerController
+import uk.gov.communities.prsdb.webapp.controllers.UpdateSuperiorLandlordsController
 import uk.gov.communities.prsdb.webapp.database.entity.License
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.BedroomsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.ownership.InitialiseOwnershipUpdateStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.FreeholderSummaryCardHelper
+import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.SuperiorLandlordSummaryCardHelper
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createAddress
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOccupiedPropertyOwnership
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPropertyManager
@@ -281,18 +284,57 @@ class PropertyDetailsViewModelTests {
         }
     }
 
-    // TODO PDJB-1999: update or remove this test when freeholders are shown in the local council view
+    // TODO PDJB-2016: delete this test when the ASSOCIATED_PARTIES feature flag is removed.
     @Test
-    fun `the freeholder section is hidden in the local council view`() {
+    fun `the local council view keeps the legacy ownership section and hides associated parties when disabled`() {
         val viewModel =
             PropertyDetailsViewModel(
                 createOccupiedPropertyOwnership(ownershipType = OwnershipType.LEASEHOLD_ONLY),
                 viewType = PropertyDetailsViewType.LOCAL_COUNCIL,
                 messageSource = mockMessageSource,
-                associatedPartiesEnabled = true,
+                associatedPartiesEnabled = false,
             )
 
+        assertTrue(viewModel.showOwnershipSectionOnPropertyDetailsTab)
+        assertEquals(
+            listOf("propertyDetails.propertyRecord.ownership.ownershipType"),
+            viewModel.ownershipSectionBeforePdjb955.map { it.fieldHeading },
+        )
+        assertFalse(viewModel.showPeopleResponsibleOwnership)
         assertFalse(viewModel.showFreeholderSection)
+        assertFalse(viewModel.showSuperiorLandlordSection)
+        assertFalse(viewModel.showPropertyManagerSection)
+    }
+
+    @Test
+    fun `the local council view shows the ownership answers without change links`() {
+        // Arrange & Act
+        val viewModel =
+            PropertyDetailsViewModel(
+                createOccupiedPropertyOwnership(ownershipType = OwnershipType.SHARE_OF_JOINT_TENANTS),
+                viewType = PropertyDetailsViewType.LOCAL_COUNCIL,
+                messageSource = mockMessageSource,
+            )
+
+        // Assert
+        assertTrue(viewModel.showPeopleResponsibleOwnership)
+        assertEquals(3, viewModel.peopleResponsibleOwnershipSection.size)
+        assertTrue(viewModel.peopleResponsibleOwnershipSection.all { it.actions.isEmpty() })
+    }
+
+    @Test
+    fun `the freeholder section is shown in the local council view without an update link`() {
+        // Arrange & Act
+        val viewModel =
+            PropertyDetailsViewModel(
+                createOccupiedPropertyOwnership(ownershipType = OwnershipType.LEASEHOLD_ONLY),
+                viewType = PropertyDetailsViewType.LOCAL_COUNCIL,
+                messageSource = mockMessageSource,
+            )
+
+        // Assert
+        assertTrue(viewModel.showFreeholderSection)
+        assertFalse(viewModel.showFreeholderSectionUpdateLink)
     }
 
     @Test
@@ -325,7 +367,7 @@ class PropertyDetailsViewModelTests {
     }
 
     @Test
-    fun `the superior landlord section has a placeholder update url when there are superior landlords`() {
+    fun `the superior landlord section links to the update journey when there are superior landlords`() {
         val propertyOwnership = createOccupiedPropertyOwnership(ownershipType = OwnershipType.LEASEHOLD_ONLY)
         propertyOwnership.superiorLandlords.add(createSuperiorLandlord(propertyOwnership, name = "Sam Superior"))
 
@@ -333,15 +375,18 @@ class PropertyDetailsViewModelTests {
             PropertyDetailsViewModel(propertyOwnership, viewType = PropertyDetailsViewType.LANDLORD, messageSource = mockMessageSource)
 
         assertTrue(viewModel.hasSuperiorLandlords)
-        // TODO PDJB-1994: update this assertion when the superior landlord update journey route is added
-        assertEquals("#", viewModel.superiorLandlordSectionUpdateUrl)
+        assertEquals(
+            UpdateSuperiorLandlordsController.getUpdateSuperiorLandlordsFirstStepRoute(propertyOwnership.id),
+            viewModel.superiorLandlordSectionUpdateUrl,
+        )
     }
 
     @Test
     fun `the superior landlord not used rows show a no answer with a change link in the landlord view`() {
+        val propertyOwnership = createOccupiedPropertyOwnership(ownershipType = OwnershipType.LEASEHOLD_ONLY)
         val viewModel =
             PropertyDetailsViewModel(
-                createOccupiedPropertyOwnership(ownershipType = OwnershipType.LEASEHOLD_ONLY),
+                propertyOwnership,
                 viewType = PropertyDetailsViewType.LANDLORD,
                 messageSource = mockMessageSource,
             )
@@ -349,22 +394,64 @@ class PropertyDetailsViewModelTests {
         val row = viewModel.superiorLandlordNotUsedRows.single()
         assertEquals("registerProperty.superiorLandlords.checkAnswers.anyoneInOwnershipChain", row.fieldHeading)
         assertEquals("commonText.no", row.fieldValue)
-        // TODO PDJB-1994: update this URL when the superior landlord update journey route is added
-        assertEquals(listOf(SummaryListRowActionsViewModel("forms.links.change", "#")), row.actions)
+        assertEquals(
+            listOf(
+                SummaryListRowActionsViewModel(
+                    "forms.links.change",
+                    UpdateSuperiorLandlordsController.getUpdateSuperiorLandlordsFirstStepRoute(propertyOwnership.id),
+                ),
+            ),
+            row.actions,
+        )
     }
 
-    // TODO PDJB-1999: update or remove this test when superior landlords are shown in the local council view
     @Test
-    fun `the superior landlord section is hidden in the local council view`() {
+    fun `the superior landlord section is shown in the local council view without change links`() {
+        // Arrange & Act
         val viewModel =
             PropertyDetailsViewModel(
                 createOccupiedPropertyOwnership(ownershipType = OwnershipType.LEASEHOLD_ONLY),
                 viewType = PropertyDetailsViewType.LOCAL_COUNCIL,
                 messageSource = mockMessageSource,
-                associatedPartiesEnabled = true,
             )
 
-        assertFalse(viewModel.showSuperiorLandlordSection)
+        // Assert
+        assertTrue(viewModel.showSuperiorLandlordSection)
+        assertFalse(viewModel.showSuperiorLandlordSectionUpdateLink)
+        assertTrue(viewModel.superiorLandlordNotUsedRows.single().actions.isEmpty())
+    }
+
+    @ParameterizedTest
+    @EnumSource(PropertyDetailsViewType::class)
+    fun `the unknown freeholder and superior landlord body text keys use council wording only in the local council view`(
+        viewType: PropertyDetailsViewType,
+    ) {
+        // Arrange & Act
+        val viewModel =
+            PropertyDetailsViewModel(
+                createOccupiedPropertyOwnership(ownershipType = OwnershipType.LEASEHOLD_ONLY),
+                viewType = viewType,
+                messageSource = mockMessageSource,
+            )
+
+        // Assert
+        val isCouncilView = viewType == PropertyDetailsViewType.LOCAL_COUNCIL
+        assertEquals(
+            if (isCouncilView) {
+                FreeholderSummaryCardHelper.COUNCIL_UNKNOWN_FREEHOLDER_BODY_KEY
+            } else {
+                FreeholderSummaryCardHelper.LANDLORD_UNKNOWN_FREEHOLDER_BODY_KEY
+            },
+            viewModel.unknownFreeholderBodyTextKey,
+        )
+        assertEquals(
+            if (isCouncilView) {
+                SuperiorLandlordSummaryCardHelper.COUNCIL_UNKNOWN_SUPERIOR_LANDLORD_BODY_KEY
+            } else {
+                SuperiorLandlordSummaryCardHelper.LANDLORD_UNKNOWN_SUPERIOR_LANDLORD_BODY_KEY
+            },
+            viewModel.unknownSuperiorLandlordBodyTextKey,
+        )
     }
 
     @Test
@@ -471,9 +558,9 @@ class PropertyDetailsViewModelTests {
             }
     }
 
-    // TODO PDJB-1999: update or remove this test when the property manager is shown in the local council view
     @Test
-    fun `the property manager section is not shown in the local council view`() {
+    fun `the property manager section is shown in the local council view without change links`() {
+        // Arrange & Act
         val viewModel =
             PropertyDetailsViewModel(
                 createOccupiedPropertyOwnership(),
@@ -481,8 +568,25 @@ class PropertyDetailsViewModelTests {
                 messageSource = mockMessageSource,
             )
 
-        assertFalse(viewModel.showPropertyManagerSection)
-        assertTrue(viewModel.propertyManagerNotUsedRows.isEmpty())
+        // Assert
+        assertTrue(viewModel.showPropertyManagerSection)
+        assertFalse(viewModel.showPropertyManagerUpdateLink)
+        assertTrue(viewModel.propertyManagerNotUsedRows.single().actions.isEmpty())
+    }
+
+    // TODO PDJB-2016: delete this test when the legacy ownership section is removed.
+    @Test
+    fun `the landlord's legacy ownership section is hidden when associated parties is enabled`() {
+        val viewModel =
+            PropertyDetailsViewModel(
+                createOccupiedPropertyOwnership(),
+                viewType = PropertyDetailsViewType.LANDLORD,
+                messageSource = mockMessageSource,
+                associatedPartiesEnabled = true,
+            )
+
+        assertFalse(viewModel.showOwnershipSectionOnPropertyDetailsTab)
+        assertTrue(viewModel.ownershipSectionBeforePdjb955.isEmpty())
     }
 
     // TODO PDJB-2016: delete this class when the ASSOCIATED_PARTIES feature flag is removed
@@ -504,8 +608,7 @@ class PropertyDetailsViewModelTests {
     }
 
     // TODO PDJB-2016: delete this class along with the ASSOCIATED_PARTIES flag. It covers the single
-    //  legacy ownership row on the property record tab, which goes with the flag (PDJB-1999 moves the
-    //  local council view onto the people responsible tab first).
+    //  legacy ownership row on the property record tab, which goes with the flag.
     @Nested
     inner class OwnershipBeforePdjb955 {
         @Test
@@ -532,38 +635,6 @@ class PropertyDetailsViewModelTests {
                 )
 
             assertFalse(viewModel.showSuperiorLandlordSection)
-        }
-
-        @Test
-        fun `the landlord's legacy ownership section is hidden when associated parties is enabled`() {
-            val viewModel =
-                PropertyDetailsViewModel(
-                    createOccupiedPropertyOwnership(),
-                    viewType = PropertyDetailsViewType.LANDLORD,
-                    messageSource = mockMessageSource,
-                    associatedPartiesEnabled = true,
-                )
-
-            assertFalse(viewModel.showOwnershipSectionOnPropertyDetailsTab)
-            assertTrue(viewModel.ownershipSectionBeforePdjb955.isEmpty())
-        }
-
-        @Test
-        fun `the local council keeps the legacy ownership section when associated parties is enabled`() {
-            val viewModel =
-                PropertyDetailsViewModel(
-                    createOccupiedPropertyOwnership(),
-                    viewType = PropertyDetailsViewType.LOCAL_COUNCIL,
-                    messageSource = mockMessageSource,
-                    associatedPartiesEnabled = true,
-                )
-
-            assertTrue(viewModel.showOwnershipSectionOnPropertyDetailsTab)
-            assertEquals(
-                listOf("propertyDetails.propertyRecord.ownership.ownershipType"),
-                viewModel.ownershipSectionBeforePdjb955.map { it.fieldHeading },
-            )
-            assertFalse(viewModel.showPeopleResponsibleOwnership)
         }
 
         @Test
@@ -1012,7 +1083,7 @@ class PropertyDetailsViewModelTests {
 
         val addressRow = section[1]
         assertEquals("propertyDetails.propertyRecord.correspondence.address", addressRow.fieldHeading)
-        assertEquals(listOf("Flat 2", "25 Contact Road", "Bristol", "BS1 2AB"), addressRow.fieldValue)
+        assertEquals(listOf("Flat 2", "25 Contact Road", "Bristol", "BS1 2AB", "England"), addressRow.fieldValue)
         assertTrue(addressRow.hasActions)
         val action = addressRow.actions.single()
         val expectedUrl =

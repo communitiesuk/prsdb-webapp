@@ -130,7 +130,7 @@ class PropertyOwnershipServiceTests {
     private lateinit var mockUserToLandlordService: UserToLandlordService
 
     @Mock
-    private lateinit var mockLettingAgentAccessService: LettingAgentAccessService
+    private lateinit var mockLettingAgentSessionService: LettingAgentSessionService
 
     @Mock
     private lateinit var mockLettingAgentAccessRepository: LettingAgentAccessRepository
@@ -142,7 +142,7 @@ class PropertyOwnershipServiceTests {
     private lateinit var mockLandlordRepository: LandlordRepository
 
     @Mock
-    private lateinit var mockActiveInactiveService: ActiveInactiveService
+    private lateinit var mockActivationService: ActivationService
 
     // TODO: PDJB-1926: Remove mockFeatureFlagManager
     @Mock
@@ -821,7 +821,7 @@ class PropertyOwnershipServiceTests {
                         isTenantedMessageKey = expectedIsTenantedMessageKey,
                         recordLink =
                             PropertyDetailsController
-                                .getPropertyDetailsPath(propertyOwnership1.id, isLocalCouncilView = true)
+                                .getPropertyDetailsForLocalCouncilUserPath(propertyOwnership1.id)
                                 .overrideBackLinkForUrl(expectedCurrentUrlKey),
                     ),
                     RegisteredPropertyLocalCouncilViewModel(
@@ -835,7 +835,7 @@ class PropertyOwnershipServiceTests {
                         isTenantedMessageKey = expectedIsTenantedMessageKey,
                         recordLink =
                             PropertyDetailsController
-                                .getPropertyDetailsPath(propertyOwnership2.id, isLocalCouncilView = true)
+                                .getPropertyDetailsForLocalCouncilUserPath(propertyOwnership2.id)
                                 .overrideBackLinkForUrl(expectedCurrentUrlKey),
                     ),
                 )
@@ -848,6 +848,32 @@ class PropertyOwnershipServiceTests {
 
             assertTrue(result.size == 2)
             assertEquals(expectedResults, result)
+        }
+
+        @Test
+        fun `Returns landlords properties with record links to the system operator view when isSystemOperatorView is true`() {
+            whenever(
+                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(currentLandlord.id),
+            ).thenReturn(landlordsProperties)
+
+            whenever(mockBackUrlStorageService.storeCurrentUrlReturningKey(REGISTERED_PROPERTIES_FRAGMENT))
+                .thenReturn(expectedCurrentUrlKey)
+
+            val result =
+                propertyOwnershipService.getRegisteredPropertiesForLandlord(
+                    currentLandlord.id,
+                    currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
+                    isSystemOperatorView = true,
+                )
+
+            assertEquals(
+                landlordsProperties.map {
+                    PropertyDetailsController
+                        .getPropertyDetailsForSystemOperatorPath(it.id)
+                        .overrideBackLinkForUrl(expectedCurrentUrlKey)
+                },
+                result.map { it.recordLink },
+            )
         }
     }
 
@@ -1096,7 +1122,7 @@ class PropertyOwnershipServiceTests {
             whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
             whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnershipId)).thenReturn(propertyOwnership)
             whenever(mockLettingAgentAccessRepository.findByPropertyOwnershipId(propertyOwnershipId)).thenReturn(access)
-            whenever(mockLettingAgentAccessService.isTokenAuthorisedInSession(access.token.toString())).thenReturn(true)
+            whenever(mockLettingAgentSessionService.isTokenAuthorisedInSession(access.token.toString())).thenReturn(true)
 
             val result = propertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnershipId)
 
@@ -1111,7 +1137,7 @@ class PropertyOwnershipServiceTests {
             whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
             whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnershipId)).thenReturn(propertyOwnership)
             whenever(mockLettingAgentAccessRepository.findByPropertyOwnershipId(propertyOwnershipId)).thenReturn(access)
-            whenever(mockLettingAgentAccessService.isTokenAuthorisedInSession(access.token.toString())).thenReturn(false)
+            whenever(mockLettingAgentSessionService.isTokenAuthorisedInSession(access.token.toString())).thenReturn(false)
 
             val result = propertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnershipId)
 
@@ -2367,6 +2393,97 @@ class PropertyOwnershipServiceTests {
         }
     }
 
+    @Nested
+    inner class UpdateSuperiorLandlords {
+        private val propertyOwnership = MockLandlordData.createPropertyOwnership(id = 1, ownershipType = OwnershipType.LEASEHOLD_ONLY)
+        private val superiorLandlord = SuperiorLandlordDataModel(databaseId = 2, detailsKnown = true, name = "Superior")
+
+        @Test
+        fun `updateSuperiorLandlords updates the superior landlords and returns the added ones`() {
+            // Arrange
+            stubPropertyOwnership(propertyOwnership)
+            val newSuperiorLandlord = SuperiorLandlordDataModel(detailsKnown = true, name = "New superior")
+            whenever(
+                mockSuperiorLandlordService.updateSuperiorLandlords(propertyOwnership, listOf(superiorLandlord, newSuperiorLandlord)),
+            ).thenReturn(listOf(newSuperiorLandlord))
+
+            // Act
+            val result =
+                propertyOwnershipService.updateSuperiorLandlords(
+                    propertyOwnership.id,
+                    listOf(superiorLandlord, newSuperiorLandlord),
+                    propertyOwnership.getOwnershipStructureMostRecentlyUpdated(),
+                )
+
+            // Assert
+            assertEquals(listOf(newSuperiorLandlord), result)
+        }
+
+        @Test
+        fun `updateSuperiorLandlords clears the superior landlords when none are given`() {
+            // Arrange
+            stubPropertyOwnership(propertyOwnership)
+
+            // Act
+            val result =
+                propertyOwnershipService.updateSuperiorLandlords(
+                    propertyOwnership.id,
+                    emptyList(),
+                    propertyOwnership.getOwnershipStructureMostRecentlyUpdated(),
+                )
+
+            // Assert
+            verify(mockSuperiorLandlordService).clearSuperiorLandlords(propertyOwnership)
+            verify(mockSuperiorLandlordService, never()).updateSuperiorLandlords(any(), any())
+            assertEquals(emptyList<SuperiorLandlordDataModel>(), result)
+        }
+
+        @Test
+        fun `updateSuperiorLandlords throws when ownership type does not require superior landlord info`() {
+            // Arrange
+            val soleFreehold = MockLandlordData.createPropertyOwnership(id = 2, ownershipType = OwnershipType.SOLE_FREEHOLD)
+            stubPropertyOwnership(soleFreehold)
+
+            // Act & Assert
+            assertThrows<IllegalArgumentException> {
+                propertyOwnershipService.updateSuperiorLandlords(
+                    soleFreehold.id,
+                    listOf(superiorLandlord),
+                    soleFreehold.getOwnershipStructureMostRecentlyUpdated(),
+                )
+            }
+            verifyNoInteractions(mockSuperiorLandlordService)
+        }
+
+        @Test
+        fun `updateSuperiorLandlords throws UpdateConflictException when a superior landlord changed since the journey started`() {
+            // Arrange
+            stubPropertyOwnership(propertyOwnership)
+            val journeyStartDate = Instant.parse("2025-01-01T00:00:00Z")
+            ReflectionTestUtils.setField(propertyOwnership, "createdDate", journeyStartDate)
+            propertyOwnership.superiorLandlords.add(
+                MockLandlordData.createSuperiorLandlord(propertyOwnership).withCreatedDate("2025-02-01T00:00:00Z"),
+            )
+
+            // Act & Assert
+            val exception =
+                assertThrows<UpdateConflictException> {
+                    propertyOwnershipService.updateSuperiorLandlords(propertyOwnership.id, listOf(superiorLandlord), journeyStartDate)
+                }
+
+            assertEquals(
+                "The property ownership record has been updated since this update session started.",
+                exception.message,
+            )
+            verifyNoInteractions(mockSuperiorLandlordService)
+        }
+
+        private fun stubPropertyOwnership(propertyOwnership: PropertyOwnership) {
+            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id))
+                .thenReturn(propertyOwnership)
+        }
+    }
+
     private fun <T : ModifiableAuditableEntity> T.withCreatedDate(createdDate: String): T =
         apply { ReflectionTestUtils.setField(this, "createdDate", Instant.parse(createdDate)) }
 
@@ -3290,6 +3407,34 @@ class PropertyOwnershipServiceTests {
         }
 
         @Test
+        fun `addLandlordToPropertyOwnership sets the landlord's anniversary to today when it is not set`() {
+            val propertyOwnership = MockLandlordData.createPropertyOwnership(id = 1)
+            val newLandlord = MockLandlordData.createIndividualLandlord()
+            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
+                propertyOwnership,
+            )
+
+            propertyOwnershipService.addLandlordToPropertyOwnership(propertyOwnership.id, newLandlord)
+
+            assertEquals(MonthDay.now(DateTimeHelper.UK_ZONE), newLandlord.anniversary)
+            verify(mockLandlordRepository).save(newLandlord)
+        }
+
+        @Test
+        fun `addLandlordToPropertyOwnership does not change the landlord's existing anniversary`() {
+            val propertyOwnership = MockLandlordData.createPropertyOwnership(id = 1)
+            val existingAnniversary = MonthDay.of(3, 15)
+            val newLandlord = MockLandlordData.createIndividualLandlord().apply { setAnniversaryIfAbsent(existingAnniversary) }
+            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
+                propertyOwnership,
+            )
+
+            propertyOwnershipService.addLandlordToPropertyOwnership(propertyOwnership.id, newLandlord)
+
+            assertEquals(existingAnniversary, newLandlord.anniversary)
+        }
+
+        @Test
         fun `addLandlordToPropertyOwnership reactivates the landlord via the active inactive service if they are inactive`() {
             // Arrange
             val propertyOwnership = MockLandlordData.createPropertyOwnership(id = 1)
@@ -3302,7 +3447,7 @@ class PropertyOwnershipServiceTests {
             propertyOwnershipService.addLandlordToPropertyOwnership(propertyOwnership.id, newLandlord)
 
             // Assert
-            verify(mockActiveInactiveService).reactivateLandlordIfInactive(newLandlord)
+            verify(mockActivationService).reactivateLandlordIfInactive(newLandlord)
         }
     }
 
