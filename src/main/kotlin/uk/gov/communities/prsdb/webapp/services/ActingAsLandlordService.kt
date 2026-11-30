@@ -21,7 +21,7 @@ class ActingAsLandlordService(
         memberId: Long?,
     ) {
         val userId = getUserIdToActAs(landlordId, memberId)
-        if (systemOperatorRepository.findByBaseUser_Id(userId) != null) {
+        if (isSystemOperator(userId)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot act as a user who is a system operator")
         }
 
@@ -30,6 +30,10 @@ class ActingAsLandlordService(
     }
 
     fun stopActing() = securityContextService.resetSession()
+
+    fun canActAsLandlord(landlord: IndividualLandlord): Boolean = !isSystemOperator(landlord.baseUser.id)
+
+    private fun isSystemOperator(userId: String) = systemOperatorRepository.findByBaseUser_Id(userId) != null
 
     private fun getUserIdToActAs(
         landlordId: Long,

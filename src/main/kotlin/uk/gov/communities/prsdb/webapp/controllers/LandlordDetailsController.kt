@@ -35,6 +35,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.InactiveL
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.LandlordViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.OrgLandlordViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.OrganisationalLandlordContactsViewModel
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordService
 import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 import uk.gov.communities.prsdb.webapp.services.LandlordActiveStatusService
 import uk.gov.communities.prsdb.webapp.services.LandlordService
@@ -60,6 +61,7 @@ class LandlordDetailsController(
     private val featureFlagManager: FeatureFlagManager,
     private val usersIncompletePropertyService: UsersIncompletePropertyService,
     private val landlordActiveStatusService: LandlordActiveStatusService,
+    private val actingAsLandlordService: ActingAsLandlordService,
 ) {
     @AllowIfLandlord
     @GetMapping(LANDLORD_DETAILS_FOR_LANDLORD_ROUTE)
@@ -243,6 +245,9 @@ class LandlordDetailsController(
 
         model.addAttribute("lastModifiedDate", lastModifiedDate)
         model.addAttribute("landlord", LandlordViewModel(landlord, withChangeLinks = false))
+        if (viewType == LandlordDetailsViewType.SystemOperatorView && actingAsLandlordService.canActAsLandlord(landlord)) {
+            model.addAttribute("actAsLandlordUrl", ActingAsLandlordController.getActAsLandlordPath(landlord.id))
+        }
 
         addLocalCouncilLandlordDetailsSharedAttributes(landlord.id, model, viewType)
 

@@ -1,6 +1,8 @@
 package uk.gov.communities.prsdb.webapp.services
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
@@ -127,6 +129,25 @@ class ActingAsLandlordServiceTests {
 
         // Assert
         assertRejected(HttpStatus.FORBIDDEN) { actingAsLandlordService.startActingAsLandlord(landlord.id, null) }
+    }
+
+    @Test
+    fun `canActAsLandlord returns true for a landlord who is not a system operator`() {
+        // Arrange
+        val landlord = createIndividualLandlord(baseUser = createPrsdbUser("landlord-user-id"))
+
+        // Act, Assert
+        assertTrue(actingAsLandlordService.canActAsLandlord(landlord))
+    }
+
+    @Test
+    fun `canActAsLandlord returns false for a landlord who is a system operator`() {
+        // Arrange
+        val landlord = createIndividualLandlord(baseUser = createPrsdbUser("operator-user-id"))
+        whenever(systemOperatorRepository.findByBaseUser_Id("operator-user-id")).thenReturn(createSystemOperator())
+
+        // Act, Assert
+        assertFalse(actingAsLandlordService.canActAsLandlord(landlord))
     }
 
     @Test

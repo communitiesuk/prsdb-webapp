@@ -23,6 +23,7 @@ import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
+import uk.gov.communities.prsdb.webapp.controllers.ActingAsLandlordController.Companion.getActAsLandlordPath
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.DeactivatedPropertyLandlordViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.InactiveLandlordNotificationBannerViewModel
@@ -31,6 +32,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.OrgLandlo
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.OrganisationalLandlordContactsViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryCardViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordService
 import uk.gov.communities.prsdb.webapp.services.LandlordService
 import uk.gov.communities.prsdb.webapp.services.OrganisationPermissionsProvider
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
@@ -65,6 +67,9 @@ class LandlordDetailsControllerTests(
     // TODO PDJB-2149: Remove this mock when the ACTIVE_INACTIVE feature flag is removed
     @MockitoBean
     private lateinit var featureFlagManager: FeatureFlagManager
+
+    @MockitoBean
+    private lateinit var actingAsLandlordService: ActingAsLandlordService
 
     @Nested
     inner class GetUserLandlordDetailsTests {
@@ -563,6 +568,16 @@ class LandlordDetailsControllerTests(
                 model { attributeExists("landlord") }
             }
         }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getLandlordDetails does not add the act as landlord URL for an LC user`() {
+            whenever(actingAsLandlordService.canActAsLandlord(landlord)).thenReturn(true)
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(landlord.id)).andExpect {
+                model { attributeDoesNotExist("actAsLandlordUrl") }
+            }
+        }
     }
 
     @Nested
@@ -611,11 +626,11 @@ class LandlordDetailsControllerTests(
         private val individualLandlordId = 1L
         private val orgLandlordId = 2L
         private val unknownLandlordId = 3L
+        private val individualLandlord = MockLandlordData.createIndividualLandlord()
 
         @BeforeEach
         fun setUp() {
-            whenever(landlordService.retrieveLandlordById(individualLandlordId))
-                .thenReturn(MockLandlordData.createIndividualLandlord())
+            whenever(landlordService.retrieveLandlordById(individualLandlordId)).thenReturn(individualLandlord)
             whenever(landlordService.retrieveLandlordById(orgLandlordId)).thenReturn(MockLandlordData.createOrgLandlord())
             whenever(landlordService.retrieveLandlordById(unknownLandlordId)).thenReturn(null)
             whenever(propertyOwnershipService.getRegisteredPropertiesForLandlord(any(), anyOrNull(), any())).thenReturn(emptyList())
@@ -676,6 +691,34 @@ class LandlordDetailsControllerTests(
                     attribute("showDeleteLandlordRecordLink", false)
                     attribute("backUrl", SYSTEM_OPERATOR_DASHBOARD_URL)
                 }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator does not add the act as landlord URL for an org landlord`() {
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(orgLandlordId)).andExpect {
+                model { attributeDoesNotExist("actAsLandlordUrl") }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator adds the act as landlord URL when the landlord can be acted as`() {
+            whenever(actingAsLandlordService.canActAsLandlord(individualLandlord)).thenReturn(true)
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                model { attribute("actAsLandlordUrl", getActAsLandlordPath(individualLandlord.id)) }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator does not add the act as landlord URL when the landlord cannot be acted as`() {
+            whenever(actingAsLandlordService.canActAsLandlord(individualLandlord)).thenReturn(false)
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                model { attributeDoesNotExist("actAsLandlordUrl") }
             }
         }
 
