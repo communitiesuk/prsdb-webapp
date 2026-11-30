@@ -51,6 +51,7 @@ class AddressInUkStepConfig : AbstractRequestableStepConfig<YesOrNo, AddressInUk
         formModel.addressInUk = prefillAddressInUk
         return defaultContent + (FORM_MODEL_ATTR_NAME to formModel)
     }
+
     companion object {
         const val PREFILL_ADDRESS_IN_UK = "addressInUkPrefill"
     }
