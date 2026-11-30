@@ -282,6 +282,12 @@ class PropertyStateSessionBuilder(
         ) = beforePropertyRegistrationFreeholderAddressInUk(jointFreeholders, freeholderName)
             .withFreeholderAddressInUk()
 
+        fun beforePropertyRegistrationFreeholderNonUkAddress(
+            jointFreeholders: Boolean = true,
+            freeholderName: String = "Test Freeholder",
+        ) = beforePropertyRegistrationFreeholderAddressInUk(jointFreeholders, freeholderName)
+            .withFreeholderAddressInUk(addressInUk = false)
+
         fun beforePropertyRegistrationFreeholderSelectAddress(
             jointFreeholders: Boolean = true,
             freeholderName: String = "Test Freeholder",

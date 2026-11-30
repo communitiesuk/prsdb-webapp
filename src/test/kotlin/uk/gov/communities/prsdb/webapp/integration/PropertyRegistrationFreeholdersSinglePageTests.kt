@@ -11,7 +11,9 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholdTypeFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholderAddressInUkFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholderContactTypeFormPagePropertyRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholderLookupAddressFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholderNameFormPagePropertyRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholderNonUkAddressFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholderProvideDetailsFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholdersInfoFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholdersListFormPagePropertyRegistration
@@ -318,6 +320,36 @@ class PropertyRegistrationFreeholdersSinglePageTests : IntegrationTestWithImmuta
             val addressInUkPage = navigator.skipToPropertyRegistrationFreeholderAddressInUkPage()
             addressInUkPage.backLink.clickAndWait()
             assertPageIs(page, FreeholderContactTypeFormPagePropertyRegistration::class)
+        }
+
+        @Test
+        fun `Selecting yes goes to the freeholder lookup address page`(page: Page) {
+            val addressInUkPage = navigator.skipToPropertyRegistrationFreeholderAddressInUkPage()
+            addressInUkPage.submitYes()
+            assertPageIs(page, FreeholderLookupAddressFormPagePropertyRegistration::class)
+        }
+
+        @Test
+        fun `Selecting no goes to the freeholder non-UK address page`(page: Page) {
+            val addressInUkPage = navigator.skipToPropertyRegistrationFreeholderAddressInUkPage()
+            addressInUkPage.submitNo()
+            assertPageIs(page, FreeholderNonUkAddressFormPagePropertyRegistration::class)
+        }
+    }
+
+    @Nested
+    inner class FreeholderNonUkAddressStep {
+        @Test
+        fun `The heading includes the freeholder name`() {
+            val nonUkAddressPage = navigator.skipToPropertyRegistrationFreeholderNonUkAddressPage(freeholderName = "James Hassan")
+            assertThat(nonUkAddressPage.heading).containsText("What is James Hassan’s contact address?")
+        }
+
+        @Test
+        fun `Back link returns to the freeholder address in UK page`(page: Page) {
+            val nonUkAddressPage = navigator.skipToPropertyRegistrationFreeholderNonUkAddressPage()
+            nonUkAddressPage.backLink.clickAndWait()
+            assertPageIs(page, FreeholderAddressInUkFormPagePropertyRegistration::class)
         }
     }
 
