@@ -21,9 +21,12 @@ import org.springframework.ui.ExtendedModelMap
 import uk.gov.communities.prsdb.webapp.config.security.LettingAgentSecurityConfig.Companion.LETTING_AGENT_ROUTES_PREFIX
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.controllers.ActingAsLandlordController.Companion.STOP_ACTING_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.FeatureFlagOverrideController.Companion.FEATURE_FLAG_OVERRIDES_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.HealthCheckController
+import uk.gov.communities.prsdb.webapp.models.viewModels.ActingAsLandlordBannerViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.NavigationLinkViewModel
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordBannerService
 import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 import uk.gov.communities.prsdb.webapp.services.DashboardUrlProvider
 import uk.gov.communities.prsdb.webapp.services.FeatureFlagOverrideService
@@ -51,6 +54,9 @@ class GlobalModelAttributesTests {
     @Mock
     private lateinit var featureFlagOverrideService: FeatureFlagOverrideService
 
+    @Mock
+    private lateinit var actingAsLandlordBannerService: ActingAsLandlordBannerService
+
     private val defaultServiceName = "Register your rental property"
     private val customServiceName = "Check a rental property or landlord"
 
@@ -62,6 +68,7 @@ class GlobalModelAttributesTests {
                 dashboardUrlProvider,
                 manageTeamMembersUrlProvider,
                 featureFlagOverrideService,
+                actingAsLandlordBannerService,
             )
         ReflectionTestUtils.setField(globalModelAttributes, "plausibleSiteId", "test-site-id")
         return globalModelAttributes
@@ -337,6 +344,7 @@ class GlobalModelAttributesTests {
         verify(dashboardUrlProvider, never()).getDashboardUrlForCurrentUser()
         verify(manageTeamMembersUrlProvider, never()).getManageTeamMembersUrlForCurrentUser()
         verifyNoInteractions(messageSource)
+        verifyNoInteractions(actingAsLandlordBannerService)
         assertTrue(model.asMap().isEmpty())
     }
 
@@ -366,6 +374,39 @@ class GlobalModelAttributesTests {
 
         assertNull(model["featureFlagOverridesActive"])
         assertNull(model["featureFlagOverridesUrl"])
+    }
+
+    @Test
+    fun `addGlobalModelAttributes adds the acting as landlord banner when acting as a landlord`() {
+        // Arrange
+        val bannerViewModel = ActingAsLandlordBannerViewModel("Jane Smith", null, "L-CCCC-CCCC", STOP_ACTING_ROUTE)
+        whenever(actingAsLandlordBannerService.getActingAsLandlordBannerViewModel()).thenReturn(bannerViewModel)
+        val globalModelAttributes = createGlobalModelAttributes()
+        val model = ExtendedModelMap()
+        val request = MockHttpServletRequest()
+        request.requestURI = "/"
+
+        // Act
+        globalModelAttributes.addGlobalModelAttributes(model, request)
+
+        // Assert
+        assertEquals(bannerViewModel, model["actingAsLandlordBanner"])
+    }
+
+    @Test
+    fun `addGlobalModelAttributes does not add the acting as landlord banner when not acting as a landlord`() {
+        // Arrange
+        whenever(actingAsLandlordBannerService.getActingAsLandlordBannerViewModel()).thenReturn(null)
+        val globalModelAttributes = createGlobalModelAttributes()
+        val model = ExtendedModelMap()
+        val request = MockHttpServletRequest()
+        request.requestURI = "/"
+
+        // Act
+        globalModelAttributes.addGlobalModelAttributes(model, request)
+
+        // Assert
+        assertNull(model["actingAsLandlordBanner"])
     }
 
     private fun createOAuth2AuthenticationToken(registrationId: String): OAuth2AuthenticationToken {
