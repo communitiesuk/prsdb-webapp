@@ -13,17 +13,21 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseCo
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.OrgLandlordDetailsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateGoverningBodyJourneyPages.GoverningBodyCyaPageUpdateGoverningBody
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateGoverningBodyJourneyPages.OrgGovBodyMemberAddressInUkFormPageUpdateGoverningBody
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateGoverningBodyJourneyPages.OrgGovBodyMemberDobFormPageUpdateGoverningBody
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateGoverningBodyJourneyPages.OrgGovBodyMemberListFormPageUpdateGoverningBody
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateGoverningBodyJourneyPages.OrgGovBodyMemberLookupAddressFormPageUpdateGoverningBody
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateGoverningBodyJourneyPages.OrgGovBodyMemberNameFormPageUpdateGoverningBody
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateGoverningBodyJourneyPages.OrgGovBodyMemberNonUkAddressFormPageUpdateGoverningBody
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateGoverningBodyJourneyPages.OrgGovBodyMemberSelectAddressFormPageUpdateGoverningBody
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateGoverningBodyJourneyPages.OrgGovBodyWhoToProvideFormPageUpdateGoverningBody
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.LeadTrusteeAddressInUkPageUpdateLeadTrustee
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.LeadTrusteeAddressLookupPageUpdateLeadTrustee
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.LeadTrusteeCyaPageUpdateLeadTrustee
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.LeadTrusteeDobFormPageUpdateLeadTrustee
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.LeadTrusteeEmailFormPageUpdateLeadTrustee
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.LeadTrusteeNameFormPageUpdateLeadTrustee
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.LeadTrusteeNonUkAddressPageUpdateLeadTrustee
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.LeadTrusteePhoneFormPageUpdateLeadTrustee
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.LeadTrusteeSelectAddressPageUpdateLeadTrustee
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.OrgAddressInUkFormPageUpdateLandlordDetails
@@ -42,6 +46,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandl
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.OrgPhoneNumberFormPageUpdateLandlordDetails
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.OrgSelectAddressFormPageUpdateLandlordDetails
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateOrganisationTypeJourneyPages.LeadTrusteeAddressFormPageUpdateOrganisationType
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateOrganisationTypeJourneyPages.LeadTrusteeAddressInUkFormPageUpdateOrganisationType
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateOrganisationTypeJourneyPages.LeadTrusteeDobFormPageUpdateOrganisationType
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateOrganisationTypeJourneyPages.LeadTrusteeEmailFormPageUpdateOrganisationType
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateOrganisationTypeJourneyPages.LeadTrusteeNameFormPageUpdateOrganisationType
@@ -430,6 +435,9 @@ class OrganisationLandlordUpdateJourneyTests : IntegrationTestWithMutableData("d
         val leadTrusteePhonePage = assertPageIs(page, LeadTrusteePhoneFormPageUpdateOrganisationType::class)
         leadTrusteePhonePage.submitPhoneNumber(LEAD_TRUSTEE_PHONE)
 
+        val leadTrusteeAddressInUkPage = assertPageIs(page, LeadTrusteeAddressInUkFormPageUpdateOrganisationType::class)
+        leadTrusteeAddressInUkPage.submitYes()
+
         val leadTrusteeLookupAddressPage = assertPageIs(page, LeadTrusteeAddressFormPageUpdateOrganisationType::class)
         leadTrusteeLookupAddressPage.submitPostcodeAndBuildingNameOrNumber("EG1 2AA", "1")
 
@@ -505,6 +513,9 @@ class OrganisationLandlordUpdateJourneyTests : IntegrationTestWithMutableData("d
 
         val leadTrusteePhonePage = assertPageIs(page, LeadTrusteePhoneFormPageUpdateOrganisationType::class)
         leadTrusteePhonePage.submitPhoneNumber(LEAD_TRUSTEE_PHONE)
+
+        val leadTrusteeAddressInUkPage = assertPageIs(page, LeadTrusteeAddressInUkFormPageUpdateOrganisationType::class)
+        leadTrusteeAddressInUkPage.submitYes()
 
         val leadTrusteeLookupAddressPage = assertPageIs(page, LeadTrusteeAddressFormPageUpdateOrganisationType::class)
         leadTrusteeLookupAddressPage.submitPostcodeAndBuildingNameOrNumber("EG1 2AA", "1")
@@ -598,6 +609,9 @@ class OrganisationLandlordUpdateJourneyTests : IntegrationTestWithMutableData("d
             BaseComponent.assertThat(dobPage.form.yearInput).hasValue("1974")
             dobPage.submitDate("19", "4", "1980")
 
+            val addressInUkPage = assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageUpdateGoverningBody::class)
+            addressInUkPage.submitYes()
+
             val lookupAddressPage = assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageUpdateGoverningBody::class)
             lookupAddressPage.submitPostcodeAndBuildingNameOrNumber("EG1 2AA", "1")
 
@@ -609,6 +623,32 @@ class OrganisationLandlordUpdateJourneyTests : IntegrationTestWithMutableData("d
             assertThat(memberListPage.summaryList.getRowByIndex(0).key).containsText("Person 1")
             assertThat(memberListPage.summaryList.getRowByIndex(0).value).containsText("Updated Trustee Name")
 
+            memberListPage.addAnotherButton.click()
+
+            val newWhoToProvidePage = assertPageIs(page, OrgGovBodyWhoToProvideFormPageUpdateGoverningBody::class)
+            newWhoToProvidePage.submitWhoToProvide(GoverningBodyMemberType.TRUSTEE)
+
+            val newNamePage = assertPageIs(page, OrgGovBodyMemberNameFormPageUpdateGoverningBody::class)
+            newNamePage.submitName("Claire Dubois")
+
+            val newDobPage = assertPageIs(page, OrgGovBodyMemberDobFormPageUpdateGoverningBody::class)
+            newDobPage.submitDate("5", "6", "1985")
+
+            val newAddressInUkPage = assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageUpdateGoverningBody::class)
+            newAddressInUkPage.submitNo()
+
+            val nonUkAddressPage = assertPageIs(page, OrgGovBodyMemberNonUkAddressFormPageUpdateGoverningBody::class)
+            nonUkAddressPage.submitAddress(
+                addressLineOne = "1 Rue de Rivoli",
+                townOrCity = "Paris",
+                postcode = "75001",
+                country = "France",
+            )
+
+            memberListPage = assertPageIs(page, OrgGovBodyMemberListFormPageUpdateGoverningBody::class)
+            BaseComponent.assertThat(memberListPage.heading).containsText("added 3 people")
+            assertThat(memberListPage.summaryList.getRowByIndex(2).value).containsText("Claire Dubois")
+
             memberListPage.form.submit()
 
             val cyaPage = assertPageIs(page, GoverningBodyCyaPageUpdateGoverningBody::class)
@@ -617,6 +657,9 @@ class OrganisationLandlordUpdateJourneyTests : IntegrationTestWithMutableData("d
             BaseComponent.assertThat(firstCard.title).containsText("Trustee")
             val secondCard = cyaPage.governingBodyMemberCard(1)
             BaseComponent.assertThat(secondCard.title).containsText("Partner")
+            val thirdCard = cyaPage.governingBodyMemberCard(2)
+            BaseComponent.assertThat(thirdCard).containsText("Claire Dubois")
+            BaseComponent.assertThat(thirdCard).containsText("1 Rue de Rivoli")
 
             // check that pressing Change on the CYA page can update the landlord
             firstCard.getAction("Change").link.clickAndWait()
@@ -631,6 +674,9 @@ class OrganisationLandlordUpdateJourneyTests : IntegrationTestWithMutableData("d
 
             val dobChangePage = assertPageIs(page, OrgGovBodyMemberDobFormPageUpdateGoverningBody::class)
             dobChangePage.submitDate("1", "1", "1990")
+
+            val addressInUkChangePage = assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageUpdateGoverningBody::class)
+            addressInUkChangePage.submitYes()
 
             val lookupAddressChangePage = assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageUpdateGoverningBody::class)
             lookupAddressChangePage.submitPostcodeAndBuildingNameOrNumber("EG1 2AA", "1")
@@ -650,12 +696,16 @@ class OrganisationLandlordUpdateJourneyTests : IntegrationTestWithMutableData("d
 
             orgLandlordDetailsPage = assertPageIs(page, OrgLandlordDetailsPage::class)
             orgLandlordDetailsPage.tabs.goToOrganisationContacts()
-            assertEquals(2, orgLandlordDetailsPage.governingBodyMemberCardCount())
+            assertEquals(3, orgLandlordDetailsPage.governingBodyMemberCardCount())
             val updatedCard = orgLandlordDetailsPage.governingBodyMemberCard("1. Trustee")
             assertThat(updatedCard.summaryList.roleRow.value).containsText("Trustee")
             assertThat(updatedCard.summaryList.nameRow.value).containsText("Updated Trustee Name")
             assertThat(updatedCard.summaryList.dateOfBirthRow.value).containsText("19 April 1980")
             assertThat(updatedCard.summaryList.addressRow.value).containsText("1 PRSDB Square")
+            val internationalCard = orgLandlordDetailsPage.governingBodyMemberCard("3. Trustee")
+            assertThat(internationalCard.summaryList.nameRow.value).containsText("Claire Dubois")
+            assertThat(internationalCard.summaryList.addressRow.value).containsText("1 Rue de Rivoli")
+            assertThat(internationalCard.summaryList.addressRow.value).containsText("Paris")
         }
     }
 
@@ -695,6 +745,10 @@ class OrganisationLandlordUpdateJourneyTests : IntegrationTestWithMutableData("d
             val phonePage = assertPageIs(page, LeadTrusteePhoneFormPageUpdateLeadTrustee::class)
             phonePage.submitPhoneNumber("07999888777")
 
+            // Lead Trustee Address in UK
+            val addressInUkPage = assertPageIs(page, LeadTrusteeAddressInUkPageUpdateLeadTrustee::class)
+            addressInUkPage.submitYes()
+
             // Lead Trustee Address Lookup
             val addressLookupPage = assertPageIs(page, LeadTrusteeAddressLookupPageUpdateLeadTrustee::class)
             addressLookupPage.submitPostcodeAndBuildingNameOrNumber("EG1 2AA", "1")
@@ -716,6 +770,39 @@ class OrganisationLandlordUpdateJourneyTests : IntegrationTestWithMutableData("d
             val updatedDetailsPage = assertPageIs(page, OrgLandlordDetailsPage::class)
             updatedDetailsPage.tabs.goToOrganisationContacts()
             assertThat(updatedDetailsPage.leadTrusteeCard.summaryList.nameRow.value).containsText(newName)
+        }
+
+        @Test
+        fun `A trust org landlord can update the lead trustee address to a non-UK address`(page: Page) {
+            val orgLandlordDetailsPage = navigator.goToOrgLandlordDetails()
+            orgLandlordDetailsPage.tabs.goToOrganisationContacts()
+            orgLandlordDetailsPage.leadTrusteeCard
+                .getAction("Change")
+                .link
+                .clickAndWait()
+
+            assertPageIs(page, LeadTrusteeNameFormPageUpdateLeadTrustee::class).submitName("Updated Trustee Name")
+            assertPageIs(page, LeadTrusteeDobFormPageUpdateLeadTrustee::class).submitDate("15", "6", "1985")
+            assertPageIs(page, LeadTrusteeEmailFormPageUpdateLeadTrustee::class).submitEmail("updated.trustee@example.com")
+            assertPageIs(page, LeadTrusteePhoneFormPageUpdateLeadTrustee::class).submitPhoneNumber("07999888777")
+
+            val addressInUkPage = assertPageIs(page, LeadTrusteeAddressInUkPageUpdateLeadTrustee::class)
+            addressInUkPage.submitNo()
+
+            val nonUkAddressPage = assertPageIs(page, LeadTrusteeNonUkAddressPageUpdateLeadTrustee::class)
+            nonUkAddressPage.submitAddress(
+                addressLineOne = "1 Rue de Rivoli",
+                townOrCity = "Paris",
+                postcode = "75001",
+            )
+
+            val cyaPage = assertPageIs(page, LeadTrusteeCyaPageUpdateLeadTrustee::class)
+            assertThat(cyaPage.leadTrusteeCard.summaryList.addressRow.value).containsText("1 Rue de Rivoli")
+            cyaPage.submit()
+
+            val updatedDetailsPage = assertPageIs(page, OrgLandlordDetailsPage::class)
+            updatedDetailsPage.tabs.goToOrganisationContacts()
+            assertThat(updatedDetailsPage.leadTrusteeCard.summaryList.addressRow.value).containsText("1 Rue de Rivoli")
         }
     }
 }
