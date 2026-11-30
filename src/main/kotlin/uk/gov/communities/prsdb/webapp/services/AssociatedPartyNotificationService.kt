@@ -168,21 +168,16 @@ class AssociatedPartyNotificationService(
         // TODO PDJB-2280: Decide how country should appear in letter addresses (Notify's last-line and seven-line rules)
         val addressLines = listOf(name) + address.toMultiLineAddress().lines()
 
-        // Notify accepts at most seven lines; keep the postcode and international country on separate lines.
+        // Notify accepts at most seven lines; condense the middle while keeping the final line separate.
         if (addressLines.size <= LetterAddressDataModel.MAX_ADDRESS_LINES) {
             return LetterAddressDataModel(addressLines)
         }
 
-        val trailingLinesToPreserve = if (address.isInternational) 2 else 1
-        val leadingLinesToPreserve = LetterAddressDataModel.MAX_ADDRESS_LINES - trailingLinesToPreserve - 1
-        val linesToCondense =
-            addressLines
-                .drop(leadingLinesToPreserve)
-                .dropLast(trailingLinesToPreserve)
+        val linesToCondense = addressLines.drop(LetterAddressDataModel.MAX_ADDRESS_LINES - 2)
         val condensedAddressLines =
-            addressLines.take(leadingLinesToPreserve) +
-                linesToCondense.joinToString(", ") +
-                addressLines.takeLast(trailingLinesToPreserve)
+            addressLines.take(LetterAddressDataModel.MAX_ADDRESS_LINES - 2) +
+                linesToCondense.dropLast(1).joinToString(", ") +
+                linesToCondense.last()
         return LetterAddressDataModel(condensedAddressLines)
     }
 }
