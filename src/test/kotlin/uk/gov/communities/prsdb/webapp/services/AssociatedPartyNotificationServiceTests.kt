@@ -165,7 +165,44 @@ class AssociatedPartyNotificationServiceTests {
         // Assert
         assertEquals(AssociatedPartyNotificationOutcome.LETTER_SENT, outcome)
         verify(letterNotificationService).sendLetter(
-            LetterAddressDataModel(listOf("Sarah Thompson", "Flat 2", "18 Market Street", "Bristol", "BS1 4DJ", "England")),
+            LetterAddressDataModel(listOf("Sarah Thompson", "Flat 2", "18 Market Street", "Bristol", "BS1 4DJ")),
+            expectedLetter,
+        )
+        verifyNoInteractions(emailNotificationService)
+    }
+
+    @Test
+    fun `freeholder letter destination includes country for an international address`() {
+        // Arrange
+        val internationalAddress =
+            AddressDataModel
+                .fromManualAddressData("1 Rue Example", "Paris", "75001", country = "France")
+                .copy(isInternational = true)
+        val freeholder = createFreeholderModel(name = "Sarah Thompson", address = internationalAddress)
+        val propertyOwnership =
+            createPropertyOwnership(
+                address = createAddress(singleLineAddress = "12 Real Street, Bristol, BS8 1AA"),
+                landlords = mutableSetOf(createIndividualLandlord(name = "Jamie Jameson", email = "jamie@example.com")),
+            )
+        val expectedLetter =
+            expectedFreeholderAddedToPropertyLetter.copy(
+                landlords = listOf("Jamie Jameson (jamie@example.com)"),
+                freeholderAddress = "1 Rue Example\nParis\n75001\nFrance",
+            )
+        whenever(absoluteUrlProvider.buildLandlordPrivacyNoticeLetterDisplayUrl())
+            .thenReturn("example.test/landlord/privacy-notice")
+
+        // Act
+        val outcome =
+            associatedPartyNotificationService.sendNotificationToFreeholderAddedToProperty(
+                freeholder,
+                propertyOwnership,
+            )
+
+        // Assert
+        assertEquals(AssociatedPartyNotificationOutcome.LETTER_SENT, outcome)
+        verify(letterNotificationService).sendLetter(
+            LetterAddressDataModel(listOf("Sarah Thompson", "1 Rue Example", "Paris", "75001", "France")),
             expectedLetter,
         )
         verifyNoInteractions(emailNotificationService)
@@ -325,7 +362,7 @@ class AssociatedPartyNotificationServiceTests {
         // Assert
         assertEquals(AssociatedPartyNotificationOutcome.LETTER_SENT, outcome)
         verify(letterNotificationService).sendLetter(
-            LetterAddressDataModel(listOf("Daniel Roberts", "Flat 2", "18 Market Street", "Bristol", "BS1 4DJ", "England")),
+            LetterAddressDataModel(listOf("Daniel Roberts", "Flat 2", "18 Market Street", "Bristol", "BS1 4DJ")),
             expectedSuperiorLandlordAddedToPropertyLetter,
         )
         verifyNoInteractions(emailNotificationService)
@@ -576,7 +613,7 @@ class AssociatedPartyNotificationServiceTests {
         // Assert
         assertEquals(AssociatedPartyNotificationOutcome.LETTER_SENT, outcome)
         verify(letterNotificationService).sendLetter(
-            LetterAddressDataModel(listOf("Daniel Roberts", "Flat 2", "18 Market Street", "Bristol", "BS1 4DJ", "England")),
+            LetterAddressDataModel(listOf("Daniel Roberts", "Flat 2", "18 Market Street", "Bristol", "BS1 4DJ")),
             letter,
         )
         verifyNoInteractions(emailNotificationService)
@@ -593,7 +630,7 @@ class AssociatedPartyNotificationServiceTests {
         // Assert
         assertEquals(AssociatedPartyNotificationOutcome.LETTER_SENT, outcome)
         verify(letterNotificationService).sendLetter(
-            LetterAddressDataModel(listOf("Sarah Thompson", "Flat 2", "18 Market Street", "Bristol", "BS1 4DJ", "England")),
+            LetterAddressDataModel(listOf("Sarah Thompson", "Flat 2", "18 Market Street", "Bristol", "BS1 4DJ")),
             letter,
         )
         verifyNoInteractions(emailNotificationService)
@@ -665,8 +702,84 @@ class AssociatedPartyNotificationServiceTests {
                     "Flat 2",
                     "12",
                     "Rose Court",
-                    "High Street, Example Locality, London, SW1A 1AA",
-                    "England",
+                    "High Street, Example Locality, London",
+                    "SW1A 1AA",
+                ),
+            ),
+            letter,
+        )
+    }
+
+    @Test
+    fun `sendNotification condenses a long international address while keeping the postcode and country separate`() {
+        // Arrange
+        val fullAddress =
+            AddressDataModel(
+                singleLineAddress =
+                    "Example Organisation, Flat 2, 12 Rue Example, Le Marais, Paris, 75001",
+                organisation = "Example Organisation",
+                subBuilding = "Flat 2",
+                buildingNumber = "12",
+                streetName = "Rue Example",
+                locality = "Le Marais",
+                townName = "Paris",
+                postcode = "75001",
+                country = "France",
+                isInternational = true,
+            )
+        val freeholder = createFreeholderModel(name = "Daniel Roberts", address = fullAddress)
+
+        // Act
+        sendNotificationToFreeholder(freeholder)
+
+        // Assert
+        verify(letterNotificationService).sendLetter(
+            LetterAddressDataModel(
+                listOf(
+                    "Daniel Roberts",
+                    "Example Organisation",
+                    "Flat 2",
+                    "12 Rue Example",
+                    "Le Marais, Paris",
+                    "75001",
+                    "France",
+                ),
+            ),
+            letter,
+        )
+    }
+
+    @Test
+    fun `sendNotification does not condense an international address that fits in seven lines`() {
+        // Arrange
+        val internationalAddress =
+            AddressDataModel(
+                singleLineAddress = "Example Organisation, Flat 2, 12 Rue Example, Paris, 75001",
+                organisation = "Example Organisation",
+                subBuilding = "Flat 2",
+                buildingNumber = "12",
+                streetName = "Rue Example",
+                townName = "Paris",
+                postcode = "75001",
+                country = "France",
+                isInternational = true,
+            )
+        val freeholder = createFreeholderModel(name = "Daniel Roberts", address = internationalAddress)
+
+        // Act
+        sendNotificationToFreeholder(freeholder)
+
+        // Assert
+        verify(letterNotificationService).sendLetter(
+            LetterAddressDataModel(
+                listOf(
+                    "Daniel Roberts",
+                    "Example Organisation",
+                    "Flat 2",
+                    "12 Rue Example",
+                    "Paris",
+                    "75001",
+                    "France",
                 ),
             ),
             letter,
@@ -695,8 +808,8 @@ class AssociatedPartyNotificationServiceTests {
                     "Flat 2",
                     "12",
                     "Rose Court",
-                    "High Street, Example Locality, London, SW1A 1AA",
-                    "England",
+                    "High Street, Example Locality, London",
+                    "SW1A 1AA",
                 ),
             ),
             letter,
