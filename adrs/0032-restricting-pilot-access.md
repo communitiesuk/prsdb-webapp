@@ -2,7 +2,9 @@
 
 ## Status
 
-Accepted
+Superseded
+
+Passcodes were removed after the private beta closed (PDJB-2156).
 
 Date of decision: 2025-07-03
 
