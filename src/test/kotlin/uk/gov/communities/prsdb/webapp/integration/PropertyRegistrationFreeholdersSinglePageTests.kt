@@ -326,7 +326,7 @@ class PropertyRegistrationFreeholdersSinglePageTests : IntegrationTestWithImmuta
         @Test
         fun `The heading includes the freeholder name`() {
             val lookupAddressPage = navigator.skipToPropertyRegistrationFreeholderLookupAddressPage(freeholderName = "James Hassan")
-            assertThat(lookupAddressPage.heading).containsText("What is James Hassan’s address?")
+            assertThat(lookupAddressPage.heading).containsText("What is James Hassan’s contact address?")
         }
 
         @Test
@@ -351,7 +351,7 @@ class PropertyRegistrationFreeholdersSinglePageTests : IntegrationTestWithImmuta
         @Test
         fun `The heading includes the freeholder name`() {
             val manualAddressPage = navigator.skipToPropertyRegistrationFreeholderManualAddressPage(freeholderName = "James Hassan")
-            assertThat(manualAddressPage.heading).containsText("What is James Hassan’s address?")
+            assertThat(manualAddressPage.heading).containsText("What is James Hassan’s contact address?")
         }
     }
 

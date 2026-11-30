@@ -269,12 +269,10 @@ freeholders:
       error:
         missing: Select if their contact address is in the UK
     lookup:
-      fieldSetHeading: What is {0}’s address?
+      fieldSetHeading: What is {0}’s contact address?
     select:
       fieldSetHeading: Select {0}’s address
     manual:
-      fieldSetHeading: What is {0}’s address?
-    nonUk:
       fieldSetHeading: What is {0}’s contact address?
   list:
     heading:

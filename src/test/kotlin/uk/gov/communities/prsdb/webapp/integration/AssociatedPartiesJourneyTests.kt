@@ -240,7 +240,7 @@ class AssociatedPartiesJourneyTests : IntegrationTestWithImmutableData("data-loc
             selectAddressPage.selectAddressAndSubmit(MANUAL_ADDRESS_CHOSEN)
 
             val manualAddressPage = assertPageIs(page, FreeholderManualAddressFormPagePropertyRegistration::class)
-            assertThat(manualAddressPage.heading).containsText("What is Test Freeholder’s address?")
+            assertThat(manualAddressPage.heading).containsText("What is Test Freeholder’s contact address?")
             manualAddressPage.submitAddress(
                 addressLineOne = "4 Freeholder Road",
                 addressLineTwo = "Suite 2",
@@ -265,7 +265,7 @@ class AssociatedPartiesJourneyTests : IntegrationTestWithImmutableData("data-loc
             noAddressFoundPage.form.submit()
 
             val manualAddressPage = assertPageIs(page, FreeholderManualAddressFormPagePropertyRegistration::class)
-            assertThat(manualAddressPage.heading).containsText("What is Test Freeholder’s address?")
+            assertThat(manualAddressPage.heading).containsText("What is Test Freeholder’s contact address?")
             manualAddressPage.submitAddress(
                 addressLineOne = "4 Freeholder Road",
                 addressLineTwo = "Suite 2",
