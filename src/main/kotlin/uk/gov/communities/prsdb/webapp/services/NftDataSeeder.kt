@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Profile
 import uk.gov.communities.prsdb.webapp.annotations.taskAnnotations.PrsdbTaskService
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
 import uk.gov.communities.prsdb.webapp.constants.enums.RegistrationNumberType
+import uk.gov.communities.prsdb.webapp.constants.enums.SystemOperatorRole
 import uk.gov.communities.prsdb.webapp.database.dao.NftDataSeederDao
 import uk.gov.communities.prsdb.webapp.database.entity.Address
 import uk.gov.communities.prsdb.webapp.database.repository.LocalCouncilRepository
@@ -214,7 +215,11 @@ class NftDataSeeder(
         val systemOperatorStmt = nftDataSeederDao.prepareSystemOperatorStatement()
 
         try {
-            repeat(numOfSystemOperators) { addSystemOperatorToBatch(prsdbUserStmt, systemOperatorStmt) }
+            // The first system operator is an admin so that each seeded environment has one
+            repeat(numOfSystemOperators) { index ->
+                val role = if (index == 0) SystemOperatorRole.ADMIN else SystemOperatorRole.STANDARD
+                addSystemOperatorToBatch(prsdbUserStmt, systemOperatorStmt, role)
+            }
 
             prsdbUserStmt.executeBatch()
             systemOperatorStmt.executeBatch()
@@ -510,6 +515,7 @@ class NftDataSeeder(
     private fun addSystemOperatorToBatch(
         prsdbUserStmt: PreparedStatement,
         systemOperatorStmt: PreparedStatement,
+        role: SystemOperatorRole,
     ) {
         val subjectIdentifier = NftDataFaker.generateSubjectIdentifier()
         val createdDate = NftDataFaker.generateCreatedDate()
@@ -521,6 +527,7 @@ class NftDataSeeder(
         systemOperatorStmt.setTimestamp(1, createdDate)
         systemOperatorStmt.setTimestamp(2, NftDataFaker.generateLastModifiedDate(createdDate))
         systemOperatorStmt.setString(3, subjectIdentifier)
+        systemOperatorStmt.setInt(4, role.ordinal)
         systemOperatorStmt.addBatch()
     }
 
