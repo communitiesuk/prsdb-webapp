@@ -479,12 +479,15 @@ same PR process below)
 
 ### PR process
 
-The normal process is simply to raise a PR merging `main` into `test`, name the PR "Release main to test #n" for the nth release to `test`.
+Every code release goes through a release branch rather than raising a PR directly from `main`:
+
+- Create a branch from `test`, named `release/main-to-test-n` for the nth release to `test`
+- Merge `main` into the branch using a normal merge (see [merge conflicts](#merge-conflicts) if it conflicts)
+- Raise a PR merging the release branch into `test`, named "Release main to test #n"
+
 For the PR description add a list of all the commits that will be included and their ticket numbers.
 In most cases this will be all that is required as all features on integration will have been QA'd, demoed, and be ready for review.
 Use the same release number between the webapp repo and infra repo.
-
-Normal code releases do not need a separate release branch unless the PR has [merge conflicts](#merge-conflicts).
 
 Go and find the release tracking Jira ticket:
 
@@ -498,8 +501,7 @@ Read the release ticket carefully! The template contains steps you should make s
 - Add your PR to the list in ticket
 - Make sure you're happy with all the ticket steps before returning to the PR.
 
-Note: You will probably see the message "This branch is out-of-date with the base branch" on your PR. This does not need to be resolved and
-can be ignored.
+If `test` advances before the release is merged, merge the latest `test` into the release branch and recheck the PR.
 
 In the rare case that there are changes on `main` that we do not want to release to `test`:
 
@@ -512,12 +514,11 @@ In the rare case that there are changes on `main` that we do not want to release
 
 #### Merge conflicts
 
-If a release PR has merge conflicts, resolve them on a separate branch rather than on the source branch:
+If merging `main` into the release branch conflicts, resolve the conflicts on the release branch, never on `main`:
 
-- Create a branch from `test`, e.g. `release/main-to-test-52`
-- Merge `main` into the branch and resolve the conflicts
-- Raise a replacement PR from the branch into `test`, keeping the release title and notes. Update the link on the
-  release ticket and close the original PR
+- Resolve the conflicts and complete the merge commit on the release branch, e.g. `release/main-to-test-52`
+- Review feature-flag conflicts flag by flag rather than accepting a whole config file, as `test` may contain a newer
+  feature release
 - Merge the PR using a **normal merge, not squash**
 
 There is no need to merge the resolution back into `main`, because the normal merge into `test` keeps the history
