@@ -84,9 +84,9 @@ class RegisteredPropertyViewModelsTests {
 
         @ParameterizedTest
         @CsvSource(
-            "SELECTIVE_LICENCE,licensing.licensingType.radios.option.selectiveLicence.label",
-            "HMO_MANDATORY_LICENCE,licensing.licensingType.radios.option.hmoMandatory.label",
-            "HMO_ADDITIONAL_LICENCE,licensing.licensingType.radios.option.hmoAdditional.label",
+            "SELECTIVE_LICENCE,licensing.licensingType.summary.selectiveLicence",
+            "HMO_MANDATORY_LICENCE,licensing.licensingType.summary.hmoMandatory",
+            "HMO_ADDITIONAL_LICENCE,licensing.licensingType.summary.hmoAdditional",
             "NO_LICENSING,licensing.checkAnswers.noLicensing",
         )
         fun `Returns correct licensing display name for licence`(
