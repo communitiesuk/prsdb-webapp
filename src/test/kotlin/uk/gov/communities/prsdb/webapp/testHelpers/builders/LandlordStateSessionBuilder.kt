@@ -448,6 +448,8 @@ class LandlordStateSessionBuilder(
 
         fun beforeLookupAddress() = beforeAddressInUk().withAddressInUk()
 
+        fun beforeNonUkManualAddress() = beforeAddressInUk().withAddressInUk(false)
+
         fun beforeSelectAddress() = beforeLookupAddress().withLookupAddress()
 
         fun beforeManualAddress() = beforeSelectAddress().withManualAddressSelected()

@@ -351,6 +351,22 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
     }
 
     @Nested
+    inner class LandlordRegistrationStepNonUkManualAddress {
+        @Test
+        fun `Submitting empty data fields returns errors`(page: Page) {
+            val nonUkManualAddressPage = navigator.skipToLandlordRegistrationNonUkManualAddressPage()
+            nonUkManualAddressPage.submitAddress(country = "")
+            assertThat(nonUkManualAddressPage.form.getErrorMessage("addressLineOne"))
+                .containsText("Enter the first line of an address, typically the building and street")
+            assertThat(nonUkManualAddressPage.form.getErrorMessage("townOrCity")).containsText("Enter town or city")
+            assertThat(
+                nonUkManualAddressPage.form.getErrorMessage("postcode"),
+            ).containsText("Enter postcode — if your address does not have a postcode, enter ‘none’")
+            assertThat(nonUkManualAddressPage.form.getErrorMessage("country")).containsText("Enter country")
+        }
+    }
+
+    @Nested
     inner class LandlordRegistrationConfirmation {
         @Test
         fun `Navigating here without a registered landlord returns a 403 error page`(page: Page) {

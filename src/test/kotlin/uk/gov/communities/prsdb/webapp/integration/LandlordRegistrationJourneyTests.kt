@@ -317,6 +317,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
             addressLineOne = "1 Rue de Rivoli",
             townOrCity = "Paris",
             postcode = "75001",
+            county = "France",
         )
 
         val checkAnswersPage = assertPageIs(page, CheckAnswersPageLandlordRegistration::class)
@@ -329,7 +330,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
                 assertNotNull(userToLandlordService.getLandlordForBaseUserId("urn:fdc:gov.uk:2022:UVWXY")),
             )
         assertEquals(
-            AddressDataModel.manualAddressDataToSingleLineAddress("1 Rue de Rivoli", "Paris", "75001"),
+            AddressDataModel.manualAddressDataToSingleLineAddress("1 Rue de Rivoli", "Paris", "75001", county = "France"),
             createdLandlord.address.singleLineAddress,
         )
     }
