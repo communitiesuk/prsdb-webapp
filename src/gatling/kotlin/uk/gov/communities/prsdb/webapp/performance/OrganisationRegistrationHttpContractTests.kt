@@ -192,7 +192,7 @@ class OrganisationRegistrationHttpContractTests {
                         """<input type="radio" name="landlordType" value="INDIVIDUAL">""" +
                             """<input type="radio" name="landlordType" value="ORGANISATION">"""
                     "organisation-name" -> """<input name="orgName">"""
-                    "organisation-address/address-in-uk" ->
+                    "organisation-address/address-in-uk", "lead-trustee-address/address-in-uk" ->
                         """<input type="radio" name="addressInUk" value="true">""" +
                             """<input type="radio" name="addressInUk" value="false">"""
                     "organisation-type" ->
@@ -225,6 +225,9 @@ class OrganisationRegistrationHttpContractTests {
                             "OTHER",
                         ).joinToString("") { """<input type="radio" name="whoToProvide" value="$it">""" }
                     "organisation-main-contact" -> """<input name="name"><input name="emailAddress"><input name="phoneNumber">"""
+                    "organisation-governing-body-member-address/address-in-uk" ->
+                        """<input type="radio" name="addressInUk" value="true">""" +
+                            """<input type="radio" name="addressInUk" value="false">"""
                     "check-answers" -> answers.values.flatten().joinToString("") { "<p>$it</p>" }
                     else ->
                         when {
@@ -289,7 +292,9 @@ class OrganisationRegistrationHttpContractTests {
                     "lead-trustee-name" -> "lead-trustee-dob".also { record("leadTrustee", "name") }
                     "lead-trustee-dob" -> "lead-trustee-email"
                     "lead-trustee-email" -> "lead-trustee-phone".also { record("leadTrusteeEmail", "emailAddress") }
-                    "lead-trustee-phone" -> "lead-trustee-address/lookup-address"
+                    "lead-trustee-phone" -> "lead-trustee-address/address-in-uk"
+                    "lead-trustee-address/address-in-uk" ->
+                        "lead-trustee-address/lookup-address".takeIf { post.first("addressInUk") == "true" }
                     "organisation-charity" -> {
                         record("charity", "charity")
                         if (post.first("charity") == "true") "organisation-charity-registered-with" else "organisation-companies-house"
@@ -308,7 +313,9 @@ class OrganisationRegistrationHttpContractTests {
                                 "members",
                             ) { mutableListOf() }.add(post.first("name")!!)
                         }
-                    "organisation-governing-body-member-dob" -> "organisation-governing-body-member-address/lookup-address"
+                    "organisation-governing-body-member-dob" -> "organisation-governing-body-member-address/address-in-uk"
+                    "organisation-governing-body-member-address/address-in-uk" ->
+                        "organisation-governing-body-member-address/lookup-address".takeIf { post.first("addressInUk") == "true" }
                     "organisation-governing-body-member-list" -> "organisation-main-contact"
                     "organisation-main-contact" ->
                         "check-answers".also {
