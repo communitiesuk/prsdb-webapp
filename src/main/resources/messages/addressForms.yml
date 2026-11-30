@@ -11,7 +11,7 @@ addressInUk:
         missing: Select if the organisation is based in the UK
 lookupAddress:
   landlordRegistration:
-    fieldSetHeading: What is your contact address?
+    fieldSetHeading: What is your home address?
   trusteeRegistration:
     fieldSetHeading: What is the lead trustee’s contact address?
     fieldSetHint: Use an address where the trustee can receive correspondence
@@ -92,7 +92,7 @@ noAddressFound:
     text: Enter address manually
 manualAddress:
   landlordRegistration:
-    fieldSetHeading: What is your contact address?
+    fieldSetHeading: What is your home address?
   trusteeRegistration:
     fieldSetHeading: What is the lead trustee’s contact address?
   govBodyMemberRegistration:
