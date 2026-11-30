@@ -28,6 +28,7 @@ import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlor
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepository
 import uk.gov.communities.prsdb.webapp.database.repository.SavedJourneyStateRepository
 import uk.gov.communities.prsdb.webapp.exceptions.NoLandlordEmailRecipientsException
+import uk.gov.communities.prsdb.webapp.exceptions.NotificationSendFailureReason
 import uk.gov.communities.prsdb.webapp.exceptions.TransientEmailSentException
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.VirusScanUnsuccessfulEmail
@@ -278,7 +279,7 @@ class VirusNotificationEmailHandlerTests {
                 expectedCertType(CertificateType.GasSafetyCert),
                 listOf("landlord1@example.com", "landlord2@example.com"),
             )
-        doThrow(TransientEmailSentException("rate limited"))
+        doThrow(TransientEmailSentException(NotificationSendFailureReason.MINUTE_LIMIT, "rate limited"))
             .whenever(emailNotificationService)
             .sendEmail(eq(landlordRecipientAddress(0)), any())
         val callbackData = EmailNotificationData.OwnerEmailNotification(ownershipId, CertificateType.GasSafetyCert)
@@ -362,7 +363,7 @@ class VirusNotificationEmailHandlerTests {
     private fun expectedIncompletePropertyEmail(certType: CertificateType) =
         VirusScanUnsuccessfulEmail(
             certificateType = expectedCertType(certType),
-            propertyAddress = "1 Main St\nAnytown",
+            propertyAddress = "1 Main St\nAnytown\nEngland",
         )
 
     @ParameterizedTest
@@ -569,7 +570,7 @@ class VirusNotificationEmailHandlerTests {
             ownership.id,
             VirusScanUnsuccessfulEmail(
                 certificateType = bodyCertificateType,
-                propertyAddress = "123 Main St\nAnytown",
+                propertyAddress = "123 Main St\nAnytown\nEngland",
             ),
             landlords,
         )
