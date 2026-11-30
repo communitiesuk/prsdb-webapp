@@ -87,6 +87,24 @@ class OrganisationalLandlordUserServiceTests {
     }
 
     @Test
+    fun `getOrganisationalLandlordUserInOrganisationOrNull returns the user when they belong to the organisation`() {
+        whenever(mockOrganisationLandlord.id).thenReturn(1L)
+        val user = MockLandlordData.createOrganisationalLandlordUser(organisationalLandlord = mockOrganisationLandlord)
+        whenever(mockOrganisationalLandlordUserRepository.findById(5)).thenReturn(Optional.of(user))
+
+        assertEquals(user, organisationalLandlordUserService.getOrganisationalLandlordUserInOrganisationOrNull(1L, 5))
+    }
+
+    @Test
+    fun `getOrganisationalLandlordUserInOrganisationOrNull returns null when the user belongs to a different organisation`() {
+        whenever(mockOtherOrganisationLandlord.id).thenReturn(2L)
+        val user = MockLandlordData.createOrganisationalLandlordUser(organisationalLandlord = mockOtherOrganisationLandlord)
+        whenever(mockOrganisationalLandlordUserRepository.findById(5)).thenReturn(Optional.of(user))
+
+        assertNull(organisationalLandlordUserService.getOrganisationalLandlordUserInOrganisationOrNull(1L, 5))
+    }
+
+    @Test
     fun `updateRole loads the user, sets the new role and saves`() {
         val user = MockLandlordData.createOrganisationalLandlordUser(role = OrganisationalLandlordUserRole.EDITOR)
         whenever(mockOrganisationalLandlordUserRepository.findById(5)).thenReturn(Optional.of(user))

@@ -188,7 +188,7 @@ class PropertyOwnershipService(
 
         if (isLocalCouncil) return propertyOwnership
 
-        val isLandlord = landlord != null && propertyOwnership.landlords.any { it.id == landlord.id }
+        val isLandlord = landlord != null && propertyOwnership.isOwnedBy(landlord)
 
         if (isLandlord) return propertyOwnership
 
@@ -247,14 +247,14 @@ class PropertyOwnershipService(
 
     fun isCurrentUserLandlord(propertyOwnershipId: Long): Boolean {
         val landlord = userToLandlordService.getCurrentLandlordForUserOrNull() ?: return false
-        return getPropertyOwnership(propertyOwnershipId).landlords.any { it.id == landlord.id }
+        return getPropertyOwnership(propertyOwnershipId).isOwnedBy(landlord)
     }
 
     fun getInactivePropertyOwnershipForCurrentLandlord(propertyOwnershipId: Long): PropertyOwnership {
         val landlord = userToLandlordService.getCurrentLandlordForUserOrNull()
         val propertyOwnership = propertyOwnershipRepository.findByIdAndIsActiveFalse(propertyOwnershipId)
 
-        if (landlord == null || propertyOwnership == null || propertyOwnership.landlords.none { it.id == landlord.id }) {
+        if (landlord == null || propertyOwnership == null || !propertyOwnership.isOwnedBy(landlord)) {
             throw ResponseStatusException(
                 HttpStatus.NOT_FOUND,
                 "No inactive property ownership $propertyOwnershipId found for the current landlord",
@@ -263,6 +263,9 @@ class PropertyOwnershipService(
 
         return propertyOwnership
     }
+
+    fun isPropertyOwnershipInactive(propertyOwnershipId: Long): Boolean =
+        propertyOwnershipRepository.existsByIdAndIsActiveFalse(propertyOwnershipId)
 
     fun getActivePropertiesForLandlordUser(
         landlord: Landlord,
