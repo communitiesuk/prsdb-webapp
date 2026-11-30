@@ -13,7 +13,10 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCreateOr
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrder
 
 /**
- * API reference: Encoded's Gateway API documentation, supplemented by the PayNow Agent Assist Integration Guide.
+ * API reference: https://docs.encoded.services/api-reference/v1
+ *
+ * The PayNow fields aren't in the public API reference yet; Encoded supplied them in the XBP PayNow Agent Assist
+ * Integration Guide.
  */
 @PrsdbWebService
 class EncodedClient(
