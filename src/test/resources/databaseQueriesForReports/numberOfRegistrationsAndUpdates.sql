@@ -35,9 +35,3 @@ FROM
     local_council_user
 WHERE local_council_id != 2
 GROUP BY is_manager;
-
--- Passcodes generated
-SELECT
-    COUNT(*) FILTER (WHERE created_date >= :reference_date - INTERVAL '14 DAYS' AND created_date < :reference_date) AS new_passcodes_last_2_weeks
-FROM
-    passcode;
