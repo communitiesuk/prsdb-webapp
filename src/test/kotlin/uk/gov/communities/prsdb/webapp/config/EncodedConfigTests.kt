@@ -50,7 +50,7 @@ class EncodedConfigTests {
             .andExpect(header(HttpHeaders.AUTHORIZATION, expectedAuthorization))
             .andExpect(content().formDataContains(mapOf("grant_type" to "client_credentials", "scope" to "read write")))
             .andRespond(tokenResponse())
-        mockServer.expect(requestTo("$BASE_URL/orders")).andRespond(withSuccess())
+        mockServer.expect(requestTo("$API_URL/orders")).andRespond(withSuccess())
 
         // Act
         getOrders(createConfig().createRestClient(mockRequestFactory))
@@ -64,7 +64,7 @@ class EncodedConfigTests {
         // Arrange
         mockServer.expect(requestTo(TOKEN_URI)).andRespond(tokenResponse())
         mockServer
-            .expect(requestTo("$BASE_URL/orders"))
+            .expect(requestTo("$API_URL/orders"))
             .andExpect(method(HttpMethod.GET))
             .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer $ACCESS_TOKEN"))
             .andRespond(withSuccess())
@@ -81,7 +81,7 @@ class EncodedConfigTests {
         // Arrange
         mockServer.expect(ExpectedCount.once(), requestTo(TOKEN_URI)).andRespond(tokenResponse())
         mockServer
-            .expect(ExpectedCount.twice(), requestTo("$BASE_URL/orders"))
+            .expect(ExpectedCount.twice(), requestTo("$API_URL/orders"))
             .andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer $ACCESS_TOKEN"))
             .andRespond(withSuccess())
         val client = createConfig().createRestClient(mockRequestFactory)
@@ -98,9 +98,9 @@ class EncodedConfigTests {
     fun `encodedRestClient requests a new access token after Encoded rejects the current one`() {
         // Arrange
         mockServer.expect(requestTo(TOKEN_URI)).andRespond(tokenResponse())
-        mockServer.expect(requestTo("$BASE_URL/orders")).andRespond(withStatus(HttpStatus.UNAUTHORIZED))
+        mockServer.expect(requestTo("$API_URL/orders")).andRespond(withStatus(HttpStatus.UNAUTHORIZED))
         mockServer.expect(requestTo(TOKEN_URI)).andRespond(tokenResponse())
-        mockServer.expect(requestTo("$BASE_URL/orders")).andRespond(withSuccess())
+        mockServer.expect(requestTo("$API_URL/orders")).andRespond(withSuccess())
         val client = createConfig().createRestClient(mockRequestFactory)
 
         // Act
@@ -162,7 +162,7 @@ class EncodedConfigTests {
     fun `encodedRestClient throws EncodedException for a redirect response`() {
         // Arrange
         mockServer.expect(requestTo(TOKEN_URI)).andRespond(tokenResponse())
-        mockServer.expect(requestTo("$BASE_URL/orders")).andRespond(withStatus(HttpStatus.FOUND))
+        mockServer.expect(requestTo("$API_URL/orders")).andRespond(withStatus(HttpStatus.FOUND))
 
         // Act
         val exception =
@@ -179,7 +179,7 @@ class EncodedConfigTests {
     fun `encodedRestClient leaves error responses to the default RestClient error handling`() {
         // Arrange
         mockServer.expect(requestTo(TOKEN_URI)).andRespond(tokenResponse())
-        mockServer.expect(requestTo("$BASE_URL/orders")).andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR))
+        mockServer.expect(requestTo("$API_URL/orders")).andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR))
 
         // Act
         val exception =
@@ -220,7 +220,7 @@ class EncodedConfigTests {
                 val client =
                     createConfig(clientRegistration(tokenUri))
                         .apply {
-                            baseUrl = "http://127.0.0.1:${unresponsiveServer.localPort}"
+                            apiUrl = "http://127.0.0.1:${unresponsiveServer.localPort}"
                             readTimeout = Duration.ofMillis(100)
                         }.encodedRestClient()
 
@@ -246,7 +246,7 @@ class EncodedConfigTests {
 
     private fun createConfig(clientRegistration: ClientRegistration = clientRegistration()) =
         EncodedConfig(InMemoryClientRegistrationRepository(clientRegistration)).apply {
-            baseUrl = BASE_URL
+            apiUrl = API_URL
             connectTimeout = Duration.ofSeconds(1)
             readTimeout = Duration.ofSeconds(1)
         }
@@ -282,7 +282,7 @@ class EncodedConfigTests {
     }
 
     companion object {
-        private const val BASE_URL = "https://encoded.test/api/v1"
+        private const val API_URL = "https://encoded.test/api/v1"
         private const val TOKEN_URI = "https://encoded.test/auth2/oauth2/token"
         private const val CLIENT_ID = "encoded-client-id"
         private const val CLIENT_SECRET = "encoded-client-secret" // pragma: allowlist secret

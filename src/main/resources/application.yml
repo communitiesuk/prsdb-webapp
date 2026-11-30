@@ -153,7 +153,7 @@ gov-uk-pay:
   payment-status-retry-delay: 2s
 
 encoded:
-  base-url: ${ENCODED_BASE_URL}
+  api-url: ${ENCODED_BASE_URL}/api/v1
   connect-timeout: 5s
   read-timeout: 10s
 
@@ -274,7 +274,7 @@ spring:
           epc-register:
             token-uri: ${EPC_REGISTER_TOKEN_URI}
           encoded:
-            token-uri: ${ENCODED_TOKEN_URI}
+            token-uri: ${ENCODED_BASE_URL}/auth2/oauth2/token
 
   data:
     redis:

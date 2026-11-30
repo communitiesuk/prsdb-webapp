@@ -27,8 +27,8 @@ import java.time.Duration
 class EncodedConfig(
     private val clientRegistrationRepository: ClientRegistrationRepository,
 ) {
-    @Value("\${encoded.base-url}")
-    lateinit var baseUrl: String
+    @Value("\${encoded.api-url}")
+    lateinit var apiUrl: String
 
     @Value("\${encoded.connect-timeout}")
     lateinit var connectTimeout: Duration
@@ -45,7 +45,7 @@ class EncodedConfig(
         val authorizedClientManager = createAuthorizedClientManager(authorizedClientService, requestFactory)
         return RestClient
             .builder()
-            .baseUrl(baseUrl)
+            .baseUrl(apiUrl)
             .requestFactory(requestFactory)
             .requestInterceptor { request, body, execution ->
                 request.headers.setBearerAuth(getAccessToken(authorizedClientManager))

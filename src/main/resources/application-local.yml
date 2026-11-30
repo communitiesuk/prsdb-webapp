@@ -131,7 +131,7 @@ gov-uk-pay:
   mock-failing-capture-takes-payment: ${MOCK_GOV_UK_PAY_FAILING_CAPTURE_TAKES_PAYMENT:true}
 
 encoded:
-  base-url: http://localhost:${server.port}/local/encoded/api/v1
+  api-url: http://localhost:${server.port}/local/encoded/api/v1
 
 beta-feedback:
   team-email-address: Team-PRSDB@Softwire.com
