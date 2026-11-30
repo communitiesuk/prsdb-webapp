@@ -88,7 +88,9 @@ class ActingAsLandlordBannerServiceTests {
 
         whenever(actingAsLandlordSessionService.getActingAsUserId()).thenReturn("member-user-id")
         whenever(userToLandlordService.getLandlordForBaseUserIdOrNull("member-user-id")).thenReturn(organisation)
-        whenever(organisationalLandlordUserService.getOrganisationalLandlordUserInOrganisationByBaseUserId(organisation.id, "member-user-id"))
+        whenever(
+            organisationalLandlordUserService.getOrganisationalLandlordUserInOrganisationByBaseUserId(organisation.id, "member-user-id"),
+        )
             .thenReturn(member)
 
         // Act
@@ -111,7 +113,6 @@ class ActingAsLandlordBannerServiceTests {
         // Arrange
         whenever(actingAsLandlordSessionService.getActingAsUserId()).thenReturn("orphan-user-id")
         whenever(userToLandlordService.getLandlordForBaseUserIdOrNull("orphan-user-id")).thenReturn(null)
-
 
         // Act
         val result = actingAsLandlordBannerService.getActingAsLandlordBannerViewModel()

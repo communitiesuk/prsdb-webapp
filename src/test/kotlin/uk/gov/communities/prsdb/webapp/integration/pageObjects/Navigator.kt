@@ -16,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.OrgType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrRejectJointLandlordInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrganisationalLandlordUserInvitationController
+import uk.gov.communities.prsdb.webapp.controllers.ActingAsLandlordController
 import uk.gov.communities.prsdb.webapp.controllers.BetaFeedbackController
 import uk.gov.communities.prsdb.webapp.controllers.CancelJointLandlordInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.CancelLettingAgentDelegationController
@@ -31,6 +32,7 @@ import uk.gov.communities.prsdb.webapp.controllers.GeneratePasscodeController.Co
 import uk.gov.communities.prsdb.webapp.controllers.GeneratePassphraseController.Companion.GENERATE_PASSPHRASE_URL
 import uk.gov.communities.prsdb.webapp.controllers.InviteJointLandlordController
 import uk.gov.communities.prsdb.webapp.controllers.InviteOrganisationalLandlordUserController
+import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.ACTING_AS_LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.COMPLIANCE_ACTIONS_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.INCOMPLETE_PROPERTIES_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
@@ -66,6 +68,7 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdateOccupancyController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOrganisationTypeController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipTypeController
 import uk.gov.communities.prsdb.webapp.controllers.UpdatePropertyManagerController
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.PostForm
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.CancelLocalCouncilAdminInvitationPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ComplianceActionsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.CookiesPage
@@ -1930,6 +1933,39 @@ class Navigator(
     fun goToFeatureFlagOverrides(): FeatureFlagOverridesPage {
         navigate(FEATURE_FLAG_OVERRIDES_ROUTE)
         return createValidPage(page, FeatureFlagOverridesPage::class)
+    }
+
+    // TODO PDJB-1911: Start acting by clicking the act as button on the landlord details page instead of posting directly
+    fun goLandlordDashboardActingAsLandlord(
+        landlordId: Long,
+        memberId: Long? = null,
+    ): LandlordDashboardPage {
+        // Visiting a system operator page signs in, as a POST isn't replayed after login
+        goToLandlordDetailsAsASystemOperator(landlordId)
+        // That page has no act as form yet, so one is added to the feature flag overrides page, using its CSRF token
+        goToFeatureFlagOverrides()
+        page.evaluate(
+            """([action, csrfToken]) => {
+                const form = document.createElement('form');
+                form.method = 'post';
+                form.action = action;
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = '_csrf';
+                csrfInput.value = csrfToken;
+                form.appendChild(csrfInput);
+                document.body.appendChild(form);
+                form.submit();
+            }""",
+            listOf(ActingAsLandlordController.getActAsLandlordPath(landlordId, memberId), PostForm(page).csrfToken),
+        )
+        page.waitForURL { !it.endsWith(FEATURE_FLAG_OVERRIDES_ROUTE) }
+        assertTrue(
+            page.url().endsWith(ACTING_AS_LANDLORD_DASHBOARD_URL),
+            "Failed to start acting as landlord. Ended up on ${page.url()}",
+        )
+
+        return createValidPage(page, LandlordDashboardPage::class)
     }
 
     fun goToGeneratePasscodePage(): GeneratePasscodePage {

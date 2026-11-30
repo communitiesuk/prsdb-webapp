@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.integration.pageObjects.pages
 
 import com.microsoft.playwright.Page
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.ActingAsLandlordBanner
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Button
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Heading
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage
@@ -9,6 +10,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.B
 class SystemOperatorDashboardPage(
     page: Page,
 ) : BasePage(page, SYSTEM_OPERATOR_DASHBOARD_URL) {
+    val actingAsLandlordBanner = ActingAsLandlordBanner(page)
     val bannerHeading = Heading(page.locator("div.prsd-dashboard-panel h1.govuk-heading-xl"))
     val generatePasscodeButton = Button.byText(page, "Generate a passcode")
     val inviteLocalCouncilAdminButton = Button.byText(page, "Invite a local council admin")
