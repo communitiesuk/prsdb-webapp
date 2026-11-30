@@ -41,8 +41,6 @@ const val PEOPLE_RESPONSIBLE_FRAGMENT = "people-responsible"
 const val PROPERTY_DETAILS_FRAGMENT = "property-details"
 const val COOKIES_PATH_SEGMENT = "cookies"
 const val GENERATE_PASSCODE_PATH_SEGMENT = "generate-passcode"
-const val PASSCODE_ENTRY_PATH_SEGMENT = "passcode-entry"
-const val INVALID_PASSCODE_PATH_SEGMENT = "invalid-passcode"
 const val PRIVACY_NOTICE_PATH_SEGMENT = "privacy-notice"
 const val FEEDBACK_PATH_SEGMENT = "feedback"
 
