@@ -48,9 +48,21 @@ import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 
-enum class PropertyDetailsCouncilViewType {
-    LocalCouncilView,
-    SystemOperatorView,
+enum class PropertyDetailsNonLandlordViewType(
+    val dashboardUrl: String,
+    val getLandlordDetailsPath: (landlordId: Long) -> String,
+    val showsSystemOperatorNotes: Boolean,
+) {
+    LocalCouncilView(
+        dashboardUrl = LOCAL_COUNCIL_DASHBOARD_URL,
+        getLandlordDetailsPath = { LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(it) },
+        showsSystemOperatorNotes = false,
+    ),
+    SystemOperatorView(
+        dashboardUrl = SYSTEM_OPERATOR_DASHBOARD_URL,
+        getLandlordDetailsPath = { LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(it) },
+        showsSystemOperatorNotes = true,
+    ),
 }
 
 @PrsdbController
@@ -235,7 +247,11 @@ class PropertyDetailsController(
         val propertyOwnership =
             propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(propertyOwnershipId)
 
-        return buildLocalCouncilViewOfPropertyDetails(propertyOwnership, model, PropertyDetailsCouncilViewType.LocalCouncilView)
+        return buildLocalCouncilOrSystemOperatorViewOfPropertyDetails(
+            propertyOwnership,
+            model,
+            PropertyDetailsNonLandlordViewType.LocalCouncilView,
+        )
     }
 
     @PreAuthorize("hasRole('SYSTEM_OPERATOR')")
@@ -248,13 +264,17 @@ class PropertyDetailsController(
     ): String {
         val propertyOwnership = propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(propertyOwnershipId)
 
-        return buildLocalCouncilViewOfPropertyDetails(propertyOwnership, model, PropertyDetailsCouncilViewType.SystemOperatorView)
+        return buildLocalCouncilOrSystemOperatorViewOfPropertyDetails(
+            propertyOwnership,
+            model,
+            PropertyDetailsNonLandlordViewType.SystemOperatorView,
+        )
     }
 
-    private fun buildLocalCouncilViewOfPropertyDetails(
+    private fun buildLocalCouncilOrSystemOperatorViewOfPropertyDetails(
         propertyOwnership: PropertyOwnership,
         model: Model,
-        viewType: PropertyDetailsCouncilViewType,
+        viewType: PropertyDetailsNonLandlordViewType,
     ): String {
         val propertyOwnershipId = propertyOwnership.id
         val isDeactivated = !propertyOwnership.isActive
@@ -272,21 +292,14 @@ class PropertyDetailsController(
                 viewType = PropertyDetailsViewType.LOCAL_COUNCIL,
                 messageSource = messageSource,
                 associatedPartiesEnabled = featureFlagManager.checkFeature(ASSOCIATED_PARTIES),
-                withSystemOperatorNotes = viewType == PropertyDetailsCouncilViewType.SystemOperatorView,
+                withSystemOperatorNotes = viewType.showsSystemOperatorNotes,
             )
 
         val landlordSummaryCards =
             PropertyDetailsLandlordViewModelBuilder.buildLocalCouncilSummaryCards(
                 propertyOwnership.landlords,
                 landlordDetailsUrlProvider = { landlord ->
-                    val landlordDetailsPath =
-                        when (viewType) {
-                            PropertyDetailsCouncilViewType.LocalCouncilView ->
-                                LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(landlord.id)
-                            PropertyDetailsCouncilViewType.SystemOperatorView ->
-                                LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(landlord.id)
-                        }
-                    landlordDetailsPath.overrideBackLinkForUrl(backUrlKey)
+                    viewType.getLandlordDetailsPath(landlord.id).overrideBackLinkForUrl(backUrlKey)
                 },
             )
         model.addAttribute("landlordSummaryCards", landlordSummaryCards)
@@ -325,13 +338,7 @@ class PropertyDetailsController(
             )
         }
         model.addAttribute("isLandlordView", false)
-
-        val backUrl =
-            when (viewType) {
-                PropertyDetailsCouncilViewType.LocalCouncilView -> LOCAL_COUNCIL_DASHBOARD_URL
-                PropertyDetailsCouncilViewType.SystemOperatorView -> SYSTEM_OPERATOR_DASHBOARD_URL
-            }
-        model.addAttribute("backUrl", backUrl)
+        model.addAttribute("backUrl", viewType.dashboardUrl)
 
         return PROPERTY_DETAILS_VIEW
     }
