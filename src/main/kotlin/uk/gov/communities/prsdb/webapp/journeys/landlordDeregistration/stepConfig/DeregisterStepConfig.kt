@@ -2,7 +2,6 @@ package uk.gov.communities.prsdb.webapp.journeys.landlordDeregistration.stepConf
 
 import org.springframework.security.core.context.SecurityContextHolder
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
-import uk.gov.communities.prsdb.webapp.config.security.ActingAsLandlordAuthenticationToken
 import uk.gov.communities.prsdb.webapp.journeys.AbstractInternalStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
@@ -11,6 +10,7 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordNoPropertiesDeregistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordWithPropertiesDeregistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyDetailsEmailSectionList
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 import uk.gov.communities.prsdb.webapp.services.LandlordDeregistrationService
@@ -27,6 +27,7 @@ class DeregisterStepConfig(
     private val confirmationWithPropertiesEmailSender: EmailNotificationService<LandlordWithPropertiesDeregistrationConfirmationEmail>,
     private val confirmationWithNoPropertiesEmailSender: EmailNotificationService<LandlordNoPropertiesDeregistrationConfirmationEmail>,
     private val swapToIndividualNudgeEmailService: SwapToIndividualNudgeEmailService,
+    private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
 ) : AbstractInternalStepConfig<Complete, LandlordDeregistrationJourneyState>() {
     override fun mode(state: LandlordDeregistrationJourneyState): Complete = Complete.COMPLETE
 
@@ -63,7 +64,7 @@ class DeregisterStepConfig(
 
         // While acting, the session's security context belongs to the system operator, and the acting token already
         // reloads the landlord's roles on every request
-        if (SecurityContextHolder.getContext().authentication !is ActingAsLandlordAuthenticationToken) {
+        if (!actingAsLandlordSessionService.isActingAsLandlord()) {
             securityContextService.refreshContext()
         }
     }

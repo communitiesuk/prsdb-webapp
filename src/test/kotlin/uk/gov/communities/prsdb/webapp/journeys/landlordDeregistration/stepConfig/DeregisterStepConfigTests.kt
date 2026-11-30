@@ -13,12 +13,11 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.util.ReflectionTestUtils
-import uk.gov.communities.prsdb.webapp.config.security.ActingAsLandlordAuthenticationToken
-import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.landlordDeregistration.LandlordDeregistrationJourneyState
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordNoPropertiesDeregistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordWithPropertiesDeregistrationConfirmationEmail
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 import uk.gov.communities.prsdb.webapp.services.LandlordDeregistrationService
@@ -52,6 +51,9 @@ class DeregisterStepConfigTests {
 
     @Mock
     lateinit var mockCurrentUserService: CurrentUserService
+
+    @Mock
+    lateinit var mockActingAsLandlordSessionService: ActingAsLandlordSessionService
 
     @Mock
     lateinit var mockState: LandlordDeregistrationJourneyState
@@ -161,13 +163,8 @@ class DeregisterStepConfigTests {
     @Test
     fun `afterStepIsReached does not refresh security context while acting as a landlord`() {
         val stepConfig = setupStepConfig()
-        SecurityContextHolder.getContext().authentication =
-            ActingAsLandlordAuthenticationToken(
-                actingAsUserId = baseUserId,
-                landlordRoles = listOf(ROLE_INDIVIDUAL_LANDLORD),
-                systemOperatorId = "system-operator-id",
-            )
-        setupLandlordWithNoProperties()
+        setupMocksForNoProperties()
+        whenever(mockActingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
 
         stepConfig.afterStepIsReached(mockState)
 
@@ -238,10 +235,6 @@ class DeregisterStepConfigTests {
 
     private fun setupMocksForNoProperties() {
         JourneyTestHelper.setMockUser(baseUserId)
-        setupLandlordWithNoProperties()
-    }
-
-    private fun setupLandlordWithNoProperties() {
         val landlord = MockLandlordData.createIndividualLandlord(email = landlordEmail, propertyOwnerships = emptySet())
         whenever(mockUserToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
         setupCurrentUser()
@@ -261,5 +254,6 @@ class DeregisterStepConfigTests {
             mockConfirmationWithPropertiesEmailSender,
             mockConfirmationWithNoPropertiesEmailSender,
             mockSwapToIndividualNudgeEmailService,
+            mockActingAsLandlordSessionService,
         )
 }
