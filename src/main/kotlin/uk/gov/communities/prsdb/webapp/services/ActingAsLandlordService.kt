@@ -1,25 +1,53 @@
 package uk.gov.communities.prsdb.webapp.services
 
-import jakarta.servlet.http.HttpSession
-import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.http.HttpStatus
+import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
-import uk.gov.communities.prsdb.webapp.config.security.ActingAsLandlordAuthenticationToken
-import uk.gov.communities.prsdb.webapp.constants.ACTING_AS_USER_ID
+import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
+import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
+import uk.gov.communities.prsdb.webapp.database.repository.SystemOperatorRepository
 
 @PrsdbWebService
 class ActingAsLandlordService(
-    private val session: HttpSession,
+    private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
+    private val landlordService: LandlordService,
+    private val organisationalLandlordUserService: OrganisationalLandlordUserService,
+    private val systemOperatorRepository: SystemOperatorRepository,
+    private val securityContextService: SecurityContextService,
 ) {
-    fun getActingAsUserId(): String? = session.getAttribute(ACTING_AS_USER_ID) as? String
+    // All checks happen before resetSession(), so a rejected request leaves the system operator's session unchanged
+    fun startActingAsLandlord(
+        landlordId: Long,
+        memberId: Long?,
+    ) {
+        val userId = getUserIdToActAs(landlordId, memberId)
+        if (systemOperatorRepository.findByBaseUser_Id(userId) != null) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot act as a user who is a system operator")
+        }
 
-    // TODO PDJB-1904: Use this to redirect /landlord/** requests to /system-operator/landlord/** while acting
-    fun isActingAsLandlord(): Boolean = getActingAsUserId() != null
+        securityContextService.resetSession()
+        actingAsLandlordSessionService.setActingAsUserId(userId)
+    }
 
-    // TODO PDJB-1907: Call this from the start acting endpoint, after resetting the session (PDJB-1902)
-    fun setActingAsUserId(userId: String) = session.setAttribute(ACTING_AS_USER_ID, userId)
+    fun stopActing() = securityContextService.resetSession()
 
-    fun clearActingAsUserId() = session.removeAttribute(ACTING_AS_USER_ID)
-
-    fun getActingSystemOperatorId(): String? =
-        (SecurityContextHolder.getContext().authentication as? ActingAsLandlordAuthenticationToken)?.systemOperatorId
+    private fun getUserIdToActAs(
+        landlordId: Long,
+        memberId: Long?,
+    ): String =
+        when (val landlord = landlordService.retrieveLandlordById(landlordId)) {
+            null -> throw ResponseStatusException(HttpStatus.NOT_FOUND, "Landlord $landlordId not found")
+            is IndividualLandlord -> landlord.baseUser.id
+            is OrganisationalLandlord -> {
+                if (memberId == null) {
+                    throw ResponseStatusException(HttpStatus.BAD_REQUEST, "A member ID is needed to act as an organisation")
+                }
+                organisationalLandlordUserService
+                    .getOrganisationalLandlordUserInOrganisationOrNull(landlord.id, memberId)
+                    ?.baseUser
+                    ?.id
+                    ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Member $memberId not found in landlord $landlordId")
+            }
+            else -> throw IllegalStateException("Unknown landlord type ${landlord::class}")
+        }
 }
