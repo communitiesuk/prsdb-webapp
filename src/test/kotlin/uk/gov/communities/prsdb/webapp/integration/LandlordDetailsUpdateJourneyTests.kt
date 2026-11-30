@@ -20,7 +20,6 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandl
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.NameFormPageUpdateLandlordDetails
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.NonUkAddressFormPageUpdateLandlordDetails
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.PhoneNumberFormPageUpdateLandlordDetails
-import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.testHelpers.extensions.getFormattedUkPhoneNumber
 
 class LandlordDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-local.sql") {
@@ -131,10 +130,8 @@ class LandlordDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
             landlordDetailsPage = assertPageIs(page, LandlordDetailsPage::class)
 
             // Check changes have occurred
-            assertThat(
-                landlordDetailsPage.personalDetailsSummaryList.addressRow.value
-                    .locator("p"),
-            ).hasText(arrayOf("1 PRSDB Square", "EG1 2AA", "England"))
+            assertThat(landlordDetailsPage.personalDetailsSummaryList.addressRow.valueLines)
+                .hasText(arrayOf("1 PRSDB Square", "EG1 2AA", "England"))
         }
 
         @Test
@@ -163,10 +160,8 @@ class LandlordDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
             landlordDetailsPage = assertPageIs(page, LandlordDetailsPage::class)
 
             // Check changes have occurred
-            assertThat(
-                landlordDetailsPage.personalDetailsSummaryList.addressRow.value
-                    .locator("p"),
-            ).hasText(arrayOf(newFirstLine, newTown, newPostcode, "England"))
+            assertThat(landlordDetailsPage.personalDetailsSummaryList.addressRow.valueLines)
+                .hasText(arrayOf(newFirstLine, newTown, newPostcode, "England"))
         }
 
         @Test
@@ -181,11 +176,11 @@ class LandlordDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
             val newPostcode = "75001"
             val nonUkAddressPage = assertPageIs(page, NonUkAddressFormPageUpdateLandlordDetails::class)
             assertThat(nonUkAddressPage.warning).isVisible()
-            nonUkAddressPage.submitAddress(newFirstLine, townOrCity = newTown, postcode = newPostcode)
+            nonUkAddressPage.submitAddress(newFirstLine, townOrCity = newTown, postcode = newPostcode, country = "France")
             landlordDetailsPage = assertPageIs(page, LandlordDetailsPage::class)
 
-            val newSingleLineAddress = AddressDataModel.manualAddressDataToSingleLineAddress(newFirstLine, newTown, newPostcode)
-            assertThat(landlordDetailsPage.personalDetailsSummaryList.addressRow.value).containsText(newSingleLineAddress)
+            assertThat(landlordDetailsPage.personalDetailsSummaryList.addressRow.valueLines)
+                .hasText(arrayOf(newFirstLine, newTown, newPostcode, "France"))
         }
     }
 
