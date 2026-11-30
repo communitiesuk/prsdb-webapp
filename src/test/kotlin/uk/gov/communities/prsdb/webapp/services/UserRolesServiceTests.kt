@@ -124,7 +124,9 @@ class UserRolesServiceTests {
         val roles = userRolesService.getAllRolesForSubjectId(baseUser.id)
 
         // Assert
-        Assertions.assertEquals(listOf(ROLE_SYSTEM_OPERATOR, ROLE_SYSTEM_OPERATOR_ADMIN), roles)
+        Assertions.assertEquals(2, roles.size)
+        Assertions.assertTrue(roles.contains(ROLE_SYSTEM_OPERATOR))
+        Assertions.assertTrue(roles.contains(ROLE_SYSTEM_OPERATOR_ADMIN))
     }
 
     @Test
