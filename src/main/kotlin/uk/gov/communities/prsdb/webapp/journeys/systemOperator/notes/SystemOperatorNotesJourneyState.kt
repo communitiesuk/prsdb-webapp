@@ -1,6 +1,6 @@
 package uk.gov.communities.prsdb.webapp.journeys.systemOperator.notes
 
-import uk.gov.communities.prsdb.webapp.journeys.AbstractPropertyOwnershipUpdateJourneyState
+import uk.gov.communities.prsdb.webapp.journeys.AbstractRecordUpdateJourneyState
 import uk.gov.communities.prsdb.webapp.journeys.JourneyState
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService
 
@@ -15,7 +15,8 @@ interface SystemOperatorNotesJourneyState : JourneyState {
 abstract class AbstractSystemOperatorNotesJourney(
     journeyStateService: JourneyStateService,
     journeyName: String,
-) : AbstractPropertyOwnershipUpdateJourneyState(journeyStateService, journeyName),
+    recordType: String,
+) : AbstractRecordUpdateJourneyState(journeyStateService, journeyName, recordType),
     SystemOperatorNotesJourneyState {
     override var recordId: Long by delegateProvider.requiredImmutableDelegate("recordId")
     override var lastModifiedDate: String by delegateProvider.requiredImmutableDelegate(LAST_MODIFIED_DATE_KEY)

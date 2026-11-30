@@ -30,4 +30,4 @@ class UpdateSystemOperatorLandlordNotesJourney(
     override val completeNotesUpdateStep: CompleteSystemOperatorLandlordNotesUpdateStep,
     journeyStateService: JourneyStateService,
     journeyName: String = "system operator landlord notes",
-) : AbstractSystemOperatorNotesJourney(journeyStateService, journeyName)
+) : AbstractSystemOperatorNotesJourney(journeyStateService, journeyName, recordType = "landlord")

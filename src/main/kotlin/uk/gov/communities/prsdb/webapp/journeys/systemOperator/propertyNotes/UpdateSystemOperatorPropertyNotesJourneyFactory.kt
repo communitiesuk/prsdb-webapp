@@ -26,4 +26,4 @@ class UpdateSystemOperatorPropertyNotesJourney(
     override val completeNotesUpdateStep: CompleteSystemOperatorPropertyNotesUpdateStep,
     journeyStateService: JourneyStateService,
     journeyName: String = "system operator property notes",
-) : AbstractSystemOperatorNotesJourney(journeyStateService, journeyName)
+) : AbstractSystemOperatorNotesJourney(journeyStateService, journeyName, recordType = "property")
