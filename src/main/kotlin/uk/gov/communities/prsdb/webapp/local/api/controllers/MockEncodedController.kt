@@ -38,9 +38,6 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * API reference: https://docs.encoded.services/api-reference/v1
  *
- * The token endpoint returns errors in the OAuth 2.0 format, and the API endpoints in Encoded's format. Orders are
- * stored in memory, so only orders created through this mock since the app started exist.
- *
  * The mock PayNow page skips signing in and card entry: it lets you choose the payment result, which it posts back to
  * the order's return URL, as Encoded does.
  */
@@ -65,14 +62,11 @@ class MockEncodedController(
                 "Basic " + Base64.getEncoder().encodeToString("${it.clientId}:${it.clientSecret}".toByteArray())
             }
         if (expectedAuthorization == null || authorization != expectedAuthorization) {
-            return oAuthErrorResponse(HttpStatus.UNAUTHORIZED, "invalid_client", "Client authentication failed")
+            return oAuthErrorResponse(HttpStatus.UNAUTHORIZED, "invalid_client")
         }
-        if (parameters.getFirst("grant_type") != "client_credentials") {
-            return oAuthErrorResponse(HttpStatus.BAD_REQUEST, "unsupported_grant_type", "The grant type must be client_credentials")
-        }
-        val scopes = parameters.getFirst("scope").orEmpty().split(" ").filter { it.isNotEmpty() }.toSet()
-        if (scopes != setOf("read", "write")) {
-            return oAuthErrorResponse(HttpStatus.BAD_REQUEST, "invalid_scope", "The scope must be \"read write\"")
+        val scopes = parameters.getFirst("scope")?.split(" ")?.toSet()
+        if (parameters.getFirst("grant_type") != "client_credentials" || scopes != setOf("read", "write")) {
+            return oAuthErrorResponse(HttpStatus.BAD_REQUEST, "invalid_request")
         }
 
         val token =
@@ -102,7 +96,6 @@ class MockEncodedController(
             return invalidRequestDataResponse("body", "must contain at least one order")
         }
 
-        // Validate every order before storing any, so a rejected request creates nothing
         val validOrders =
             (0 until requestedOrders.length()).map { index ->
                 val order =
@@ -126,8 +119,7 @@ class MockEncodedController(
             .ok()
             .contentType(MediaType.TEXT_HTML)
             .header(HttpHeaders.CACHE_CONTROL, "no-store")
-            // Sandboxing gives the page no origin, so like Encoded's real page its return POST is cross-site and
-            // browsers don't send our SameSite=Lax session cookie with it
+            // Makes the return POST cross-site, like Encoded's, so browsers don't send our session cookie with it
             .header("Content-Security-Policy", "sandbox allow-forms")
             .body(order.payNowPage())
     }
@@ -228,8 +220,7 @@ class MockEncodedController(
     private fun oAuthErrorResponse(
         status: HttpStatus,
         error: String,
-        description: String,
-    ): ResponseEntity<String> = jsonResponse(status, JSONObject().put("error", error).put("error_description", description).toString())
+    ): ResponseEntity<String> = jsonResponse(status, JSONObject().put("error", error).toString())
 
     private fun invalidRequestDataResponse(
         field: String,

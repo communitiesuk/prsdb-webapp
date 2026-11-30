@@ -65,19 +65,17 @@ class MockEncodedControllerTests {
 
     @ParameterizedTest
     @CsvSource(
-        "authorization_code, read write, unsupported_grant_type",
-        "client_credentials, read, invalid_scope",
-        "client_credentials, read write admin, invalid_scope",
+        "authorization_code, read write",
+        "client_credentials, read",
     )
     fun `token endpoint rejects an unsupported grant type or scope`(
         grantType: String,
         scope: String,
-        expectedError: String,
     ) {
         mvc
             .perform(tokenRequest(grantType = grantType, scope = scope))
             .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("$.error").value(expectedError))
+            .andExpect(jsonPath("$.error").value("invalid_request"))
     }
 
     @ParameterizedTest
@@ -175,10 +173,7 @@ class MockEncodedControllerTests {
 
     @Test
     fun `EncodedOrderService creates a PayNow order through the mock`() {
-        // Arrange
         val encodedOrderService = EncodedOrderService(EncodedClient(createEncodedRestClient()))
-
-        // Act
         val payNowOrder =
             encodedOrderService.createPayNowOrder(
                 amountInPence = 6500,
@@ -189,7 +184,6 @@ class MockEncodedControllerTests {
                 returnUrl = RETURN_URL,
             )
 
-        // Assert
         assertEquals("$BASE_URL/paynow/${payNowOrder.orderId}", payNowOrder.payNowUrl)
         mvc
             .perform(get(payNowOrder.payNowUrl))
