@@ -520,8 +520,8 @@ In the rare case that there are changes on `main` that we do not want to release
 If merging `main` into the release branch conflicts, resolve the conflicts on the release branch, never on `main`:
 
 - Resolve the conflicts and complete the merge commit on the release branch, e.g. `release/main-to-test-52`
-- Review feature-flag conflicts flag by flag rather than accepting a whole config file, as `test` may contain a newer
-  feature release
+- Review feature-flag conflicts flag by flag rather than accepting either side's whole config file, as feature releases
+  cherry-picked to `test` can make its flag config conflict with `main`'s (see [Feature releases](#feature-releases))
 - Merge the PR using a **normal merge, not squash**
 
 There is no need to merge the resolution back into `main`, because the normal merge into `test` keeps the history

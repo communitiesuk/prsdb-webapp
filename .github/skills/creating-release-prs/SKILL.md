@@ -16,7 +16,7 @@ Create release PRs for main -> test and main -> nft branches in **both repositor
 2. **Check commits** between branches using `git log origin/{target}..origin/main --oneline`.
 3. **Find existing and previous release PRs.** Reuse an existing release's number, notes and release branch;
    otherwise determine the next release number and follow the existing format.
-4. **Always create a release branch** from the **destination**, named `release/main-to-{target}-{N}`
+4. **Create a release branch** from the **destination**, named `release/main-to-{target}-{N}`
    (e.g. `release/main-to-test-{N}` from `origin/test`), or reuse the existing release branch for this release.
    Never raise a release PR directly from `main`.
 5. **Merge the source into the release branch** (`git merge origin/main`) with a normal merge commit. If it
@@ -37,8 +37,9 @@ Create release PRs for main -> test and main -> nft branches in **both repositor
 
 - Resolve conflicts on the release branch while merging the intended source revision and any newer destination
   changes into it, completing the normal merge commits.
-- Review flag conflicts by flag/release name rather than blindly accepting a whole config file: the destination may
-  contain a newer feature release, while the source may add or retire flags with its code changes.
+- Review flag conflicts by flag/release name rather than blindly accepting either side's whole config file: feature
+  releases cherry-picked to the destination can make its flag config conflict with the source's, and the source may
+  add or retire flags with its code changes.
 - Recheck using the release branch as the source, for example
   `git merge-tree --write-tree origin/test release/main-to-test-{N}`, and review its diff against the destination.
   Do not repeatedly check the original conflicting source/destination pair after resolving on the release branch.
