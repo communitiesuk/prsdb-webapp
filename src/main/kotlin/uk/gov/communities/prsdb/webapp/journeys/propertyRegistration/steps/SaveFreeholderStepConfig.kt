@@ -7,6 +7,7 @@ import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import uk.gov.communities.prsdb.webapp.journeys.AbstractInternalStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.FreeholdersDetailsState
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.clearFreeholderFormData
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.models.dataModels.FreeholderDataModel
 
@@ -51,19 +52,20 @@ class SaveFreeholderStepConfig : AbstractInternalStepConfig<Complete, Freeholder
             }
 
         // Store the database id if the user is updating an existing freeholder, so that the journey
-        // can distinguish between an updated freeholder and a new one.
-        val existingDatabaseId = currentMap[targetKey]?.databaseId
+        // can distinguish between an updated freeholder and a new one. Keep the notification setting too,
+        // so editing the logged-in landlord's own card doesn't make it send them a notification.
+        val existingFreeholder = currentMap[targetKey]
 
-        currentMap[targetKey] = freeholder.copy(databaseId = existingDatabaseId)
+        currentMap[targetKey] =
+            freeholder.copy(
+                databaseId = existingFreeholder?.databaseId,
+                suppressNotification = existingFreeholder?.suppressNotification ?: false,
+            )
         state.freeholdersMap = currentMap
         state.editingFreeholderId = null
 
         // Clear the individual step form data so the next freeholder starts fresh
-        state.freeholderProvideDetailsStep.clearFormData()
-        state.freeholderNameStep.clearFormData()
-        state.freeholderContactTypeStep.clearFormData()
-        state.freeholderEmailStep.clearFormData()
-        state.freeholderAddressTask.clearFormData()
+        state.clearFreeholderFormData()
     }
 
     private fun buildFreeholderWithEmail(
@@ -102,6 +104,7 @@ class SaveFreeholderStepConfig : AbstractInternalStepConfig<Complete, Freeholder
             manualTownOrCity = manualFormModel?.townOrCity,
             manualCounty = manualFormModel?.county,
             manualPostcode = manualFormModel?.postcode,
+            manualCountry = manualFormModel?.country,
         )
     }
 }

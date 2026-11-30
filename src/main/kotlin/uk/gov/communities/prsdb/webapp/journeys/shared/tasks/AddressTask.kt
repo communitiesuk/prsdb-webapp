@@ -1,17 +1,20 @@
 package uk.gov.communities.prsdb.webapp.journeys.shared.tasks
 
+import uk.gov.communities.prsdb.webapp.constants.enums.AddressSearchRegion
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService
 import uk.gov.communities.prsdb.webapp.journeys.OrParents
 import uk.gov.communities.prsdb.webapp.journeys.TaskWithoutDependencies
 import uk.gov.communities.prsdb.webapp.journeys.doesNotHaveOutcome
 import uk.gov.communities.prsdb.webapp.journeys.hasOutcome
 import uk.gov.communities.prsdb.webapp.journeys.isComplete
+import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.journeys.shared.states.AddressState
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.LookupAddressMode
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.LookupAddressStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.LookupAddressStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.ManualAddressStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.NoAddressFoundStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.NoAddressFoundStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.SelectAddressMode
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.SelectAddressStep
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
@@ -21,7 +24,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 // lives in SelfStatedRoutableTask; this class supplies the address steps, the AddressState data and the step flow.
 //
 // Structure only: makeSubJourney defines the step flow; content is left abstract. Content-specific subclasses
-// (e.g. LandlordAddressTask, TrusteeAddressTask) supply the content hooks with their message keys.
+// (e.g. PropertyRegistrationAddressTask, CorrespondenceAddressTask) supply the content hooks with their message keys.
 // Genuinely instance-specific content (e.g. the update flow's submit button/warning) is still supplied where the
 // task is added, by configuring the task's named steps in the routableTask DSL block.
 abstract class AddressTask(
@@ -36,13 +39,15 @@ abstract class AddressTask(
     override var cachedSelectedAddress: String? by delegateProvider.nullableDelegate("cachedSelectedAddress")
     override var isAddressAlreadyRegistered: Boolean? by delegateProvider.nullableDelegate("isAddressAlreadyRegistered")
 
-    // Field-set content for the address steps, supplied by content-specific subclasses (e.g. LandlordAddressTask,
-    // TrusteeAddressTask) and applied to the relevant steps in makeSubJourney.
+    // Field-set content for the address steps, supplied by content-specific subclasses (e.g.
+    // PropertyRegistrationAddressTask, CorrespondenceAddressTask) and applied to the relevant steps in makeSubJourney.
     protected open val lookupAddressContentProperties: Map<String, Any?> = emptyMap()
     protected open val selectAddressContentProperties: Map<String, Any?> = emptyMap()
     protected open val manualAddressContentProperties: Map<String, Any?> = emptyMap()
 
     protected open val lookupAddressTemplate: String = LookupAddressStepConfig.DEFAULT_TEMPLATE
+
+    protected open val searchRegion: AddressSearchRegion = AddressSearchRegion.UK
 
     override val taskState get() = this
 
@@ -66,7 +71,10 @@ abstract class AddressTask(
                         LookupAddressMode.NO_ADDRESSES_FOUND -> journey.noAddressFoundStep
                     }
                 }
-                stepSpecificInitialisation { withTemplate(lookupAddressTemplate) }
+                stepSpecificInitialisation {
+                    withTemplate(lookupAddressTemplate)
+                    restrictToRegion(searchRegion)
+                }
                 withAdditionalContentProperties { lookupAddressContentProperties }
             }
             step(journey.selectAddressStep) {
@@ -80,10 +88,11 @@ abstract class AddressTask(
                 }
                 withAdditionalContentProperties { selectAddressContentProperties }
             }
-            step(journey.noAddressFoundStep) {
+            step<Complete, NoAddressFoundStepConfig>(journey.noAddressFoundStep) {
                 routeSegment(NoAddressFoundStep.ROUTE_SEGMENT)
                 parents { journey.lookupAddressStep.hasOutcome(LookupAddressMode.NO_ADDRESSES_FOUND) }
                 nextStep { journey.manualAddressStep }
+                stepSpecificInitialisation { restrictToRegion(searchRegion) }
             }
             step(journey.manualAddressStep) {
                 routeSegment(ManualAddressStep.ROUTE_SEGMENT)
