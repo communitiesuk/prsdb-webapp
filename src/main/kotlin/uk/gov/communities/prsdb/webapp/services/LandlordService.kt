@@ -17,6 +17,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.PrsdbUser
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationLandlordRepository
+import uk.gov.communities.prsdb.webapp.exceptions.NoLandlordEmailRecipientsException
 import uk.gov.communities.prsdb.webapp.exceptions.RepositoryQueryTimeoutException
 import uk.gov.communities.prsdb.webapp.exceptions.UpdateConflictException
 import uk.gov.communities.prsdb.webapp.helpers.extensions.StringExtensions.Companion.toNormalizedEmail
@@ -77,7 +78,7 @@ class LandlordService(
     fun createIndividualLandlord(
         baseUser: PrsdbUser,
         name: String,
-        email: String,
+        email: String?,
         phoneNumber: String,
         addressDataModel: AddressDataModel,
         countryOfResidence: String,
@@ -480,7 +481,7 @@ class LandlordService(
     private fun sendUpdateConfirmationEmail(
         landlordUpdate: IndividualLandlordUpdateModel,
         landlord: IndividualLandlord,
-        oldEmail: String,
+        oldEmail: String?,
     ) {
         val updatedDetail =
             when {
@@ -492,9 +493,13 @@ class LandlordService(
                 else -> null
             }
 
-        val emails = listOf(landlord.email, oldEmail).distinctBy { it.toNormalizedEmail() }
+        val emails = listOfNotNull(landlord.email, oldEmail).distinctBy { it.toNormalizedEmail() }
 
         updatedDetail?.let { detail ->
+            if (emails.isEmpty()) {
+                throw NoLandlordEmailRecipientsException(landlord.id)
+            }
+
             emails.forEach { email ->
                 individualUpdateConfirmationSender.sendEmail(
                     email,

@@ -49,7 +49,7 @@ class MockLandlordData {
         fun createIndividualLandlord(
             baseUser: PrsdbUser = createPrsdbUser(),
             name: String = "name",
-            email: String = "example@email.com",
+            email: String? = "example@email.com",
             phoneNumber: String = "07123456789",
             address: Address = createAddress(),
             registrationNumber: RegistrationNumber = RegistrationNumber(RegistrationNumberType.LANDLORD, 0L),
@@ -394,7 +394,7 @@ class MockLandlordData {
         fun createLandlordSearchResultDataModel(
             id: Long = 1,
             name: String = "landlord name",
-            email: String = "landlord@test.org",
+            email: String? = "landlord@test.org",
             phoneNumber: String = "01234567890",
             registrationNumber: Long = 123456,
             singleLineAddress: String = "123 Test Street, Test Town, TE1 1ST",

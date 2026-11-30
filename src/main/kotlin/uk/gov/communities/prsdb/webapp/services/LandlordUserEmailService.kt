@@ -9,7 +9,7 @@ class LandlordUserEmailService(
     private val individualLandlordRepository: IndividualLandlordRepository,
     private val organisationalLandlordUserRepository: OrganisationalLandlordUserRepository,
 ) {
-    fun getEmailsByBaseUserId(baseUserIds: Collection<String>): Map<String, String> {
+    fun getEmailsByBaseUserId(baseUserIds: Collection<String>): Map<String, String?> {
         if (baseUserIds.isEmpty()) return emptyMap()
 
         val individualLandlordEmails =
@@ -45,5 +45,5 @@ class LandlordUserEmailService(
 
 data class LandlordUserDetails(
     val name: String,
-    val email: String,
+    val email: String?,
 )
