@@ -149,7 +149,6 @@ class PropertyDetailsController(
         val propertyOwnership = propertyOwnershipService.getInactivePropertyOwnershipForCurrentLandlord(propertyOwnershipId)
         val modelAndView = buildLandlordPropertyDetailsModelAndView(propertyOwnership, PropertyDetailsViewType.DEACTIVATED_LANDLORD)
 
-        modelAndView.addObject("isDeactivated", true)
         modelAndView.addObject(
             "reactivatePropertyUrl",
             ReactivatePropertyController.getPropertyReactivationPath(propertyOwnershipId),
@@ -190,6 +189,7 @@ class PropertyDetailsController(
         modelAndView.addAllObjects(associatedPartySummaryCards(propertyOwnership, propertyDetails))
         modelAndView.addObject("complianceDetails", propertyComplianceDetails)
         modelAndView.addObject("complianceInfoTabId", COMPLIANCE_INFO_FRAGMENT)
+        modelAndView.addObject("isDeactivated", isDeactivated)
         // The notification banner prompts for actions that a deactivated record can't take
         if (!isDeactivated) {
             modelAndView.addObject(
@@ -257,6 +257,7 @@ class PropertyDetailsController(
         viewType: PropertyDetailsCouncilViewType,
     ): String {
         val propertyOwnershipId = propertyOwnership.id
+        val isDeactivated = !propertyOwnership.isActive
 
         val backUrlKey = backLinkStorageService.storeCurrentUrlReturningKey(PEOPLE_RESPONSIBLE_FRAGMENT)
 
@@ -315,13 +316,13 @@ class PropertyDetailsController(
         model.addAllAttributes(associatedPartySummaryCards(propertyOwnership, propertyDetails))
         model.addAttribute("complianceDetails", propertyComplianceDetails)
         model.addAttribute("complianceInfoTabId", COMPLIANCE_INFO_FRAGMENT)
-        if (propertyOwnership.isActive) {
+        model.addAttribute("isDeactivated", isDeactivated)
+        // The notification banner prompts for actions that a deactivated record can't take
+        if (!isDeactivated) {
             model.addAttribute(
                 "notificationBanner",
                 buildNotificationBanner(isLandlordView = false, propertyDetails, complianceStatus),
             )
-        } else {
-            model.addAttribute("isDeactivated", true)
         }
         model.addAttribute("isLandlordView", false)
 

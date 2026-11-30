@@ -851,7 +851,7 @@ class PropertyDetailsControllerTests(
                 .get(PropertyDetailsController.getPropertyDetailsPath(activePropertyOwnership.id))
                 .andExpect {
                     status { isOk() }
-                    model { attributeDoesNotExist("isDeactivated") }
+                    model { attribute("isDeactivated", false) }
                     model { attributeExists("deregisterPropertyLink") }
                 }
         }
