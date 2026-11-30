@@ -99,7 +99,7 @@ class EncodedClientTests {
         val order = encodedClient.createOrder(createOrderRequest())
 
         // Assert
-        assertEquals(EncodedOrder(id = ORDER_ID, ref = REFERENCE, links = EncodedOrderLinks(paynow = PAYNOW_URL)), order)
+        assertEquals(EncodedOrder(id = ORDER_ID, links = EncodedOrderLinks(paynow = PAYNOW_URL)), order)
     }
 
     @Test

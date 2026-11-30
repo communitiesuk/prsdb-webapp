@@ -122,8 +122,7 @@ class EncodedOrderServiceTests {
             returnUrl = RETURN_URL,
         )
 
-    private fun createdOrder(payNowUrl: String? = PAYNOW_URL) =
-        EncodedOrder(id = ORDER_ID, ref = REFERENCE, links = EncodedOrderLinks(paynow = payNowUrl))
+    private fun createdOrder(payNowUrl: String? = PAYNOW_URL) = EncodedOrder(id = ORDER_ID, links = EncodedOrderLinks(paynow = payNowUrl))
 
     companion object {
         private const val REFERENCE = "f0a3c9d2-6b1e-4c3a-9d6f-2a7b8c9d0e1f"

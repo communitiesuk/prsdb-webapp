@@ -5,7 +5,6 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class EncodedOrder(
     val id: String,
-    val ref: String? = null,
     val links: EncodedOrderLinks = EncodedOrderLinks(),
 )
 
