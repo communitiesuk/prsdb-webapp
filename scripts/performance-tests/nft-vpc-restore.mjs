@@ -9,7 +9,7 @@ import {
 import {cloneForScanWorker, scanQueueArn, scanQueueName, scanQueueUrl} from './nft-scan-worker.mjs';
 import {restoreEnvironment} from './nft-restore.mjs';
 import {recoveryOwner, requireFreshAttempt, SafeRecoveryError, uploadRecoveryCheckpoints} from './nft-recovery-state.mjs';
-import {resizeDatabase} from './nft-rds-resize.mjs';
+import {preflightDatabase, resizeDatabase} from './nft-rds-resize.mjs';
 
 function requireCondition(condition, message) {
   if (!condition) throw new SafeRecoveryError(message);
@@ -1078,7 +1078,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let failureState;
   try {
     const command = process.argv[2];
-    if (['resolve-task-definition', 'snapshot-maintenance', 'stop', 'resize-up', 'run', 'start', 'start-async'].includes(command)) {
+    if (['resolve-task-definition', 'preflight-rds', 'snapshot-maintenance', 'stop', 'resize-up', 'run', 'start', 'start-async'].includes(command)) {
       requireFreshAttempt();
     }
     const path = process.env.NFT_RESTORE_STATE_PATH ||
@@ -1135,6 +1135,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const required = maintenanceRecoveryRequired(state);
       await writeFile(process.env.GITHUB_OUTPUT, `recovery_required=${required}\n`, {flag: 'a'});
     }
+    else if (command === 'preflight-rds') await preflightDatabase(config.runId, deps);
     else if (command === 'snapshot-maintenance') await snapshotMaintenanceSchedules(config, deps);
     else if (command === 'pause-maintenance') await pauseMaintenanceSchedules(config, deps);
     else if (command === 'restore-maintenance') await restoreMaintenanceSchedules(config, deps);

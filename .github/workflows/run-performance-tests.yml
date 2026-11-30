@@ -88,7 +88,6 @@ jobs:
     outputs:
       restore-task-definition: ${{ steps.resolve_restore.outputs.task_definition }}
       recovery-required: ${{ steps.recovery_status.outputs.recovery_required }}
-      lock-acquired: ${{ steps.acquire_lock.outcome }}
     environment: nft
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -120,9 +119,8 @@ jobs:
           role-session-name: nft-readiness-${{ github.run_id }}
           aws-region: eu-west-2
           role-duration-seconds: 3600
-      - name: Acquire shared NFT infrastructure lock
-        id: acquire_lock
-        run: node scripts/performance-tests/nft-rds-resize.mjs acquire
+      - name: Check for active NFT infrastructure workflows
+        run: bash scripts/performance-tests/check-nft-infra-workflows.sh
       - name: Resolve and checkpoint the active managed restore task
         id: resolve_restore
         env:
@@ -134,6 +132,8 @@ jobs:
         run: |
           test -n "$NFT_RESTORE_TASK_DEFINITION"
           printf 'NFT_RESTORE_TASK_DEFINITION=%s\n' "$NFT_RESTORE_TASK_DEFINITION" >> "$GITHUB_ENV"
+      - name: Verify NFT RDS health and storage before maintenance changes
+        run: node scripts/performance-tests/nft-vpc-restore.mjs preflight-rds
       - name: Snapshot all seven maintenance schedules before mutation
         run: node scripts/performance-tests/nft-vpc-restore.mjs snapshot-maintenance
       - name: Store schedule snapshot privately before mutation
@@ -1236,8 +1236,6 @@ jobs:
       - name: Store final recovery checkpoint privately
         if: always()
         run: node scripts/performance-tests/nft-recovery-state.mjs upload cleanup-state
-      - name: Release the NFT infrastructure lock after verified recovery
-        run: node scripts/performance-tests/nft-rds-resize.mjs release
 
   maintenance-recovery-required:
     name: Report incomplete NFT maintenance recovery
@@ -1271,20 +1269,6 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           echo '::error::NFT maintenance or writer recovery is incomplete; operator action is required.'
-          exit 1
-
-  nft-lock-recovery-required:
-    name: Report retained NFT infrastructure lock
-    needs: [restore-dataset, restore-maintenance-schedules]
-    if: >-
-      always() && needs.restore-dataset.outputs.lock-acquired != '' &&
-      needs.restore-dataset.outputs.lock-acquired != 'skipped' &&
-      needs.restore-maintenance-schedules.result != 'success'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require operator recovery
-        run: |
-          echo '::error::The NFT infrastructure lock may remain held. Verify database, services, schedules and the owning run before recovery.'
           exit 1
 
   marker:

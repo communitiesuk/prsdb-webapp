@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {acquireLock, releaseLock, resizeDatabase} from '../../../scripts/performance-tests/nft-rds-resize.mjs';
+import {preflightDatabase, resizeDatabase} from '../../../scripts/performance-tests/nft-rds-resize.mjs';
+import {formatSafeError} from '../../../scripts/performance-tests/nft-shared.mjs';
 
 function fixture() {
   const calls = [];
@@ -9,6 +10,7 @@ function fixture() {
   let instance = {
     DBInstanceIdentifier: 'nft-database', DBInstanceStatus: 'available',
     DBInstanceClass: 'db.t4g.small', PendingModifiedValues: {},
+    StorageType: 'gp3', AllocatedStorage: 100, MaxAllocatedStorage: 500,
   };
   const deps = {
     state, calls,
@@ -18,7 +20,6 @@ function fixture() {
     aws: async (service, operation, input) => {
       calls.push([service, operation, structuredClone(input)]);
       if (operation === 'get-caller-identity') return {Account: '448120078528'};
-      if (operation === 'get-item') return {Item: {Owner: {S: 'performance-123-1'}}};
       if (operation === 'describe-db-instances') return {DBInstances: [structuredClone(instance)]};
       if (operation === 'modify-db-instance') instance = {...instance, DBInstanceClass: input.DBInstanceClass};
       return {};
@@ -28,19 +29,28 @@ function fixture() {
   return deps;
 }
 
-test('lock acquisition and release use conditional ownership', async () => {
+test('preflight validates the live RDS baseline and storage without requiring stopped writers', async () => {
   const deps = fixture();
-  await acquireLock('123-1', deps);
-  await releaseLock('123-1', deps);
-  const acquire = deps.calls.find(call => call[1] === 'put-item')[2];
-  const release = deps.calls.find(call => call[1] === 'delete-item')[2];
-  assert.equal(acquire.ConditionExpression, 'attribute_not_exists(LockID)');
-  assert.equal(acquire.Item.Owner.S, 'performance-123-1');
-  assert.equal(acquire.ReturnConsumedCapacity, 'TOTAL');
-  assert.equal(release.ConditionExpression, '#owner = :owner');
-  assert.equal(release.ExpressionAttributeValues[':owner'].S, 'performance-123-1');
-  assert.equal(release.ReturnConsumedCapacity, 'TOTAL');
+  deps.state.writersStopped = false;
+  const stateBefore = structuredClone(deps.state);
+  await preflightDatabase('123-1', deps);
+  assert.deepEqual(deps.state, stateBefore);
+  assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
 });
+
+for (const [description, storage] of [
+  ['a non-gp3 storage type', {StorageType: 'gp2'}],
+  ['an allocation below the minimum', {AllocatedStorage: 99}],
+  ['an allocation above the autoscaling cap', {AllocatedStorage: 501}],
+  ['a different autoscaling cap', {MaxAllocatedStorage: 400}],
+]) {
+  test(`preflight rejects ${description} before any database modification`, async () => {
+    const deps = fixture();
+    deps.setInstance(storage);
+    await assert.rejects(preflightDatabase('123-1', deps), /storage/i);
+    assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
+  });
+}
 
 test('resize checkpoints intent before modification and returns to the original class', async () => {
   const deps = fixture();
@@ -58,8 +68,20 @@ test('resize checkpoints intent before modification and returns to the original 
 test('refuses to resize when another modification is pending', async () => {
   const deps = fixture();
   deps.setInstance({PendingModifiedValues: {StorageType: 'gp2'}});
-  await assert.rejects(resizeDatabase('123-1', 'up', deps), /pending/i);
+  await assert.rejects(resizeDatabase('123-1', 'up', deps), error => {
+    assert.equal(formatSafeError(error), 'NFT database has pending modifications or is unavailable');
+    return true;
+  });
   assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
+});
+
+test('redacts unexpected errors during resize', async () => {
+  const deps = fixture();
+  deps.aws = async () => { throw new Error('private environment value'); };
+  await assert.rejects(resizeDatabase('123-1', 'up', deps), error => {
+    assert.equal(formatSafeError(error), 'Error details redacted');
+    return true;
+  });
 });
 
 test('refuses to modify an unexpected baseline or run without stopped writers', async () => {
@@ -70,14 +92,12 @@ test('refuses to modify an unexpected baseline or run without stopped writers', 
   await assert.rejects(resizeDatabase('123-1', 'up', deps), /writers/i);
 });
 
-test('refuses recovery without ownership or with a conflicting class', async () => {
+test('refuses recovery with a conflicting class or run identity', async () => {
   const deps = fixture();
   await resizeDatabase('123-1', 'up', deps);
   deps.setInstance({DBInstanceClass: 'db.r7g.large'});
   await assert.rejects(resizeDatabase('123-1', 'down', deps), /unexpected/i);
-  deps.aws = async (service, operation) => operation === 'get-caller-identity'
-    ? {Account: '448120078528'} : {Item: {Owner: {S: 'performance-999-1'}}};
-  await assert.rejects(resizeDatabase('123-1', 'down', deps), /lock/i);
+  await assert.rejects(resizeDatabase('999-1', 'down', deps), /matching recovery state/i);
 });
 
 test('recognizes a completed resize when the modify response was lost', async () => {
@@ -121,20 +141,20 @@ test('does not submit a resize after cancellation', async () => {
   assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
 });
 
-test('workflow holds the lock from before NFT mutations until verified recovery', async () => {
+test('workflow resizes around the performance run and restores services in order', async () => {
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
-  const acquire = workflow.indexOf('nft-rds-resize.mjs acquire');
+  const check = workflow.indexOf('check-nft-infra-workflows.sh');
+  const preflight = workflow.indexOf('nft-vpc-restore.mjs preflight-rds');
+  const snapshot = workflow.indexOf('nft-vpc-restore.mjs snapshot-maintenance');
   const pause = workflow.indexOf('nft-vpc-restore.mjs pause-maintenance');
   const up = workflow.indexOf('nft-vpc-restore.mjs resize-up');
   const seed = workflow.indexOf('nft-vpc-restore.mjs run');
   const down = workflow.indexOf('nft-vpc-restore.mjs resize-down');
   const start = workflow.indexOf('nft-vpc-restore.mjs start-after-reset');
   const schedules = workflow.indexOf('nft-vpc-restore.mjs restore-maintenance');
-  const release = workflow.indexOf('nft-rds-resize.mjs release');
-  assert.ok(acquire >= 0 && acquire < pause && pause < up && up < seed);
-  assert.ok(seed < down && down < start && start < schedules && schedules < release);
+  assert.ok(check >= 0 && check < preflight && preflight < snapshot && snapshot < pause && pause < up && up < seed);
+  assert.ok(seed < down && down < start && start < schedules);
   const asyncJob = workflow.slice(workflow.indexOf('  restore-async-after-database-reset:'),
     workflow.indexOf('  restore-maintenance-schedules:'));
   assert.match(asyncJob, /needs\.resize-database-after-reset\.result == 'success'/);
-  assert.match(workflow, /nft-lock-recovery-required:/);
 });
