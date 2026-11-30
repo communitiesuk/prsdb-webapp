@@ -10,15 +10,17 @@ licensingType:
         label: Selective licence
         hint: Some councils require this in specific areas
       hmoMandatory:
-        label: HMO mandatory licence
-        radioLabel: House in Multiple Occupation (HMO) mandatory licence
+        label: House in Multiple Occupation (HMO) mandatory licence
         hint: For HMOs with 5 or more tenants who form more than 1 household
       hmoAdditional:
-        label: HMO additional licence
-        radioLabel: House in Multiple Occupation (HMO) additional licence
+        label: House in Multiple Occupation (HMO) additional licence
         hint: For smaller HMOs, required by only some councils
       noLicensing:
         label: This property does not need a licence
+  summary:
+    selectiveLicence: Selective licence
+    hmoMandatory: HMO mandatory licence
+    hmoAdditional: HMO additional licence
 licenceNumber:
   error:
     tooLong: The licensing number is too long

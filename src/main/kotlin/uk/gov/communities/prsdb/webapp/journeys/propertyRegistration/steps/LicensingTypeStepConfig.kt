@@ -36,12 +36,12 @@ class LicensingTypeStepConfig :
                     ),
                     RadiosButtonViewModel(
                         value = LicensingType.HMO_MANDATORY_LICENCE,
-                        labelMsgKey = "licensing.licensingType.radios.option.hmoMandatory.radioLabel",
+                        labelMsgKey = "licensing.licensingType.radios.option.hmoMandatory.label",
                         hintMsgKey = "licensing.licensingType.radios.option.hmoMandatory.hint",
                     ),
                     RadiosButtonViewModel(
                         value = LicensingType.HMO_ADDITIONAL_LICENCE,
-                        labelMsgKey = "licensing.licensingType.radios.option.hmoAdditional.radioLabel",
+                        labelMsgKey = "licensing.licensingType.radios.option.hmoAdditional.label",
                         hintMsgKey = "licensing.licensingType.radios.option.hmoAdditional.hint",
                     ),
                     RadiosDividerViewModel("forms.radios.dividerText"),
