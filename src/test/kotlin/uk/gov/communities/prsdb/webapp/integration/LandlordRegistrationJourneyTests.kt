@@ -1232,6 +1232,56 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
     }
 
     @Test
+    fun `Changing a UK governing body member to non-UK does not pre-fill the non-UK address`(page: Page) {
+        val memberListPage =
+            navigator.skipToOrgLandlordRegistrationGovBodyMemberListPage(
+                mapOf(
+                    1 to
+                        createTestGovBodyMember(
+                            name = "Bob Jones",
+                            addressInUk = true,
+                            addressSearchPostcode = "EG1 2AA",
+                            addressSearchHouseNameOrNumber = "1",
+                            selectedAddress = MANUAL_ADDRESS_CHOSEN,
+                            manualAddressLineOne = "123 Main Street",
+                            manualTownOrCity = "London",
+                            manualPostcode = "EG1 2AA",
+                            manualCountry = "England",
+                        ),
+                ),
+            )
+
+        memberListPage.summaryList
+            .getRowByIndex(0)
+            .actions
+            .getActionLink("Change")
+            .clickAndWait()
+
+        assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class).form.submit()
+
+        val addressInUkPage = assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class)
+        assertEquals("true", addressInUkPage.form.radios.selectedValue)
+        addressInUkPage.submitNo()
+
+        val nonUkAddressPage = assertPageIs(page, OrgGovBodyMemberNonUkAddressFormPageLandlordRegistration::class)
+        assertThat(nonUkAddressPage.form.addressLineOneInput).hasValue("")
+        assertThat(nonUkAddressPage.form.townOrCityInput).hasValue("")
+        assertThat(nonUkAddressPage.form.postcodeInput).hasValue("")
+        assertThat(nonUkAddressPage.form.countryInput).hasValue("")
+        nonUkAddressPage.submitAddress(
+            addressLineOne = "1 Rue de Rivoli",
+            townOrCity = "Paris",
+            postcode = "75001",
+            country = "France",
+        )
+
+        val updatedListPage = assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class)
+        assertThat(updatedListPage.summaryList.getRowByIndex(0).value).containsText("Bob Jones")
+    }
+
+    @Test
     fun `The back link on the org check answers page returns to the main contact page`(page: Page) {
         navigator.skipToLandlordRegistrationOrgCheckAnswersPage()
 
