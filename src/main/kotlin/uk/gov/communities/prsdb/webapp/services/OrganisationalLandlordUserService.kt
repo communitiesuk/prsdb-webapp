@@ -32,6 +32,13 @@ class OrganisationalLandlordUserService(
     fun getOrganisationalLandlordUserOrNull(id: Long): OrganisationalLandlordUser? =
         organisationalLandlordUserRepository.findById(id).orElse(null)
 
+    fun getOrganisationalLandlordUserInOrganisationOrNull(
+        organisationalLandlordId: Long,
+        organisationalLandlordUserId: Long,
+    ): OrganisationalLandlordUser? =
+        getOrganisationalLandlordUserOrNull(organisationalLandlordUserId)
+            ?.takeIf { it.organisationalLandlord.id == organisationalLandlordId }
+
     fun getCurrentUserIsAuthorizedToEditRecordOfOtherUser(otherOrganisationalLandlordUserId: Long): Boolean {
         val currentUser = userToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser() ?: return false
         if (currentUser.role != OrganisationalLandlordUserRole.ADMIN) {
@@ -41,8 +48,10 @@ class OrganisationalLandlordUserService(
             return false
         }
 
-        val member = getOrganisationalLandlordUserOrNull(otherOrganisationalLandlordUserId) ?: return false
-        return member.organisationalLandlord.id == currentUser.organisationalLandlord.id
+        return getOrganisationalLandlordUserInOrganisationOrNull(
+            currentUser.organisationalLandlord.id,
+            otherOrganisationalLandlordUserId,
+        ) != null
     }
 
     @Transactional

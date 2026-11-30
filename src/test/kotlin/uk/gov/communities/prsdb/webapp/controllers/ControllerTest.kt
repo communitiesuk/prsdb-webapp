@@ -16,15 +16,18 @@ import uk.gov.communities.prsdb.webapp.config.BackLinkInterceptorConfig
 import uk.gov.communities.prsdb.webapp.config.CustomErrorConfig
 import uk.gov.communities.prsdb.webapp.config.RobotsTagInterceptorConfig
 import uk.gov.communities.prsdb.webapp.config.filters.TrailingSlashFilterConfiguration
+import uk.gov.communities.prsdb.webapp.config.security.ActingAsLandlordSecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.LandlordSecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.LettingAgentSecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.LocalCouncilSecurityConfig
-import uk.gov.communities.prsdb.webapp.services.ActiveInactiveService
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 import uk.gov.communities.prsdb.webapp.services.DashboardUrlProvider
 import uk.gov.communities.prsdb.webapp.services.FeatureFlagOverrideService
+import uk.gov.communities.prsdb.webapp.services.LandlordActiveStatusService
 import uk.gov.communities.prsdb.webapp.services.LettingAgentAccessService
+import uk.gov.communities.prsdb.webapp.services.LettingAgentSessionService
 import uk.gov.communities.prsdb.webapp.services.ManageTeamMembersUrlProvider
 import uk.gov.communities.prsdb.webapp.services.UserRolesService
 
@@ -33,6 +36,8 @@ import uk.gov.communities.prsdb.webapp.services.UserRolesService
     LandlordSecurityConfig::class,
     LettingAgentSecurityConfig::class,
     LocalCouncilSecurityConfig::class,
+    ActingAsLandlordSecurityConfig::class,
+    ActingAsLandlordSessionService::class,
     CustomErrorConfig::class,
     TrailingSlashFilterConfiguration::class,
     BackLinkInterceptorConfig::class,
@@ -63,6 +68,9 @@ abstract class ControllerTest(
     lateinit var lettingAgentAccessService: LettingAgentAccessService
 
     @MockitoBean
+    lateinit var lettingAgentSessionService: LettingAgentSessionService
+
+    @MockitoBean
     lateinit var mockClientRegistrationRepository: ClientRegistrationRepository
 
     @MockitoBean
@@ -81,5 +89,5 @@ abstract class ControllerTest(
     lateinit var mockPrsdbWebMvcRegistration: PrsdbWebMvcRegistration
 
     @MockitoBean
-    lateinit var activeInactiveService: ActiveInactiveService
+    lateinit var landlordActiveStatusService: LandlordActiveStatusService
 }
