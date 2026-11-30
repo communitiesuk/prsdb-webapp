@@ -10,6 +10,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -97,6 +98,21 @@ class SaveFreeholderStepConfigTests {
     }
 
     @Test
+    fun `afterStepIsReached keeps the edited freeholder's notification setting`() {
+        val stepConfig = SaveFreeholderStepConfig()
+        setupStepsWithAnswers(false)
+        whenever(mockState.freeholdersMap).thenReturn(
+            mapOf(1 to FreeholderDataModel(detailsKnown = true, name = "Logged in landlord", suppressNotification = true)),
+        )
+        whenever(mockState.editingFreeholderId).thenReturn(1)
+
+        stepConfig.afterStepIsReached(mockState)
+
+        val savedMap = captureSavedMap()
+        assertEquals(mapOf(1 to FreeholderDataModel(detailsKnown = false, suppressNotification = true)), savedMap)
+    }
+
+    @Test
     fun `afterStepIsReached saves the entered name and email when the contact type is email`() {
         val stepConfig = SaveFreeholderStepConfig()
         setupStepsWithAnswers(true, FreeholderContactType.EMAIL)
@@ -156,6 +172,7 @@ class SaveFreeholderStepConfigTests {
                 townOrCity = "Manual Town"
                 county = "Manual County"
                 postcode = "MA1 1AA"
+                country = "England"
             }
         setupAddressAnswers(selectedAddress = MANUAL_ADDRESS_CHOSEN, manualFormModel = manualFormModel)
         val manualAddress = AddressDataModel.fromManualAddressData("2 Manual Road", "Manual Town", "MA1 1AA")
@@ -181,6 +198,7 @@ class SaveFreeholderStepConfigTests {
                 manualTownOrCity = "Manual Town",
                 manualCounty = "Manual County",
                 manualPostcode = "MA1 1AA",
+                manualCountry = "England",
             )
         assertEquals(mapOf(1 to expectedFreeholder), captureSavedMap())
     }
@@ -217,7 +235,7 @@ class SaveFreeholderStepConfigTests {
         whenever(mockState.nextFreeholderId).thenReturn(1)
 
         // Act
-        NoAddressFoundStepConfig().afterStepDataIsAdded(addressTask)
+        NoAddressFoundStepConfig(mock()).afterStepDataIsAdded(addressTask)
         stepConfig.afterStepIsReached(mockState)
 
         // Assert

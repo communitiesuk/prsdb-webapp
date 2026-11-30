@@ -55,6 +55,9 @@ base-url:
   landlord: example.com
   local-council: example.com
 
+gds:
+  start-page-url: https://example.com/gds-start-page
+
 aws:
   s3:
     quarantineBucket: 'quarantine-bucket'
@@ -71,6 +74,7 @@ plausible:
 gov-uk-pay:
   base-url: https://gov-uk-pay.test
   api-key: test-api-key
+  moto-api-key: test-moto-api-key
   annual-payment-amount-in-pence: 2000
   gratis-period-end-date: 2020-01-01
   connect-timeout: 5s
@@ -87,7 +91,9 @@ cloudwatch-metrics:
     service-name: test-service
   elasticache:
     namespace: AWS/ElastiCache
-    cpu-utilisation-metric: CPUUtilization
+    metric-name: CPUUtilization
+    dimension-name: CacheClusterId
+    statistic: MAXIMUM
     cache-cluster-id: test-cache-cluster
   cloudfront:
     namespace: AWS/CloudFront
@@ -146,4 +152,13 @@ features:
       expiry-date: "2027-01-01"
     - name: "pdjb-1878-international-addresses"
       enabled: true
+      expiry-date: "2027-01-01"
+    - name: "pdjb-2227-passphrase-sms"
+      enabled: false
+      expiry-date: "2027-01-01"
+    - name: "pdjb-2227-passphrase-email"
+      enabled: false
+      expiry-date: "2027-01-01"
+    - name: "pdjb-1899-act-as-landlord"
+      enabled: false
       expiry-date: "2027-01-01"

@@ -99,7 +99,7 @@ abstract class PropertyDetailsViewModelBase(
         )
 
     // TODO PDJB-2016: delete this row along with the ASSOCIATED_PARTIES flag. It is only still shown
-    //  with the flag off, and on the local council view until PDJB-1999.
+    //  with the flag off.
     protected fun ownershipTypeRowBeforePdjb955(): SummaryListRowViewModel =
         rowWithViewTypeSpecificChangeLink(
             "propertyDetails.propertyRecord.ownership.ownershipType",
@@ -470,18 +470,13 @@ abstract class PropertyDetailsViewModelBase(
             }.single()
 
     companion object {
-        // TODO PDJB-1994: remove once the superior landlord section links to its real update route.
-        protected const val PLACEHOLDER_ACTION_LINK = "#"
-
         private val PROVIDE_LATER_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)
     }
 }
 
-enum class PropertyDetailsViewType(
-    val isLandlordView: Boolean,
-) {
-    LANDLORD(isLandlordView = true),
-    LOCAL_COUNCIL(isLandlordView = false),
-    LETTING_AGENT(isLandlordView = false),
-    DEACTIVATED_LANDLORD(isLandlordView = true),
+enum class PropertyDetailsViewType {
+    LANDLORD,
+    LOCAL_COUNCIL,
+    LETTING_AGENT,
+    DEACTIVATED_LANDLORD,
 }

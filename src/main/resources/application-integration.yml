@@ -40,6 +40,15 @@ features:
     - name: "pdjb-1878-international-addresses"
       enabled: true
       expiry-date: "2027-01-01"
+    - name: "pdjb-2227-passphrase-sms"
+      enabled: true
+      expiry-date: "2027-01-01"
+    - name: "pdjb-2227-passphrase-email"
+      enabled: true
+      expiry-date: "2027-01-01"
+    - name: "pdjb-1899-act-as-landlord"
+      enabled: true
+      expiry-date: "2027-01-01"
 
 argon2:
   iterations: 2
@@ -49,3 +58,7 @@ argon2:
 gov-uk-pay:
   annual-payment-amount-in-pence: 6500
   gratis-period-end-date: 2027-01-01
+
+aws-security-agent:
+  # Not sensitive: this token is served publicly at /.well-known/aws/securityagent-domain-verification.json
+  domain-verification-tokens: AQ-yYECRH2N8hfMBY5ZwGg

@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import org.hibernate.annotations.Comment
 import uk.gov.communities.prsdb.webapp.constants.MANUAL_ADDRESS_CHOSEN
+import uk.gov.communities.prsdb.webapp.helpers.AddressHelper
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.services.NgdAddressLoader.Companion.DATA_PACKAGE_VERSION_COMMENT_PREFIX
 
@@ -69,6 +70,10 @@ class Address() : ModifiableAuditableEntity() {
     var gss: String? = null
         private set
 
+    @Column(nullable = false)
+    var isInternational: Boolean = false
+        private set
+
     constructor(addressDataModel: AddressDataModel, localCouncil: LocalCouncil? = null) : this() {
         this.uprn = addressDataModel.uprn
         this.singleLineAddress = addressDataModel.singleLineAddress
@@ -83,16 +88,20 @@ class Address() : ModifiableAuditableEntity() {
         this.localCouncil = localCouncil
         this.country = addressDataModel.country
         this.gss = addressDataModel.gss
+        this.isInternational = addressDataModel.isInternational
     }
 
     fun getSelectedAddress(): String = if (uprn == null) MANUAL_ADDRESS_CHOSEN else singleLineAddress
 
-    fun toMultiLineAddress(): String =
-        if (hasAddressComponents()) {
-            buildMultiLineAddressFromComponents()
-        } else {
-            singleLineAddress.replace(", ", "\n")
-        }
+    fun toMultiLineAddress(): String {
+        val multiLineAddress =
+            if (hasAddressComponents()) {
+                buildMultiLineAddressFromComponents()
+            } else {
+                singleLineAddress.replace(", ", "\n")
+            }
+        return AddressHelper.appendCountry(multiLineAddress, country)
+    }
 
     private fun hasAddressComponents(): Boolean = streetName != null || buildingName != null || buildingNumber != null
 
