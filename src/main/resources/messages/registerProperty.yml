@@ -266,8 +266,9 @@ freeholders:
   address:
     inUk:
       fieldSetHeading: Is {0}’s contact address in the UK?
-      error:
-        missing: Select if their contact address is in the UK
+      radios:
+        error:
+          missing: Select if their contact address is in the UK
     lookup:
       fieldSetHeading: What is {0}’s contact address?
     select:

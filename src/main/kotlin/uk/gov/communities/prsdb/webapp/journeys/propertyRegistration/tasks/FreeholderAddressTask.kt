@@ -32,7 +32,7 @@ class FreeholderAddressTask(
             "fieldSetHeading" to "registerProperty.freeholders.address.inUk.fieldSetHeading",
         )
 
-    override val addressInUkMissingAnswerErrorKey = "registerProperty.freeholders.address.inUk.error.missing"
+    override val addressInUkMissingAnswerErrorKey = "registerProperty.freeholders.address.inUk.radios.error.missing"
 
     override val lookupAddressContentProperties: Map<String, Any?> =
         mapOf(
