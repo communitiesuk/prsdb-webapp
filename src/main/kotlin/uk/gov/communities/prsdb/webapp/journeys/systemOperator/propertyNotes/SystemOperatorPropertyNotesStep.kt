@@ -12,7 +12,7 @@ class SystemOperatorPropertyNotesStepConfig(
     override val fieldSetHeadingKey = "systemOperator.notes.property.fieldSetHeading"
 
     override fun getExistingNotes(recordId: Long): String? =
-        propertyOwnershipService.retrievePropertyOwnershipByIdRegardlessOfActiveStatus(recordId).systemOperatorNotes
+        propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(recordId).systemOperatorNotes
 }
 
 @JourneyFrameworkComponent

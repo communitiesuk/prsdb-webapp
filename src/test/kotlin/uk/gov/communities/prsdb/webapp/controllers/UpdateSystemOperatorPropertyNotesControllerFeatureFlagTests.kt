@@ -31,7 +31,7 @@ class UpdateSystemOperatorPropertyNotesControllerFeatureFlagTests : FeatureFlagT
 
     @BeforeEach
     fun setUp() {
-        whenever(propertyOwnershipService.retrievePropertyOwnershipByIdRegardlessOfActiveStatus(propertyOwnershipId))
+        whenever(propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(propertyOwnershipId))
             .thenReturn(MockLandlordData.createPropertyOwnership())
         whenever(journeyFactory.createJourneySteps(propertyOwnershipId))
             .thenReturn(mapOf(AbstractSystemOperatorNotesStep.ROUTE_SEGMENT to stepLifecycleOrchestrator))

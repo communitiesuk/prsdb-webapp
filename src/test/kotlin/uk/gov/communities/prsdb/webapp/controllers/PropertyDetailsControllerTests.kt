@@ -1219,7 +1219,7 @@ class PropertyDetailsControllerTests(
 
         @BeforeEach
         fun setUpPropertyOwnership() {
-            whenever(propertyOwnershipService.retrievePropertyOwnershipByIdRegardlessOfActiveStatus(eq(1))).thenReturn(propertyOwnership)
+            whenever(propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(eq(1))).thenReturn(propertyOwnership)
             whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
                 .thenReturn(Pair(emptyList(), emptyList()))
         }
@@ -1259,7 +1259,7 @@ class PropertyDetailsControllerTests(
                 }
             }
 
-            verify(propertyOwnershipService).retrievePropertyOwnershipByIdRegardlessOfActiveStatus(1L)
+            verify(propertyOwnershipService).getPropertyOwnershipRegardlessOfActiveStatus(1L)
             verify(propertyOwnershipService, never()).getPropertyOwnershipIfCurrentUserAuthorized(any())
         }
 
@@ -1267,7 +1267,7 @@ class PropertyDetailsControllerTests(
         @WithMockUser(roles = ["SYSTEM_OPERATOR"])
         fun `getPropertyDetailsSystemOperatorView shows the deactivated view of an inactive property`() {
             val inactivePropertyOwnership = createPropertyOwnership(id = 2, isActive = false)
-            whenever(propertyOwnershipService.retrievePropertyOwnershipByIdRegardlessOfActiveStatus(2))
+            whenever(propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(2))
                 .thenReturn(inactivePropertyOwnership)
             whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(inactivePropertyOwnership))
                 .thenReturn(Pair(emptyList(), emptyList()))
@@ -1310,7 +1310,7 @@ class PropertyDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["SYSTEM_OPERATOR"])
         fun `getPropertyDetailsSystemOperatorView returns 404 when the property is not found`() {
-            whenever(propertyOwnershipService.retrievePropertyOwnershipByIdRegardlessOfActiveStatus(eq(2)))
+            whenever(propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(eq(2)))
                 .thenThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
 
             mvc.get(PropertyDetailsController.getPropertyDetailsForSystemOperatorPath(2L)).andExpect {

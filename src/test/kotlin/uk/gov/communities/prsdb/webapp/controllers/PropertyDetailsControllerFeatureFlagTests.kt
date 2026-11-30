@@ -40,7 +40,7 @@ class PropertyDetailsControllerFeatureFlagTests : FeatureFlagTestCallingEndpoint
         val propertyCompliance = PropertyComplianceBuilder.createWithInDateCerts()
         val complianceStatus = statusDerivingService.getComplianceStatus(propertyCompliance)
 
-        whenever(propertyOwnershipService.retrievePropertyOwnershipByIdRegardlessOfActiveStatus(propertyOwnershipId))
+        whenever(propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(propertyOwnershipId))
             .thenReturn(propertyOwnership)
         whenever(propertyComplianceService.getComplianceForPropertyOrNull(any())).thenReturn(propertyCompliance)
         whenever(propertyComplianceService.getComplianceStatus(any())).thenReturn(complianceStatus)

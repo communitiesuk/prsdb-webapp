@@ -246,7 +246,7 @@ class PropertyDetailsController(
         @PathVariable propertyOwnershipId: Long,
         model: Model,
     ): String {
-        val propertyOwnership = propertyOwnershipService.retrievePropertyOwnershipByIdRegardlessOfActiveStatus(propertyOwnershipId)
+        val propertyOwnership = propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(propertyOwnershipId)
 
         return buildLocalCouncilViewOfPropertyDetails(propertyOwnership, model, PropertyDetailsCouncilViewType.SystemOperatorView)
     }

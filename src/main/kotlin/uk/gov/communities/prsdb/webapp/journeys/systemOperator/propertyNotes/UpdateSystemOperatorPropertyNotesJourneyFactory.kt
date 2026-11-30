@@ -16,7 +16,7 @@ class UpdateSystemOperatorPropertyNotesJourneyFactory(
     private val propertyOwnershipService: PropertyOwnershipService,
 ) : AbstractSystemOperatorNotesJourneyFactory<UpdateSystemOperatorPropertyNotesJourney>(stateFactory) {
     override fun getRecordLastModifiedDate(recordId: Long): Instant =
-        propertyOwnershipService.retrievePropertyOwnershipByIdRegardlessOfActiveStatus(recordId).getMostRecentlyUpdated()
+        propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(recordId).getMostRecentlyUpdated()
 
     override fun getRecordRoute(recordId: Long): String = PropertyDetailsController.getPropertyDetailsForSystemOperatorPath(recordId)
 }
