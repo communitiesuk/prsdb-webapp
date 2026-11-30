@@ -1,116 +1,155 @@
 package uk.gov.communities.prsdb.webapp.services
 
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.mock.web.MockHttpSession
-import org.springframework.security.authentication.TestingAuthenticationToken
-import org.springframework.security.core.context.SecurityContextHolder
-import uk.gov.communities.prsdb.webapp.config.security.ActingAsLandlordAuthenticationToken
-import uk.gov.communities.prsdb.webapp.constants.ACTING_AS_USER_ID
-import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
-import uk.gov.communities.prsdb.webapp.constants.ROLE_SYSTEM_OPERATOR
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.InjectMocks
+import org.mockito.Mock
+import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
+import org.mockito.kotlin.inOrder
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import org.springframework.http.HttpStatus
+import org.springframework.web.server.ResponseStatusException
+import uk.gov.communities.prsdb.webapp.database.repository.SystemOperatorRepository
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createIndividualLandlord
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOrgLandlord
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOrganisationalLandlordUser
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPrsdbUser
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockSystemOperatorData.Companion.createSystemOperator
 
+@ExtendWith(MockitoExtension::class)
 class ActingAsLandlordServiceTests {
-    private lateinit var session: MockHttpSession
+    @Mock
+    private lateinit var actingAsLandlordSessionService: ActingAsLandlordSessionService
+
+    @Mock
+    private lateinit var landlordService: LandlordService
+
+    @Mock
+    private lateinit var organisationalLandlordUserService: OrganisationalLandlordUserService
+
+    @Mock
+    private lateinit var systemOperatorRepository: SystemOperatorRepository
+
+    @Mock
+    private lateinit var securityContextService: SecurityContextService
+
+    @InjectMocks
     private lateinit var actingAsLandlordService: ActingAsLandlordService
 
-    @BeforeEach
-    fun setup() {
-        session = MockHttpSession()
-        actingAsLandlordService = ActingAsLandlordService(session)
-        SecurityContextHolder.clearContext()
-    }
-
-    @AfterEach
-    fun tearDown() {
-        SecurityContextHolder.clearContext()
-    }
-
     @Test
-    fun `getActingAsUserId returns the user ID stored in the session`() {
+    fun `startActingAsLandlord resets the session then stores an individual landlord's user ID`() {
         // Arrange
-        session.setAttribute(ACTING_AS_USER_ID, "landlord-user-id")
-
-        // Act, Assert
-        assertEquals("landlord-user-id", actingAsLandlordService.getActingAsUserId())
-    }
-
-    @Test
-    fun `getActingAsUserId returns null when the session holds no acting as user ID`() {
-        // Act, Assert
-        assertNull(actingAsLandlordService.getActingAsUserId())
-    }
-
-    @Test
-    fun `isActingAsLandlord returns true when the session holds an acting as user ID`() {
-        // Arrange
-        session.setAttribute(ACTING_AS_USER_ID, "landlord-user-id")
-
-        // Act, Assert
-        assertTrue(actingAsLandlordService.isActingAsLandlord())
-    }
-
-    @Test
-    fun `isActingAsLandlord returns false when the session holds no acting as user ID`() {
-        // Act, Assert
-        assertFalse(actingAsLandlordService.isActingAsLandlord())
-    }
-
-    @Test
-    fun `setActingAsUserId stores the user ID in the session`() {
-        // Act
-        actingAsLandlordService.setActingAsUserId("landlord-user-id")
-
-        // Assert
-        assertEquals("landlord-user-id", session.getAttribute(ACTING_AS_USER_ID))
-    }
-
-    @Test
-    fun `clearActingAsUserId removes only the acting as user ID from the session`() {
-        // Arrange
-        session.setAttribute(ACTING_AS_USER_ID, "landlord-user-id")
-        session.setAttribute("otherAttribute", "other value")
+        val landlord = createIndividualLandlord(baseUser = createPrsdbUser("landlord-user-id"))
+        whenever(landlordService.retrieveLandlordById(landlord.id)).thenReturn(landlord)
 
         // Act
-        actingAsLandlordService.clearActingAsUserId()
+        actingAsLandlordService.startActingAsLandlord(landlord.id, memberId = null)
 
         // Assert
-        assertNull(session.getAttribute(ACTING_AS_USER_ID))
-        assertEquals("other value", session.getAttribute("otherAttribute"))
+        val inOrder = inOrder(securityContextService, actingAsLandlordSessionService)
+        inOrder.verify(securityContextService).resetSession()
+        inOrder.verify(actingAsLandlordSessionService).setActingAsUserId("landlord-user-id")
     }
 
     @Test
-    fun `getActingSystemOperatorId returns the system operator ID from an acting as landlord token`() {
+    fun `startActingAsLandlord stores the organisation member's user ID`() {
         // Arrange
-        SecurityContextHolder.getContext().authentication =
-            ActingAsLandlordAuthenticationToken(
-                actingAsUserId = "landlord-user-id",
-                landlordRoles = listOf(ROLE_INDIVIDUAL_LANDLORD),
-                systemOperatorId = "system-operator-id",
+        val landlord = createOrgLandlord()
+        val member =
+            createOrganisationalLandlordUser(
+                baseUser = createPrsdbUser("member-user-id"),
+                organisationalLandlord = landlord,
             )
+        whenever(landlordService.retrieveLandlordById(landlord.id)).thenReturn(landlord)
+        whenever(organisationalLandlordUserService.getOrganisationalLandlordUserInOrganisationOrNull(landlord.id, MEMBER_ID))
+            .thenReturn(member)
 
-        // Act, Assert
-        assertEquals("system-operator-id", actingAsLandlordService.getActingSystemOperatorId())
+        // Act
+        actingAsLandlordService.startActingAsLandlord(landlord.id, MEMBER_ID)
+
+        // Assert
+        verify(actingAsLandlordSessionService).setActingAsUserId("member-user-id")
     }
 
     @Test
-    fun `getActingSystemOperatorId returns null when the current authentication is not acting as a landlord`() {
+    fun `startActingAsLandlord throws NOT_FOUND for an unknown landlord`() {
+        assertRejected(HttpStatus.NOT_FOUND) { actingAsLandlordService.startActingAsLandlord(UNKNOWN_LANDLORD_ID, null) }
+    }
+
+    @Test
+    fun `startActingAsLandlord ignores a member ID for an individual landlord`() {
         // Arrange
-        SecurityContextHolder.getContext().authentication =
-            TestingAuthenticationToken("system-operator-id", null, ROLE_SYSTEM_OPERATOR)
+        val landlord = createIndividualLandlord(baseUser = createPrsdbUser("landlord-user-id"))
+        whenever(landlordService.retrieveLandlordById(landlord.id)).thenReturn(landlord)
 
-        // Act, Assert
-        assertNull(actingAsLandlordService.getActingSystemOperatorId())
+        // Act
+        actingAsLandlordService.startActingAsLandlord(landlord.id, MEMBER_ID)
+
+        // Assert
+        verify(actingAsLandlordSessionService).setActingAsUserId("landlord-user-id")
+        verifyNoInteractions(organisationalLandlordUserService)
     }
 
     @Test
-    fun `getActingSystemOperatorId returns null when there is no authentication`() {
-        // Act, Assert
-        assertNull(actingAsLandlordService.getActingSystemOperatorId())
+    fun `startActingAsLandlord throws BAD_REQUEST for an organisation landlord without a member ID`() {
+        // Arrange
+        val landlord = createOrgLandlord()
+        whenever(landlordService.retrieveLandlordById(landlord.id)).thenReturn(landlord)
+
+        // Assert
+        assertRejected(HttpStatus.BAD_REQUEST) { actingAsLandlordService.startActingAsLandlord(landlord.id, null) }
+    }
+
+    @Test
+    fun `startActingAsLandlord throws NOT_FOUND for a member ID that is not in the organisation`() {
+        // Arrange
+        val landlord = createOrgLandlord()
+        whenever(landlordService.retrieveLandlordById(landlord.id)).thenReturn(landlord)
+        whenever(organisationalLandlordUserService.getOrganisationalLandlordUserInOrganisationOrNull(landlord.id, MEMBER_ID))
+            .thenReturn(null)
+
+        // Assert
+        assertRejected(HttpStatus.NOT_FOUND) { actingAsLandlordService.startActingAsLandlord(landlord.id, MEMBER_ID) }
+    }
+
+    @Test
+    fun `startActingAsLandlord throws FORBIDDEN when the target user is a system operator`() {
+        // Arrange
+        val landlord = createIndividualLandlord(baseUser = createPrsdbUser("operator-user-id"))
+        whenever(landlordService.retrieveLandlordById(landlord.id)).thenReturn(landlord)
+        whenever(systemOperatorRepository.findByBaseUser_Id("operator-user-id")).thenReturn(createSystemOperator())
+
+        // Assert
+        assertRejected(HttpStatus.FORBIDDEN) { actingAsLandlordService.startActingAsLandlord(landlord.id, null) }
+    }
+
+    @Test
+    fun `stopActing resets the session`() {
+        // Act
+        actingAsLandlordService.stopActing()
+
+        // Assert
+        verify(securityContextService).resetSession()
+    }
+
+    private fun assertRejected(
+        status: HttpStatus,
+        action: () -> Unit,
+    ) {
+        val exception = assertThrows<ResponseStatusException> { action() }
+        assertEquals(status, exception.statusCode)
+        verify(securityContextService, never()).resetSession()
+        verify(actingAsLandlordSessionService, never()).setActingAsUserId(any())
+    }
+
+    companion object {
+        private const val MEMBER_ID = 7L
+        private const val UNKNOWN_LANDLORD_ID = 999L
     }
 }
