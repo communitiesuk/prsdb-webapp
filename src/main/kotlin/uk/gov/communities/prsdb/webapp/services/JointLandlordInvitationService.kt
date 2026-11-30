@@ -67,7 +67,7 @@ class JointLandlordInvitationService(
         propertyOwnership.landlords
             // TODO: PDJB-1892: Decide how to handle org LLs in this check
             .filterIsInstance<IndividualLandlord>()
-            .map { it.email }
+            .mapNotNull { it.email }
 
     fun sendInvitationEmails(
         jointLandlordEmails: List<String>,
@@ -130,15 +130,18 @@ class JointLandlordInvitationService(
         val propertyAddress = propertyOwnership.address.toMultiLineAddress()
         val propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString()
 
-        confirmationEmailSender.sendEmail(
-            currentUserService.getCurrentEmail(),
-            JointLandlordInvitationConfirmationEmail(
-                senderName = invitingLandlord.name,
-                propertyAddress = propertyAddress,
-                jointLandlordEmails = invitedEmails,
-                propertyRecordUrl = propertyRecordUrl,
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUserService.getCurrentEmail()?.let { email ->
+            confirmationEmailSender.sendEmail(
+                email,
+                JointLandlordInvitationConfirmationEmail(
+                    senderName = invitingLandlord.name,
+                    propertyAddress = propertyAddress,
+                    jointLandlordEmails = invitedEmails,
+                    propertyRecordUrl = propertyRecordUrl,
+                ),
+            )
+        }
 
         val existingJointLandlords = propertyOwnership.landlords.filter { it.id != invitingLandlord.id }
         existingJointLandlords.forEach { landlord ->

@@ -601,19 +601,22 @@ class PropertyComplianceService(
             )
 
         val currentUser = currentUserService.getRegisteredUserDetails()
-        complianceUpdateConfirmationSender.sendEmail(
-            currentUser.email,
-            buildComplianceUpdateConfirmationEmail(
-                recipientName = currentUser.name,
-                propertyOwnership = propertyOwnership,
-                updateType = updateType,
-                certificateType = certificateType,
-                certificateTypeLabel = certificateTypeLabel,
-                certificateDate = formattedCertificateDate,
-                certificateDateHeading = certificateDateHeading,
-                deadlineDate = formattedDeadlineDate,
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUser.email?.let { email ->
+            complianceUpdateConfirmationSender.sendEmail(
+                email,
+                buildComplianceUpdateConfirmationEmail(
+                    recipientName = currentUser.name,
+                    propertyOwnership = propertyOwnership,
+                    updateType = updateType,
+                    certificateType = certificateType,
+                    certificateTypeLabel = certificateTypeLabel,
+                    certificateDate = formattedCertificateDate,
+                    certificateDateHeading = certificateDateHeading,
+                    deadlineDate = formattedDeadlineDate,
+                ),
+            )
+        }
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         val otherLandlords =

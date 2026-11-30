@@ -45,12 +45,16 @@ class EmailNotificationService<in EmailModel : EmailTemplateModel>(
     fun getLandlordRecipientAddresses(landlord: Landlord): List<String> {
         val recipientAddresses =
             when (landlord) {
-                is IndividualLandlord -> listOf(landlord.email)
+                // TODO PDJB-1952: Decide whether ADS users receive the notifications that call this method by letter or not at all.
+                is IndividualLandlord -> listOfNotNull(landlord.email)
+
                 is OrganisationalLandlord -> landlord.adminEmailAddresses
+
                 else -> throw IllegalArgumentException("Unsupported landlord type: ${landlord::class.simpleName}")
             }
 
-        if (recipientAddresses.isEmpty()) {
+        // TODO PDJB-1952: Decide whether ADS users receive the notifications that call this method by letter or not at all.
+        if (landlord !is IndividualLandlord && recipientAddresses.isEmpty()) {
             throw NoLandlordEmailRecipientsException(landlord.id)
         }
 

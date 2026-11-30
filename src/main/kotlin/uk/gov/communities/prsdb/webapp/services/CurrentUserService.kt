@@ -13,7 +13,7 @@ class CurrentUserService(
     private val individualLandlordRepository: IndividualLandlordRepository,
     private val organisationalLandlordUserRepository: OrganisationalLandlordUserRepository,
 ) {
-    fun getCurrentEmail(): String = getRegisteredUserDetails().email
+    fun getCurrentEmail(): String? = getRegisteredUserDetails().email
 
     fun getCurrentName(): String = getRegisteredUserDetails().name
 
@@ -40,6 +40,6 @@ class CurrentUserService(
 
     data class RegisteredUserDetails(
         val name: String,
-        val email: String,
+        val email: String?,
     )
 }

@@ -2145,6 +2145,32 @@ class PropertyRegistrationServiceTests {
             )
     }
 
+    // TODO PDJB-1952: Update this test once notifications for ADS users have been decided.
+    @Test
+    fun `registerProperty skips confirmation when the current user has no email but still notifies other parties`() {
+        // Arrange
+        val landlord = MockLandlordData.createIndividualLandlord()
+        val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
+        val freeholder = FreeholderDataModel(detailsKnown = true, name = "Daniel Roberts", email = "daniel@example.com")
+        stubPropertyOwnershipCreation(landlord, propertyOwnership)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn(null)
+        TransactionSynchronizationManager.initSynchronization()
+
+        // Act
+        val result =
+            propertyRegistrationService.registerProperty(
+                MockPropertyRegistrationData.createPropertyRegistrationDataModel(freeholders = listOf(freeholder)),
+            )
+        TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
+
+        // Assert
+        assertEquals(propertyOwnership, result)
+        verify(mockCurrentUserService).getCurrentEmail()
+        verifyNoInteractions(mockConfirmationEmailSender)
+        verify(mockPropertyRegistrationConfirmationService).setLastPrnRegisteredThisSession(propertyOwnership.registrationNumber.number)
+        verify(mockAssociatedPartyNotificationService).sendNotificationToFreeholderAddedToProperty(freeholder, propertyOwnership)
+    }
+
     // TODO PDJB-1734: Remove "when payments is enabled" from this test name when the PAYMENTS flag is removed
     @Test
     fun `registerProperty sends the confirmation email with the latest succeeded payment's details when payments is enabled`() {

@@ -17,7 +17,6 @@ import uk.gov.communities.prsdb.webapp.database.entity.PrsdbUser
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationLandlordRepository
-import uk.gov.communities.prsdb.webapp.exceptions.NoLandlordEmailRecipientsException
 import uk.gov.communities.prsdb.webapp.exceptions.RepositoryQueryTimeoutException
 import uk.gov.communities.prsdb.webapp.exceptions.UpdateConflictException
 import uk.gov.communities.prsdb.webapp.helpers.extensions.StringExtensions.Companion.toNormalizedEmail
@@ -496,9 +495,10 @@ class LandlordService(
         val emails = listOfNotNull(landlord.email, oldEmail).distinctBy { it.toNormalizedEmail() }
 
         updatedDetail?.let { detail ->
-            if (emails.isEmpty()) {
-                throw NoLandlordEmailRecipientsException(landlord.id)
-            }
+            // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+            // if (emails.isEmpty()) {
+            //    throw NoLandlordEmailRecipientsException(landlord.id)
+            // }
 
             emails.forEach { email ->
                 individualUpdateConfirmationSender.sendEmail(
@@ -525,13 +525,16 @@ class LandlordService(
     }
 
     private fun sendOrgUpdateConfirmationEmail(updatedDetail: String) {
-        orgUpdateConfirmationSender.sendEmail(
-            currentUserService.getCurrentEmail(),
-            OrganisationalLandlordUpdateConfirmation(
-                dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri(),
-                updatedDetail = "The $updatedDetail.",
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUserService.getCurrentEmail()?.let {
+            orgUpdateConfirmationSender.sendEmail(
+                it,
+                OrganisationalLandlordUpdateConfirmation(
+                    dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri(),
+                    updatedDetail = "The $updatedDetail.",
+                ),
+            )
+        }
         // TODO: PDJB-1274: Update emails to account for other users in the org
     }
 }
