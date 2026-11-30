@@ -512,7 +512,7 @@ class AssociatedPartiesJourneyTests : IntegrationTestWithImmutableData("data-loc
         }
 
         @Test
-        fun `editing a freeholder with a non-UK address preselects no and pre-fills their non-UK address`(page: Page) {
+        fun `Editing a freeholder with a non-UK address preselects no and pre-fills their non-UK address`(page: Page) {
             val freeholdersListPage =
                 navigator.skipToPropertyRegistrationFreeholdersListPage(
                     freeholders =
@@ -561,6 +561,59 @@ class AssociatedPartiesJourneyTests : IntegrationTestWithImmutableData("data-loc
             val updatedListPage = assertPageIs(page, FreeholdersListFormPagePropertyRegistration::class)
             assertThat(updatedListPage.getSummaryCard(0).title).hasText("Overseas Freeholder")
             assertThat(updatedListPage.getSummaryCard(0).summaryList).containsText("2 Rue Changed")
+        }
+
+        @Test
+        fun `Changing a UK freeholder address to non-UK does not pre-fill the non-UK address`(page: Page) {
+            val freeholdersListPage =
+                navigator.skipToPropertyRegistrationFreeholdersListPage(
+                    freeholders =
+                        mapOf(
+                            1 to
+                                FreeholderDataModel(
+                                    detailsKnown = true,
+                                    name = "Freeholder With Address",
+                                    address = AddressDataModel.fromManualAddressData("2 Manual Road", "Manual Town", "MA1 1AA"),
+                                    addressInUk = true,
+                                    addressSearchPostcode = "FA1 1AA",
+                                    addressSearchHouseNameOrNumber = "1",
+                                    selectedAddress = MANUAL_ADDRESS_CHOSEN,
+                                    manualAddressLineOne = "2 Manual Road",
+                                    manualTownOrCity = "Manual Town",
+                                    manualPostcode = "MA1 1AA",
+                                    manualCountry = "England",
+                                ),
+                        ),
+                )
+
+            freeholdersListPage
+                .getSummaryCard(0)
+                .getAction("Change")
+                .link
+                .clickAndWait()
+            assertPageIs(page, FreeholderProvideDetailsFormPagePropertyRegistration::class).submitYes()
+            assertPageIs(page, FreeholderNameFormPagePropertyRegistration::class).form.submit()
+            assertPageIs(page, FreeholderContactTypeFormPagePropertyRegistration::class).form.submit()
+
+            val addressInUkPage = assertPageIs(page, FreeholderAddressInUkFormPagePropertyRegistration::class)
+            assertEquals("true", addressInUkPage.form.radios.selectedValue)
+            addressInUkPage.submitNo()
+
+            val nonUkAddressPage = assertPageIs(page, FreeholderNonUkAddressFormPagePropertyRegistration::class)
+            assertThat(nonUkAddressPage.form.addressLineOneInput).hasValue("")
+            assertThat(nonUkAddressPage.form.townOrCityInput).hasValue("")
+            assertThat(nonUkAddressPage.form.postcodeInput).hasValue("")
+            assertThat(nonUkAddressPage.form.countryInput).hasValue("")
+            nonUkAddressPage.submitAddress(
+                addressLineOne = "1 Rue de Rivoli",
+                townOrCity = "Paris",
+                postcode = "75001",
+                country = "France",
+            )
+
+            val updatedListPage = assertPageIs(page, FreeholdersListFormPagePropertyRegistration::class)
+            assertThat(updatedListPage.getSummaryCard(0).title).hasText("Freeholder With Address")
+            assertThat(updatedListPage.getSummaryCard(0).summaryList).containsText("1 Rue de Rivoli")
         }
 
         @Test

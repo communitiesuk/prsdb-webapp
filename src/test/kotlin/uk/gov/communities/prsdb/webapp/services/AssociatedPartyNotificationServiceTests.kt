@@ -187,7 +187,7 @@ class AssociatedPartyNotificationServiceTests {
         val expectedLetter =
             expectedFreeholderAddedToPropertyLetter.copy(
                 landlords = listOf("Jamie Jameson (jamie@example.com)"),
-                freeholderAddress = "1 Rue Example\nParis\n75001",
+                freeholderAddress = "1 Rue Example\nParis\n75001\nFrance",
             )
         whenever(absoluteUrlProvider.buildLandlordPrivacyNoticeLetterDisplayUrl())
             .thenReturn("example.test/landlord/privacy-notice")
