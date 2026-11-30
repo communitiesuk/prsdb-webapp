@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
@@ -132,21 +131,42 @@ class EncodedClientTests {
         assertEquals("Encoded responded to create order with HTTP status 200 instead of 201", exception.message)
     }
 
-    @ParameterizedTest
-    @EnumSource(value = HttpStatus::class, names = ["BAD_REQUEST", "UNAUTHORIZED", "INTERNAL_SERVER_ERROR"])
-    fun `createOrder throws EncodedException with the HTTP status for an error response`(status: HttpStatus) {
+    @Test
+    fun `createOrder throws EncodedException with the error details from an error response`() {
         // Arrange
         mockServer
             .expect(requestTo("$BASE_URL/orders"))
-            .andRespond(withStatus(status).contentType(MediaType.APPLICATION_JSON).body("""{"error":"failed"}"""))
+            .andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON).body(ERROR_RESPONSE_JSON))
 
         // Act
         val exception = assertThrows(EncodedException::class.java) { encodedClient.createOrder(createOrderRequest()) }
 
         // Assert
-        assertEquals(status.value(), exception.httpStatus?.value())
-        assertEquals("Encoded request failed with HTTP status ${status.value()}", exception.message)
+        assertEquals(HttpStatus.BAD_REQUEST.value(), exception.httpStatus?.value())
+        assertEquals(
+            "Encoded request failed with HTTP status 400: $ERROR - $ERROR_MESSAGE - {errors=[$ERROR_DETAIL]}",
+            exception.message,
+        )
         assertInstanceOf(RestClientResponseException::class.java, exception.cause)
+    }
+
+    @Test
+    fun `createOrder throws EncodedException without error details for a non-JSON error response`() {
+        // Arrange
+        mockServer
+            .expect(requestTo("$BASE_URL/orders"))
+            .andRespond(
+                withStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .contentType(MediaType.TEXT_PLAIN)
+                    .body("Internal Server Error"),
+            )
+
+        // Act
+        val exception = assertThrows(EncodedException::class.java) { encodedClient.createOrder(createOrderRequest()) }
+
+        // Assert
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.value(), exception.httpStatus?.value())
+        assertEquals("Encoded request failed with HTTP status 500", exception.message)
     }
 
     @Test
@@ -217,5 +237,10 @@ class EncodedClientTests {
         private const val PAYNOW_URL = "https://sit.encoded.services/paynow/$ORDER_ID"
         private const val CREATED_ORDERS_JSON =
             """[{"object":"order","id":"$ORDER_ID","ref":"$REFERENCE","links":{"paynow":"$PAYNOW_URL"}}]"""
+        private const val ERROR = "invalid_request_data"
+        private const val ERROR_MESSAGE = "The Agent Assist request is invalid. Please check the additional information."
+        private const val ERROR_DETAIL = "ref must not be longer than 36 characters"
+        private const val ERROR_RESPONSE_JSON =
+            """{"error":"$ERROR","message":"$ERROR_MESSAGE","additionalInfo":{"errors":["$ERROR_DETAIL"]}}"""
     }
 }

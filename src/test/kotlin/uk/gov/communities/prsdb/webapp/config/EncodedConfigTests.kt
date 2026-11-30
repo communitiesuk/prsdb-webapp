@@ -95,6 +95,23 @@ class EncodedConfigTests {
     }
 
     @Test
+    fun `encodedRestClient requests a new access token after Encoded rejects the current one`() {
+        // Arrange
+        mockServer.expect(requestTo(TOKEN_URI)).andRespond(tokenResponse())
+        mockServer.expect(requestTo("$BASE_URL/orders")).andRespond(withStatus(HttpStatus.UNAUTHORIZED))
+        mockServer.expect(requestTo(TOKEN_URI)).andRespond(tokenResponse())
+        mockServer.expect(requestTo("$BASE_URL/orders")).andRespond(withSuccess())
+        val client = createConfig().createRestClient(mockRequestFactory)
+
+        // Act
+        assertThrows(RestClientResponseException::class.java) { getOrders(client) }
+        getOrders(client)
+
+        // Assert
+        mockServer.verify()
+    }
+
+    @Test
     fun `encodedRestClient throws EncodedException without sending the request when the access token request fails`() {
         // Arrange
         mockServer

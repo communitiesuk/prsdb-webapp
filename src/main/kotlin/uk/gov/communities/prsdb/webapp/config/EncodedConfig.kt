@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.config
 
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
+import org.springframework.http.HttpStatus
 import org.springframework.http.client.ClientHttpRequestFactory
 import org.springframework.http.client.JdkClientHttpRequestFactory
 import org.springframework.http.converter.FormHttpMessageConverter
@@ -10,6 +11,7 @@ import org.springframework.security.oauth2.client.ClientCredentialsOAuth2Authori
 import org.springframework.security.oauth2.client.InMemoryOAuth2AuthorizedClientService
 import org.springframework.security.oauth2.client.OAuth2AuthorizeRequest
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService
 import org.springframework.security.oauth2.client.endpoint.RestClientClientCredentialsTokenResponseClient
 import org.springframework.security.oauth2.client.http.OAuth2ErrorResponseErrorHandler
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
@@ -39,21 +41,29 @@ class EncodedConfig(
 
     // RestClient only treats 4xx and 5xx responses as errors, so we also reject other non-2xx responses (e.g. redirects)
     internal fun createRestClient(requestFactory: ClientHttpRequestFactory): RestClient {
-        val authorizedClientManager = createAuthorizedClientManager(requestFactory)
+        val authorizedClientService = InMemoryOAuth2AuthorizedClientService(clientRegistrationRepository)
+        val authorizedClientManager = createAuthorizedClientManager(authorizedClientService, requestFactory)
         return RestClient
             .builder()
             .baseUrl(baseUrl)
             .requestFactory(requestFactory)
             .requestInterceptor { request, body, execution ->
                 request.headers.setBearerAuth(getAccessToken(authorizedClientManager))
-                execution.execute(request, body)
+                execution.execute(request, body).also { response ->
+                    if (response.statusCode.isSameCodeAs(HttpStatus.UNAUTHORIZED)) {
+                        authorizedClientService.removeAuthorizedClient(CLIENT_REGISTRATION_ID, CLIENT_REGISTRATION_ID)
+                    }
+                }
             }.defaultStatusHandler({ !it.is2xxSuccessful && !it.isError }) { _, response ->
                 throw EncodedException("Encoded responded with unexpected HTTP status ${response.statusCode.value()}")
             }.build()
     }
 
     // Not a bean, as that would stop Spring Security creating the default manager that EpcRegisterConfig uses
-    private fun createAuthorizedClientManager(requestFactory: ClientHttpRequestFactory): OAuth2AuthorizedClientManager {
+    private fun createAuthorizedClientManager(
+        authorizedClientService: OAuth2AuthorizedClientService,
+        requestFactory: ClientHttpRequestFactory,
+    ): OAuth2AuthorizedClientManager {
         val tokenResponseClient =
             RestClientClientCredentialsTokenResponseClient().apply {
                 setRestClient(
@@ -68,10 +78,7 @@ class EncodedConfig(
                 )
             }
 
-        return AuthorizedClientServiceOAuth2AuthorizedClientManager(
-            clientRegistrationRepository,
-            InMemoryOAuth2AuthorizedClientService(clientRegistrationRepository),
-        ).apply {
+        return AuthorizedClientServiceOAuth2AuthorizedClientManager(clientRegistrationRepository, authorizedClientService).apply {
             setAuthorizedClientProvider(
                 ClientCredentialsOAuth2AuthorizedClientProvider().apply { setAccessTokenResponseClient(tokenResponseClient) },
             )

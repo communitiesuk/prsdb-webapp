@@ -10,6 +10,7 @@ import org.springframework.web.client.body
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.exceptions.EncodedException
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCreateOrderRequest
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedErrorResponse
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrder
 
 /**
@@ -45,7 +46,7 @@ class EncodedClient(
         try {
             request()
         } catch (exception: RestClientResponseException) {
-            throw EncodedException(exception.statusCode, exception)
+            throw EncodedException(exception.statusCode, exception.encodedErrorResponseOrNull(), exception)
         } catch (exception: RestClientException) {
             throw EncodedException("Encoded request failed: ${exception.message}", exception)
         }
@@ -58,5 +59,12 @@ class EncodedClient(
             throw EncodedException(
                 "Encoded responded to $operation with HTTP status ${response.statusCode.value()} instead of ${expectedStatus.value()}",
             )
+        }
+
+    private fun RestClientResponseException.encodedErrorResponseOrNull(): EncodedErrorResponse? =
+        try {
+            getResponseBodyAs(EncodedErrorResponse::class.java)
+        } catch (exception: RestClientException) {
+            null
         }
 }
