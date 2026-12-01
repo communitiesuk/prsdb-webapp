@@ -2573,7 +2573,7 @@ class PropertyOwnershipServiceTests {
             val propertyCompliance =
                 PropertyCompliance(
                     propertyOwnership = propertyOwnership,
-                    epcUrl = "https://example.test/epc",
+                    epcNumber = "0000-0000-0000-0961-0832",
                     gasSafetyCertProvideLater = true,
                     electricalSafetyCertProvideLater = true,
                     epcProvideLater = true,
@@ -2594,7 +2594,7 @@ class PropertyOwnershipServiceTests {
             assertNull(propertyCompliance.gasSafetyCertProvideLater)
             assertNull(propertyCompliance.electricalSafetyCertProvideLater)
             assertNull(propertyCompliance.epcProvideLater)
-            assertEquals("https://example.test/epc", propertyCompliance.epcUrl)
+            assertEquals("0000-0000-0000-0961-0832", propertyCompliance.epcNumber)
         }
 
         @Test

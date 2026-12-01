@@ -33,19 +33,15 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.GasSafetyDetailsDataMod
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.EpcExemptionFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.EpcInDateAtStartOfTenancyCheckFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.MeesExemptionReasonFormModel
-import uk.gov.communities.prsdb.webapp.services.EpcCertificateUrlProvider
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockEpcData
 
 @ExtendWith(MockitoExtension::class)
 class ComplianceDetailsDataModelFactoryTests {
-    @Mock
-    private lateinit var mockEpcCertificateUrlProvider: EpcCertificateUrlProvider
-
     private lateinit var factory: ComplianceDetailsDataModelFactory
 
     @BeforeEach
     fun setUp() {
-        factory = ComplianceDetailsDataModelFactory(mockEpcCertificateUrlProvider)
+        factory = ComplianceDetailsDataModelFactory()
     }
 
     @Nested
@@ -214,8 +210,6 @@ class ComplianceDetailsDataModelFactoryTests {
             val acceptedEpc = MockEpcData.createEpcDataModel()
             whenever(mockHasEpcStep.outcome).thenReturn(HasEpcMode.HAS_EPC)
             whenever(mockDetailsTask.acceptedEpcIfStillAccepted).thenReturn(acceptedEpc)
-            whenever(mockEpcCertificateUrlProvider.getEpcCertificateUrl(acceptedEpc.certificateNumber))
-                .thenReturn("https://epc.example/cert")
             stubFormSteps(
                 tenancyCheckFormModel = EpcInDateAtStartOfTenancyCheckFormModel().apply { tenancyStartedBeforeExpiry = true },
                 meesExemptionFormModel = MeesExemptionReasonFormModel().apply { exemptionReason = MeesExemptionReason.HIGH_COST },
@@ -227,7 +221,7 @@ class ComplianceDetailsDataModelFactoryTests {
             // Assert
             assertEquals(
                 EpcDetailsDataModel(
-                    certificateUrl = "https://epc.example/cert",
+                    certificateNumber = acceptedEpc.certificateNumber,
                     expiryDate = acceptedEpc.expiryDateAsJavaLocalDate,
                     energyRating = acceptedEpc.energyRating,
                     tenancyStartedBeforeExpiry = true,
@@ -251,7 +245,7 @@ class ComplianceDetailsDataModelFactoryTests {
             // Assert
             assertEquals(
                 EpcDetailsDataModel(
-                    certificateUrl = null,
+                    certificateNumber = null,
                     expiryDate = null,
                     energyRating = null,
                     tenancyStartedBeforeExpiry = null,

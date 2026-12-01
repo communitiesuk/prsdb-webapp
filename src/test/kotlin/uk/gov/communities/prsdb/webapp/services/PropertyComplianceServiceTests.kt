@@ -413,7 +413,7 @@ class PropertyComplianceServiceTests {
 
             val gasCertIssueDate = LocalDate.of(2024, 6, 15)
             val electricalSafetyExpiryDate = LocalDate.of(2029, 3, 20)
-            val epcUrl = "https://epc.example.com/cert/1234"
+            val epcNumber = "0000-0000-0000-0961-0832"
             val epcExpiryDate = LocalDate.of(2030, 1, 1)
             val epcEnergyRating = "C"
             val epcExemptionReason = EpcExemptionReason.PROTECTED_ARCHITECTURAL_OR_HISTORICAL_MERIT
@@ -424,7 +424,7 @@ class PropertyComplianceServiceTests {
                 gasSafetyCertIssueDate = gasCertIssueDate,
                 electricalCertType = CertificateType.Eicr,
                 eicrExpiryDate = electricalSafetyExpiryDate,
-                epcCertificateUrl = epcUrl,
+                epcCertificateNumber = epcNumber,
                 epcExpiryDate = epcExpiryDate,
                 epcEnergyRating = epcEnergyRating,
                 tenancyStartedBeforeEpcExpiry = true,
@@ -437,7 +437,7 @@ class PropertyComplianceServiceTests {
             val saved = captor.value
             assertEquals(gasCertIssueDate, saved.gasSafetyCertIssueDate)
             assertEquals(electricalSafetyExpiryDate, saved.eicrExpiryDate)
-            assertEquals(epcUrl, saved.epcUrl)
+            assertEquals(epcNumber, saved.epcNumber)
             assertEquals(epcExpiryDate, saved.epcExpiryDate)
             assertEquals(epcEnergyRating, saved.epcEnergyRating)
             assertEquals(true, saved.tenancyStartedBeforeEpcExpiry)
@@ -751,7 +751,7 @@ class PropertyComplianceServiceTests {
                     ),
                 epc =
                     EpcDetailsDataModel(
-                        certificateUrl = "https://epc.example/cert",
+                        certificateNumber = "0000-0000-0000-0961-0832",
                         expiryDate = epcExpiryDate,
                         energyRating = "B",
                         tenancyStartedBeforeExpiry = null,
@@ -765,7 +765,7 @@ class PropertyComplianceServiceTests {
             assertEquals(CertificateType.Eicr, compliance.electricalCertType)
             assertEquals(eicrExpiryDate, compliance.eicrExpiryDate)
             assertEquals(false, compliance.electricalSafetyCertProvideLater)
-            assertEquals("https://epc.example/cert", compliance.epcUrl)
+            assertEquals("0000-0000-0000-0961-0832", compliance.epcNumber)
             assertEquals(epcExpiryDate, compliance.epcExpiryDate)
             assertEquals("B", compliance.epcEnergyRating)
             assertEquals(false, compliance.epcProvideLater)
@@ -2270,7 +2270,7 @@ class PropertyComplianceServiceTests {
         @Test
         fun `updates EPC fields, mees exemption and tenancy check on the compliance record`() {
             setMockPrincipal()
-            val epcUrl = "https://example.com/epc/1234-5678-9012-3456-7890"
+            val epcNumber = "1234-5678-9012-3456-7890"
             val expiryDate = DateTimeHelper().getCurrentDateInUK().minus(5, DAY).toJavaLocalDate()
             val energyRating = "F"
             val compliance = createComplianceWithLastModifiedDate()
@@ -2285,7 +2285,7 @@ class PropertyComplianceServiceTests {
                 initialLastModifiedDate = initialLastModifiedDate,
                 epc =
                     MockPropertyComplianceData.createEpcDetailsDataModel(
-                        certificateUrl = epcUrl,
+                        certificateNumber = epcNumber,
                         expiryDate = expiryDate,
                         energyRating = energyRating,
                         tenancyStartedBeforeExpiry = true,
@@ -2296,7 +2296,7 @@ class PropertyComplianceServiceTests {
             val captor = captor<PropertyCompliance>()
             verify(mockPropertyComplianceRepository).save(captor.capture())
             val saved = captor.value
-            assertEquals(epcUrl, saved.epcUrl)
+            assertEquals(epcNumber, saved.epcNumber)
             assertEquals(expiryDate, saved.epcExpiryDate)
             assertEquals(energyRating, saved.epcEnergyRating)
             assertEquals(true, saved.tenancyStartedBeforeEpcExpiry)
@@ -2322,7 +2322,7 @@ class PropertyComplianceServiceTests {
             val captor = captor<PropertyCompliance>()
             verify(mockPropertyComplianceRepository).save(captor.capture())
             val saved = captor.value
-            assertNull(saved.epcUrl)
+            assertNull(saved.epcNumber)
             assertNull(saved.epcExpiryDate)
             assertNull(saved.epcEnergyRating)
             assertNull(saved.tenancyStartedBeforeEpcExpiry)
@@ -2348,7 +2348,7 @@ class PropertyComplianceServiceTests {
             val captor = captor<PropertyCompliance>()
             verify(mockPropertyComplianceRepository).save(captor.capture())
             val saved = captor.value
-            assertNull(saved.epcUrl)
+            assertNull(saved.epcNumber)
             assertNull(saved.epcExpiryDate)
             assertNull(saved.epcEnergyRating)
             assertNull(saved.tenancyStartedBeforeEpcExpiry)
@@ -2372,7 +2372,7 @@ class PropertyComplianceServiceTests {
                 initialLastModifiedDate = initialLastModifiedDate,
                 epc =
                     MockPropertyComplianceData.createEpcDetailsDataModel(
-                        certificateUrl = "https://example.com/epc/1234-5678-9012-3456-7890",
+                        certificateNumber = "1234-5678-9012-3456-7890",
                         expiryDate = LocalDate.now().plusYears(5),
                         energyRating = "C",
                     ),
@@ -2394,7 +2394,7 @@ class PropertyComplianceServiceTests {
                 propertyComplianceService.updateEpc(
                     propertyOwnershipId = propertyOwnershipId,
                     initialLastModifiedDate = initialLastModifiedDate,
-                    epc = MockPropertyComplianceData.createEpcDetailsDataModel(certificateUrl = "https://example.com/epc/1234"),
+                    epc = MockPropertyComplianceData.createEpcDetailsDataModel(certificateNumber = "1234-5678-9012-3456-7890"),
                 )
             }
 
@@ -2410,7 +2410,7 @@ class PropertyComplianceServiceTests {
                 propertyComplianceService.updateEpc(
                     propertyOwnershipId = propertyOwnershipId,
                     initialLastModifiedDate = initialLastModifiedDate,
-                    epc = MockPropertyComplianceData.createEpcDetailsDataModel(certificateUrl = "https://example.com/epc/1234"),
+                    epc = MockPropertyComplianceData.createEpcDetailsDataModel(certificateNumber = "1234-5678-9012-3456-7890"),
                 )
             }
         }
@@ -2435,7 +2435,7 @@ class PropertyComplianceServiceTests {
                 initialLastModifiedDate = initialLastModifiedDate,
                 epc =
                     MockPropertyComplianceData.createEpcDetailsDataModel(
-                        certificateUrl = "https://example.com/epc/1234-5678-9012-3456-7890",
+                        certificateNumber = "1234-5678-9012-3456-7890",
                         expiryDate = expiryDate,
                         energyRating = "C",
                     ),
@@ -2476,7 +2476,7 @@ class PropertyComplianceServiceTests {
                 initialLastModifiedDate = initialLastModifiedDate,
                 epc =
                     MockPropertyComplianceData.createEpcDetailsDataModel(
-                        certificateUrl = "https://example.com/epc/1234-5678-9012-3456-7890",
+                        certificateNumber = "1234-5678-9012-3456-7890",
                         expiryDate = expiryDate,
                         energyRating = "C",
                     ),
@@ -2516,7 +2516,7 @@ class PropertyComplianceServiceTests {
                 initialLastModifiedDate = initialLastModifiedDate,
                 epc =
                     MockPropertyComplianceData.createEpcDetailsDataModel(
-                        certificateUrl = "https://example.com/epc/1234-5678-9012-3456-7890",
+                        certificateNumber = "1234-5678-9012-3456-7890",
                         expiryDate = expiryDate,
                         energyRating = "C",
                     ),
@@ -2559,7 +2559,7 @@ class PropertyComplianceServiceTests {
                 initialLastModifiedDate = initialLastModifiedDate,
                 epc =
                     MockPropertyComplianceData.createEpcDetailsDataModel(
-                        certificateUrl = "https://example.com/epc/1234-5678-9012-3456-7890",
+                        certificateNumber = "1234-5678-9012-3456-7890",
                         expiryDate = expiryDate,
                         energyRating = "C",
                     ),

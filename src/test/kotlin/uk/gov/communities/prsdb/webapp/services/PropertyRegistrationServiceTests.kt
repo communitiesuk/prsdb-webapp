@@ -414,7 +414,7 @@ class PropertyRegistrationServiceTests {
         val registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, 1233456)
         val gasSafetyCertIssueDate = LocalDate.of(2025, 6, 15)
         val eicIssueDate = LocalDate.of(2024, 3, 20)
-        val epcUrl = "https://epc.example.com/cert/1234"
+        val epcNumber = "0000-0000-0000-0961-0832"
         val epcExpiryDate = LocalDate.of(2030, 1, 1)
         val epcEnergyRating = "B"
         val epcExemptionReason = EpcExemptionReason.PROTECTED_ARCHITECTURAL_OR_HISTORICAL_MERIT
@@ -489,7 +489,7 @@ class PropertyRegistrationServiceTests {
                 eicrExpiryDate = null,
                 eicIssueDate = eicIssueDate,
                 electricalCertType = uk.gov.communities.prsdb.webapp.constants.enums.CertificateType.Eic,
-                epcCertificateUrl = epcUrl,
+                epcCertificateNumber = epcNumber,
                 epcExpiryDate = epcExpiryDate,
                 epcEnergyRating = epcEnergyRating,
                 tenancyStartedBeforeEpcExpiry = true,
@@ -509,7 +509,7 @@ class PropertyRegistrationServiceTests {
             eicrExpiryDate = null,
             electricalCertType = uk.gov.communities.prsdb.webapp.constants.enums.CertificateType.Eic,
             electricalSafetyCertProvideLater = false,
-            epcCertificateUrl = epcUrl,
+            epcCertificateNumber = epcNumber,
             epcExpiryDate = epcExpiryDate,
             epcEnergyRating = epcEnergyRating,
             tenancyStartedBeforeEpcExpiry = true,
