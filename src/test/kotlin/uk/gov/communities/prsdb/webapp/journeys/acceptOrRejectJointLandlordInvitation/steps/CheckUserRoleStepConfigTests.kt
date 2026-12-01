@@ -11,10 +11,10 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.security.core.context.SecurityContextHolder
-import uk.gov.communities.prsdb.webapp.config.security.ActingAsLandlordAuthenticationToken
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import uk.gov.communities.prsdb.webapp.journeys.acceptOrRejectJointLandlordInvitation.AcceptOrRejectJointLandlordInvitationJourneyState
 import uk.gov.communities.prsdb.webapp.services.UserRolesService
+import uk.gov.communities.prsdb.webapp.testHelpers.JourneyTestHelper.Companion.setMockActingAsUser
 import uk.gov.communities.prsdb.webapp.testHelpers.JourneyTestHelper.Companion.setMockUser
 
 @ExtendWith(MockitoExtension::class)
@@ -140,12 +140,7 @@ class CheckUserRoleStepConfigTests {
     fun `afterStepIsReached checks the landlord role of the acted as user while acting as a landlord`() {
         // Arrange
         val stepConfig = setupStepConfig()
-        SecurityContextHolder.getContext().authentication =
-            ActingAsLandlordAuthenticationToken(
-                actingAsUserId = username,
-                landlordRoles = emptyList(),
-                systemOperatorId = "system-operator-id",
-            )
+        setMockActingAsUser(username)
         whenever(mockUserRolesService.getUserHasLandlordRole(username)).thenReturn(false)
 
         // Act
