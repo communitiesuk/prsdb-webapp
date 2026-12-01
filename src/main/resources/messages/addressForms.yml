@@ -107,6 +107,7 @@ manualAddress:
     fieldSetHeading: What is the lead trustee’s contact address?
   govBodyMemberRegistration:
     fieldSetHeading: What is their contact address?
+    fieldSetHint: Use an address where they can receive correspondence
   propertyRegistration:
     fieldSetHeading: What is the property address?
   organisationLandlordRegistration:
