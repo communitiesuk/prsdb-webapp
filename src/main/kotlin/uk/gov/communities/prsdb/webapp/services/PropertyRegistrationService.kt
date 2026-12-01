@@ -87,7 +87,7 @@ class PropertyRegistrationService(
                 eicrExpiryDate,
                 electricalCertType,
                 electricalSafetyCertProvideLater = electricalSafetyCertProvideLater,
-                epcCertificateUrl,
+                epcCertificateNumber,
                 epcExpiryDate,
                 epcEnergyRating,
                 tenancyStartedBeforeEpcExpiry,

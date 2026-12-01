@@ -164,7 +164,7 @@ class PropertyComplianceService(
         eicrExpiryDate: LocalDate? = null,
         electricalCertType: CertificateType? = null,
         electricalSafetyCertProvideLater: Boolean? = null,
-        epcCertificateUrl: String? = null,
+        epcCertificateNumber: String? = null,
         epcExpiryDate: LocalDate? = null,
         epcEnergyRating: String? = null,
         tenancyStartedBeforeEpcExpiry: Boolean? = null,
@@ -200,7 +200,7 @@ class PropertyComplianceService(
                 )
                 populateEpcFields(
                     record = this,
-                    epcCertificateUrl = epcCertificateUrl,
+                    epcCertificateNumber = epcCertificateNumber,
                     epcExpiryDate = epcExpiryDate,
                     epcEnergyRating = epcEnergyRating,
                     tenancyStartedBeforeEpcExpiry = tenancyStartedBeforeEpcExpiry,
@@ -271,7 +271,7 @@ class PropertyComplianceService(
         epc: EpcDetailsDataModel,
     ) = populateEpcFields(
         record = record,
-        epcCertificateUrl = epc.certificateUrl,
+        epcCertificateNumber = epc.certificateNumber,
         epcExpiryDate = epc.expiryDate,
         epcEnergyRating = epc.energyRating,
         tenancyStartedBeforeEpcExpiry = epc.tenancyStartedBeforeExpiry,
@@ -360,7 +360,7 @@ class PropertyComplianceService(
 
     private fun populateEpcFields(
         record: PropertyCompliance,
-        epcCertificateUrl: String?,
+        epcCertificateNumber: String?,
         epcExpiryDate: LocalDate?,
         epcEnergyRating: String?,
         tenancyStartedBeforeEpcExpiry: Boolean?,
@@ -368,7 +368,7 @@ class PropertyComplianceService(
         epcMeesExemptionReason: MeesExemptionReason?,
         epcProvideLater: Boolean? = null,
     ) {
-        record.epcUrl = epcCertificateUrl
+        record.epcNumber = epcCertificateNumber
         record.epcExpiryDate = epcExpiryDate
         record.epcEnergyRating = epcEnergyRating
         record.tenancyStartedBeforeEpcExpiry = tenancyStartedBeforeEpcExpiry
@@ -517,7 +517,7 @@ class PropertyComplianceService(
 
         propertyComplianceRepository.save(propertyCompliance)
 
-        if (epc.certificateUrl != null) {
+        if (epc.certificateNumber != null) {
             sendCertificateUpdateEmail(
                 propertyCompliance,
                 isExpired = propertyCompliance.isEpcExpired == true,
