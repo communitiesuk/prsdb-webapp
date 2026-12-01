@@ -34,6 +34,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentStatusCheckDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyRegistrationDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatedMotoPayment
@@ -221,7 +222,7 @@ class PaymentService(
             paymentRepository.saveAndFlush(payment)
         } catch (exception: DataIntegrityViolationException) {
             if (!exception.isViolationOf(constraintName)) throw exception
-            cancelUnsavedPayment(payment.paymentId, paymentFor)
+            cancelUnsavedPayment(payment, paymentFor)
             return false
         }
         return true
@@ -233,14 +234,14 @@ class PaymentService(
             .any { it.constraintName.equals(constraintName, ignoreCase = true) }
 
     private fun cancelUnsavedPayment(
-        paymentId: String,
+        payment: Payment,
         paymentFor: String,
     ) {
         try {
-            govUkPayClient.cancelPayment(paymentId)
+            govUkPayClient.cancelPayment(payment.paymentId, payment.govUkPayAccount)
         } catch (exception: GovUkPayException) {
             println(
-                "Could not cancel GOV.UK Pay payment $paymentId, which was not saved because another payment was started for " +
+                "Could not cancel GOV.UK Pay payment ${payment.paymentId}, which was not saved because another payment was started for " +
                     "$paymentFor at the same time: ${exception.stackTraceToString()}",
             )
         }
@@ -288,7 +289,7 @@ class PaymentService(
     }
 
     fun getGovUkPayPaymentStatus(paymentId: String): PaymentStatusCheckDataModel {
-        val govUkPayPayment = govUkPayClient.getPayment(paymentId)
+        val govUkPayPayment = govUkPayClient.getPayment(paymentId, getGovUkPayAccount(paymentId))
         val status = PaymentStatus.fromGovUKPayStatus(govUkPayPayment.state.status)
         val failureType =
             if (status.isFailedOrCancelled()) {
@@ -432,9 +433,9 @@ class PaymentService(
                 onCaptureAttempted()
                 // Capturing the payment can't be rolled back, so nothing else should run in this transaction after it.
                 try {
-                    govUkPayClient.capturePayment(paymentId)
+                    govUkPayClient.capturePayment(paymentId, storedPayment.govUkPayAccount)
                 } catch (captureFailure: Exception) {
-                    confirmPaymentTakenAfterCaptureFailure(paymentId, captureFailure)
+                    confirmPaymentTakenAfterCaptureFailure(paymentId, storedPayment.govUkPayAccount, captureFailure)
                 }
                 onCaptured()
                 PaymentStatus.SUCCEEDED
@@ -465,11 +466,12 @@ class PaymentService(
 
     private fun confirmPaymentTakenAfterCaptureFailure(
         paymentId: String,
+        account: GovUkPayAccount,
         captureFailure: Exception,
     ) {
         val govUkPayStatus =
             try {
-                PaymentStatus.fromGovUKPayStatus(govUkPayClient.getPaymentWithRetry(paymentId).state.status)
+                PaymentStatus.fromGovUKPayStatus(govUkPayClient.getPaymentWithRetry(paymentId, account).state.status)
             } catch (readFailure: Exception) {
                 throw PaymentCaptureOutcomeUnknownException(
                     "Failed to get the status of payment $paymentId from GOV.UK Pay after its capture failed",
@@ -507,6 +509,9 @@ class PaymentService(
 
     private fun getStoredPaymentStatus(paymentId: String): PaymentStatus =
         checkNotNull(paymentRepository.findStatusByPaymentId(paymentId)) { "Payment $paymentId not found" }
+
+    private fun getGovUkPayAccount(paymentId: String): GovUkPayAccount =
+        GovUkPayAccount.fromIsMoto(checkNotNull(paymentRepository.findIsMotoByPaymentId(paymentId)) { "Payment $paymentId not found" })
 
     private fun getIncompletePropertyForCurrentUser(journeyId: String): LandlordIncompleteProperty {
         val baseUserId = SecurityContextHolder.getContext().authentication!!.name
