@@ -98,17 +98,6 @@ class SystemOperatorDashboardControllerTests(
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `systemOperatorDashboard does not include the generate passcode url when the require-passcode profile is inactive`() {
-        mvc.get(SYSTEM_OPERATOR_DASHBOARD_URL).andExpect {
-            status { isOk() }
-            model {
-                attributeDoesNotExist("generatePasscodeUrl")
-            }
-        }
-    }
-
-    @Test
-    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
     fun `systemOperatorDashboard renders a link to generate a passphrase`() {
         mvc
             .get(SYSTEM_OPERATOR_DASHBOARD_URL)

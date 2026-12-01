@@ -13,6 +13,8 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.PropertyDet
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.AnyoneInOwnershipChainFormPageSuperiorLandlordsUpdate
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.ConfirmRemoveSuperiorLandlordFormPageSuperiorLandlordsUpdate
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.SuperiorLandlordAddressInUkFormPageSuperiorLandlordsUpdate
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.SuperiorLandlordNonUkAddressFormPageSuperiorLandlordsUpdate
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.SuperiorLandlordProvideDetailsFormPageSuperiorLandlordsUpdate
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.SuperiorLandlordsListFormPageSuperiorLandlordsUpdate
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.UpdateSuperiorLandlordsCheckYourAnswersPageSuperiorLandlordsUpdate
@@ -61,6 +63,44 @@ class PropertyDetailsUpdateSuperiorLandlordsJourneyTests : IntegrationTestWithMu
         assertEquals(4, superiorLandlordCards.size)
         assertThat(superiorLandlordCards.single { it.title.getText() == "New Superior" })
             .containsText("new.superior@example.com")
+    }
+
+    @Test
+    fun `a superior landlord with a non-UK postal address can be added during an update`(page: Page) {
+        val propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(propertyWithSuperiorLandlordsId)
+        propertyDetailsPage.tabs.goToPeopleResponsible()
+        propertyDetailsPage.superiorLandlordUpdateLink.clickAndWait()
+
+        assertPageIs(page, SuperiorLandlordsListFormPageSuperiorLandlordsUpdate::class, urlArgumentsWithSuperiorLandlords)
+            .addAnotherButton
+            .click()
+        assertPageIs(page, SuperiorLandlordProvideDetailsFormPageSuperiorLandlordsUpdate::class, urlArgumentsWithSuperiorLandlords)
+            .submitYes()
+        SuperiorLandlordNameFormPagePropertyRegistration(page).submitName("Overseas Superior")
+        SuperiorLandlordContactTypeFormPagePropertyRegistration(page).submitContactType(SuperiorLandlordContactType.POSTAL_ADDRESS)
+        assertPageIs(page, SuperiorLandlordAddressInUkFormPageSuperiorLandlordsUpdate::class, urlArgumentsWithSuperiorLandlords)
+            .submitNo()
+
+        val nonUkAddressPage =
+            assertPageIs(page, SuperiorLandlordNonUkAddressFormPageSuperiorLandlordsUpdate::class, urlArgumentsWithSuperiorLandlords)
+        nonUkAddressPage.submitAddress(
+            addressLineOne = "1 Rue Example",
+            townOrCity = "Paris",
+            postcode = "75001",
+            country = "France",
+        )
+        val superiorLandlordsListPage =
+            assertPageIs(page, SuperiorLandlordsListFormPageSuperiorLandlordsUpdate::class, urlArgumentsWithSuperiorLandlords)
+        assertThat(superiorLandlordsListPage.getSummaryCard("Overseas Superior")).containsText("1 Rue Example")
+        superiorLandlordsListPage.submit()
+
+        val updatedPropertyDetailsPage =
+            assertPageIs(page, PropertyDetailsPageLandlordView::class, urlArgumentsWithSuperiorLandlords)
+        val superiorLandlordCard = updatedPropertyDetailsPage.superiorLandlordCards.single { it.title.getText() == "Overseas Superior" }
+        assertThat(superiorLandlordCard.bodyText).hasText(
+            "A postal address was provided for this person in the ownership chain. " +
+                "We’ve used this to tell them that they’re named on this registration.",
+        )
     }
 
     @Test

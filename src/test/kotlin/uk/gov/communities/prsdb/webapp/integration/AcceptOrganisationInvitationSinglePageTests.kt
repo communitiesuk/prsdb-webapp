@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
+import uk.gov.communities.prsdb.webapp.integration.IntegrationTestWithImmutableData.NestedIntegrationTestWithImmutableData
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.acceptInvitationJourneyPages.EmailAddressPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.acceptInvitationJourneyPages.FullNamePage
@@ -16,6 +17,9 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.B
 import kotlin.test.assertEquals
 
 class AcceptOrganisationInvitationSinglePageTests : IntegrationTestWithImmutableData("data-local.sql") {
+    private val adminInvitationToken = "1234abcd-5678-abcd-1234-567abcd2222a"
+    private val editorInvitationToken = "1234abcd-5678-abcd-1234-567abcd2222b"
+
     // TODO PDJB-1828: Delete enable feature flag when MULTI_USER_ORGANISATIONS is always enabled
     @BeforeEach
     fun enableFeatureFlag() {
@@ -144,6 +148,39 @@ class AcceptOrganisationInvitationSinglePageTests : IntegrationTestWithImmutable
 
             // Assert
             assertPageIs(page, FullNamePage::class)
+        }
+    }
+
+    @Nested
+    inner class AcceptOrganisationInvitationEmailAddressHint :
+        NestedIntegrationTestWithImmutableData(
+            listOf("data-local.sql", "data-overlay-mockuser-is-not-a-landlord.sql"),
+        ) {
+        @Test
+        fun `email address page hint mentions administrator for an administrator invitation`(page: Page) {
+            // Arrange and Act
+            val emailAddressPage = goToEmailAddressPageWithToken(page, adminInvitationToken)
+
+            // Assert
+            assertThat(emailAddressPage.hint).containsText("As an administrator")
+        }
+
+        @Test
+        fun `email address page hint mentions editor for an editor invitation`(page: Page) {
+            // Arrange and Act
+            val emailAddressPage = goToEmailAddressPageWithToken(page, editorInvitationToken)
+
+            // Assert
+            assertThat(emailAddressPage.hint).containsText("As an editor")
+        }
+
+        private fun goToEmailAddressPageWithToken(
+            page: Page,
+            token: String,
+        ): EmailAddressPage {
+            navigator.goToAcceptOrganisationalLandlordInvitationJourneyWithValidToken(token).form.submit()
+            assertPageIs(page, FullNamePage::class).submitName("Jane Smith")
+            return assertPageIs(page, EmailAddressPage::class)
         }
     }
 

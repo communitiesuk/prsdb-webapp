@@ -28,7 +28,6 @@ import uk.gov.communities.prsdb.webapp.controllers.AcceptOrRejectJointLandlordIn
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrganisationalLandlordUserInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.BetaFeedbackController
 import uk.gov.communities.prsdb.webapp.controllers.LandlordPrivacyNoticeController
-import uk.gov.communities.prsdb.webapp.controllers.PasscodeEntryController
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController
 import uk.gov.communities.prsdb.webapp.journeys.acceptOrRejectJointLandlordInvitation.steps.AcceptOrRejectStep
 import uk.gov.communities.prsdb.webapp.journeys.acceptOrRejectJointLandlordInvitation.steps.InviteUnavailableStep
@@ -58,10 +57,6 @@ class LandlordSecurityConfig(
             .authorizeHttpRequests { requests ->
                 requests
                     .requestMatchers(RegisterLandlordController.LANDLORD_REGISTRATION_ROUTE)
-                    .permitAll()
-                    .requestMatchers(PasscodeEntryController.PASSCODE_ENTRY_ROUTE)
-                    .permitAll()
-                    .requestMatchers(PasscodeEntryController.INVALID_PASSCODE_ROUTE)
                     .permitAll()
                     .requestMatchers(RegisterLandlordController.LANDLORD_REGISTRATION_START_PAGE_ROUTE)
                     .permitAll()

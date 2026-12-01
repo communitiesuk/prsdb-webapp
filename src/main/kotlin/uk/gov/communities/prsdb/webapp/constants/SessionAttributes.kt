@@ -30,15 +30,7 @@ const val COOKIE_TOKENS = "cookieTokens"
 
 const val BACK_URL_STORAGE_SESSION_ATTRIBUTE = "backUrlStorage"
 
-const val LAST_GENERATED_PASSCODE = "lastGeneratedPasscode"
-
 const val PENDING_PASSPHRASE = "pendingPassphrase"
-
-const val SUBMITTED_PASSCODE = "submittedPasscode"
-
-const val PASSCODE_REDIRECT_URL = "passcodeRedirectUrl"
-
-const val HAS_USER_CLAIMED_A_PASSCODE = "hasUserClaimedAPasscode"
 
 const val LOCAL_COUNCIL_USERS_DELETED_THIS_SESSION = "localCouncilUsersDeletedThisSession"
 
@@ -71,6 +63,6 @@ const val LETTING_AGENT_INVITATION_TOKEN_WITH_JOURNEY_IDS = "lettingAgentInvitat
 const val ORGANISATIONAL_LANDLORD_INVITATION_TOKEN_WITH_JOURNEY_IDS =
     "organisationalLandlordInvitationTokenWithJourneyIds"
 
-const val ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION_EMAIL = "acceptedOrganisationalLandlordInvitationEmail"
+const val ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION = "acceptedOrganisationalLandlordInvitation"
 
 const val ACTING_AS_USER_ID = "actingAsUserId"

@@ -80,7 +80,7 @@ class CompleteInvitationAcceptanceStepConfigTests {
     }
 
     @Test
-    fun `afterStepIsReached accepts the invitation and stores the email before refreshing the security context`() {
+    fun `afterStepIsReached accepts the invitation and stores acceptance in the session before refreshing the security context`() {
         setMockOidcPrincipal(USERNAME)
         val mockFullNameStep = mock<FullNameStep>()
         val mockEmailAddressStep = mock<EmailAddressStep>()
@@ -95,7 +95,7 @@ class CompleteInvitationAcceptanceStepConfigTests {
 
         verify(mockInvitationService).acceptInvitation(JOURNEY_ID, USERNAME, NAME, EMAIL)
         verify(mockInvitationService).clearJourneyIdInvitationTokenPairsForTokenFromSession(TOKEN)
-        verify(mockInvitationService).storeAcceptedInvitationEmailInSession(EMAIL)
+        verify(mockInvitationService).storeInvitationAcceptedInSession()
         verify(mockSecurityContextService).refreshContext()
     }
 
