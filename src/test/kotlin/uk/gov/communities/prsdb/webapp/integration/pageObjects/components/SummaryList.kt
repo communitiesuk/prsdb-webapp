@@ -61,6 +61,7 @@ open class SummaryList(
 
         val key: Locator = locator.locator(".govuk-summary-list__key")
         val value: Locator = locator.locator(".govuk-summary-list__value")
+        val valueLines: Locator = value.locator("p")
         val actions = SummaryListRowActions(locator)
 
         fun valueLinkByText(text: String): Link = Link.byText(value, text)
