@@ -1,7 +1,9 @@
 package uk.gov.communities.prsdb.webapp.models.dataModels
 
+import org.junit.jupiter.api.Named.named
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.test.util.ReflectionTestUtils
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
@@ -46,122 +48,82 @@ class PropertyProvideLaterStatusTests {
         assertEquals(if (flag == true) ReactivationTaskType.entries else emptyList(), status.tasks)
     }
 
-    @Test
-    fun `licensing remains deferred until a licence with a real type and number is recorded`() {
+    @ParameterizedTest(name = "{0} -> deferred = {1}")
+    @MethodSource("licences")
+    fun `licensing is deferred until a licence with a real type and number is recorded`(
+        license: License?,
+        expectedDeferredStatus: Boolean,
+    ) {
         val ownership = MockLandlordData.createPropertyOwnership(licenseProvideLater = true)
+        ownership.license = license
 
-        fun deferred() = PropertyProvideLaterStatus.from(ownership).licensing
-
-        assertTrue(deferred())
-
-        ownership.license = License(LicensingType.SELECTIVE_LICENCE, " ")
-        assertTrue(deferred())
-
-        ownership.license = License(LicensingType.NO_LICENSING, "123")
-        assertTrue(deferred())
-
-        ownership.license = License(LicensingType.HMO_MANDATORY_LICENCE, "123")
-        assertFalse(deferred())
+        assertEquals(expectedDeferredStatus, PropertyProvideLaterStatus.from(ownership).licensing)
     }
 
-    @Test
-    fun `tenancy requires occupied property and all applicable answers to not be deferred`() {
+    @ParameterizedTest(name = "{0} -> deferred = {1}")
+    @MethodSource("tenancies")
+    fun `tenancy requires occupied property and all applicable answers to not be deferred`(
+        modify: (PropertyOwnership) -> Unit,
+        expectedDeferredStatus: Boolean,
+    ) {
         val ownership = completeTenancy()
+        modify(ownership)
 
-        fun deferred() = PropertyProvideLaterStatus.from(ownership).tenancy
-
-        assertFalse(deferred())
-        ownership.isOccupied = false
-        assertTrue(deferred())
-        ownership.isOccupied = true
-
-        ownership.currentNumHouseholds = 0
-        assertTrue(deferred())
-        ownership.currentNumHouseholds = 1
-
-        ownership.currentNumTenants = 0
-        assertTrue(deferred())
-        ownership.currentNumTenants = 1
-
-        ownership.furnishedStatus = null
-        assertTrue(deferred())
-        ownership.furnishedStatus = FurnishedStatus.FURNISHED
-
-        ownership.rentFrequency = null
-        assertTrue(deferred())
-        ownership.rentFrequency = RentFrequency.OTHER
-        ownership.customRentFrequency = "per term"
-        ownership.rentAmount = BigDecimal.ZERO
-        assertTrue(deferred())
-        ownership.rentAmount = BigDecimal.TEN
-
-        ownership.billsIncludedList = "SOMETHING_ELSE"
-        assertTrue(deferred())
-        ownership.customBillsIncluded = "water"
-        assertFalse(deferred())
-        ownership.billsIncludedList = "UNKNOWN"
-        assertTrue(deferred())
+        assertEquals(expectedDeferredStatus, PropertyProvideLaterStatus.from(ownership).tenancy)
     }
 
-    @Test
-    fun `a recorded gas certificate date or no gas supply overrides deferral`() {
+    @ParameterizedTest(name = "hasGasSupply={0}, issueDate={1} -> deferred = {2}")
+    @MethodSource("gasDetails")
+    fun `a recorded gas certificate date or no gas supply overrides deferral`(
+        hasGasSupply: Boolean?,
+        issueDate: LocalDate?,
+        expectedDeferredStatus: Boolean,
+    ) {
         val ownership = MockLandlordData.createPropertyOwnership()
         val compliance = PropertyCompliance(ownership, gasSafetyCertProvideLater = true)
+        compliance.hasGasSupply = hasGasSupply
+        compliance.gasSafetyCertIssueDate = issueDate
         setCompliance(ownership, compliance)
 
-        fun deferred() = PropertyProvideLaterStatus.from(ownership).gasSafety
-
-        assertTrue(deferred())
-        compliance.gasSafetyCertIssueDate = LocalDate.of(2020, 1, 1)
-        compliance.hasGasSupply = true
-        assertFalse(deferred())
-
-        compliance.gasSafetyCertIssueDate = null
-        compliance.hasGasSupply = false
-        assertFalse(deferred())
+        assertEquals(expectedDeferredStatus, PropertyProvideLaterStatus.from(ownership).gasSafety)
     }
 
-    @Test
-    fun `electrical requires a recognised certificate type and its corresponding date to not be deferred`() {
+    @ParameterizedTest(name = "certType={0}, eicIssueDate={1}, eicrExpiryDate={2} -> deferred = {3}")
+    @MethodSource("electricalDetails")
+    fun `electrical requires a recognised certificate type and its corresponding date to not be deferred`(
+        certType: CertificateType?,
+        eicIssueDate: LocalDate?,
+        eicrExpiryDate: LocalDate?,
+        expectedDeferredStatus: Boolean,
+    ) {
         val ownership = MockLandlordData.createPropertyOwnership()
         val compliance = PropertyCompliance(ownership, electricalSafetyCertProvideLater = true)
+        compliance.electricalCertType = certType
+        compliance.eicIssueDate = eicIssueDate
+        compliance.eicrExpiryDate = eicrExpiryDate
         setCompliance(ownership, compliance)
 
-        fun deferred() = PropertyProvideLaterStatus.from(ownership).electricalSafety
-
-        assertTrue(deferred())
-        compliance.eicrExpiryDate = LocalDate.of(2020, 1, 1)
-        compliance.electricalCertType = CertificateType.GasSafetyCert
-        assertTrue(deferred())
-        compliance.electricalCertType = CertificateType.Eicr
-        assertFalse(deferred())
-
-        compliance.electricalCertType = CertificateType.Eic
-        assertTrue(deferred())
-        compliance.eicIssueDate = LocalDate.of(2010, 1, 1)
-        assertFalse(deferred())
+        assertEquals(expectedDeferredStatus, PropertyProvideLaterStatus.from(ownership).electricalSafety)
     }
 
-    @Test
-    fun `epc requires exemption or complete certificate details even when expired or low rated to not be deferred`() {
+    @ParameterizedTest(name = "url={0}, expiry={1}, rating={2}, exemption={3} -> deferred = {4}")
+    @MethodSource("epcDetails")
+    fun `epc requires exemption or complete certificate details even when expired or low rated to not be deferred`(
+        url: String?,
+        expiryDate: LocalDate?,
+        energyRating: String?,
+        exemptionReason: EpcExemptionReason?,
+        expectedDeferredStatus: Boolean,
+    ) {
         val ownership = MockLandlordData.createPropertyOwnership()
         val compliance = PropertyCompliance(ownership, epcProvideLater = true)
+        compliance.epcUrl = url
+        compliance.epcExpiryDate = expiryDate
+        compliance.epcEnergyRating = energyRating
+        compliance.epcExemptionReason = exemptionReason
         setCompliance(ownership, compliance)
 
-        fun deferred() = PropertyProvideLaterStatus.from(ownership).epc
-
-        assertTrue(deferred())
-        compliance.epcUrl = "https://example.test/epc"
-        assertTrue(deferred())
-        compliance.epcExpiryDate = LocalDate.of(2020, 1, 1)
-        assertTrue(deferred())
-        compliance.epcEnergyRating = "G"
-        assertFalse(deferred())
-
-        compliance.epcUrl = " "
-        assertTrue(deferred())
-        compliance.epcExemptionReason = EpcExemptionReason.DUE_FOR_DEMOLITION
-        assertFalse(deferred())
+        assertEquals(expectedDeferredStatus, PropertyProvideLaterStatus.from(ownership).epc)
     }
 
     @Test
@@ -193,7 +155,78 @@ class PropertyProvideLaterStatusTests {
         )
 
     companion object {
+        private val PAST_DATE = LocalDate.of(2020, 1, 1)
+
         @JvmStatic
         fun flags(): List<Boolean?> = listOf(true, false, null)
+
+        @JvmStatic
+        fun licences() =
+            listOf(
+                Arguments.of(named("no licence", null), true),
+                Arguments.of(named("blank number", License(LicensingType.SELECTIVE_LICENCE, " ")), true),
+                Arguments.of(named("no licensing type", License(LicensingType.NO_LICENSING, "123")), true),
+                Arguments.of(named("licenced type and number", License(LicensingType.HMO_MANDATORY_LICENCE, "123")), false),
+            )
+
+        @JvmStatic
+        fun tenancies() =
+            listOf(
+                tenancyCase("complete tenancy", false) {},
+                tenancyCase("unoccupied", true) { it.isOccupied = false },
+                tenancyCase("no households", true) { it.currentNumHouseholds = 0 },
+                tenancyCase("no tenants", true) { it.currentNumTenants = 0 },
+                tenancyCase("no furnished status", true) { it.furnishedStatus = null },
+                tenancyCase("no rent frequency", true) { it.rentFrequency = null },
+                tenancyCase("other rent frequency without custom value", true) { it.rentFrequency = RentFrequency.OTHER },
+                tenancyCase("other rent frequency with custom value", false) {
+                    it.rentFrequency = RentFrequency.OTHER
+                    it.customRentFrequency = "per term"
+                },
+                tenancyCase("zero rent", true) { it.rentAmount = BigDecimal.ZERO },
+                tenancyCase("something else bill without custom value", true) { it.billsIncludedList = "SOMETHING_ELSE" },
+                tenancyCase("something else bill with custom value", false) {
+                    it.billsIncludedList = "SOMETHING_ELSE"
+                    it.customBillsIncluded = "water"
+                },
+                tenancyCase("unrecognised bill", true) { it.billsIncludedList = "UNKNOWN" },
+            )
+
+        private fun tenancyCase(
+            description: String,
+            expectedDeferred: Boolean,
+            modify: (PropertyOwnership) -> Unit,
+        ) = Arguments.of(named(description, modify), expectedDeferred)
+
+        @JvmStatic
+        fun gasDetails() =
+            listOf(
+                Arguments.of(null, null, true),
+                Arguments.of(true, null, true),
+                Arguments.of(true, PAST_DATE, false),
+                Arguments.of(false, null, false),
+            )
+
+        @JvmStatic
+        fun electricalDetails() =
+            listOf(
+                Arguments.of(null, null, null, true),
+                Arguments.of(CertificateType.GasSafetyCert, null, PAST_DATE, true),
+                Arguments.of(CertificateType.Eicr, null, null, true),
+                Arguments.of(CertificateType.Eicr, null, PAST_DATE, false),
+                Arguments.of(CertificateType.Eic, null, PAST_DATE, true),
+                Arguments.of(CertificateType.Eic, PAST_DATE, null, false),
+            )
+
+        @JvmStatic
+        fun epcDetails() =
+            listOf(
+                Arguments.of(null, null, null, null, true),
+                Arguments.of("https://example.test/epc", null, null, null, true),
+                Arguments.of("https://example.test/epc", PAST_DATE, null, null, true),
+                Arguments.of("https://example.test/epc", PAST_DATE, "G", null, false),
+                Arguments.of(" ", PAST_DATE, "G", null, true),
+                Arguments.of(" ", PAST_DATE, "G", EpcExemptionReason.DUE_FOR_DEMOLITION, false),
+            )
     }
 }

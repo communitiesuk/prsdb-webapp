@@ -63,9 +63,7 @@ data class PropertyProvideLaterStatus(
                 (BillsIncluded.SOMETHING_ELSE.name !in bills || !ownership.customBillsIncluded.isNullOrBlank())
         }
 
-        private fun hasGasDetails(compliance: PropertyCompliance): Boolean =
-            compliance.hasGasSupply == false ||
-                (compliance.hasGasSupply == true && compliance.gasSafetyCertIssueDate != null)
+        private fun hasGasDetails(compliance: PropertyCompliance): Boolean = compliance.isGasSafetyCertMissing == false
 
         private fun hasElectricalDetails(compliance: PropertyCompliance): Boolean =
             when (compliance.electricalCertType) {
@@ -75,7 +73,7 @@ data class PropertyProvideLaterStatus(
             }
 
         private fun hasEpcDetails(compliance: PropertyCompliance): Boolean =
-            compliance.epcExemptionReason != null ||
+            compliance.hasEpcExemption ||
                 (
                     !compliance.epcUrl.isNullOrBlank() &&
                         compliance.epcExpiryDate != null &&
