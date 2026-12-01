@@ -14,39 +14,43 @@ Create release PRs for main -> test and main -> nft branches in **both repositor
 
 1. **Fetch latest changes** from origin for both repositories.
 2. **Check commits** between branches using `git log origin/{target}..origin/main --oneline`.
-3. **Find existing and previous release PRs.** Reuse an existing release's number and notes; otherwise determine
-   the next release number and follow the existing format.
-4. **Check each proposed merge for conflicts** before choosing a PR head, using
-   `git merge-tree --write-tree origin/{target} origin/main` in the appropriate repository.
+3. **Find existing and previous release PRs.** Reuse an existing release's number, notes and release branch;
+   otherwise determine the next release number and follow the existing format.
+4. **Create a release branch** from the **destination**, named `release/main-to-{target}-{N}`
+   (e.g. `release/main-to-test-{N}` from `origin/test`), or reuse the existing release branch for this release.
+   Never raise a release PR directly from `main`.
+5. **Merge the source into the release branch** (`git merge origin/main`) with a normal merge commit. If it
+   conflicts, follow the conflict-resolution procedure below.
+6. **Check the release branch merges cleanly** into the destination using
+   `git merge-tree --write-tree origin/{target} release/main-to-{target}-{N}`.
    Inspect its exit status before running another command (`$LASTEXITCODE` in PowerShell or `$?` in Bash):
-   - `0`: create or update the usual direct `main -> {target}` PR. No temporary release branch is needed.
-   - `1`: use the conflict-resolution procedure below.
+   - `0`: push the release branch and create or update the PR.
+   - `1`: the destination has advanced; merge its latest revision into the release branch and resolve as below.
    - Any other status: stop and investigate the failed check; do not treat it as a clean merge.
-5. **Create or update the appropriate PR** with release notes summarising the changes. Recheck if either branch
-   advances during preparation; an unknown GitHub mergeability result is not confirmation that the PR is conflict-free.
-6. **Keep normal merges into environment branches.** Do not squash a code release or change the merge queue/squash
+7. **Create or update the PR** from the release branch into the destination, with release notes summarising the
+   changes. Recheck if either branch advances during preparation; an unknown GitHub mergeability result is not
+   confirmation that the PR is conflict-free.
+8. **Keep normal merges into environment branches.** Do not squash a code release or change the merge queue/squash
    policy for development and feature-config PRs into `main`.
 
 ## When the code release conflicts
 
-- Create a temporary branch from the **destination**, such as `release/main-to-test-{N}` from `origin/test`,
-  or reuse the existing resolution branch for this release.
-- Merge the intended source revision and any newer destination changes into that branch, resolve conflicts and
-  complete the normal merge commits.
-- Review flag conflicts by flag/release name rather than blindly accepting a whole config file: the destination may
-  contain a newer feature release, while the source may add or retire flags with its code changes.
-- Recheck using the temporary branch as the source, for example
+- Resolve conflicts on the release branch while merging the intended source revision and any newer destination
+  changes into it, completing the normal merge commits.
+- Review flag conflicts by flag/release name rather than blindly accepting either side's whole config file: feature
+  releases cherry-picked to the destination can make its flag config conflict with the source's, and the source may
+  add or retire flags with its code changes.
+- Recheck using the release branch as the source, for example
   `git merge-tree --write-tree origin/test release/main-to-test-{N}`, and review its diff against the destination.
-  Do not repeatedly check the original conflicting source/destination pair after resolving on the temporary branch.
-- Raise the PR into the **destination**, preserving the release number, notes and any special instructions.
-  If replacing a direct PR, link its replacement, update the release tracking ticket and close the superseded PR.
-- Do not resolve conflicts on `main` or merge the resolution branch back into the source. Normal-merging the
+  Do not repeatedly check the original conflicting source/destination pair after resolving on the release branch.
+- Preserve the release number, notes and any special instructions on the PR. If replacing an older direct
+  `main -> {target}` PR, link its replacement, update the release tracking ticket and close the superseded PR.
+- Do not resolve conflicts on `main` or merge the release branch back into the source. Normal-merging the
   release branch into the destination preserves ancestry for the next promotion.
 
-Use this fallback only when the merge check reports conflicts, not for every code release. For `test -> production`,
-the same procedure uses `production` as the destination and `test` as the source.
+For `test -> production`, the same procedure uses `production` as the destination and `test` as the source.
 
-If the destination advances before the release merges, merge its latest revision into the temporary branch and
+If the destination advances before the release merges, merge its latest revision into the release branch and
 repeat the conflict check and diff review. If more source changes are included, refresh the release notes and checks.
 
 ## Release Notes Format
@@ -79,18 +83,20 @@ PDJB-NONE: Fixes bug on windows, Updates test seed data
 git fetch origin && git log origin/test..origin/main --oneline
 git fetch origin && git log origin/nft..origin/main --oneline
 
-# Check mergeability before choosing a PR head; inspect the exit status immediately
-git merge-tree --write-tree origin/test origin/main
-
 # Find previous release PR numbers
 gh pr list --repo communitiesuk/prsdb-webapp --state all --search "Release main to test" --limit 5
 gh pr list --repo communitiesuk/prsdb-webapp --state all --search "Release main to nft" --limit 5
 
-# Create direct PRs only when each target's merge check is clean and no draft exists
-gh pr create --base test --head main --title "Release main to test #N" --body "## Release notes
+# Create the release branch from the destination and merge main into it
+git switch -c release/main-to-test-N origin/test
+git merge origin/main
 
-..."
-gh pr create --base nft --head main --title "Release main to nft #N" --body "## Release notes
+# Check the release branch merges cleanly; inspect the exit status immediately
+git merge-tree --write-tree origin/test release/main-to-test-N
+
+# Push the release branch and create the PR (only when no draft exists)
+git push -u origin release/main-to-test-N
+gh pr create --base test --head release/main-to-test-N --title "Release main to test #N" --body "## Release notes
 
 ..."
 ```
@@ -100,7 +106,10 @@ gh pr create --base nft --head main --title "Release main to nft #N" --body "## 
 - If no commits exist between branches, no PR is needed.
 - Stop if fetching fails. Run the merge check separately for each repository and target; a clean test merge does not
   establish that NFT is conflict-free.
-- Include any special release instructions if commits require manual steps (e.g., database migrations, secret population).
-- When updating a draft PR, preserve any existing special release instructions that were added manually.
+- Manual tasks needed during a release (e.g. populating a new secret in AWS) are tracked on the Jira release ticket,
+  where developers add them when they merge the PR that needs them. Most releases have none.
+- Leave the PR's `## Special release instructions` section empty unless a task has to happen at a specific point while
+  merging the PR, and then just point to the Jira release ticket.
+- When updating a draft PR, preserve any existing special release instructions.
 - Repeat the process for both `prsdb-infra` and `prsdb-webapp` repositories.
 - All release PRs made at the same time should use the same release number for consistency. This may lead to infra skipping a release. This is fine.
