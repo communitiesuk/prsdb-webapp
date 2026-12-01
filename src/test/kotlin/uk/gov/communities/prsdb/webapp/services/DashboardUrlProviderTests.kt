@@ -134,7 +134,7 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `returns the acting links on acting routes for the acting landlord's roles`() {
+    fun `returns the acting links on acting routes without the system operator role`() {
         // Arrange
         setAuthenticatedRoles(ROLE_INDIVIDUAL_LANDLORD, ROLE_ACTING_AS_LANDLORD)
         whenever(actingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
