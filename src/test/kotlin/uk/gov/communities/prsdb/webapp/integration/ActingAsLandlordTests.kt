@@ -27,6 +27,7 @@ class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql")
         dashboard.outstandingActionsButton.clickAndWait()
 
         assertPageIs(page, OutstandingActionsPage::class)
+        // TODO PDJB-1912: Assert the acting as a landlord banner is shown instead of checking the URL
         assertContains(page.url(), "/$SYSTEM_OPERATOR_PATH_SEGMENT/$LANDLORD_PATH_SEGMENT/$OUTSTANDING_ACTIONS_PATH_SEGMENT")
     }
 
@@ -37,6 +38,7 @@ class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql")
         navigator.navigate("/oauth2/authorization/one-login")
         val dashboard = navigator.goToLandlordDashboard()
 
+        // TODO PDJB-1912: Assert the acting as a landlord banner is not shown instead of checking the URL
         assertFalse(page.url().contains("/$SYSTEM_OPERATOR_PATH_SEGMENT/"), "Expected to have stopped acting, but was ${page.url()}")
         assertThat(dashboard.dashboardBannerHeading).containsText(SIGNED_IN_LANDLORD_NAME)
     }

@@ -17,12 +17,10 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.database.repository.SystemOperatorRepository
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createIndividualLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOrgLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOrganisationalLandlordUser
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPrsdbUser
-import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockSystemOperatorData.Companion.createSystemOperator
 
 @ExtendWith(MockitoExtension::class)
 class ActingAsLandlordServiceTests {
@@ -36,7 +34,7 @@ class ActingAsLandlordServiceTests {
     private lateinit var organisationalLandlordUserService: OrganisationalLandlordUserService
 
     @Mock
-    private lateinit var systemOperatorRepository: SystemOperatorRepository
+    private lateinit var systemOperatorService: SystemOperatorService
 
     @Mock
     private lateinit var securityContextService: SecurityContextService
@@ -125,7 +123,7 @@ class ActingAsLandlordServiceTests {
         // Arrange
         val landlord = createIndividualLandlord(baseUser = createPrsdbUser("operator-user-id"))
         whenever(landlordService.retrieveLandlordById(landlord.id)).thenReturn(landlord)
-        whenever(systemOperatorRepository.findByBaseUser_Id("operator-user-id")).thenReturn(createSystemOperator())
+        whenever(systemOperatorService.isSystemOperator("operator-user-id")).thenReturn(true)
 
         // Assert
         assertRejected(HttpStatus.FORBIDDEN) { actingAsLandlordService.startActingAsLandlord(landlord.id, null) }
@@ -144,7 +142,7 @@ class ActingAsLandlordServiceTests {
     fun `canActAsLandlord returns false for a landlord who is a system operator`() {
         // Arrange
         val landlord = createIndividualLandlord(baseUser = createPrsdbUser("operator-user-id"))
-        whenever(systemOperatorRepository.findByBaseUser_Id("operator-user-id")).thenReturn(createSystemOperator())
+        whenever(systemOperatorService.isSystemOperator("operator-user-id")).thenReturn(true)
 
         // Act, Assert
         assertFalse(actingAsLandlordService.canActAsLandlord(landlord))
