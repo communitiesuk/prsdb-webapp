@@ -166,22 +166,28 @@ class AssociatedPartyNotificationService(
         address: AddressDataModel,
     ): LetterAddressDataModel {
         val addressLines = listOf(name) + address.toLetterAddressLines()
+        // The postcode must stay on its own line, followed by the country on its own line for international addresses
+        val finalLinesToKeepSeparate = if (address.isInternational) 2 else 1
+        return LetterAddressDataModel(condenseToNotifyLineLimit(addressLines, finalLinesToKeepSeparate))
+    }
 
-        // Notify accepts at most seven lines; keep the postcode and international country on separate lines.
+    // Notify accepts at most seven address lines, so any overflow is joined into a single comma-separated line
+    // just before the final lines that must stay separate
+    private fun condenseToNotifyLineLimit(
+        addressLines: List<String>,
+        finalLinesToKeepSeparate: Int,
+    ): List<String> {
         if (addressLines.size <= LetterAddressDataModel.MAX_ADDRESS_LINES) {
-            return LetterAddressDataModel(addressLines)
+            return addressLines
         }
 
-        val trailingLinesToPreserve = if (address.isInternational) 2 else 1
-        val leadingLinesToPreserve = LetterAddressDataModel.MAX_ADDRESS_LINES - trailingLinesToPreserve - 1
+        val leadingLinesToKeepSeparate = LetterAddressDataModel.MAX_ADDRESS_LINES - finalLinesToKeepSeparate - 1
         val linesToCondense =
             addressLines
-                .drop(leadingLinesToPreserve)
-                .dropLast(trailingLinesToPreserve)
-        val condensedAddressLines =
-            addressLines.take(leadingLinesToPreserve) +
-                linesToCondense.joinToString(", ") +
-                addressLines.takeLast(trailingLinesToPreserve)
-        return LetterAddressDataModel(condensedAddressLines)
+                .drop(leadingLinesToKeepSeparate)
+                .dropLast(finalLinesToKeepSeparate)
+        return addressLines.take(leadingLinesToKeepSeparate) +
+            linesToCondense.joinToString(", ") +
+            addressLines.takeLast(finalLinesToKeepSeparate)
     }
 }
