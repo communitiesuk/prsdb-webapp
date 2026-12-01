@@ -194,7 +194,7 @@ features:
       enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-939-property-registration-phase-three"
-      enabled: false
+      enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-1664-password-benchmark-endpoint"
       enabled: false
@@ -212,13 +212,13 @@ features:
       enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-955-associated-parties"
-      enabled: false
+      enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-1666-eic-issue-date"
-      enabled: false
+      enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-973-asynchronous-email-sending"
-      enabled: false
+      enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-844-active-inactive"
       enabled: false
@@ -227,10 +227,10 @@ features:
       enabled: false
       expiry-date: "2027-01-01"
     - name: "pdjb-2227-passphrase-sms"
-      enabled: false
+      enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-2227-passphrase-email"
-      enabled: false
+      enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-1899-act-as-landlord"
       enabled: false
