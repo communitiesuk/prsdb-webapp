@@ -3,6 +3,8 @@ package uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.steps
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -22,6 +24,7 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.LicensingDetailsH
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.OccupancyDetailsHelper
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
+import uk.gov.communities.prsdb.webapp.services.PropertyReactivationService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysTrueValidator
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 
@@ -29,6 +32,9 @@ import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 class ReactivationCheckAnswersStepConfigTests {
     @Mock
     lateinit var mockPropertyOwnershipService: PropertyOwnershipService
+
+    @Mock
+    lateinit var mockPropertyReactivationService: PropertyReactivationService
 
     @Mock
     lateinit var mockLicensingDetailsHelper: LicensingDetailsHelper
@@ -107,6 +113,25 @@ class ReactivationCheckAnswersStepConfigTests {
         verify(mockComplianceDetailsHelper, never()).getEpcCyaContent(any(), any())
     }
 
+    @ParameterizedTest
+    @CsvSource(
+        "true, reactivateProperty.checkAnswers.continueToPaymentButton",
+        "false, reactivateProperty.checkAnswers.submitButton",
+    )
+    fun `getStepSpecificContent sets the submit button text based on whether a payment is required`(
+        isPaymentRequired: Boolean,
+        expectedSubmitButtonText: String,
+    ) {
+        val stepConfig = setupStepConfig()
+        mockInactiveProperty()
+        whenever(mockState.requiredTaskTypes).thenReturn(emptyList())
+        whenever(mockPropertyReactivationService.isPaymentRequired(propertyOwnershipId)).thenReturn(isPaymentRequired)
+
+        val content = stepConfig.getStepSpecificContent(mockState)
+
+        assertEquals(expectedSubmitButtonText, content["submitButtonText"])
+    }
+
     @Test
     fun `resolveNextDestination returns the default destination without deleting the journey`() {
         // Arrange
@@ -137,6 +162,7 @@ class ReactivationCheckAnswersStepConfigTests {
         val stepConfig =
             ReactivationCheckAnswersStepConfig(
                 mockPropertyOwnershipService,
+                mockPropertyReactivationService,
                 mockLicensingDetailsHelper,
                 mockComplianceDetailsHelper,
                 mockOccupancyDetailsHelper,

@@ -29,7 +29,6 @@ import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController.
 import uk.gov.communities.prsdb.webapp.exceptions.PropertyOwnershipMismatchException
 import uk.gov.communities.prsdb.webapp.helpers.CertificateFilenameHelper
 import uk.gov.communities.prsdb.webapp.helpers.CertificateUploadHelper
-import uk.gov.communities.prsdb.webapp.helpers.extensions.addRow
 import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.JourneyIdProvider
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStepDispatcher
@@ -38,9 +37,9 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.PropertyRea
 import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.steps.ReactivationInfoStep
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PaymentSummaryViewModel
-import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService.Companion.FILE_UPLOAD_COOKIE_NAME
+import uk.gov.communities.prsdb.webapp.services.PaymentService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.PropertyReactivationService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
@@ -54,6 +53,7 @@ class ReactivatePropertyController(
     private val certificateUploadHelper: CertificateUploadHelper,
     private val propertyReactivationService: PropertyReactivationService,
     private val userToLandlordService: UserToLandlordService,
+    private val paymentService: PaymentService,
 ) {
     // TODO PDJB-2149: Remove this annotation when the ACTIVE_INACTIVE flag is removed
     @AvailableWhenFeatureEnabled(ACTIVE_INACTIVE)
@@ -134,10 +134,12 @@ class ReactivatePropertyController(
             "prn",
             RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
         )
-        // TODO PDJB-2076: Set this from the session, so the payment summary only shows when a payment was made in the reactivation journey
-        val paymentMade = true
-        if (paymentMade) {
-            model.addAttribute("paymentSummaryViewModel", getPlaceholderPaymentSummary())
+        if (propertyReactivationService.wasLastReactivationPaid()) {
+            val payment =
+                checkNotNull(paymentService.getLatestSucceededPaymentForProperty(propertyOwnership)) {
+                    "No succeeded payment was found for property ownership ${propertyOwnership.id}"
+                }
+            model.addAttribute("paymentSummaryViewModel", PaymentSummaryViewModel.from(payment, propertyOwnership.renewalDate))
         }
         model.addAttribute("hasJointLandlords", propertyOwnership.landlords.size > 1)
         model.addAttribute("landlordReactivated", propertyReactivationService.wasLandlordReactivatedByLastReactivation())
@@ -160,16 +162,6 @@ class ReactivatePropertyController(
             )
         }
     }
-
-    // TODO PDJB-2076: Replace with PaymentSummaryViewModel.from using the payment made in the reactivation journey
-    private fun getPlaceholderPaymentSummary() =
-        PaymentSummaryViewModel(
-            mutableListOf<SummaryListRowViewModel>().apply {
-                addRow("registerProperty.confirmation.paymentSummary.payment", "TODO PDJB-2076")
-                addRow("registerProperty.confirmation.paymentSummary.paymentDate", "TODO PDJB-2076")
-                addRow("registerProperty.confirmation.paymentSummary.renewalDate", "TODO PDJB-2076")
-            },
-        )
 
     companion object {
         const val PROPERTY_REACTIVATION_ROUTE = "/$LANDLORD_PATH_SEGMENT/$REACTIVATE_PROPERTY_JOURNEY_URL/{propertyOwnershipId}"
