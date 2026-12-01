@@ -103,25 +103,28 @@ class IncompletePropertiesReminderTaskLogic(
                     } catch (ex: PersistentEmailSendException) {
                         printMessagesForFailedTask(
                             ex,
-                            "Failed to send reminder email for incomplete property with savedJourneyStateId: ${property.savedJourneyState.id}",
+                            "Failed to send reminder email for incomplete property with savedJourneyStateId: " +
+                                "${property.savedJourneyState.id}",
                         )
                         failureCount++
                     } catch (ex: TransientEmailSentException) {
                         printMessagesForFailedTask(
                             ex,
-                            "Failed to send reminder email for incomplete property with savedJourneyStateId: ${property.savedJourneyState.id}",
+                            "Failed to send reminder email for incomplete property with savedJourneyStateId: " +
+                                "${property.savedJourneyState.id}",
                         )
                         failureCount++
                     } catch (ex: TrackEmailSentException) {
                         printMessagesForFailedTask(
                             ex,
                             "Failed to record reminder email sent for incomplete property with savedJourneyStateId: " +
-                                property.savedJourneyState.id,
+                                "${property.savedJourneyState.id}",
                         )
                         failureCount++
                     }
                 } ?: println(
-                    "Skipping reminder for incomplete property with savedJourneyStateId: ${property.savedJourneyState.id}: no email address",
+                    "Skipping reminder for incomplete property with savedJourneyStateId: " +
+                        "${property.savedJourneyState.id}: no email address",
                 )
             }
         }
