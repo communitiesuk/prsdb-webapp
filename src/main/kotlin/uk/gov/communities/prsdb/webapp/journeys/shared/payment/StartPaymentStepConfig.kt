@@ -13,8 +13,6 @@ enum class PaymentChannel {
     MOTO,
 }
 
-// Creates the payment in resolveNextDestination, so this step must never be a link target: building a URL to an
-// internal step resolves its next destination
 @JourneyFrameworkComponent
 class StartPaymentStepConfig(
     private val actingAsLandlordSessionService: ActingAsLandlordSessionService,

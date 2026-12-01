@@ -38,6 +38,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccoun
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatedPayment
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPayment
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Month
@@ -117,26 +118,15 @@ class PaymentService(
         email: String?,
         quote: PropertyPaymentQuote,
     ): PaymentCreationResult {
-        val incompleteProperty = getIncompletePropertyForCurrentUser(journeyId)
-
-        val renewalDate = quote.renewalDate
-        val amountInPence = quote.amountInPence
-        check(amountInPence > 0) {
-            "Cannot create a GOV.UK Pay payment for journey $journeyId: the fee for the period ending $renewalDate is " +
-                "${amountInPence}p but GOV.UK Pay only accepts amounts greater than zero"
-        }
-
-        markPreviousPaymentForCancellation(incompleteProperty, journeyId)
+        val incompleteProperty = prepareForPropertyRegistrationPayment(journeyId, quote)
 
         val reference = UUID.randomUUID().toString()
         val returnUrl = absoluteUrlProvider.buildPropertyRegistrationPaymentReturnUri(journeyId, reference).toString()
         val createdGovUkPayPayment =
-            requestGovUkPayPayment(amountInPence, reference, returnUrl, "registerProperty.paymentDescription", email)
+            requestGovUkPayPayment(quote.amountInPence, reference, returnUrl, "registerProperty.paymentDescription", email)
 
-        val payment = Payment.fromGovUkPay(createdGovUkPayPayment.payment, quote.quoteDate, renewalDate, incompleteProperty)
-        if (!saveUnlessAnotherPaymentStarted(payment, ONE_CREATED_PAYMENT_PER_DRAFT_CONSTRAINT, "journey $journeyId")) {
-            return PaymentCreationResult.ConcurrentPaymentStarted
-        }
+        savePropertyRegistrationPayment(createdGovUkPayPayment.payment, quote, incompleteProperty, journeyId, isMoto = false)
+            ?: return PaymentCreationResult.ConcurrentPaymentStarted
         return PaymentCreationResult.NewPayment(createdGovUkPayPayment.nextUrl)
     }
 
@@ -145,33 +135,23 @@ class PaymentService(
         email: String,
         quote: PropertyPaymentQuote,
     ): PaymentCreationResult {
-        val incompleteProperty = getIncompletePropertyForCurrentUser(journeyId)
-
-        val renewalDate = quote.renewalDate
-        val amountInPence = quote.amountInPence
-        check(amountInPence > 0) {
-            "Cannot create a GOV.UK Pay MOTO payment for journey $journeyId: the fee for the period ending $renewalDate is " +
-                "${amountInPence}p but GOV.UK Pay only accepts amounts greater than zero"
-        }
-
-        markPreviousPaymentForCancellation(incompleteProperty, journeyId)
+        val incompleteProperty = prepareForPropertyRegistrationPayment(journeyId, quote)
 
         val reference = UUID.randomUUID().toString()
         val description = messageSource.getMessageForKey("registerProperty.paymentDescription")
         val createdMotoPayment =
-            govUkPayClient.createMotoPayment(GovUkPayCreateMotoPaymentRequest(amountInPence, reference, description, email))
+            govUkPayClient.createMotoPayment(GovUkPayCreateMotoPaymentRequest(quote.amountInPence, reference, description, email))
 
-        val payment = Payment.fromGovUkPay(createdMotoPayment.payment, quote.quoteDate, renewalDate, incompleteProperty, isMoto = true)
-        if (!saveUnlessAnotherPaymentStarted(payment, ONE_CREATED_PAYMENT_PER_DRAFT_CONSTRAINT, "journey $journeyId")) {
-            return PaymentCreationResult.ConcurrentPaymentStarted
-        }
+        val payment =
+            savePropertyRegistrationPayment(createdMotoPayment.payment, quote, incompleteProperty, journeyId, isMoto = true)
+                ?: return PaymentCreationResult.ConcurrentPaymentStarted
 
         // TODO PDJB-1865: Return to the cross-site entry endpoint, which Encoded can POST to
         val returnUrl = absoluteUrlProvider.buildPropertyRegistrationPaymentReturnUri(journeyId, reference).toString()
         val payNowOrder =
             try {
                 encodedOrderService.createPayNowOrder(
-                    amountInPence,
+                    quote.amountInPence,
                     reference,
                     description,
                     payment.paymentId,
@@ -183,6 +163,32 @@ class PaymentService(
                 throw orderFailure
             }
         return PaymentCreationResult.NewPayment(payNowOrder.payNowUrl)
+    }
+
+    private fun prepareForPropertyRegistrationPayment(
+        journeyId: String,
+        quote: PropertyPaymentQuote,
+    ): LandlordIncompleteProperty {
+        val incompleteProperty = getIncompletePropertyForCurrentUser(journeyId)
+
+        check(quote.amountInPence > 0) {
+            "Cannot create a GOV.UK Pay payment for journey $journeyId: the fee for the period ending ${quote.renewalDate} is " +
+                "${quote.amountInPence}p but GOV.UK Pay only accepts amounts greater than zero"
+        }
+
+        markPreviousPaymentForCancellation(incompleteProperty, journeyId)
+        return incompleteProperty
+    }
+
+    private fun savePropertyRegistrationPayment(
+        govUkPayPayment: GovUkPayPayment,
+        quote: PropertyPaymentQuote,
+        incompleteProperty: LandlordIncompleteProperty,
+        journeyId: String,
+        isMoto: Boolean,
+    ): Payment? {
+        val payment = Payment.fromGovUkPay(govUkPayPayment, quote.quoteDate, quote.renewalDate, incompleteProperty, isMoto)
+        return payment.takeIf { saveUnlessAnotherPaymentStarted(it, ONE_CREATED_PAYMENT_PER_DRAFT_CONSTRAINT, "journey $journeyId") }
     }
 
     private fun markForCancellationAfterOrderFailure(
