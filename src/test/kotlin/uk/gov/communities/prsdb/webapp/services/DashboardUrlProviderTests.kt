@@ -135,7 +135,7 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `returns the acting links on acting routes`() {
+    fun `returns the acting links on acting routes for the acting landlord's roles`() {
         // Arrange
         setAuthenticatedRoles(ROLE_INDIVIDUAL_LANDLORD, ROLE_ACTING_AS_LANDLORD)
 
