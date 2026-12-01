@@ -177,6 +177,7 @@ class AddressDataModelTests {
                 townName = "Cardiff",
                 postcode = "CF10 1AA",
                 country = "Wales",
+                isInternational = false,
             )
 
         // Act
