@@ -1,8 +1,14 @@
-import {account, awsCommand, waitFactory} from './nft-shared.mjs';
+import {writeFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {account, awsCommand, formatSafeError, waitFactory} from './nft-shared.mjs';
 import {SafeRecoveryError} from './nft-recovery-state.mjs';
 
 function requireCondition(condition, message) {
   if (!condition) throw new SafeRecoveryError(message);
+}
+
+function resizeStatusIsEligible(status) {
+  return status === 'available' || status === 'storage-optimization';
 }
 
 const database = 'nft-database';
@@ -10,12 +16,50 @@ const baseline = 'db.t4g.small';
 const performance = 'db.m8g.2xlarge';
 const minimumStorageGb = 100;
 const maximumStorageGb = 500;
+const resizeTimeoutMs = 40 * 60 * 1000;
+
+export function withResizeTimeout(deps) {
+  return {...deps, timeoutMs: resizeTimeoutMs};
+}
 
 async function describe(aws) {
   const result = await aws('rds', 'describe-db-instances', {DBInstanceIdentifier: database});
   requireCondition(result.DBInstances?.length === 1 &&
     result.DBInstances[0].DBInstanceIdentifier === database, 'Unexpected NFT database identity');
   return result.DBInstances[0];
+}
+
+export async function observeStorageOptimization({aws = awsCommand} = {}) {
+  let instance;
+  try {
+    instance = await describe(aws);
+  } catch (error) {
+    return {status: 'unknown', error: formatSafeError(error)};
+  }
+  if (instance.DBInstanceStatus === 'storage-optimization' || instance.StorageOperationStatus === 'Optimizing') {
+    return {status: 'observed'};
+  }
+  if (instance.DBInstanceStatus === 'available' && instance.StorageOperationStatus == null) {
+    return {status: 'not-observed'};
+  }
+  return {status: 'unknown'};
+}
+
+export function storageOptimizationSummary(start, end) {
+  function label({outcome, status}) {
+    if (outcome !== 'success') return 'unknown';
+    if (status === 'observed') return 'observed';
+    if (status === 'not-observed') return 'not observed at boundary';
+    return 'unknown';
+  }
+  return [
+    '### NFT RDS storage optimisation',
+    `- Start: ${label(start)}`,
+    `- End: ${label(end)}`,
+    '',
+    'Boundary snapshots may miss optimisation that starts and ends between the snapshots.',
+    '',
+  ].join('\n');
 }
 
 function pendingMatches(instance, target) {
@@ -40,7 +84,7 @@ export async function preflightDatabase(runId, overrides = {}) {
   requireCondition(state?.runId === runId, 'NFT database preflight does not match the active restore workflow');
   requireCondition((await aws('sts', 'get-caller-identity')).Account === account, 'Wrong NFT AWS account');
   const instance = await describe(aws);
-  requireCondition(instance.DBInstanceStatus === 'available' &&
+  requireCondition(resizeStatusIsEligible(instance.DBInstanceStatus) &&
     Object.keys(instance.PendingModifiedValues ?? {}).length === 0,
   'NFT database has pending modifications or is unavailable');
   requireCondition(instance.DBInstanceClass === baseline, 'Unexpected NFT database baseline');
@@ -50,7 +94,7 @@ export async function preflightDatabase(runId, overrides = {}) {
 export async function resizeDatabase(runId, direction, overrides = {}) {
   const deps = {
     aws: awsCommand, sleep: ms => new Promise(resolve => setTimeout(resolve, ms)), now: Date.now,
-    timeoutMs: 2400000, pollMs: 15000, ...overrides,
+    timeoutMs: resizeTimeoutMs, pollMs: 15000, ...overrides,
   };
   const {aws, state, persist, checkpoint} = deps;
   requireCondition(/^[1-9]\d*-[1-9]\d*$/.test(runId ?? ''), 'Invalid NFT performance run identity');
@@ -67,7 +111,7 @@ export async function resizeDatabase(runId, direction, overrides = {}) {
   const complete = direction === 'up' ? 'upComplete' : 'downComplete';
 
   if (!progress[attempted]) {
-    requireCondition(instance.DBInstanceStatus === 'available' &&
+    requireCondition(resizeStatusIsEligible(instance.DBInstanceStatus) &&
       Object.keys(instance.PendingModifiedValues ?? {}).length === 0, 'NFT database has pending modifications or is unavailable');
     requireCondition(instance.DBInstanceClass === (direction === 'up' ? baseline : performance),
       direction === 'up' ? 'Unexpected NFT database baseline' : 'Unexpected NFT database class during recovery');
@@ -92,10 +136,35 @@ export async function resizeDatabase(runId, direction, overrides = {}) {
     requireCondition(pendingMatches(instance, target), 'NFT database has conflicting pending modifications');
     requireCondition([baseline, performance].includes(instance.DBInstanceClass),
       'Unexpected NFT database class during resize');
-    return instance.DBInstanceStatus === 'available' && instance.DBInstanceClass === target &&
+    return resizeStatusIsEligible(instance.DBInstanceStatus) && instance.DBInstanceClass === target &&
       Object.keys(instance.PendingModifiedValues ?? {}).length === 0;
   }, false, deps.signal);
   progress[complete] = true;
   await persist();
   await checkpoint();
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    if (process.argv[2] === 'observe') {
+      requireCondition(process.env.GITHUB_OUTPUT, 'GITHUB_OUTPUT is required to publish RDS observation');
+      const observation = await observeStorageOptimization();
+      if (observation.status === 'unknown') {
+        console.warn(`::warning::NFT RDS storage optimisation status is unknown${observation.error ? `: ${observation.error}` : ''}`);
+      }
+      await writeFile(process.env.GITHUB_OUTPUT, `status=${observation.status}\n`, {flag: 'a'});
+    } else if (process.argv[2] === 'summary') {
+      requireCondition(process.env.GITHUB_STEP_SUMMARY, 'GITHUB_STEP_SUMMARY is required to publish RDS observations');
+      const summary = storageOptimizationSummary(
+        {outcome: process.env.RDS_START_OUTCOME, status: process.env.RDS_START_STATUS},
+        {outcome: process.env.RDS_END_OUTCOME, status: process.env.RDS_END_STATUS},
+      );
+      await writeFile(process.env.GITHUB_STEP_SUMMARY, summary, {flag: 'a'});
+    } else {
+      throw new SafeRecoveryError('Unknown NFT database observation operation');
+    }
+  } catch (error) {
+    console.error(`NFT RDS observation failed: ${formatSafeError(error)}`);
+    process.exitCode = 1;
+  }
 }

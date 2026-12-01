@@ -155,6 +155,13 @@ checks for pending RDS modifications and changes `nft-database` from
 intent before modifying RDS. After the QA reset it returns the database to the
 original class before starting the app or async worker.
 
+The workflow records RDS storage optimisation status immediately before and after the
+Gatling workload in the run summary. These observations are advisory: unavailable or
+unexpected status is reported as unknown and does not stop the tests. Optimisation
+may start and finish between the snapshots, so "not observed at boundary" does not
+prove that it did not overlap the run. NFT uses the production-sized DB class during
+the workload, but its data and storage history can differ from production.
+
 An interrupted run or unverified recovery requires an operator. Workflow checks
 do not block a new operation after a failed run ends. Inspect the run's private recovery checkpoint, the current RDS
 class, status and pending modifications, and the original writer and maintenance

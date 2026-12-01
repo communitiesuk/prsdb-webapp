@@ -9,7 +9,7 @@ import {
 import {cloneForScanWorker, scanQueueArn, scanQueueName, scanQueueUrl} from './nft-scan-worker.mjs';
 import {restoreEnvironment} from './nft-restore.mjs';
 import {recoveryOwner, requireFreshAttempt, SafeRecoveryError, uploadRecoveryCheckpoints} from './nft-recovery-state.mjs';
-import {preflightDatabase, resizeDatabase} from './nft-rds-resize.mjs';
+import {preflightDatabase, resizeDatabase, withResizeTimeout} from './nft-rds-resize.mjs';
 
 function requireCondition(condition, message) {
   if (!condition) throw new SafeRecoveryError(message);
@@ -1144,10 +1144,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       requireCondition(config.expectedSha, 'EXPECTED_NFT_SHA is required before stopping the app');
       await stopNftWriters(config, deps);
     }
-    else if (command === 'resize-up') await resizeDatabase(config.runId, 'up', deps);
+    else if (command === 'resize-up') await resizeDatabase(config.runId, 'up', withResizeTimeout(deps));
     else if (command === 'resize-down') {
       requireCondition(config.resetVerified, 'A verified NFT reset is required before database recovery');
-      await resizeDatabase(config.runId, 'down', deps);
+      await resizeDatabase(config.runId, 'down', withResizeTimeout(deps));
     }
     else if (command === 'run') await restoreInVpc(config, deps);
     else if (command === 'start') await startNftApp(deps);

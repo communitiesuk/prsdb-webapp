@@ -265,6 +265,10 @@ jobs:
         uses: ./.github/actions/verify-nft-database
         with:
           mode: fixtures
+      - name: Observe RDS storage optimisation before Gatling
+        id: rdsStart
+        continue-on-error: true
+        run: node scripts/performance-tests/nft-rds-resize.mjs observe
       - name: Run basic Gatling journeys
         id: basicJourneys
         continue-on-error: true
@@ -972,6 +976,20 @@ jobs:
           role-session-name: nft-readiness-checkpoint-${{ github.run_id }}
           aws-region: eu-west-2
           role-duration-seconds: 3600
+      - name: Observe RDS storage optimisation after Gatling
+        id: rdsEnd
+        if: always()
+        continue-on-error: true
+        run: node scripts/performance-tests/nft-rds-resize.mjs observe
+      - name: Summarize NFT storage optimisation status
+        if: always()
+        continue-on-error: true
+        env:
+          RDS_START_STATUS: ${{ steps.rdsStart.outputs.status }}
+          RDS_START_OUTCOME: ${{ steps.rdsStart.outcome }}
+          RDS_END_STATUS: ${{ steps.rdsEnd.outputs.status }}
+          RDS_END_OUTCOME: ${{ steps.rdsEnd.outcome }}
+        run: node scripts/performance-tests/nft-rds-resize.mjs summary
       - name: Publish private Gatling diagnostics
         if: always()
         run: node scripts/performance-tests/nft-gatling.mjs publish
