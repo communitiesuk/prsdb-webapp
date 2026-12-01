@@ -70,11 +70,12 @@ class AcceptOrganisationalLandlordUserInvitationController(
     @AvailableWhenFeatureEnabled(MULTI_USER_ORGANISATIONS)
     @AllowIfOrgLandlordUser
     fun getConfirmation(): ModelAndView {
-        invitationService.getAcceptedInvitationEmailFromSession()
-            ?: throw ResponseStatusException(
+        if (!invitationService.isAcceptedInvitationInSession()) {
+            throw ResponseStatusException(
                 HttpStatus.NOT_FOUND,
-                "No accepted organisational landlord invitation email was found in the session",
+                "No accepted organisational landlord invitation was found in the session",
             )
+        }
 
         return ModelAndView(
             "acceptOrganisationInvitationConfirmation",
