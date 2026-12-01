@@ -739,6 +739,37 @@ VALUES (67, current_timestamp, 990000000001, '1 English Council Road, UK1 1AA', 
        (70, current_timestamp, 990000000004, '4 Scottish Road, UK1 1AA', NULL, 'UK1 1AA', '4', 'Scottish Road', 'Scotland')
 ON CONFLICT DO NOTHING;
 
+-- PDJB-2076: inactive property whose registration expired after landlord 1's last anniversary (15 Jan), so reactivating
+-- it moves the renewal date to the next anniversary and requires payment. Fixed dates keep it off the anniversary.
+INSERT INTO registration_number (id, created_date, number, type)
+VALUES (96, current_timestamp, 1502423360, 0)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO address (id, created_date, uprn, single_line_address, local_council_id, postcode, building_name, building_number, street_name)
+VALUES (72, current_timestamp, 5016, 'Expired House, Renewal Road, EX1 1AA', 1, 'EX1 1AA', 'Expired House', NULL, 'Renewal Road')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO property_ownership (id, is_active, ownership_type_before_pdjb955, ownership_type, current_num_households,
+                                current_num_tenants, registration_number_id, address_id, created_date, last_modified_date,
+                                license_id, property_build_type, num_bedrooms, bills_included_list, custom_bills_included,
+                                furnished_status, rent_frequency, custom_rent_frequency, rent_amount, custom_property_type,
+                                marked_joint_landlord, is_occupied, last_occupied_date, license_provide_later,
+                                tenancy_provide_later, correspondence_email, correspondence_address_id, renewal_date,
+                                paid_for_until, last_deactivated_date)
+VALUES (59, false, 1, 1, 0, 0, 96, 72, '2025-01-15', '2026-10-30', NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL,
+        NULL, NULL, false, false, NULL, false, false, 'email@example.com', 1, '2026-10-02', '2026-10-02', '2026-10-30')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO ownership_link (landlord_id, landlordship_id, created_date)
+VALUES (1, 59, '2025-01-15')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO property_compliance (property_ownership_id, created_date, last_modified_date, has_gas_supply,
+                                 has_fire_safety_declaration, has_keep_property_safe_declaration,
+                                 has_responsibility_to_tenants_declaration)
+VALUES (59, current_timestamp, NULL, false, true, true, true)
+ON CONFLICT (property_ownership_id) DO NOTHING;
+
 SELECT setval(pg_get_serial_sequence('registration_number', 'id'), (SELECT MAX(id) FROM registration_number));
 SELECT setval(pg_get_serial_sequence('address', 'id'), (SELECT MAX(id) FROM address));
 SELECT setval(pg_get_serial_sequence('property_ownership', 'id'), (SELECT MAX(id) FROM property_ownership));

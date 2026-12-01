@@ -114,6 +114,7 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
         const val INACTIVE_PROPERTY_WITH_NO_DETAILS_TO_PROVIDE_LATER = 6L
         const val INACTIVE_PROPERTY_OWNED_BY_ANOTHER_LANDLORD = 2L
         const val INACTIVE_PROPERTY_REGISTERED_AGAIN_BY_ANOTHER_LANDLORD = 53L
+        const val INACTIVE_PROPERTY_WITH_PAYMENT_DUE = 59L
         const val ACTIVE_PROPERTY = 1L
     }
 
@@ -709,29 +710,25 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
     }
 
     @Nested
-    inner class WithJointLandlord :
-        NestedIntegrationTestWithMutableData(
-            listOf("data-local.sql", "data-overlay-inactive-property-has-joint-landlord.sql"),
-        ) {
-        private val jointLandlordUrlArguments =
-            mapOf("propertyOwnershipId" to INACTIVE_PROPERTY_WITH_NO_DETAILS_TO_PROVIDE_LATER.toString())
+    inner class WhenPaymentIsDue : NestedIntegrationTestWithMutableData("data-local.sql") {
+        private val paymentDueUrlArguments = mapOf("propertyOwnershipId" to INACTIVE_PROPERTY_WITH_PAYMENT_DUE.toString())
 
         @Test
         fun `a landlord pays to reactivate the property`(
             page: Page,
             @Autowired jdbcTemplate: JdbcTemplate,
         ) {
-            navigator.goToPropertyReactivationInfoPage(INACTIVE_PROPERTY_WITH_NO_DETAILS_TO_PROVIDE_LATER).submit()
+            navigator.goToPropertyReactivationInfoPage(INACTIVE_PROPERTY_WITH_PAYMENT_DUE).submit()
 
-            val paymentSummaryPage = assertPageIs(page, PaymentSummaryFormPagePropertyReactivation::class, jointLandlordUrlArguments)
+            val paymentSummaryPage = assertPageIs(page, PaymentSummaryFormPagePropertyReactivation::class, paymentDueUrlArguments)
             assertThat(paymentSummaryPage.insetText).containsText("Your property will be reactivated when you pay.")
             submitPaymentSummaryAndWaitForRedirectTo(page, CONFIRMATION_PATH_SEGMENT)
 
-            assertPageIs(page, ConfirmationPagePropertyReactivation::class, jointLandlordUrlArguments)
+            assertPageIs(page, ConfirmationPagePropertyReactivation::class, paymentDueUrlArguments)
             val payment = getCreatedPayment()
             assertEquals(PaymentStatus.SUCCEEDED, payment.status)
             verify(govUkPayClient).capturePayment(payment.paymentId)
-            assertEquals(true, isPropertyActive(jdbcTemplate, INACTIVE_PROPERTY_WITH_NO_DETAILS_TO_PROVIDE_LATER))
+            assertEquals(true, isPropertyActive(jdbcTemplate, INACTIVE_PROPERTY_WITH_PAYMENT_DUE))
         }
 
         @Test
@@ -764,14 +761,6 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
         }
 
         @Test
-        fun `the confirmation page tells the landlord their joint landlords were notified`(page: Page) {
-            val confirmationPage = payToReactivate(page)
-
-            assertThat(confirmationPage.jointLandlordsHeading).isVisible()
-            assertThat(confirmationPage.landlordAccountHeading).isHidden()
-        }
-
-        @Test
         fun `a declined payment does not reactivate the property`(
             page: Page,
             @Autowired jdbcTemplate: JdbcTemplate,
@@ -782,7 +771,7 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
             assertThat(paymentFailedPage.notReactivatedText)
                 .containsText("You must pay the property fee to complete your property reactivation.")
             assertEquals(PaymentStatus.FAILED, getCreatedPayment().status)
-            assertEquals(false, isPropertyActive(jdbcTemplate, INACTIVE_PROPERTY_WITH_NO_DETAILS_TO_PROVIDE_LATER))
+            assertEquals(false, isPropertyActive(jdbcTemplate, INACTIVE_PROPERTY_WITH_PAYMENT_DUE))
             verify(confirmationEmailSender, never()).sendEmail(any(), any())
         }
 
@@ -792,28 +781,28 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
 
             paymentFailedPage.tryAgainLink.clickAndWait()
 
-            assertPageIs(page, PaymentSummaryFormPagePropertyReactivation::class, jointLandlordUrlArguments)
+            assertPageIs(page, PaymentSummaryFormPagePropertyReactivation::class, paymentDueUrlArguments)
         }
 
         private fun payToReactivate(page: Page): ConfirmationPagePropertyReactivation {
-            navigator.goToPropertyReactivationInfoPage(INACTIVE_PROPERTY_WITH_NO_DETAILS_TO_PROVIDE_LATER).submit()
+            navigator.goToPropertyReactivationInfoPage(INACTIVE_PROPERTY_WITH_PAYMENT_DUE).submit()
             submitPaymentSummaryAndWaitForRedirectTo(page, CONFIRMATION_PATH_SEGMENT)
-            return assertPageIs(page, ConfirmationPagePropertyReactivation::class, jointLandlordUrlArguments)
+            return assertPageIs(page, ConfirmationPagePropertyReactivation::class, paymentDueUrlArguments)
         }
 
         private fun submitDeclinedPayment(page: Page): PaymentFailedFormPagePropertyReactivation {
             govUkPayPaymentStatus = GovUkPayPaymentStatus.FAILED
-            navigator.goToPropertyReactivationInfoPage(INACTIVE_PROPERTY_WITH_NO_DETAILS_TO_PROVIDE_LATER).submit()
+            navigator.goToPropertyReactivationInfoPage(INACTIVE_PROPERTY_WITH_PAYMENT_DUE).submit()
             submitPaymentSummaryAndWaitForRedirectTo(page, PaymentFailedStep.ROUTE_SEGMENT)
-            return assertPageIs(page, PaymentFailedFormPagePropertyReactivation::class, jointLandlordUrlArguments)
+            return assertPageIs(page, PaymentFailedFormPagePropertyReactivation::class, paymentDueUrlArguments)
         }
 
         private fun submitPaymentSummaryAndWaitForRedirectTo(
             page: Page,
             routeSegment: String,
         ) {
-            assertPageIs(page, PaymentSummaryFormPagePropertyReactivation::class, jointLandlordUrlArguments).form.submit()
-            val basePath = ReactivatePropertyController.getPropertyReactivationBasePath(INACTIVE_PROPERTY_WITH_NO_DETAILS_TO_PROVIDE_LATER)
+            assertPageIs(page, PaymentSummaryFormPagePropertyReactivation::class, paymentDueUrlArguments).form.submit()
+            val basePath = ReactivatePropertyController.getPropertyReactivationBasePath(INACTIVE_PROPERTY_WITH_PAYMENT_DUE)
             page.waitForURL { url -> url.contains("$basePath/$routeSegment") }
         }
 
@@ -821,6 +810,27 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
             val requestCaptor = argumentCaptor<GovUkPayCreatePaymentRequest>()
             verify(govUkPayClient).createPayment(requestCaptor.capture())
             return paymentRepository.findAll().single { it.reference == requestCaptor.firstValue.reference }
+        }
+    }
+
+    @Nested
+    inner class WithJointLandlord :
+        NestedIntegrationTestWithMutableData(
+            listOf("data-local.sql", "data-overlay-inactive-property-has-joint-landlord.sql"),
+        ) {
+        @Test
+        fun `the confirmation page tells the landlord their joint landlords were notified`(page: Page) {
+            val infoPage = navigator.goToPropertyReactivationInfoPage(INACTIVE_PROPERTY_WITH_NO_DETAILS_TO_PROVIDE_LATER)
+            infoPage.submit()
+
+            val confirmationPage =
+                assertPageIs(
+                    page,
+                    ConfirmationPagePropertyReactivation::class,
+                    mapOf("propertyOwnershipId" to INACTIVE_PROPERTY_WITH_NO_DETAILS_TO_PROVIDE_LATER.toString()),
+                )
+            assertThat(confirmationPage.jointLandlordsHeading).isVisible()
+            assertThat(confirmationPage.landlordAccountHeading).isHidden()
         }
     }
 
