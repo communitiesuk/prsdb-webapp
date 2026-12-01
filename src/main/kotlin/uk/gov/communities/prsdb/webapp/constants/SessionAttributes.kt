@@ -34,10 +34,6 @@ const val LAST_GENERATED_PASSCODE = "lastGeneratedPasscode"
 
 const val PENDING_PASSPHRASE = "pendingPassphrase"
 
-const val SUBMITTED_PASSCODE = "submittedPasscode"
-
-const val PASSCODE_REDIRECT_URL = "passcodeRedirectUrl"
-
 const val HAS_USER_CLAIMED_A_PASSCODE = "hasUserClaimedAPasscode"
 
 const val LOCAL_COUNCIL_USERS_DELETED_THIS_SESSION = "localCouncilUsersDeletedThisSession"
