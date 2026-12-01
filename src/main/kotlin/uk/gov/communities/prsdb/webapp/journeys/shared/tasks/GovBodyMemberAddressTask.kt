@@ -45,7 +45,7 @@ class GovBodyMemberAddressTask(
     override val manualAddressContentProperties: Map<String, Any?> =
         mapOf(
             "fieldSetHeading" to "addressForms.manualAddress.govBodyMemberRegistration.fieldSetHeading",
-            "fieldSetHint" to null,
+            "fieldSetHint" to "addressForms.manualAddress.govBodyMemberRegistration.fieldSetHint",
         )
 
     companion object {
