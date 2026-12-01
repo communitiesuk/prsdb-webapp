@@ -244,7 +244,14 @@ class LandlordDetailsController(
         val lastModifiedDate = DateTimeHelper.getDateInUK(landlord.getMostRecentlyUpdated().toKotlinInstant())
 
         model.addAttribute("lastModifiedDate", lastModifiedDate)
-        model.addAttribute("landlord", LandlordViewModel(landlord, withChangeLinks = false))
+        model.addAttribute(
+            "landlord",
+            LandlordViewModel(
+                landlord,
+                withChangeLinks = false,
+                withSystemOperatorNotes = viewType == LandlordDetailsViewType.SystemOperatorView,
+            ),
+        )
         if (viewType == LandlordDetailsViewType.SystemOperatorView && actingAsLandlordService.canActAsLandlord(landlord)) {
             model.addAttribute("actAsLandlordUrl", ActingAsLandlordController.getActAsLandlordPath(landlord.id))
         }
@@ -259,7 +266,15 @@ class LandlordDetailsController(
         model: Model,
         viewType: LandlordDetailsViewType,
     ): String {
-        model.addAttribute("orgLandlord", OrgLandlordViewModel(orgLandlord, messageSource, withChangeLinks = false))
+        model.addAttribute(
+            "orgLandlord",
+            OrgLandlordViewModel(
+                orgLandlord,
+                messageSource,
+                withChangeLinks = false,
+                withSystemOperatorNotes = viewType == LandlordDetailsViewType.SystemOperatorView,
+            ),
+        )
         model.addAttribute(
             "orgLandlordContacts",
             OrganisationalLandlordContactsViewModel(orgLandlord, orgLandlord.governingBodyMembers, withChangeLinks = false),

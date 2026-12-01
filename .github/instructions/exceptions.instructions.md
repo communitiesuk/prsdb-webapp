@@ -23,7 +23,7 @@ Use PascalCase with a descriptive business context and the `Exception` suffix:
 | Domain + Exception | `UpdateConflictException`, `PropertyOwnershipMismatchException` |
 | State/Business Logic | `CyaDataHasChangedException`, `JourneyInitialisationException` |
 | Validation Errors | `InvalidCoreIdentityException`, `InvalidVerifiedCredentialsException` |
-| Limit Exceeded | `RateLimitExceededException`, `PasscodeLimitExceededException` |
+| Limit Exceeded | `RateLimitExceededException` |
 | External Service Errors | `PersistentEmailSendException`, `TransientEmailSentException`, `PersistentLetterSendException`, `TransientLetterSendException` |
 | Invitation Errors | `InvalidInvitationException` |
 | Null Safety | `NotNullFormModelValueIsNullException` |

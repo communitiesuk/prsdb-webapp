@@ -142,9 +142,9 @@ class MessageKeyConverter {
 
         private fun convertLicensingType(licensingType: LicensingType): String =
             when (licensingType) {
-                LicensingType.SELECTIVE_LICENCE -> "licensing.licensingType.radios.option.selectiveLicence.label"
-                LicensingType.HMO_MANDATORY_LICENCE -> "licensing.licensingType.radios.option.hmoMandatory.label"
-                LicensingType.HMO_ADDITIONAL_LICENCE -> "licensing.licensingType.radios.option.hmoAdditional.label"
+                LicensingType.SELECTIVE_LICENCE -> "licensing.licensingType.summary.selectiveLicence"
+                LicensingType.HMO_MANDATORY_LICENCE -> "licensing.licensingType.summary.hmoMandatory"
+                LicensingType.HMO_ADDITIONAL_LICENCE -> "licensing.licensingType.summary.hmoAdditional"
                 LicensingType.NO_LICENSING -> "licensing.checkAnswers.noLicensing"
                 LicensingType.PROVIDE_LATER -> "licensing.checkAnswers.licensingProvideLater"
             }

@@ -14,6 +14,7 @@ import org.hibernate.envers.Audited
 import org.hibernate.envers.NotAudited
 import org.hibernate.envers.RelationTargetAuditMode
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_NOTES_MAX_LENGTH
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
@@ -179,6 +180,10 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
     lateinit var paidForUntil: LocalDate
         private set
 
+    @Column(name = "system_operator_notes", length = SYSTEM_OPERATOR_NOTES_MAX_LENGTH)
+    var systemOperatorNotes: String? = null
+        private set
+
     constructor(
         ownershipType: OwnershipType,
         ownershipTypeBeforePdjb955: OwnershipTypeBeforePdjb955,
@@ -264,6 +269,8 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
     val rentIncludesBills: Boolean
         get() = billsIncludedList != null
 
+    fun isOwnedBy(landlord: Landlord): Boolean = ownershipLinks.any { it.landlord.id == landlord.id }
+
     fun isSolelyOwnedBy(landlord: Landlord): Boolean = ownershipLinks.singleOrNull()?.landlord?.id == landlord.id
 
     fun removeLandlord(landlord: Landlord) {
@@ -290,5 +297,9 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
 
     fun updateRenewalDate(newRenewalDate: LocalDate) {
         renewalDate = newRenewalDate
+    }
+
+    fun updateSystemOperatorNotes(notes: String?) {
+        systemOperatorNotes = notes
     }
 }

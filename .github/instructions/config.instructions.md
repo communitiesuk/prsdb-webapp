@@ -66,7 +66,6 @@ Existing interceptors:
 - `PlausibleInterceptor` (`HEADERS_AND_ATTRIBUTES`) — adds Plausible analytics attributes to the model
 - `RobotsTagInterceptor` (`HEADERS_AND_ATTRIBUTES`) — adds `X-Robots-Tag: noindex, nofollow` to every response so search engines don't index the service
 - `MaintenanceInterceptor` (`REDIRECT`) — redirects every request except assets, the healthcheck and the maintenance page itself to the maintenance page. Active only with `@Profile("maintenance-mode")`
-- `PasscodeInterceptor` (`REDIRECT`) — requires users to enter a valid passcode before they can access the landlord registration journey, and redirects users who have already claimed one away from the passcode pages. Active only with `@Profile("require-passcode")`
 - `LettingAgentAccessInterceptor` (`REDIRECT`) — redirects letting agent routes when access is no longer valid
 
 ## Custom Annotations for Config Classes
@@ -91,4 +90,3 @@ Use the project's custom annotations instead of plain Spring annotations:
 | `local` | `application-local.yml` | Local dev (local DB, Redis, Flyway, no template caching) |
 | `integration` | `application-integration.yml` | Integration environment with feature flags |
 | `maintenance-mode` | (programmatic) | Activates maintenance interceptor |
-| `require-passcode` | (programmatic) | Activates passcode interceptor |

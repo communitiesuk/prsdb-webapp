@@ -41,6 +41,24 @@ class PropertyOwnershipTests {
     }
 
     @Test
+    fun `isOwnedBy is true when the landlord is one of multiple owners`() {
+        val landlord = MockLandlordData.createIndividualLandlord()
+        val coLandlord = MockLandlordData.createIndividualLandlord(name = "coLandlord")
+        val property = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord, coLandlord))
+
+        assertTrue(property.isOwnedBy(landlord))
+    }
+
+    @Test
+    fun `isOwnedBy is false when the landlord is not an owner`() {
+        val owner = MockLandlordData.createIndividualLandlord()
+        val otherLandlord = MockLandlordData.createIndividualLandlord()
+        val property = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(owner))
+
+        assertFalse(property.isOwnedBy(otherLandlord))
+    }
+
+    @Test
     fun `isSolelyOwnedBy is true when the landlord is the only owner`() {
         val landlord = MockLandlordData.createIndividualLandlord()
         val property = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))

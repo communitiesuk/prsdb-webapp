@@ -7,7 +7,9 @@ import uk.gov.communities.prsdb.webapp.constants.ROLE_LOCAL_COUNCIL_USER
 import uk.gov.communities.prsdb.webapp.constants.ROLE_ORG_ADMIN
 import uk.gov.communities.prsdb.webapp.constants.ROLE_ORG_EDITOR
 import uk.gov.communities.prsdb.webapp.constants.ROLE_SYSTEM_OPERATOR
+import uk.gov.communities.prsdb.webapp.constants.ROLE_SYSTEM_OPERATOR_ADMIN
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
+import uk.gov.communities.prsdb.webapp.constants.enums.SystemOperatorRole
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.LocalCouncilUserRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
@@ -51,8 +53,12 @@ class UserRolesService(
             roles.add(ROLE_LOCAL_COUNCIL_USER)
         }
 
-        if (systemOperatorService.isSystemOperator(subjectId)) {
+        val matchingSystemOperator = systemOperatorService.findSystemOperator(subjectId)
+        if (matchingSystemOperator != null) {
             roles.add(ROLE_SYSTEM_OPERATOR)
+            if (matchingSystemOperator.role == SystemOperatorRole.ADMIN) {
+                roles.add(ROLE_SYSTEM_OPERATOR_ADMIN)
+            }
         }
 
         return roles
