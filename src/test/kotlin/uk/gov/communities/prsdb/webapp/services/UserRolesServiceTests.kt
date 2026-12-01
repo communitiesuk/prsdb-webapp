@@ -11,7 +11,9 @@ import uk.gov.communities.prsdb.webapp.constants.ROLE_LOCAL_COUNCIL_USER
 import uk.gov.communities.prsdb.webapp.constants.ROLE_ORG_ADMIN
 import uk.gov.communities.prsdb.webapp.constants.ROLE_ORG_EDITOR
 import uk.gov.communities.prsdb.webapp.constants.ROLE_SYSTEM_OPERATOR
+import uk.gov.communities.prsdb.webapp.constants.ROLE_SYSTEM_OPERATOR_ADMIN
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
+import uk.gov.communities.prsdb.webapp.constants.enums.SystemOperatorRole
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.LocalCouncilUserRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
@@ -107,6 +109,24 @@ class UserRolesServiceTests {
         // Assert
         Assertions.assertEquals(1, roles.size)
         Assertions.assertEquals(ROLE_SYSTEM_OPERATOR, roles[0])
+    }
+
+    @Test
+    fun `getAllRolesForSubjectId returns ROLE_SYSTEM_OPERATOR and ROLE_SYSTEM_OPERATOR_ADMIN for a system operator admin`() {
+        // Arrange
+        val baseUser = MockPrsdbUserData.createPrsdbUser()
+        val systemOperator = MockSystemOperatorData.createSystemOperator(baseUser, role = SystemOperatorRole.ADMIN)
+
+        whenever(systemOperatorRepository.findByBaseUser_Id(baseUser.id))
+            .thenReturn(systemOperator)
+
+        // Act
+        val roles = userRolesService.getAllRolesForSubjectId(baseUser.id)
+
+        // Assert
+        Assertions.assertEquals(2, roles.size)
+        Assertions.assertTrue(roles.contains(ROLE_SYSTEM_OPERATOR))
+        Assertions.assertTrue(roles.contains(ROLE_SYSTEM_OPERATOR_ADMIN))
     }
 
     @Test
@@ -258,6 +278,24 @@ class UserRolesServiceTests {
         // Assert
         Assertions.assertEquals(1, roles.size)
         Assertions.assertTrue(roles.contains(ROLE_SYSTEM_OPERATOR))
+    }
+
+    @Test
+    fun `getLocalCouncilRolesForSubjectId returns ROLE_SYSTEM_OPERATOR and ROLE_SYSTEM_OPERATOR_ADMIN for a system operator admin`() {
+        // Arrange
+        val baseUser = MockPrsdbUserData.createPrsdbUser()
+        val systemOperator = MockSystemOperatorData.createSystemOperator(baseUser, role = SystemOperatorRole.ADMIN)
+
+        whenever(systemOperatorRepository.findByBaseUser_Id(baseUser.id))
+            .thenReturn(systemOperator)
+
+        // Act
+        val roles = userRolesService.getLocalCouncilRolesForSubjectId(baseUser.id)
+
+        // Assert
+        Assertions.assertEquals(2, roles.size)
+        Assertions.assertTrue(roles.contains(ROLE_SYSTEM_OPERATOR))
+        Assertions.assertTrue(roles.contains(ROLE_SYSTEM_OPERATOR_ADMIN))
     }
 
     @Test
