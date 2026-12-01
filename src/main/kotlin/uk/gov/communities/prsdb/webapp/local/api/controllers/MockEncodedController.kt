@@ -101,8 +101,8 @@ class MockEncodedController(
                 val order =
                     requestedOrders.optJSONObject(index)
                         ?: return invalidRequestDataResponse("[$index]", "must be an object")
-                validateOrder(order)?.let { (field, problem) ->
-                    return invalidRequestDataResponse("[$index].$field", problem)
+                findInvalidField(order)?.let {
+                    return invalidRequestDataResponse("[$index].${it.field}", it.problem)
                 }
                 order
             }
@@ -124,19 +124,25 @@ class MockEncodedController(
             .body(order.payNowPage())
     }
 
-    private fun validateOrder(order: JSONObject): Pair<String, String>? {
+    private fun findInvalidField(order: JSONObject): InvalidField? {
         val totalAmount = order.opt("totalAmount") as? Number
         val oneTimeToken = order.optJSONObject("attributes")?.optJSONObject("govUkPay")?.optStringOrNull("oneTimeToken")
         val returnUrl = order.optJSONObject("paynow")?.optStringOrNull("returnUrl")
         return when {
-            order.optStringOrNull("object") != "order" -> "object" to "must be \"order\""
-            order.optStringOrNull("ref").isNullOrBlank() -> "ref" to "cannot be blank"
-            order.optStringOrNull("currency")?.matches(CURRENCY_CODE) != true -> "currency" to "must be a 3-letter ISO 4217 code"
-            totalAmount == null || totalAmount.asBigDecimal().signum() <= 0 -> "totalAmount" to "must be a number greater than zero"
-            oneTimeToken.isNullOrBlank() -> "attributes.govUkPay.oneTimeToken" to "cannot be blank"
+            order.optStringOrNull("object") != "order" -> InvalidField("object", "must be \"order\"")
+            order.optStringOrNull("ref").isNullOrBlank() -> InvalidField("ref", "cannot be blank")
+            order.optStringOrNull("currency")?.matches(CURRENCY_CODE) != true ->
+                InvalidField("currency", "must be a 3-letter ISO 4217 code")
+
+            totalAmount == null || totalAmount.asBigDecimal().signum() <= 0 ->
+                InvalidField("totalAmount", "must be a number greater than zero")
+
+            oneTimeToken.isNullOrBlank() -> InvalidField("attributes.govUkPay.oneTimeToken", "cannot be blank")
             returnUrl != null && !isValidReturnUrl(returnUrl) ->
-                "paynow.returnUrl" to
-                    "must be an absolute HTTP or HTTPS URL without credentials, of at most $MAX_RETURN_URL_LENGTH characters"
+                InvalidField(
+                    "paynow.returnUrl",
+                    "must be an absolute HTTP or HTTPS URL without credentials, of at most $MAX_RETURN_URL_LENGTH characters",
+                )
 
             else -> null
         }
@@ -252,6 +258,11 @@ class MockEncodedController(
         val totalAmount: BigDecimal,
         val attributes: JSONObject?,
         val payNowOptions: JSONObject?,
+    )
+
+    private class InvalidField(
+        val field: String,
+        val problem: String,
     )
 
     private companion object {
