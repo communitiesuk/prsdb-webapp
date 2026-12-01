@@ -37,7 +37,7 @@ orgCheckAnswers:
   heading: Check your answers
   pageTitle: Check your organisation registration answers
   yourDetails:
-    cardTitle: Your details
+    heading: Your details
     name: Name
     dateOfBirth: Date of birth
     email: Email
@@ -55,19 +55,15 @@ orgCheckAnswers:
     charityCommission: Charity commission
     charityNumber: Charity number
   governingBody:
-    heading: Members of the governing body
-    leadTrusteeCardTitle: Lead trustee
-    name: Name
+    heading: Members of the organisation’s governing body
+    subheading:
+      one: Lead trustee
+      two: Directors, trustees, partners and other members
+      three: Main contact
     dateOfBirth: Date of birth
     email: Email
     phoneNumber: Phone number
     address: Address
-  mainContact:
-    heading: Main contact details
-    cardTitle: Main contact
-    name: Name
-    email: Email
-    phoneNumber: Phone number
   submitButton: Confirm and submit
 confirmation:
   banner:
