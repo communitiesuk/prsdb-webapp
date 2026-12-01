@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.models.dataModels
 import kotlinx.serialization.Serializable
 import uk.gov.communities.prsdb.webapp.constants.ENGLAND
 import uk.gov.communities.prsdb.webapp.database.entity.Address
+import uk.gov.communities.prsdb.webapp.helpers.AddressHelper
 
 @Serializable
 data class AddressDataModel(
@@ -19,10 +20,19 @@ data class AddressDataModel(
     val postcode: String? = null,
     val country: String = ENGLAND,
     val gss: String? = null,
-    // TODO: PDJB-2280: Use this to determine whether to insert the country at the end of the address
     val isInternational: Boolean = false,
 ) {
-    fun toMultiLineAddress(): String {
+    fun toMultiLineAddress(): String = AddressHelper.appendCountry(multiLineAddressWithoutCountry(), country)
+
+    // Notify requires the last line to be a UK postcode or a non-UK country
+    // TODO PDJB-2273: Restrict country to Notify's accepted country names (alphagov/notifications-utils countries data).
+    //  Notify rejects letters whose last line isn't one of these, and the failure is only logged.
+    fun toLetterAddressLines(): List<String> {
+        val multiLineAddress = multiLineAddressWithoutCountry()
+        return (if (isInternational) AddressHelper.appendCountry(multiLineAddress, country) else multiLineAddress).lines()
+    }
+
+    private fun multiLineAddressWithoutCountry(): String {
         val multiLineFromComponents = buildMultiLineAddressFromComponents()
         val multiLineAddress =
             if (significantCharacters(multiLineFromComponents) == significantCharacters(singleLineAddress)) {

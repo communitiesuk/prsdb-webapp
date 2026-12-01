@@ -22,6 +22,7 @@ import org.springframework.test.context.TestPropertySource
 import uk.gov.communities.prsdb.webapp.TestcontainersConfiguration
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
+import uk.gov.communities.prsdb.webapp.constants.enums.SystemOperatorRole
 import uk.gov.communities.prsdb.webapp.database.dao.NftDataSeederDao
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordIncompletePropertiesRepository
@@ -149,6 +150,14 @@ class NftDataSeederTests(
 
         assertEquals(numOfLandlords.toLong(), landlordRepository.count())
         assertEquals(numOfProperties.toLong(), propertyOwnershipRepository.count() + incompletePropertiesRepository.count())
+    }
+
+    @Test
+    fun `seedDatabase seeds exactly one system operator admin and the rest as standard`() {
+        newSeeder(minimumFreeAddresses = 100).seedDatabase()
+
+        assertEquals(1L, countSystemOperatorsWithRole(SystemOperatorRole.ADMIN))
+        assertEquals(1L, countSystemOperatorsWithRole(SystemOperatorRole.STANDARD))
     }
 
     @Test
@@ -919,6 +928,13 @@ class NftDataSeederTests(
         return captureSeedSnapshot()
     }
 
+    private fun countSystemOperatorsWithRole(role: SystemOperatorRole): Long =
+        jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM system_operator WHERE role = ?",
+            Long::class.java,
+            role.ordinal,
+        )!!
+
     private fun countRows(tableName: String): Long =
         jdbcTemplate.queryForObject(
             "SELECT count(*) FROM $tableName",
@@ -1272,11 +1288,11 @@ class NftDataSeederTests(
         assertEquals(listOf(26L, 0L, 0L, 2L, 0L), result.take(5))
         assertTrue((result.last() as Long) > 0)
         assertEquals(
-            "1 QA Fixture Road\nTestville\nQA1 1AA",
+            "1 QA Fixture Road\nTestville\nQA1 1AA\nEngland",
             propertyOwnershipRepository.findById(1).get().address.toMultiLineAddress(),
         )
         assertEquals(
-            "1 Provide Later Road\nTestville\nQA1 1AA",
+            "1 Provide Later Road\nTestville\nQA1 1AA\nEngland",
             propertyOwnershipRepository.findById(18).get().address.toMultiLineAddress(),
         )
         jdbcTemplate.execute("UPDATE address SET street_name = null WHERE id = 2")

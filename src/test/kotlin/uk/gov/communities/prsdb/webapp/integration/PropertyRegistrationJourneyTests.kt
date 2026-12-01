@@ -884,7 +884,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val selectiveLicencePage = assertPageIs(page, SelectiveLicenceFormPagePropertyRegistration::class)
 
         // Selective licence - render page
-        assertThat(selectiveLicencePage.form.fieldsetHeading).containsText("What is your selective licence number?")
+        assertThat(selectiveLicencePage.heading).containsText("What is your selective licence number?")
         assertThat(selectiveLicencePage.form.sectionHeader).containsText(licenseSectionHeader)
         selectiveLicencePage.submitLicenseNumber("licence number")
 
@@ -1135,7 +1135,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         // Check confirmation email
         verifyConfirmationEmailSent(
             expectedPrn = expectedPropertyRegNum.toString(),
-            expectedAddress = "1 Fictional Road\nFA1 1AA",
+            expectedAddress = "1 Fictional Road\nFA1 1AA\nEngland",
             expectedIsOccupied = true,
             expectedJointLandlordEmails = listOf("email2@address.com"),
         )
@@ -1379,7 +1379,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         // Check confirmation email
         verifyConfirmationEmailSent(
             expectedPrn = expectedPropertyRegNum.toString(),
-            expectedAddress = "Test address line 1\nTestville\nEG1 2AB",
+            expectedAddress = "Test address line 1\nTestville\nEG1 2AB\nEngland",
             expectedIsOccupied = false,
             expectedJointLandlordEmails = null,
         )

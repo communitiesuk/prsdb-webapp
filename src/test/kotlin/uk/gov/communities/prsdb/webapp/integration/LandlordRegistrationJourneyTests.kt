@@ -19,17 +19,18 @@ import uk.gov.communities.prsdb.webapp.constants.ORG_LANDLORD_REGISTRATION_SURVE
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
+import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BackLink
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.AddressInUkFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.CheckAnswersPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.CompaniesHouseInterruptionPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.ConfirmIdentityFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.ConfirmationPageLandlordRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.CountryOfResidenceFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.DateOfBirthFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.EmailFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.IdentityNotVerifiedFormPageLandlordRegistration
@@ -45,6 +46,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LookupAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.ManualAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.NameFormPageLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.NonUkAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgAddressInUkFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgCharityNumberEnglandAndWalesFormPageLandlordRegistration
@@ -52,11 +54,13 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgCheckAnswersPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgEmailFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyDetailsFormPageLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyMemberAddressInUkFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyMemberDobFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyMemberListFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyMemberLookupAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyMemberManualAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyMemberNameFormPageLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyMemberNonUkAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyMemberSelectAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyWhoToProvideFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgIsRegisteredCharityFormPageLandlordRegistration
@@ -72,6 +76,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.PrivacyNoticePageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.SelectAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.organisationLandlordRegistrationJourneyPages.OrgCompanyNumberFormPageLandlordRegistration
+import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.VerifiedIdentityDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordRegistrationConfirmationEmail
@@ -86,6 +91,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
 class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mockuser-not-landlord.sql") {
@@ -140,8 +146,8 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         val landlordTypePage = assertPageIs(page, LandlordTypeFormPageLandlordRegistration::class)
         landlordTypePage.submitIndividual()
 
-        val countryOfResidencePage = assertPageIs(page, CountryOfResidenceFormPageLandlordRegistration::class)
-        countryOfResidencePage.submitUk()
+        val addressInUkPage = assertPageIs(page, AddressInUkFormPageLandlordRegistration::class)
+        addressInUkPage.submitYes()
 
         val lookupAddressPage = assertPageIs(page, LookupAddressFormPageLandlordRegistration::class)
         lookupAddressPage.submitPostcodeAndBuildingNameOrNumber("EG1 2AA", "1")
@@ -208,8 +214,8 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         val landlordTypePage = assertPageIs(page, LandlordTypeFormPageLandlordRegistration::class)
         landlordTypePage.submitIndividual()
 
-        val countryOfResidencePage = assertPageIs(page, CountryOfResidenceFormPageLandlordRegistration::class)
-        countryOfResidencePage.submitUk()
+        val addressInUkPage = assertPageIs(page, AddressInUkFormPageLandlordRegistration::class)
+        addressInUkPage.submitYes()
 
         val lookupAddressPage = assertPageIs(page, LookupAddressFormPageLandlordRegistration::class)
         lookupAddressPage.submitPostcodeAndBuildingNameOrNumber("EG1 2AA", "1")
@@ -271,8 +277,8 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         val landlordTypePage = assertPageIs(page, LandlordTypeFormPageLandlordRegistration::class)
         landlordTypePage.submitIndividual()
 
-        val countryOfResidencePage = assertPageIs(page, CountryOfResidenceFormPageLandlordRegistration::class)
-        countryOfResidencePage.submitUk()
+        val addressInUkPage = assertPageIs(page, AddressInUkFormPageLandlordRegistration::class)
+        addressInUkPage.submitYes()
 
         val lookupAddressPage = assertPageIs(page, LookupAddressFormPageLandlordRegistration::class)
         lookupAddressPage.submitPostcodeAndBuildingNameOrNumber("EG1 2AA", "1")
@@ -303,6 +309,49 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         assertThat(confirmationPage.whatYouCanDoNowHeading).not().isVisible()
         confirmationPage.goToDashboardLink.clickAndWait()
         assertPageIs(page, LandlordDashboardPage::class)
+    }
+
+    @Test
+    fun `User can register with a non-UK address`(page: Page) {
+        val addressInUkPage = navigator.skipToLandlordRegistrationAddressInUkPage()
+        addressInUkPage.submitNo()
+
+        val nonUkAddressPage = assertPageIs(page, NonUkAddressFormPageLandlordRegistration::class)
+        nonUkAddressPage.submitAddress(
+            addressLineOne = "1 Rue de Rivoli",
+            townOrCity = "Paris",
+            postcode = "75001",
+            county = "France",
+        )
+
+        val checkAnswersPage = assertPageIs(page, CheckAnswersPageLandlordRegistration::class)
+        assertThat(checkAnswersPage.summaryList.homeAddressRow).containsText("1 Rue de Rivoli")
+        checkAnswersPage.confirmAndSubmit()
+
+        assertPageIs(page, ConfirmationPageLandlordRegistration::class)
+        val createdLandlord =
+            assertIs<IndividualLandlord>(
+                assertNotNull(userToLandlordService.getLandlordForBaseUserId("urn:fdc:gov.uk:2022:UVWXY")),
+            )
+        assertEquals(
+            AddressDataModel.manualAddressDataToSingleLineAddress("1 Rue de Rivoli", "Paris", "75001", county = "France"),
+            createdLandlord.address.singleLineAddress,
+        )
+    }
+
+    @Test
+    fun `The home address change link starts at the address in UK page and can switch to a non-UK address`(page: Page) {
+        val checkAnswersPage = navigator.skipToLandlordRegistrationCheckAnswersPage()
+        checkAnswersPage.summaryList.homeAddressRow.clickNamedActionLinkAndWait("Change")
+
+        val addressInUkPage = assertPageIs(page, AddressInUkFormPageLandlordRegistration::class)
+        addressInUkPage.submitNo()
+
+        val nonUkAddressPage = assertPageIs(page, NonUkAddressFormPageLandlordRegistration::class)
+        nonUkAddressPage.submitAddress(addressLineOne = "1 Rue de Rivoli", townOrCity = "Paris", postcode = "75001")
+
+        val updatedCheckAnswersPage = assertPageIs(page, CheckAnswersPageLandlordRegistration::class)
+        assertThat(updatedCheckAnswersPage.summaryList.homeAddressRow).containsText("1 Rue de Rivoli")
     }
 
     @Test
@@ -445,7 +494,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         val landlordTypePage = assertPageIs(page, LandlordTypeFormPageLandlordRegistration::class)
         landlordTypePage.submitIndividual()
 
-        assertPageIs(page, CountryOfResidenceFormPageLandlordRegistration::class)
+        assertPageIs(page, AddressInUkFormPageLandlordRegistration::class)
     }
 
     @Test
@@ -714,7 +763,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         val landlordTypePage = assertPageIs(page, LandlordTypeFormPageLandlordRegistration::class)
         landlordTypePage.submitIndividual()
 
-        assertPageIs(page, CountryOfResidenceFormPageLandlordRegistration::class)
+        assertPageIs(page, AddressInUkFormPageLandlordRegistration::class)
     }
 
     @Test
@@ -870,6 +919,9 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         val dobPage = assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
         dobPage.submitDate("10", "3", "1985")
 
+        val addressInUkPage = assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class)
+        addressInUkPage.submitYes()
+
         val lookupAddressPage = assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class)
         lookupAddressPage.submitPostcodeAndBuildingNameOrNumber("EG1 2AA", "1")
 
@@ -888,6 +940,9 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
 
         val dobPage2 = assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
         dobPage2.submitDate("15", "6", "1975")
+
+        val addressInUkPage2 = assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class)
+        addressInUkPage2.submitYes()
 
         val lookupAddressPage2 = assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class)
         lookupAddressPage2.submitPostcodeAndBuildingNameOrNumber("EG1 2AA", "1")
@@ -940,6 +995,9 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         val dobPage = assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
         dobPage.submitDate("10", "3", "1975")
 
+        val addressInUkPage = assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class)
+        addressInUkPage.submitYes()
+
         val lookupAddressPage = assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class)
         lookupAddressPage.submitPostcodeAndBuildingNameOrNumber("EG1 2AA", "1")
 
@@ -976,6 +1034,9 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
 
         val dobPage = assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
         dobPage.submitDate("15", "6", "1980")
+
+        val addressInUkPage = assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class)
+        addressInUkPage.submitYes()
 
         val lookupAddressPage = assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class)
         lookupAddressPage.submitPostcodeAndBuildingNameOrNumber("EG1 2AA", "1")
@@ -1048,6 +1109,9 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         val dobPage = assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
         dobPage.submitDate("10", "3", "1975")
 
+        val addressInUkPage = assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class)
+        addressInUkPage.submitYes()
+
         val lookupAddressPage = assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class)
         lookupAddressPage.submitPostcodeAndBuildingNameOrNumber("EG1 2AA", "1")
 
@@ -1070,6 +1134,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
                             name = "Alice Smith",
                             type = GoverningBodyMemberType.TRUSTEE,
                             dateOfBirth = kotlinx.datetime.LocalDate(1985, 3, 15),
+                            addressInUk = true,
                             addressSearchPostcode = "EG1 2AA",
                             addressSearchHouseNameOrNumber = "1",
                             selectedAddress = "1 PRSDB Square, EG1 2AA",
@@ -1097,6 +1162,10 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         assertThat(dobPage.form.yearInput).hasValue("1985")
         dobPage.form.submit()
 
+        val addressInUkPage = assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class)
+        assertEquals("true", addressInUkPage.form.radios.selectedValue)
+        addressInUkPage.form.submit()
+
         val lookupAddressPage = assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class)
         assertThat(lookupAddressPage.form.postcodeInput).hasValue("EG1 2AA")
         assertThat(lookupAddressPage.form.houseNameOrNumberInput).hasValue("1")
@@ -1120,6 +1189,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
                             name = "Bob Jones",
                             type = GoverningBodyMemberType.DIRECTOR,
                             dateOfBirth = kotlinx.datetime.LocalDate(1990, 7, 20),
+                            addressInUk = true,
                             addressSearchPostcode = "EG1 2AA",
                             addressSearchHouseNameOrNumber = "1",
                             selectedAddress = MANUAL_ADDRESS_CHOSEN,
@@ -1148,6 +1218,10 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         val dobPage = assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
         dobPage.form.submit()
 
+        val addressInUkPage = assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class)
+        assertEquals("true", addressInUkPage.form.radios.selectedValue)
+        addressInUkPage.form.submit()
+
         val lookupAddressPage = assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class)
         assertThat(lookupAddressPage.form.postcodeInput).hasValue("EG1 2AA")
         assertThat(lookupAddressPage.form.houseNameOrNumberInput).hasValue("1")
@@ -1165,6 +1239,116 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         assertThat(manualAddressPage.form.postcodeInput).hasValue("EG1 2AA")
         assertThat(manualAddressPage.form.countryInput).hasValue("England")
         manualAddressPage.form.submit()
+
+        val updatedListPage = assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class)
+        assertThat(updatedListPage.summaryList.getRowByIndex(0).value).containsText("Bob Jones")
+    }
+
+    @Test
+    fun `Selecting no on governing body member address in the UK saves a non-UK address and returns to the member list`(page: Page) {
+        val addressInUkPage = navigator.skipToOrgLandlordRegistrationGovBodyMemberAddressInUkPage()
+        addressInUkPage.submitNo()
+
+        val nonUkAddressPage = assertPageIs(page, OrgGovBodyMemberNonUkAddressFormPageLandlordRegistration::class)
+        nonUkAddressPage.submitAddress(
+            addressLineOne = "1 Rue de Rivoli",
+            townOrCity = "Paris",
+            postcode = "75001",
+            country = "France",
+        )
+
+        val memberListPage = assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class)
+        assertThat(memberListPage.heading).containsText("added 1 person")
+        assertThat(memberListPage.summaryList.getRowByIndex(0).value).containsText("Governing Body Member")
+    }
+
+    @Test
+    fun `Editing an international governing body member pre-fills a non-UK address`(page: Page) {
+        val memberListPage =
+            navigator.skipToOrgLandlordRegistrationGovBodyMemberListPage(
+                mapOf(
+                    1 to
+                        createTestGovBodyMember(
+                            name = "Claire Dubois",
+                            addressInUk = false,
+                            manualAddressLineOne = "1 Rue de Rivoli",
+                            manualTownOrCity = "Paris",
+                            manualPostcode = "75001",
+                            manualCountry = "France",
+                        ),
+                ),
+            )
+
+        memberListPage.summaryList
+            .getRowByIndex(0)
+            .actions
+            .getActionLink("Change")
+            .clickAndWait()
+
+        assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class).form.submit()
+
+        val addressInUkPage = assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class)
+        assertEquals("false", addressInUkPage.form.radios.selectedValue)
+        addressInUkPage.form.submit()
+
+        val nonUkAddressPage = assertPageIs(page, OrgGovBodyMemberNonUkAddressFormPageLandlordRegistration::class)
+        assertThat(nonUkAddressPage.form.addressLineOneInput).hasValue("1 Rue de Rivoli")
+        assertThat(nonUkAddressPage.form.townOrCityInput).hasValue("Paris")
+        assertThat(nonUkAddressPage.form.postcodeInput).hasValue("75001")
+        assertThat(nonUkAddressPage.form.countryInput).hasValue("France")
+        nonUkAddressPage.form.submit()
+
+        val updatedListPage = assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class)
+        assertThat(updatedListPage.summaryList.getRowByIndex(0).value).containsText("Claire Dubois")
+    }
+
+    @Test
+    fun `Changing a UK governing body member to non-UK does not pre-fill the non-UK address`(page: Page) {
+        val memberListPage =
+            navigator.skipToOrgLandlordRegistrationGovBodyMemberListPage(
+                mapOf(
+                    1 to
+                        createTestGovBodyMember(
+                            name = "Bob Jones",
+                            addressInUk = true,
+                            addressSearchPostcode = "EG1 2AA",
+                            addressSearchHouseNameOrNumber = "1",
+                            selectedAddress = MANUAL_ADDRESS_CHOSEN,
+                            manualAddressLineOne = "123 Main Street",
+                            manualTownOrCity = "London",
+                            manualPostcode = "EG1 2AA",
+                            manualCountry = "England",
+                        ),
+                ),
+            )
+
+        memberListPage.summaryList
+            .getRowByIndex(0)
+            .actions
+            .getActionLink("Change")
+            .clickAndWait()
+
+        assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class).form.submit()
+
+        val addressInUkPage = assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class)
+        assertEquals("true", addressInUkPage.form.radios.selectedValue)
+        addressInUkPage.submitNo()
+
+        val nonUkAddressPage = assertPageIs(page, OrgGovBodyMemberNonUkAddressFormPageLandlordRegistration::class)
+        assertThat(nonUkAddressPage.form.addressLineOneInput).hasValue("")
+        assertThat(nonUkAddressPage.form.townOrCityInput).hasValue("")
+        assertThat(nonUkAddressPage.form.postcodeInput).hasValue("")
+        assertThat(nonUkAddressPage.form.countryInput).hasValue("")
+        nonUkAddressPage.submitAddress(
+            addressLineOne = "1 Rue de Rivoli",
+            townOrCity = "Paris",
+            postcode = "75001",
+            country = "France",
+        )
 
         val updatedListPage = assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class)
         assertThat(updatedListPage.summaryList.getRowByIndex(0).value).containsText("Bob Jones")
@@ -1214,6 +1398,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         name: String,
         type: GoverningBodyMemberType = GoverningBodyMemberType.DIRECTOR,
         dateOfBirth: kotlinx.datetime.LocalDate = kotlinx.datetime.LocalDate(1970, 1, 1),
+        addressInUk: Boolean? = null,
         addressSearchPostcode: String? = null,
         addressSearchHouseNameOrNumber: String? = null,
         selectedAddress: String? = null,
@@ -1230,6 +1415,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         address =
             uk.gov.communities.prsdb.webapp.models.dataModels
                 .AddressDataModel(singleLineAddress = "Test Address"),
+        addressInUk = addressInUk,
         addressSearchPostcode = addressSearchPostcode,
         addressSearchHouseNameOrNumber = addressSearchHouseNameOrNumber,
         selectedAddress = selectedAddress,
