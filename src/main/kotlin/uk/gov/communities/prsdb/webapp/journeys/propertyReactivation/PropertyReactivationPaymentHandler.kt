@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.journeys.propertyReactivation
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebComponent
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentHandler
+import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.services.AddressAvailabilityService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
@@ -27,6 +28,9 @@ class PropertyReactivationPaymentHandler(
             currentUserService.getCurrentEmail(),
             quote,
         )
+
+    override fun createMotoPayment(quote: PropertyPaymentQuote): PaymentCreationResult =
+        throw UnsupportedOperationException("MOTO payments are not supported for property reactivation")
 
     override fun getStoredPaymentStatus(paymentReference: String) =
         paymentService.getStoredPropertyReactivationPaymentStatus(state.propertyOwnershipId, paymentReference)

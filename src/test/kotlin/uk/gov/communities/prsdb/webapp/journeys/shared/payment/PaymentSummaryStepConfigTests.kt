@@ -21,7 +21,6 @@ import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep.RequestableStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.states.PaymentState
-import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import uk.gov.communities.prsdb.webapp.services.PaymentService
@@ -30,6 +29,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.test.assertIs
+import kotlin.test.assertSame
 
 @ExtendWith(MockitoExtension::class)
 class PaymentSummaryStepConfigTests {
@@ -210,33 +210,19 @@ class PaymentSummaryStepConfigTests {
     }
 
     @Test
-    fun `resolveNextDestination creates a payment and redirects to GOV UK Pay when the property is not already registered`() {
+    fun `resolveNextDestination continues to the next step without creating a payment when the quote is current`() {
         // Arrange
         whenever(mockDependencies.isPropertyAlreadyRegistered).thenReturn(false)
-        stubPaymentCreation()
+        stubCurrentQuote()
 
         // Act
         val result = stepConfig.resolveNextDestination(mockState, defaultDestination)
 
         // Assert
-        assertEquals("https://pay.example.test/next", assertIs<Destination.ExternalUrl>(result).externalUrl)
-        verify(mockPaymentHandler).createPayment(createQuote(today))
+        assertSame(defaultDestination, result)
+        verify(mockPaymentHandler, never()).createPayment(any())
         verify(mockPaymentHandler, never()).getQuote(any())
         verify(mockState, never()).paymentQuote = anyOrNull()
-    }
-
-    @Test
-    fun `resolveNextDestination returns to the payment summary when another payment was started at the same time`() {
-        // Arrange
-        stubSummaryDestination()
-        whenever(mockDependencies.isPropertyAlreadyRegistered).thenReturn(false)
-        stubPaymentCreation(PaymentCreationResult.ConcurrentPaymentStarted)
-
-        // Act
-        val result = stepConfig.resolveNextDestination(mockState, defaultDestination)
-
-        // Assert
-        assertEquals(mockPaymentSummaryStep, assertIs<Destination.VisitableStep>(result).step)
     }
 
     @Test
@@ -318,14 +304,9 @@ class PaymentSummaryStepConfigTests {
         whenever(mockPaymentSummaryStep.currentJourneyId).thenReturn(journeyId)
     }
 
-    private fun stubPaymentCreation(
-        result: PaymentCreationResult =
-            PaymentCreationResult.NewPayment("https://pay.example.test/next"),
-    ) {
-        val quote = createQuote(today)
-        whenever(mockState.paymentQuote).thenReturn(quote)
+    private fun stubCurrentQuote() {
+        whenever(mockState.paymentQuote).thenReturn(createQuote(today))
         stubSubmittedQuoteDate(today.toString())
-        whenever(mockPaymentHandler.createPayment(quote)).thenReturn(result)
     }
 
     private fun createQuote(quoteDate: LocalDate) =

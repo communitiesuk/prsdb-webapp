@@ -10,7 +10,6 @@ import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep.RequestableStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.journeys.shared.states.PaymentState
-import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PaymentSummaryFormModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
@@ -94,10 +93,7 @@ class PaymentSummaryStepConfig(
             return Destination(state.paymentSummaryStep)
         }
 
-        return when (val creationResult = dependencies.paymentHandler.createPayment(quote)) {
-            is PaymentCreationResult.NewPayment -> Destination.ExternalUrl(creationResult.nextUrl)
-            PaymentCreationResult.ConcurrentPaymentStarted -> Destination(state.paymentSummaryStep)
-        }
+        return defaultDestination
     }
 
     companion object {

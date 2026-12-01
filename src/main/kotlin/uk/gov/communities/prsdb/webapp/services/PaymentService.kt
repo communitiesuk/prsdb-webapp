@@ -37,7 +37,6 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyRegistrationDat
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
-import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatedMotoPayment
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatedPayment
 import java.time.Instant
 import java.time.LocalDate
@@ -52,6 +51,7 @@ class PaymentService(
     @Value("\${gov-uk-pay.annual-payment-amount-in-pence}") private val annualFeeInPence: Int,
     @Value("\${gov-uk-pay.gratis-period-end-date}") gratisPeriodEndDate: String,
     private val govUkPayClient: GovUkPayClient,
+    private val encodedOrderService: EncodedOrderService,
     private val paymentRepository: PaymentRepository,
     private val landlordIncompletePropertiesRepository: LandlordIncompletePropertiesRepository,
     private val savedJourneyStateRepository: SavedJourneyStateRepository,
@@ -138,6 +138,62 @@ class PaymentService(
             return PaymentCreationResult.ConcurrentPaymentStarted
         }
         return PaymentCreationResult.NewPayment(createdGovUkPayPayment.nextUrl)
+    }
+
+    fun createPropertyRegistrationMotoPayment(
+        journeyId: String,
+        email: String,
+        quote: PropertyPaymentQuote,
+    ): PaymentCreationResult {
+        val incompleteProperty = getIncompletePropertyForCurrentUser(journeyId)
+
+        val renewalDate = quote.renewalDate
+        val amountInPence = quote.amountInPence
+        check(amountInPence > 0) {
+            "Cannot create a GOV.UK Pay MOTO payment for journey $journeyId: the fee for the period ending $renewalDate is " +
+                "${amountInPence}p but GOV.UK Pay only accepts amounts greater than zero"
+        }
+
+        markPreviousPaymentForCancellation(incompleteProperty, journeyId)
+
+        val reference = UUID.randomUUID().toString()
+        val description = messageSource.getMessageForKey("registerProperty.paymentDescription")
+        val createdMotoPayment =
+            govUkPayClient.createMotoPayment(GovUkPayCreateMotoPaymentRequest(amountInPence, reference, description, email))
+
+        val payment = Payment.fromGovUkPay(createdMotoPayment.payment, quote.quoteDate, renewalDate, incompleteProperty, isMoto = true)
+        if (!saveUnlessAnotherPaymentStarted(payment, ONE_CREATED_PAYMENT_PER_DRAFT_CONSTRAINT, "journey $journeyId")) {
+            return PaymentCreationResult.ConcurrentPaymentStarted
+        }
+
+        // TODO PDJB-1865: Return to the cross-site entry endpoint, which Encoded can POST to
+        val returnUrl = absoluteUrlProvider.buildPropertyRegistrationPaymentReturnUri(journeyId, reference).toString()
+        val payNowOrder =
+            try {
+                encodedOrderService.createPayNowOrder(
+                    amountInPence,
+                    reference,
+                    description,
+                    payment.paymentId,
+                    createdMotoPayment.oneTimeToken,
+                    returnUrl,
+                )
+            } catch (orderFailure: Exception) {
+                markForCancellationAfterOrderFailure(payment.paymentId, orderFailure)
+                throw orderFailure
+            }
+        return PaymentCreationResult.NewPayment(payNowOrder.payNowUrl)
+    }
+
+    private fun markForCancellationAfterOrderFailure(
+        paymentId: String,
+        orderFailure: Exception,
+    ) {
+        try {
+            paymentReconciliationService.markForCancellation(paymentId)
+        } catch (markFailure: Exception) {
+            orderFailure.addSuppressed(markFailure)
+        }
     }
 
     fun createPropertyReactivationPayment(
@@ -245,19 +301,6 @@ class PaymentService(
                     "$paymentFor at the same time: ${exception.stackTraceToString()}",
             )
         }
-    }
-
-    // TODO PDJB-1863: Save the payment and pass the one-time token to Encoded
-    fun createMotoPayment(
-        amountInPence: Int,
-        reference: String,
-        description: String,
-    ): GovUkPayCreatedMotoPayment {
-        check(amountInPence > 0) {
-            "Cannot create GOV.UK Pay MOTO payment $reference: the amount is ${amountInPence}p but GOV.UK Pay only " +
-                "accepts amounts greater than zero"
-        }
-        return govUkPayClient.createMotoPayment(GovUkPayCreateMotoPaymentRequest(amountInPence, reference, description))
     }
 
     fun getStoredPropertyRegistrationPaymentStatus(

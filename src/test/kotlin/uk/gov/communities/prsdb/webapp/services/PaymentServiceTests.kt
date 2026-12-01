@@ -18,7 +18,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
-import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mock
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
@@ -55,6 +54,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.PrsdbUser
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordIncompletePropertiesRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PaymentRepository
 import uk.gov.communities.prsdb.webapp.database.repository.SavedJourneyStateRepository
+import uk.gov.communities.prsdb.webapp.exceptions.EncodedException
 import uk.gov.communities.prsdb.webapp.exceptions.GovUkPayException
 import uk.gov.communities.prsdb.webapp.exceptions.PaymentQuoteExpiredException
 import uk.gov.communities.prsdb.webapp.exceptions.PropertyAlreadyReactivatedException
@@ -63,6 +63,7 @@ import uk.gov.communities.prsdb.webapp.helpers.RenewalDateHelper
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentStatusCheckDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedPayNowOrder
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
@@ -88,11 +89,15 @@ import java.time.MonthDay
 import java.util.Optional
 import java.util.UUID
 import kotlin.test.assertContains
+import kotlin.test.assertContentEquals
 
 @ExtendWith(MockitoExtension::class)
 class PaymentServiceTests {
     @Mock
     private lateinit var mockGovUkPayClient: GovUkPayClient
+
+    @Mock
+    private lateinit var mockEncodedOrderService: EncodedOrderService
 
     @Mock
     private lateinit var mockPaymentRepository: PaymentRepository
@@ -1026,35 +1031,171 @@ class PaymentServiceTests {
     }
 
     @Nested
-    inner class CreateMotoPaymentTests {
+    inner class CreatePropertyRegistrationMotoPaymentTests {
+        private val motoQuote =
+            PropertyPaymentQuote(amountInPence = 1234, quoteDate = LocalDate.of(2027, 10, 10), renewalDate = LocalDate.of(2028, 3, 1))
+
         @Test
-        fun `createMotoPayment creates a MOTO payment with GOV UK Pay and returns it without saving it`() {
+        fun `createPropertyRegistrationMotoPayment requests a MOTO payment for the quote with the landlord's email`() {
             // Arrange
-            val createdMotoPayment = createGovUkPayCreatedMotoPayment(amount = 1500, reference = "moto-reference")
-            whenever(
-                mockGovUkPayClient.createMotoPayment(GovUkPayCreateMotoPaymentRequest(1500, "moto-reference", "Register a property")),
-            ).thenReturn(createdMotoPayment)
+            setUpIncompleteProperty()
+            stubGovUkPayCreateMotoPayment()
+            stubPaymentReturnUrl()
+            stubEncodedPayNowOrder()
 
             // Act
-            val result = paymentService.createMotoPayment(1500, "moto-reference", "Register a property")
+            paymentService.createPropertyRegistrationMotoPayment(journeyId, email, motoQuote)
 
             // Assert
-            assertSame(createdMotoPayment, result)
-            verifyNoInteractions(mockPaymentRepository)
+            val requestCaptor = argumentCaptor<GovUkPayCreateMotoPaymentRequest>()
+            verify(mockGovUkPayClient).createMotoPayment(requestCaptor.capture())
+            val request = requestCaptor.firstValue
+            assertEquals(motoQuote.amountInPence, request.amount)
+            assertEquals("Register your rental property", request.description)
+            assertEquals(email, request.email)
+            assertDoesNotThrow { UUID.fromString(request.reference) }
         }
 
-        @ParameterizedTest
-        @ValueSource(ints = [0, -1])
-        fun `createMotoPayment throws without calling GOV UK Pay when the amount is not positive`(amountInPence: Int) {
+        @Test
+        fun `createPropertyRegistrationMotoPayment saves a created MOTO payment for the journey and user`() {
+            // Arrange
+            val incompleteProperty = setUpIncompleteProperty()
+            stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
+            stubPaymentReturnUrl()
+            stubEncodedPayNowOrder()
+
             // Act
-            val exception =
-                assertThrows<IllegalStateException> {
-                    paymentService.createMotoPayment(amountInPence, "moto-reference", "Register a property")
-                }
+            paymentService.createPropertyRegistrationMotoPayment(journeyId, email, motoQuote)
 
             // Assert
-            assertContains(exception.message!!, "GOV.UK Pay only accepts amounts greater than zero")
-            verifyNoInteractions(mockGovUkPayClient)
+            val paymentCaptor = argumentCaptor<Payment>()
+            verify(mockPaymentRepository).saveAndFlush(paymentCaptor.capture())
+            val payment = paymentCaptor.firstValue
+            assertEquals("new-payment-id", payment.paymentId)
+            assertTrue(payment.isMoto)
+            assertEquals(PaymentStatus.CREATED, payment.status)
+            assertEquals(motoQuote.amountInPence, payment.amountInPence)
+            assertEquals(motoQuote.quoteDate, payment.quoteDate)
+            assertEquals(motoQuote.renewalDate, payment.forPeriodEnding)
+            assertEquals(incompleteProperty, payment.associatedIncompleteProperty)
+            assertEquals(incompleteProperty.user, payment.payingUser)
+        }
+
+        @Test
+        fun `createPropertyRegistrationMotoPayment creates an Encoded PayNow order for the saved payment and returns its URL`() {
+            // Arrange
+            setUpIncompleteProperty()
+            stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
+            stubPaymentReturnUrl()
+            stubEncodedPayNowOrder()
+
+            // Act
+            val result = paymentService.createPropertyRegistrationMotoPayment(journeyId, email, motoQuote)
+
+            // Assert
+            assertEquals(PaymentCreationResult.NewPayment(PAY_NOW_URL), result)
+            val requestCaptor = argumentCaptor<GovUkPayCreateMotoPaymentRequest>()
+            verify(mockGovUkPayClient).createMotoPayment(requestCaptor.capture())
+            val reference = requestCaptor.firstValue.reference
+            verify(mockAbsoluteUrlProvider).buildPropertyRegistrationPaymentReturnUri(journeyId, reference)
+            val inOrder = inOrder(mockPaymentRepository, mockEncodedOrderService)
+            inOrder.verify(mockPaymentRepository).saveAndFlush(any<Payment>())
+            inOrder.verify(mockEncodedOrderService).createPayNowOrder(
+                motoQuote.amountInPence,
+                reference,
+                "Register your rental property",
+                "new-payment-id",
+                ONE_TIME_TOKEN,
+                returnUrl,
+            )
+        }
+
+        @Test
+        fun `createPropertyRegistrationMotoPayment throws without calling GOV UK Pay when the fee is zero`() {
+            // Arrange
+            setUpIncompleteProperty()
+
+            // Act, Assert
+            assertThrows<IllegalStateException> {
+                paymentService.createPropertyRegistrationMotoPayment(journeyId, email, motoQuote.copy(amountInPence = 0))
+            }
+            verifyNoInteractions(mockGovUkPayClient, mockEncodedOrderService)
+        }
+
+        @Test
+        fun `createPropertyRegistrationMotoPayment marks the draft's CREATED payment for cancellation before creating a new one`() {
+            // Arrange
+            val incompleteProperty = setUpIncompleteProperty()
+            val createdPayment = createPayment(paymentId = OTHER_PAYMENT_ID, incompleteProperty = incompleteProperty)
+            whenever(mockPaymentRepository.findByAssociatedIncompletePropertyAndStatus(incompleteProperty, PaymentStatus.CREATED))
+                .thenReturn(createdPayment)
+            whenever(mockPaymentReconciliationService.markForCancellation(OTHER_PAYMENT_ID)).thenReturn(PaymentStatus.CANCELLING)
+            stubGovUkPayCreateMotoPayment()
+            stubPaymentReturnUrl()
+            stubEncodedPayNowOrder()
+
+            // Act
+            paymentService.createPropertyRegistrationMotoPayment(journeyId, email, motoQuote)
+
+            // Assert
+            val inOrder = inOrder(mockPaymentReconciliationService, mockGovUkPayClient)
+            inOrder.verify(mockPaymentReconciliationService).markForCancellation(OTHER_PAYMENT_ID)
+            inOrder.verify(mockGovUkPayClient).createMotoPayment(any())
+        }
+
+        @Test
+        fun `createPropertyRegistrationMotoPayment cancels the new MOTO payment when another payment is started at the same time`() {
+            // Arrange
+            setUpIncompleteProperty()
+            stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
+            whenever(mockPaymentRepository.saveAndFlush(any<Payment>()))
+                .thenThrow(constraintViolation("uc_payment_one_created_per_incomplete_property"))
+
+            // Act
+            val result = paymentService.createPropertyRegistrationMotoPayment(journeyId, email, motoQuote)
+
+            // Assert
+            assertEquals(PaymentCreationResult.ConcurrentPaymentStarted, result)
+            verify(mockGovUkPayClient).cancelPayment("new-payment-id", GovUkPayAccount.MOTO)
+            verifyNoInteractions(mockEncodedOrderService)
+        }
+
+        @Test
+        fun `createPropertyRegistrationMotoPayment marks the payment for cancellation and rethrows when the Encoded order fails`() {
+            // Arrange
+            setUpIncompleteProperty()
+            stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
+            stubPaymentReturnUrl()
+            val orderFailure = EncodedException("Encoded is unavailable")
+            whenever(mockEncodedOrderService.createPayNowOrder(any(), any(), any(), any(), any(), any())).thenThrow(orderFailure)
+
+            // Act
+            val exception =
+                assertThrows<EncodedException> { paymentService.createPropertyRegistrationMotoPayment(journeyId, email, motoQuote) }
+
+            // Assert
+            assertSame(orderFailure, exception)
+            verify(mockPaymentReconciliationService).markForCancellation("new-payment-id")
+        }
+
+        @Test
+        fun `createPropertyRegistrationMotoPayment rethrows the Encoded failure when marking the payment for cancellation also fails`() {
+            // Arrange
+            setUpIncompleteProperty()
+            stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
+            stubPaymentReturnUrl()
+            val orderFailure = EncodedException("Encoded is unavailable")
+            val markFailure = IllegalStateException("Payment new-payment-id not found")
+            whenever(mockEncodedOrderService.createPayNowOrder(any(), any(), any(), any(), any(), any())).thenThrow(orderFailure)
+            whenever(mockPaymentReconciliationService.markForCancellation("new-payment-id")).thenThrow(markFailure)
+
+            // Act
+            val exception =
+                assertThrows<EncodedException> { paymentService.createPropertyRegistrationMotoPayment(journeyId, email, motoQuote) }
+
+            // Assert
+            assertSame(orderFailure, exception)
+            assertContentEquals(arrayOf<Throwable>(markFailure), exception.suppressed)
         }
     }
 
@@ -1872,6 +2013,7 @@ class PaymentServiceTests {
         annualFeeInPence,
         gratisPeriodEndDate,
         mockGovUkPayClient,
+        mockEncodedOrderService,
         mockPaymentRepository,
         mockLandlordIncompletePropertiesRepository,
         mockSavedJourneyStateRepository,
@@ -1925,6 +2067,24 @@ class PaymentServiceTests {
 
     private fun stubPaymentReturnUrl() {
         whenever(mockAbsoluteUrlProvider.buildPropertyRegistrationPaymentReturnUri(eq(journeyId), any())).thenReturn(URI(returnUrl))
+    }
+
+    private fun stubGovUkPayCreateMotoPayment(paymentId: String = "new-payment-id") {
+        // GOV.UK Pay echoes the requested amount and reference back in the created payment
+        whenever(mockGovUkPayClient.createMotoPayment(any())).thenAnswer { invocation ->
+            val request = invocation.getArgument<GovUkPayCreateMotoPaymentRequest>(0)
+            createGovUkPayCreatedMotoPayment(
+                paymentId = paymentId,
+                amount = request.amount,
+                reference = request.reference,
+                oneTimeToken = ONE_TIME_TOKEN,
+            )
+        }
+    }
+
+    private fun stubEncodedPayNowOrder() {
+        whenever(mockEncodedOrderService.createPayNowOrder(any(), any(), any(), any(), any(), any()))
+            .thenReturn(EncodedPayNowOrder(orderId = "order-id", payNowUrl = PAY_NOW_URL))
     }
 
     private fun stubReactivationPaymentReturnUrl() {
@@ -2023,6 +2183,8 @@ class PaymentServiceTests {
         private const val PAYMENT_REFERENCE = "payment-reference"
         private const val OTHER_PAYMENT_ID = "other-payment-id"
         private const val PROPERTY_ID = 1L
+        private const val ONE_TIME_TOKEN = "one-time-token"
+        private const val PAY_NOW_URL = "https://paynow.example.test/order-id"
 
         @JvmStatic
         fun provideWorkedExamples() =
