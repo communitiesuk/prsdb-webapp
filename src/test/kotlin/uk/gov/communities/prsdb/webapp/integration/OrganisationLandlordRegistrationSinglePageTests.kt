@@ -907,12 +907,11 @@ class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmut
             val checkAnswersPage = navigator.skipToOrgLandlordRegistrationCheckAnswersPage()
 
             assertThat(checkAnswersPage.sectionHeader).containsText("Register as a landlord")
-            assertThat(checkAnswersPage.yourDetailsCard.title).hasText("Your details")
-            assertThat(checkAnswersPage.yourDetailsCard).containsText("email@test.com")
-            assertThat(checkAnswersPage.yourDetailsCard).containsText("01234567890")
-            assertThat(checkAnswersPage.leadTrusteeCard.title).hasText("Lead trustee")
-            assertThat(checkAnswersPage.governingBodyMemberCard.title).hasText("1. Director")
-            assertThat(checkAnswersPage.mainContactCard.title).hasText("Main contact")
+            assertThat(checkAnswersPage.yourDetails.emailRow.value).containsText("email@test.com")
+            assertThat(checkAnswersPage.yourDetails.phoneNumberRow.value).containsText("01234567890")
+            assertThat(checkAnswersPage.leadTrusteeCard.title).hasText("Lead Trustee")
+            assertThat(checkAnswersPage.governingBodyMemberCard.title).hasText("Test Member")
+            assertThat(checkAnswersPage.mainContactCard.title).hasText("Jane Doe")
         }
 
         @Test
