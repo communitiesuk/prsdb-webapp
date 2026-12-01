@@ -34,7 +34,7 @@ class EmailAddressStepConfig(
         return mapOf(
             "fieldSetHeading" to "forms.email.fieldSetHeading",
             "fieldSetHint" to roleHintMessageKey,
-            "fieldSetHintIsHtml" to true,
+            "fieldSetHintRenderRawHtml" to true,
             "submitButtonText" to "forms.buttons.saveAndContinue",
         )
     }

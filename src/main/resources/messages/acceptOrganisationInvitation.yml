@@ -65,5 +65,6 @@ confirmation:
     bullet:
       one: register rental properties
       two: update rental property information
-      administrator: manage team member’s accounts
+      administrator:
+        three: manage team member’s accounts
   goToDashboard: Go to dashboard

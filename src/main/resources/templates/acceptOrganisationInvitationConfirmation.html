@@ -31,8 +31,8 @@
             <li th:text="#{acceptOrganisationInvitation.confirmation.whatYouCanDo.bullet.two}">
                 acceptOrganisationInvitation.confirmation.whatYouCanDo.bullet.two
             </li>
-            <li th:if="${isAdmin}" th:text="#{acceptOrganisationInvitation.confirmation.whatYouCanDo.bullet.administrator}">
-                acceptOrganisationInvitation.confirmation.whatYouCanDo.bullet.administrator
+            <li th:if="${isAdmin}" th:text="#{acceptOrganisationInvitation.confirmation.whatYouCanDo.bullet.administrator.three}">
+                acceptOrganisationInvitation.confirmation.whatYouCanDo.bullet.administrator.three
             </li>
         </ul>
         <a th:replace="~{fragments/buttons/primaryButtonLink :: primaryButtonLink(@{${dashboardUrl}}, #{acceptOrganisationInvitation.confirmation.goToDashboard})}">
