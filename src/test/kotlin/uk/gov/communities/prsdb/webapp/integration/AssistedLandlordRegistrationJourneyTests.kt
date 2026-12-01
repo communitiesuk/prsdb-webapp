@@ -97,7 +97,7 @@ class AssistedLandlordRegistrationJourneyTests : IntegrationTestWithMutableData(
         val lrn = RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString()
         val confirmationPage = assertPageIs(page, ConfirmationPageAssistedLandlordRegistration::class)
         assertEquals(lrn, confirmationPage.confirmationBanner.registrationNumberText)
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
         assertPageIs(page, SystemOperatorDashboardPage::class)
 
         verifyNoInteractions(confirmationEmailSender)

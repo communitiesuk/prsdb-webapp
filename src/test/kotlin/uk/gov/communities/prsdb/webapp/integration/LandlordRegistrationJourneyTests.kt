@@ -12,10 +12,8 @@ import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
-import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.MANUAL_ADDRESS_CHOSEN
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
-import uk.gov.communities.prsdb.webapp.constants.ORG_LANDLORD_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
@@ -173,13 +171,11 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
 
         val confirmationPage = assertPageIs(page, ConfirmationPageLandlordRegistration::class)
         assertEquals(createdLandlordRegNum.toString(), confirmationPage.confirmationBanner.registrationNumberText)
-        assertThat(confirmationPage.surveyLink).isVisible()
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL)
         val expectedScheduledDeactivationDate = formatExpectedScheduledDeactivationDate(createdLandlord.createdDate)
         assertThat(confirmationPage.deactivationParagraph).containsText(
             "If you do not submit a property registration by $expectedScheduledDeactivationDate your landlord account will be deactivated.",
         )
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
         val dashboard = assertPageIs(page, LandlordDashboardPage::class)
 
         assertThat(dashboard.dashboardBannerSubHeading).containsText("Landlord registration number")
@@ -248,9 +244,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
 
         val confirmationPage = assertPageIs(page, ConfirmationPageLandlordRegistration::class)
         assertEquals(createdLandlordRegNum.toString(), confirmationPage.confirmationBanner.registrationNumberText)
-        assertThat(confirmationPage.surveyLink).isVisible()
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL)
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
         assertPageIs(page, LandlordDashboardPage::class)
     }
 
@@ -304,10 +298,8 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
 
         val confirmationPage = assertPageIs(page, ConfirmationPageLandlordRegistration::class)
         assertEquals(createdLandlordRegNum.toString(), confirmationPage.confirmationBanner.registrationNumberText)
-        assertThat(confirmationPage.surveyLink).isVisible()
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL)
         assertThat(confirmationPage.whatYouCanDoNowHeading).not().isVisible()
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
         assertPageIs(page, LandlordDashboardPage::class)
     }
 
@@ -420,13 +412,12 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         orgMainContactPage.submit("Test Contact", "contact@example.com", "07123456789")
 
         val checkAnswersPage = assertPageIs(page, OrgCheckAnswersPageLandlordRegistration::class)
-        assertThat(checkAnswersPage.yourDetailsCard.title).hasText("Your details")
-        assertThat(checkAnswersPage.yourDetailsCard).containsText("registrant@example.com")
-        assertThat(checkAnswersPage.yourDetailsCard).containsText("07123456789")
+        assertThat(checkAnswersPage.yourDetails.emailRow.value).containsText("registrant@example.com")
+        assertThat(checkAnswersPage.yourDetails.phoneNumberRow.value).containsText("07123456789")
         assertThat(checkAnswersPage.landlordDetails.landlordTypeRow).containsText("Organisation")
         assertThat(checkAnswersPage.landlordDetails.organisationNameRow).containsText("Test Organisation Name")
         assertThat(checkAnswersPage.landlordDetails.organisationTypeRow).containsText("Company")
-        assertThat(checkAnswersPage.mainContactCard.title).hasText("Main contact")
+        assertThat(checkAnswersPage.mainContactCard.title).hasText("Test Contact")
 
         checkAnswersPage.confirmAndSubmit()
 
@@ -452,15 +443,13 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
 
         val confirmationPage = assertPageIs(page, ConfirmationPageLandlordRegistration::class)
         assertEquals(createdOrgLandlordRegNum.toString(), confirmationPage.confirmationBanner.registrationNumberText)
-        assertThat(confirmationPage.surveyLink).isVisible()
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", ORG_LANDLORD_REGISTRATION_SURVEY_URL)
         assertThat(confirmationPage.whatYouCanDoNowHeading).isVisible()
         val expectedScheduledDeactivationDate = formatExpectedScheduledDeactivationDate(createdOrgLandlord.createdDate)
         assertThat(confirmationPage.deactivationParagraph).containsText(
             "If your organisation does not submit a property registration by $expectedScheduledDeactivationDate " +
                 "your landlord account will be deactivated.",
         )
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
 
         val dashboardPage = assertPageIs(page, LandlordDashboardPage::class)
         assertThat(dashboardPage.dashboardBannerHeading).hasText("Test Organisation Name")
