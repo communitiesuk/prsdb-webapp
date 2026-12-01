@@ -213,7 +213,7 @@ class PropertyOwnershipService(
     fun getPropertyRenewalDate(propertyOwnershipId: Long): LocalDate = getPropertyOwnership(propertyOwnershipId).renewalDate
 
     fun getPropertyPaidForUntil(propertyOwnershipId: Long): LocalDate =
-        retrievePropertyOwnershipByIdRegardlessOfActiveStatus(propertyOwnershipId).paidForUntil
+        getPropertyOwnershipRegardlessOfActiveStatus(propertyOwnershipId).paidForUntil
 
     fun getLettingAgentAccess(propertyOwnershipId: Long): LettingAgentAccess? {
         if (!hasLettingAgent(propertyOwnershipId)) return null
@@ -313,7 +313,7 @@ class PropertyOwnershipService(
     fun retrievePropertyOwnershipById(propertyOwnershipId: Long): PropertyOwnership? =
         propertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnershipId)
 
-    private fun retrievePropertyOwnershipByIdRegardlessOfActiveStatus(propertyOwnershipId: Long): PropertyOwnership =
+    fun getPropertyOwnershipRegardlessOfActiveStatus(propertyOwnershipId: Long): PropertyOwnership =
         propertyOwnershipRepository.findById(propertyOwnershipId).orElseThrow {
             ResponseStatusException(HttpStatus.NOT_FOUND, "Property ownership $propertyOwnershipId not found")
         }
@@ -645,7 +645,7 @@ class PropertyOwnershipService(
         notes: String,
         initialLastModifiedDate: Instant,
     ) {
-        val propertyOwnership = getPropertyOwnership(id)
+        val propertyOwnership = getPropertyOwnershipRegardlessOfActiveStatus(id)
         throwErrorIfLastModifiedDatesConflict(propertyOwnership, initialLastModifiedDate)
         propertyOwnership.updateSystemOperatorNotes(notes.ifBlank { null })
         propertyOwnershipRepository.save(propertyOwnership)
@@ -722,7 +722,7 @@ class PropertyOwnershipService(
         propertyOwnershipId: Long,
         paidForUntil: LocalDate,
     ) {
-        val propertyOwnership = retrievePropertyOwnershipByIdRegardlessOfActiveStatus(propertyOwnershipId)
+        val propertyOwnership = getPropertyOwnershipRegardlessOfActiveStatus(propertyOwnershipId)
         propertyOwnership.updatePaidForUntil(paidForUntil)
         propertyOwnershipRepository.save(propertyOwnership)
     }
