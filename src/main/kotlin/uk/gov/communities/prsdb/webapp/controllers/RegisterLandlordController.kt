@@ -77,7 +77,7 @@ class RegisterLandlordController(
             "registrationNumber",
             RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
         )
-        model.addAttribute("landlordDashboardUrl", LANDLORD_DASHBOARD_URL)
+        model.addAttribute("dashboardUrl", LANDLORD_DASHBOARD_URL)
 
         val isOrganisation = landlord.landlordType == LandlordType.ORGANISATION
         model.addAttribute("isOrganisation", isOrganisation)
