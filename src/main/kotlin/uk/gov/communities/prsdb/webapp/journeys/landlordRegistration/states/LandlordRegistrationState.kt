@@ -22,6 +22,8 @@ interface LandlordRegistrationState :
     CheckYourAnswersJourneyState,
     OrgCompaniesHouseUpdateState,
     OrgTypeUpdateState {
+    var isAssistedRegistration: Boolean
+
     val emailStep: EmailStep
     val phoneNumberStep: PhoneNumberStep
     val individualLandlordAddressTask: LandlordAddressTask
