@@ -1,17 +1,24 @@
 package uk.gov.communities.prsdb.webapp.controllers
 
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.not
+import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Import
 import org.springframework.security.test.context.support.WithMockUser
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
 import uk.gov.communities.prsdb.webapp.config.MessageSourceConfig
+import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
+import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.GeneratePassphraseController.Companion.GENERATE_PASSPHRASE_URL
 import uk.gov.communities.prsdb.webapp.controllers.ManageLocalCouncilAdminsController.Companion.INVITE_LOCAL_COUNCIL_ADMIN_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.MetricsController.Companion.METRICS_URL
+import uk.gov.communities.prsdb.webapp.controllers.SearchRegisterController.Companion.SYSTEM_OPERATOR_SEARCH_LANDLORD_URL
+import uk.gov.communities.prsdb.webapp.controllers.SearchRegisterController.Companion.SYSTEM_OPERATOR_SEARCH_PROPERTY_URL
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
 import kotlin.test.Test
 
@@ -20,6 +27,9 @@ import kotlin.test.Test
 class SystemOperatorDashboardControllerTests(
     @Autowired val webContext: WebApplicationContext,
 ) : ControllerTest(webContext) {
+    @MockitoBean
+    private lateinit var featureFlagManager: FeatureFlagManager
+
     @Test
     fun `index returns a redirect for unauthenticated user`() {
         mvc.get("/$SYSTEM_OPERATOR_PATH_SEGMENT").andExpect {
@@ -108,5 +118,58 @@ class SystemOperatorDashboardControllerTests(
                     string(containsString(GENERATE_PASSPHRASE_URL))
                 }
             }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `systemOperatorDashboard includes the search urls when the act as landlord flag is enabled`() {
+        whenever(featureFlagManager.checkFeature(ACT_AS_LANDLORD)).thenReturn(true)
+
+        mvc.get(SYSTEM_OPERATOR_DASHBOARD_URL).andExpect {
+            status { isOk() }
+            model {
+                attribute("searchPropertyUrl", SYSTEM_OPERATOR_SEARCH_PROPERTY_URL)
+                attribute("searchLandlordUrl", SYSTEM_OPERATOR_SEARCH_LANDLORD_URL)
+            }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `systemOperatorDashboard does not include the search urls when the act as landlord flag is disabled`() {
+        whenever(featureFlagManager.checkFeature(ACT_AS_LANDLORD)).thenReturn(false)
+
+        mvc.get(SYSTEM_OPERATOR_DASHBOARD_URL).andExpect {
+            status { isOk() }
+            model { attributeDoesNotExist("searchPropertyUrl", "searchLandlordUrl") }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `systemOperatorDashboard renders the search section when the act as landlord flag is enabled`() {
+        whenever(featureFlagManager.checkFeature(ACT_AS_LANDLORD)).thenReturn(true)
+
+        mvc.get(SYSTEM_OPERATOR_DASHBOARD_URL).andExpect {
+            status { isOk() }
+            content {
+                string(containsString("Search and view a landlord or property record"))
+                string(containsString("Search for a property"))
+                string(containsString(SYSTEM_OPERATOR_SEARCH_PROPERTY_URL))
+                string(containsString("Search for a landlord"))
+                string(containsString(SYSTEM_OPERATOR_SEARCH_LANDLORD_URL))
+            }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `systemOperatorDashboard does not render the search section when the act as landlord flag is disabled`() {
+        whenever(featureFlagManager.checkFeature(ACT_AS_LANDLORD)).thenReturn(false)
+
+        mvc.get(SYSTEM_OPERATOR_DASHBOARD_URL).andExpect {
+            status { isOk() }
+            content { string(not(containsString("Search and view a landlord or property record"))) }
+        }
     }
 }

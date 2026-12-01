@@ -12,4 +12,6 @@ class SystemOperatorDashboardPage(
     val bannerHeading = Heading(page.locator("div.prsd-dashboard-panel h1.govuk-heading-xl"))
     val inviteLocalCouncilAdminButton = Button.byText(page, "Invite a local council admin")
     val metricsButton = Button.byText(page, "View metrics")
+    val searchForPropertyButton = Button.byText(page, "Search for a property")
+    val searchForLandlordButton = Button.byText(page, "Search for a landlord")
 }
