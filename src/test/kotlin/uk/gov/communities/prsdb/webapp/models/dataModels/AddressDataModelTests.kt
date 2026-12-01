@@ -190,9 +190,15 @@ class AddressDataModelTests {
     fun `toLetterAddressLines ends with the postcode then the country for an international address`() {
         // Arrange
         val addressDataModel =
-            AddressDataModel
-                .fromManualAddressData("1 Rue Example", "Paris", "75001", country = "France")
-                .copy(isInternational = true)
+            AddressDataModel(
+                singleLineAddress = "1 Rue Example, Paris, 75001",
+                buildingNumber = "1",
+                streetName = "Rue Example",
+                townName = "Paris",
+                postcode = "75001",
+                country = "France",
+                isInternational = true,
+            )
 
         // Act
         val letterAddressLines = addressDataModel.toLetterAddressLines()

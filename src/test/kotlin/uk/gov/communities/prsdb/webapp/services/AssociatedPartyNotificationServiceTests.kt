@@ -175,9 +175,15 @@ class AssociatedPartyNotificationServiceTests {
     fun `freeholder letter destination includes country for an international address`() {
         // Arrange
         val internationalAddress =
-            AddressDataModel
-                .fromManualAddressData("1 Rue Example", "Paris", "75001", country = "France")
-                .copy(isInternational = true)
+            AddressDataModel(
+                singleLineAddress = "1 Rue Example, Paris, 75001",
+                buildingNumber = "1",
+                streetName = "Rue Example",
+                townName = "Paris",
+                postcode = "75001",
+                country = "France",
+                isInternational = true,
+            )
         val freeholder = createFreeholderModel(name = "Sarah Thompson", address = internationalAddress)
         val propertyOwnership =
             createPropertyOwnership(
