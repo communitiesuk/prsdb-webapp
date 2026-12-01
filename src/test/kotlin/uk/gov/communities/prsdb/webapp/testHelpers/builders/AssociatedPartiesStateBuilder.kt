@@ -213,6 +213,14 @@ interface AssociatedPartiesStateBuilder<SelfType : AssociatedPartiesStateBuilder
         return self()
     }
 
+    fun withSuperiorLandlordAddressInUk(addressInUk: Boolean = true): SelfType {
+        withSubmittedValue(
+            "${SuperiorLandlordAddressTask.ROUTE_SEGMENT}/${AddressInUkStep.ROUTE_SEGMENT}",
+            AddressInUkFormModel().apply { this.addressInUk = addressInUk },
+        )
+        return self()
+    }
+
     fun withSuperiorLandlordLookupAddress(
         houseNameOrNumber: String = "1",
         postcode: String = "FA1 1AA",

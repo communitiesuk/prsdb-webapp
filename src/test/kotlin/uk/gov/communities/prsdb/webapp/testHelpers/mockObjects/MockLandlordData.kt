@@ -20,7 +20,6 @@ import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlordInvitation
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlordUser
 import uk.gov.communities.prsdb.webapp.database.entity.OwnershipLink
-import uk.gov.communities.prsdb.webapp.database.entity.Passcode
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyManager
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.database.entity.PrsdbUser
@@ -391,11 +390,6 @@ class MockLandlordData {
                 rentAmount = null,
                 licenseProvideLater = licenseProvideLater,
             )
-
-        fun createPasscode(
-            code: String = "ABCDEF",
-            baseUser: PrsdbUser? = createPrsdbUser(),
-        ) = Passcode(code, baseUser)
 
         fun createLandlordSearchResultDataModel(
             id: Long = 1,

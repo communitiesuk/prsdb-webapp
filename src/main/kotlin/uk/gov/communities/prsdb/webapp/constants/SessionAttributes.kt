@@ -30,11 +30,7 @@ const val COOKIE_TOKENS = "cookieTokens"
 
 const val BACK_URL_STORAGE_SESSION_ATTRIBUTE = "backUrlStorage"
 
-const val LAST_GENERATED_PASSCODE = "lastGeneratedPasscode"
-
 const val PENDING_PASSPHRASE = "pendingPassphrase"
-
-const val HAS_USER_CLAIMED_A_PASSCODE = "hasUserClaimedAPasscode"
 
 const val LOCAL_COUNCIL_USERS_DELETED_THIS_SESSION = "localCouncilUsersDeletedThisSession"
 
