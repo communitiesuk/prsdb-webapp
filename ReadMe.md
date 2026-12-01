@@ -203,6 +203,41 @@ start another load run until the QA baseline and services are verified. Private 
 instructions are in [the Gatling guide](docs/GatlingPerformanceTestsReadMe.md#nft-workflow-and-recovery).
 No reset or deployment is performed merely by merging these workflow changes.
 
+#### Testing a branch in integration
+
+Use this process when a change needs to be tested in the deployed integration environment and cannot be adequately
+tested locally. Integration is a shared environment, so before temporarily deploying a branch, check that nobody else
+is using it and tell the team that the environment will be overwritten.
+
+If the branch contains database migrations, agree how to restore or reset the integration database before using this
+process. Deploying the branch applies its migrations to the shared database, and redeploying `main` does not reverse
+them.
+
+1. Temporarily add your branch to the `push.branches` list in
+   [`.github/workflows/build-and-deploy-integration.yml`](.github/workflows/build-and-deploy-integration.yml).
+   Make this change locally, but do not commit or push it yet:
+
+   ```yaml
+   branches:
+     - main
+     - <your-branch-name>
+   ```
+
+2. Open [Build and Deploy - Integration](https://github.com/communitiesuk/prsdb-webapp/actions/workflows/build-and-deploy-integration.yml)
+   in GitHub Actions and record the latest successful run from `main`. Commit the temporary workflow change to the
+   branch you want to test and push that branch. Wait for the branch's `Build and Deploy - Integration` run to finish,
+   then complete the required testing.
+3. After testing, or if the branch deployment fails or testing is abandoned, remove the temporary workflow change from
+   the branch and push the cleanup commit. Confirm that the feature PR no longer includes the workflow trigger change.
+4. Restore integration:
+    - If the branch deployment applied database migrations, follow the agreed recovery or reset plan to restore both the
+      database and the application to compatible versions from `main`. A `main` deployment alone does not reverse the
+      migrations, and a database reset alone does not replace the feature-branch application image.
+    - For a branch without migrations, integration is already restored if a newer successful deployment from `main`
+      completed after the branch deployment. Any testing after that deployment did not exercise the branch.
+    - If neither applies, open the recorded `main` run, select **Re-run jobs**, then **Re-run all jobs**.
+5. Confirm that integration has been restored successfully. If restoration fails, investigate, retry, or seek help.
+
 ### Scripts
 
 Utility scripts are in the `scripts/` directory.
@@ -425,41 +460,6 @@ There are 3 release pathways we manage:
 
 We release to integration by merging to `main`. There is no special process for this, just merge when the PR is approved.
 
-### Testing a branch in integration
-
-Use this process when a change needs to be tested in the deployed integration environment and cannot be adequately
-tested locally. Integration is a shared environment, so before temporarily deploying a branch, check that nobody else
-is using it and tell the team that the environment will be overwritten.
-
-If the branch contains database migrations, agree how to restore or reset the integration database before using this
-process. Deploying the branch applies its migrations to the shared database, and redeploying `main` does not reverse
-them.
-
-1. Temporarily add your branch to the `push.branches` list in
-   [`.github/workflows/build-and-deploy-integration.yml`](.github/workflows/build-and-deploy-integration.yml).
-   Make this change locally, but do not commit or push it yet:
-
-   ```yaml
-   branches:
-     - main
-     - <your-branch-name>
-   ```
-
-2. Open [Build and Deploy - Integration](https://github.com/communitiesuk/prsdb-webapp/actions/workflows/build-and-deploy-integration.yml)
-   in GitHub Actions and record the latest successful run from `main`. Commit the temporary workflow change to the
-   branch you want to test and push that branch. Wait for the branch's `Build and Deploy - Integration` run to finish,
-   then complete the required testing.
-3. After testing, or if the branch deployment fails or testing is abandoned, remove the temporary workflow change from
-   the branch and push the cleanup commit. Confirm that the feature PR no longer includes the workflow trigger change.
-4. Restore integration:
-    - If the branch deployment applied database migrations, follow the agreed recovery or reset plan to restore both the
-      database and the application to compatible versions from `main`. A `main` deployment alone does not reverse the
-      migrations, and a database reset alone does not replace the feature-branch application image.
-    - For a branch without migrations, integration is already restored if a newer successful deployment from `main`
-      completed after the branch deployment. Any testing after that deployment did not exercise the branch.
-    - If neither applies, open the recorded `main` run, select **Re-run jobs**, then **Re-run all jobs**.
-5. Confirm that integration has been restored successfully. If restoration fails, investigate, retry, or seek help.
-
 We also manage **feature releases** — config-only releases that change feature-flag values for a single environment
 without shipping any other code. These are built differently to the code releases above; see
 [Feature releases](#feature-releases).
@@ -479,12 +479,18 @@ same PR process below)
 
 ### PR process
 
-The normal process is simply to raise a PR merging `main` into `test`, name the PR "Release main to test #n" for the nth release to `test`.
+Every code release goes through a release branch rather than raising a PR directly from `main`:
+
+- Create a branch from `test`, named `release/main-to-test-n` for the nth release to `test`
+- Merge `main` into the branch using a normal merge (see [merge conflicts](#merge-conflicts) if it conflicts)
+- Raise a PR merging the release branch into `test`, named "Release main to test #n"
+
 For the PR description add a list of all the commits that will be included and their ticket numbers.
 In most cases this will be all that is required as all features on integration will have been QA'd, demoed, and be ready for review.
 Use the same release number between the webapp repo and infra repo.
 
-Normal code releases do not need a separate release branch unless the PR has [merge conflicts](#merge-conflicts).
+Manual tasks needed during a release, such as populating a new secret in AWS, are tracked on the Jira release ticket
+(see below). Developers add them, referencing their ticket number, when they merge a change that needs them.
 
 Go and find the release tracking Jira ticket:
 
@@ -498,8 +504,7 @@ Read the release ticket carefully! The template contains steps you should make s
 - Add your PR to the list in ticket
 - Make sure you're happy with all the ticket steps before returning to the PR.
 
-Note: You will probably see the message "This branch is out-of-date with the base branch" on your PR. This does not need to be resolved and
-can be ignored.
+If `test` advances before the release is merged, merge the latest `test` into the release branch and recheck the PR.
 
 In the rare case that there are changes on `main` that we do not want to release to `test`:
 
@@ -512,12 +517,11 @@ In the rare case that there are changes on `main` that we do not want to release
 
 #### Merge conflicts
 
-If a release PR has merge conflicts, resolve them on a separate branch rather than on the source branch:
+If merging `main` into the release branch conflicts, resolve the conflicts on the release branch, never on `main`:
 
-- Create a branch from `test`, e.g. `release/main-to-test-52`
-- Merge `main` into the branch and resolve the conflicts
-- Raise a replacement PR from the branch into `test`, keeping the release title and notes. Update the link on the
-  release ticket and close the original PR
+- Resolve the conflicts and complete the merge commit on the release branch, e.g. `release/main-to-test-52`
+- Review feature-flag conflicts flag by flag rather than accepting either side's whole config file, as feature releases
+  cherry-picked to `test` can make its flag config conflict with `main`'s (see [Feature releases](#feature-releases))
 - Merge the PR using a **normal merge, not squash**
 
 There is no need to merge the resolution back into `main`, because the normal merge into `test` keeps the history
