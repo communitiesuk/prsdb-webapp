@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
-import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.whenever
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
@@ -138,13 +137,10 @@ class DashboardUrlProviderTests {
     fun `returns the acting links on acting routes for the acting landlord's roles`() {
         // Arrange
         setAuthenticatedRoles(ROLE_INDIVIDUAL_LANDLORD, ROLE_ACTING_AS_LANDLORD)
+        whenever(actingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
 
-        // Act
-        val links = dashboardUrlProvider.getDashboardNavLinksForCurrentUser(OTHER_URI)
-
-        // Assert
-        assertEquals(actingLinks(), links)
-        verifyNoInteractions(actingAsLandlordSessionService)
+        // Act, Assert
+        assertEquals(actingLinks(), dashboardUrlProvider.getDashboardNavLinksForCurrentUser(OTHER_URI))
     }
 
     @Test
@@ -171,6 +167,7 @@ class DashboardUrlProviderTests {
     fun `marks the landlord dashboard link active on the acting landlord dashboard`() {
         // Arrange
         setAuthenticatedRoles(ROLE_INDIVIDUAL_LANDLORD, ROLE_ACTING_AS_LANDLORD)
+        whenever(actingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
 
         // Act, Assert
         assertEquals(

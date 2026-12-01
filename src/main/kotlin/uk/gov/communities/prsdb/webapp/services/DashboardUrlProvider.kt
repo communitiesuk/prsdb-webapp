@@ -3,7 +3,6 @@ package uk.gov.communities.prsdb.webapp.services
 import org.springframework.security.core.context.SecurityContextHolder
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_ROLES
-import uk.gov.communities.prsdb.webapp.constants.ROLE_ACTING_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.ROLE_LOCAL_COUNCIL_ADMIN
 import uk.gov.communities.prsdb.webapp.constants.ROLE_LOCAL_COUNCIL_USER
 import uk.gov.communities.prsdb.webapp.constants.ROLE_SYSTEM_OPERATOR
@@ -24,7 +23,7 @@ class DashboardUrlProvider(
                 ?.mapNotNull { it.authority }
                 ?: return emptyList()
 
-        if (isActingAsLandlord(authorities)) {
+        if (actingAsLandlordSessionService.isActingAsLandlord()) {
             return listOf(
                 navLink(ACTING_AS_LANDLORD_DASHBOARD_URL, "navLink.landlordDashboard.title", currentUri),
                 navLink(SYSTEM_OPERATOR_DASHBOARD_URL, "navLink.systemOperatorDashboard.title", currentUri),
@@ -33,9 +32,6 @@ class DashboardUrlProvider(
 
         return listOfNotNull(getDashboardUrl(authorities)?.let { navLink(it, "navLink.dashboard.title", currentUri) })
     }
-
-    private fun isActingAsLandlord(authorities: List<String>): Boolean =
-        authorities.contains(ROLE_ACTING_AS_LANDLORD) || actingAsLandlordSessionService.isActingAsLandlord()
 
     private fun getDashboardUrl(authorities: List<String>): String? =
         when {
