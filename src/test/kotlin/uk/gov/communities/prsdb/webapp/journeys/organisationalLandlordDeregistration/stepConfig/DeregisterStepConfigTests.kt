@@ -14,7 +14,6 @@ import org.mockito.kotlin.whenever
 import org.springframework.test.util.ReflectionTestUtils
 import uk.gov.communities.prsdb.webapp.journeys.organisationalLandlordDeregistration.OrganisationalLandlordDeregistrationJourneyState
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.OrganisationalLandlordDeregistrationConfirmationEmail
-import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 import uk.gov.communities.prsdb.webapp.services.LandlordDeregistrationService
@@ -45,9 +44,6 @@ class DeregisterStepConfigTests {
     lateinit var mockConfirmationEmailSender: EmailNotificationService<OrganisationalLandlordDeregistrationConfirmationEmail>
 
     @Mock
-    lateinit var mockActingAsLandlordSessionService: ActingAsLandlordSessionService
-
-    @Mock
     lateinit var mockState: OrganisationalLandlordDeregistrationJourneyState
 
     @Test
@@ -68,17 +64,6 @@ class DeregisterStepConfigTests {
         stepConfig.afterStepIsReached(mockState)
 
         verify(mockSecurityContextService).refreshContext()
-    }
-
-    @Test
-    fun `afterStepIsReached does not refresh security context while acting as a landlord`() {
-        val stepConfig = setupStepConfig()
-        setupMocks()
-        whenever(mockActingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
-
-        stepConfig.afterStepIsReached(mockState)
-
-        verify(mockSecurityContextService, never()).refreshContext()
     }
 
     @Test
@@ -166,7 +151,6 @@ class DeregisterStepConfigTests {
             mockCurrentUserService,
             mockSwapToIndividualNudgeEmailService,
             mockConfirmationEmailSender,
-            mockActingAsLandlordSessionService,
         )
 
     companion object {

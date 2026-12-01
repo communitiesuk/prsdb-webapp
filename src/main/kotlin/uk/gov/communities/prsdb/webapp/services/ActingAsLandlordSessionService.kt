@@ -14,8 +14,6 @@ class ActingAsLandlordSessionService(
 
     fun isActingAsLandlord(): Boolean = getActingAsUserId() != null
 
-    fun getActingAsUserIdOrCurrentUserId(): String = getActingAsUserId() ?: SecurityContextHolder.getContext().authentication!!.name
-
     fun setActingAsUserId(userId: String) = session.setAttribute(ACTING_AS_USER_ID, userId)
 
     fun clearActingAsUserId() = session.removeAttribute(ACTING_AS_USER_ID)

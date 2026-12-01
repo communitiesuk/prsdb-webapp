@@ -7,7 +7,6 @@ import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 import uk.gov.communities.prsdb.webapp.journeys.organisationalLandlordDeregistration.OrganisationalLandlordDeregistrationJourneyState
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.OrganisationalLandlordDeregistrationConfirmationEmail
-import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 import uk.gov.communities.prsdb.webapp.services.LandlordDeregistrationService
@@ -23,7 +22,6 @@ class DeregisterStepConfig(
     private val currentUserService: CurrentUserService,
     private val swapToIndividualNudgeEmailService: SwapToIndividualNudgeEmailService,
     private val deregistrationEmailSender: EmailNotificationService<OrganisationalLandlordDeregistrationConfirmationEmail>,
-    private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
 ) : AbstractInternalStepConfig<Complete, OrganisationalLandlordDeregistrationJourneyState>() {
     override fun mode(state: OrganisationalLandlordDeregistrationJourneyState): Complete = Complete.COMPLETE
 
@@ -55,11 +53,7 @@ class DeregisterStepConfig(
             swapToIndividualNudgeEmailService.sendNudgeEmailIfApplicable(it)
         }
 
-        // While acting, the session's security context belongs to the system operator, and the acting token already
-        // reloads the landlord's roles on every request
-        if (!actingAsLandlordSessionService.isActingAsLandlord()) {
-            securityContextService.refreshContext()
-        }
+        securityContextService.refreshContext()
     }
 
     override fun resolveNextDestination(

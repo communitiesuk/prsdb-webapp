@@ -17,7 +17,6 @@ import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.landlordDeregistration.LandlordDeregistrationJourneyState
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordNoPropertiesDeregistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordWithPropertiesDeregistrationConfirmationEmail
-import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 import uk.gov.communities.prsdb.webapp.services.LandlordDeregistrationService
@@ -51,9 +50,6 @@ class DeregisterStepConfigTests {
 
     @Mock
     lateinit var mockCurrentUserService: CurrentUserService
-
-    @Mock
-    lateinit var mockActingAsLandlordSessionService: ActingAsLandlordSessionService
 
     @Mock
     lateinit var mockState: LandlordDeregistrationJourneyState
@@ -161,17 +157,6 @@ class DeregisterStepConfigTests {
     }
 
     @Test
-    fun `afterStepIsReached does not refresh security context while acting as a landlord`() {
-        val stepConfig = setupStepConfig()
-        setupMocksForNoProperties()
-        whenever(mockActingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
-
-        stepConfig.afterStepIsReached(mockState)
-
-        verify(mockSecurityContextService, never()).refreshContext()
-    }
-
-    @Test
     fun `afterStepIsReached uses the current user name in the with-properties confirmation email`() {
         val stepConfig = setupStepConfig()
         setupMocksForWithProperties()
@@ -254,6 +239,5 @@ class DeregisterStepConfigTests {
             mockConfirmationWithPropertiesEmailSender,
             mockConfirmationWithNoPropertiesEmailSender,
             mockSwapToIndividualNudgeEmailService,
-            mockActingAsLandlordSessionService,
         )
 }

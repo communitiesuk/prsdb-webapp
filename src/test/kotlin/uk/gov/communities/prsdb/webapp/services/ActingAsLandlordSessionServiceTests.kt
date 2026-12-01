@@ -62,26 +62,6 @@ class ActingAsLandlordSessionServiceTests {
     }
 
     @Test
-    fun `getActingAsUserIdOrCurrentUserId returns the acting as user ID when the session holds one`() {
-        // Arrange
-        session.setAttribute(ACTING_AS_USER_ID, "landlord-user-id")
-        SecurityContextHolder.getContext().authentication =
-            TestingAuthenticationToken("system-operator-id", null, ROLE_SYSTEM_OPERATOR)
-
-        // Act, Assert
-        assertEquals("landlord-user-id", actingAsLandlordSessionService.getActingAsUserIdOrCurrentUserId())
-    }
-
-    @Test
-    fun `getActingAsUserIdOrCurrentUserId returns the current user ID when the session holds no acting as user ID`() {
-        // Arrange
-        SecurityContextHolder.getContext().authentication = TestingAuthenticationToken("current-user-id", null)
-
-        // Act, Assert
-        assertEquals("current-user-id", actingAsLandlordSessionService.getActingAsUserIdOrCurrentUserId())
-    }
-
-    @Test
     fun `setActingAsUserId stores the user ID in the session`() {
         // Act
         actingAsLandlordSessionService.setActingAsUserId("landlord-user-id")
