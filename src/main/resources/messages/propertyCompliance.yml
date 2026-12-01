@@ -519,6 +519,12 @@ epcTask:
   epcMissingOccupied:
     breakingLaw:
       heading: You’re breaking the law if tenants are living in this property
+    details:
+      summary: If your tenants moved in before 1 October 2008
+      paragraph:
+        one: You do not need an EPC if your tenants have continuously lived in the property since before 1 October 2008.
+        two: Continue without an EPC.
+        three: Your local council may contact you to ask why you have registered without one.
     warning: You can be fined for letting a property that does not meet energy efficiency requirements.
   epcMissingUnoccupied:
     epcRequirements:
@@ -576,3 +582,33 @@ epcTask:
     isEpcRequired: Is an EPC required to let this property?
     epcExemption: Why does this property not need an EPC?
     occupiedNoEpcInset: "The council will see that there’s no valid EPC, even though the property’s occupied."
+confirmMissingCompliance:
+  heading: Confirm missing compliance certificates
+  warning: You can be fined or prosecuted for not having these certificates.
+  intro: This property is occupied by tenants, but it’s missing compliance certificates. These certificates keep tenants safe and are required by law.
+  gas:
+    heading: Missing valid gas safety certificate
+    paragraph: A valid gas safety certificate shows that a Gas Safe engineer has checked the gas supply and appliances within the last 12 months.
+    withoutCertificate: 'Without this certificate, you can be:'
+    bullet:
+      one: fined an unlimited amount
+      two: sent to prison
+  electrical:
+    heading: Missing valid electrical safety certificate
+    paragraph: A valid electrical safety certificate shows that an electrician has checked the electrics in the last 5 years.
+    withoutCertificate: 'Without this certificate, you can be:'
+    bullet:
+      one: fined or prosecuted
+      two: ordered to fix electrical problems
+  epc:
+    heading: Missing valid EPC
+    paragraph: A valid EPC shows that the property meets the minimum energy efficiency standards for rental properties.
+    withoutCertificate: 'Without this certificate, you can be:'
+    bullet:
+      one: fined or prosecuted
+      two: unable to use grounds for possession to evict a tenant
+  areYouSure:
+    hint: The local council will be able to see that certificates are missing
+  radios:
+    'yes': Yes (at risk of prosecution or fine)
+    'no': 'No, go back'

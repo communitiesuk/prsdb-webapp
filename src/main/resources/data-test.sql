@@ -534,9 +534,11 @@ SELECT * FROM (VALUES (1, 18, '2025-01-15'::timestamp),
 -- Only insert links for landlords that were actually seeded (see note above).
 WHERE EXISTS (SELECT 1 FROM landlord l WHERE l.id = v.landlord_id)
 ON CONFLICT DO NOTHING;
+-- Avoid rewriting already-correct landlords when this seed runs against the large NFT dataset.
 UPDATE landlord l
 SET has_registered_property = true
-WHERE EXISTS (SELECT 1 FROM ownership_link ol WHERE ol.landlord_id = l.id);
+WHERE l.has_registered_property IS DISTINCT FROM true
+  AND EXISTS (SELECT 1 FROM ownership_link ol WHERE ol.landlord_id = l.id);
 
 INSERT INTO property_compliance (id, property_ownership_id, created_date, last_modified_date, gas_safety_cert_issue_date, has_gas_supply,
                                  eicr_expiry_date, electrical_cert_type, eic_issue_date, epc_url, epc_expiry_date,
@@ -723,3 +725,16 @@ SELECT po.id
 FROM property_ownership po
 WHERE po.ownership_type IN (0, 1, 3, 4, 7, 8)
   AND NOT EXISTS (SELECT 1 FROM freeholder f WHERE f.property_ownership_id = po.id);
+
+-- Every landlord linked to a property has an anniversary: the date they were first linked to one
+UPDATE landlord l
+SET anniversary_day = EXTRACT(DAY FROM sub.first_link_date)::int,
+    anniversary_month = EXTRACT(MONTH FROM sub.first_link_date)::int
+FROM (
+    SELECT ol.landlord_id,
+           MIN((ol.created_date AT TIME ZONE 'Europe/London')::date) AS first_link_date
+    FROM ownership_link ol
+    GROUP BY ol.landlord_id
+) sub
+WHERE l.id = sub.landlord_id
+  AND l.anniversary_day IS NULL;

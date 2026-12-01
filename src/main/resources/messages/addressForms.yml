@@ -6,6 +6,17 @@ nonEnglandOrWalesAddress:
       beforeLink: 'If you made a mistake, '
       linkText: go back
       afterLink: .
+addressInUk:
+  organisationLandlordRegistration:
+    fieldSetHeading: Does your organisation have a UK address?
+    radios:
+      error:
+        missing: Select if the organisation is based in the UK
+  trusteeRegistration:
+    fieldSetHeading: Is the lead trustee’s contact address in the UK?
+    radios:
+      error:
+        missing: Select if the lead trustee’s contact address is in the UK
 lookupAddress:
   landlordRegistration:
     fieldSetHeading: What is your home address?
@@ -20,7 +31,7 @@ lookupAddress:
     fieldSetHint: This should be an address within England
   organisationLandlordRegistration:
     fieldSetHeading: What is your organisation’s address?
-    fieldSetHint: Enter a UK postal address, not a PO Box
+    fieldSetHint: Do not enter a PO Box
   correspondence:
     heading: Where the council should send post about this property
     leadParagraph: The council will use this address if they need to send you anything by post.
@@ -67,19 +78,24 @@ selectAddress:
     missing: Select an address
   addAddressManually: I want to manually enter my address
 noAddressFound:
-  heading: 'No matching address in England or Wales found for {0,,postcode} and {1,,houseNumber}'
-  english:
-    heading: 'No matching address in England found for {0,,postcode} and {1,,houseNameOrNumber}'
-    paragraph:
-      one:
-        beforeLink: Check the property address is in England and
-      two: Or you can enter the property address manually.
+  heading:
+    englandPropertyDetails: 'No matching address in England found for {0,,postcode} and {1,,houseNameOrNumber}'
+    englandOrWales: 'No matching address in England or Wales found for {0,,postcode} and {1,,houseNameOrNumber}'
+    uk: 'No matching address in the UK found for {0,,postcode} and {1,,houseNameOrNumber}'
   paragraph:
     one:
-      beforeLink: Check the address details you entered and
+      beforeLink:
+        englandPropertyDetails: Check the property address is in England and
+        englandOrWales: Check the address is in England or Wales and
+        uk: Check the address is in the UK and
+        # TODO: PDJB-2259: Remove this
+        legacy: Check the address details you entered and
       linkText: search again
       afterLink: .
-    two: Or you can enter this address manually.
+    two:
+      englandPropertyDetails: Or you can enter the property address manually.
+      englandOrWales: Or you can enter this address manually.
+      uk: Or you can enter this address manually.
   button:
     text: Enter address manually
 manualAddress:
@@ -93,7 +109,7 @@ manualAddress:
     fieldSetHeading: What is the property address?
   organisationLandlordRegistration:
     fieldSetHeading: What is your organisation’s address?
-    fieldSetHint: Enter a UK postal address, not a PO Box
+    fieldSetHint: Do not enter a PO Box
   correspondence:
     fieldSetHeading: Enter a postal address
     preSubmitHeading: The council may send important documents to this address
@@ -118,4 +134,8 @@ manualAddress:
   postcode:
     label: Postcode
     error:
-      missing: Enter postcode
+      missing: 'Enter postcode — if your address does not have a postcode, enter ‘none’'
+  country:
+    label: Country
+    error:
+      missing: Enter country

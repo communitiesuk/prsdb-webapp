@@ -5,6 +5,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -22,6 +23,7 @@ import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
+import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.DeactivatedPropertyLandlordViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.InactiveLandlordNotificationBannerViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.LandlordViewModel
@@ -290,7 +292,7 @@ class LandlordDetailsControllerTests(
             whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             val landlord = MockLandlordData.createIndividualLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-            whenever(activeInactiveService.isLandlordInactive(landlord)).thenReturn(true)
+            whenever(landlordActiveStatusService.isLandlordInactive(landlord)).thenReturn(true)
             whenever(
                 propertyOwnershipService.getActivePropertiesForLandlordUser(
                     landlord,
@@ -360,7 +362,7 @@ class LandlordDetailsControllerTests(
                     .createOrgLandlord(registrantRole = OrganisationalLandlordUserRole.ADMIN)
                     .apply { deactivate(LocalDate.of(2026, 1, 1)) }
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(orgLandlord)
-            whenever(activeInactiveService.isLandlordInactive(orgLandlord)).thenReturn(true)
+            whenever(landlordActiveStatusService.isLandlordInactive(orgLandlord)).thenReturn(true)
             whenever(
                 propertyOwnershipService.getActivePropertiesForLandlordUser(
                     orgLandlord,
@@ -408,7 +410,7 @@ class LandlordDetailsControllerTests(
             whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             val landlord = MockLandlordData.createIndividualLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-            whenever(activeInactiveService.isLandlordInactive(landlord)).thenReturn(true)
+            whenever(landlordActiveStatusService.isLandlordInactive(landlord)).thenReturn(true)
             whenever(
                 propertyOwnershipService.getActivePropertiesForLandlordUser(
                     landlord,
@@ -448,7 +450,7 @@ class LandlordDetailsControllerTests(
             whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             val orgLandlord = MockLandlordData.createOrgLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(orgLandlord)
-            whenever(activeInactiveService.isLandlordInactive(orgLandlord)).thenReturn(true)
+            whenever(landlordActiveStatusService.isLandlordInactive(orgLandlord)).thenReturn(true)
             whenever(
                 propertyOwnershipService.getActivePropertiesForLandlordUser(
                     orgLandlord,
@@ -479,8 +481,8 @@ class LandlordDetailsControllerTests(
             whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             val landlord = MockLandlordData.createIndividualLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-            whenever(activeInactiveService.isLandlordInactive(landlord)).thenReturn(true)
-            whenever(activeInactiveService.isCurrentLandlordInactive()).thenReturn(true)
+            whenever(landlordActiveStatusService.isLandlordInactive(landlord)).thenReturn(true)
+            whenever(landlordActiveStatusService.isCurrentLandlordInactive()).thenReturn(true)
             whenever(
                 propertyOwnershipService.getActivePropertiesForLandlordUser(
                     landlord,
@@ -531,6 +533,14 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 view { name("localCouncilLandlordDetailsView") }
                 model { attributeExists("landlord") }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getLandlordDetails shows a back link to the root page for an LC user`() {
+            mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(landlord.id)).andExpect {
+                model { attribute("backUrl", "/") }
             }
         }
 
@@ -592,6 +602,102 @@ class LandlordDetailsControllerTests(
             mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(orgLandlord.id)).andExpect {
                 status { isOk() }
                 view { name("orgLandlordDetailsView") }
+            }
+        }
+    }
+
+    @Nested
+    inner class GetLandlordDetailsAsSystemOperatorTests {
+        private val individualLandlordId = 1L
+        private val orgLandlordId = 2L
+        private val unknownLandlordId = 3L
+
+        @BeforeEach
+        fun setUp() {
+            whenever(landlordService.retrieveLandlordById(individualLandlordId))
+                .thenReturn(MockLandlordData.createIndividualLandlord())
+            whenever(landlordService.retrieveLandlordById(orgLandlordId)).thenReturn(MockLandlordData.createOrgLandlord())
+            whenever(landlordService.retrieveLandlordById(unknownLandlordId)).thenReturn(null)
+            whenever(propertyOwnershipService.getRegisteredPropertiesForLandlord(any(), anyOrNull(), any())).thenReturn(emptyList())
+        }
+
+        @Test
+        fun `getLandlordDetailsAsSystemOperator returns a redirect for an unauthenticated user`() {
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                status { is3xxRedirection() }
+            }
+        }
+
+        @Test
+        @WithMockUser
+        fun `getLandlordDetailsAsSystemOperator returns 403 for an unauthorized user`() {
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                status { isForbidden() }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+        fun `getLandlordDetailsAsSystemOperator returns 403 for a landlord`() {
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                status { isForbidden() }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER", "LOCAL_COUNCIL_ADMIN"])
+        fun `getLandlordDetailsAsSystemOperator returns 403 for a local council user`() {
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                status { isForbidden() }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator returns the LC view with a back link to the SO dashboard for an individual landlord`() {
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                status { isOk() }
+                view { name("localCouncilLandlordDetailsView") }
+                model {
+                    attributeExists("landlord", "lastModifiedDate", "registeredPropertiesList")
+                    attribute("backUrl", SYSTEM_OPERATOR_DASHBOARD_URL)
+                }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator returns the LC org view with a back link to the SO dashboard for an org landlord`() {
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(orgLandlordId)).andExpect {
+                status { isOk() }
+                view { name("orgLandlordDetailsView") }
+                model {
+                    attribute("isLandlordView", false)
+                    attribute("showDeleteLandlordRecordLink", false)
+                    attribute("backUrl", SYSTEM_OPERATOR_DASHBOARD_URL)
+                }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator requests property record links to the system operator view`() {
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                status { isOk() }
+            }
+
+            verify(propertyOwnershipService).getRegisteredPropertiesForLandlord(
+                any(),
+                eq(REGISTERED_PROPERTIES_FRAGMENT),
+                eq(true),
+            )
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator returns 404 when the landlord does not exist`() {
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(unknownLandlordId)).andExpect {
+                status { isNotFound() }
             }
         }
     }

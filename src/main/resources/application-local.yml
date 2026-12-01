@@ -26,6 +26,7 @@ spring:
         - classpath:data-local.sql
         - classpath:data-metrics-local.sql
         - classpath:data-placeholder-freeholders.sql
+        - classpath:data-landlord-anniversaries.sql
       continue-on-error: true
 
   data:
@@ -71,6 +72,9 @@ local:
   letters:
     transientExceptionPostcode: TE99 9TF
     persistentExceptionPostcode: PE99 9PF
+  sms:
+    transientExceptionPhoneNumber: "+447700900001"
+    persistentExceptionPhoneNumber: "+447700900002"
   base-path-component: ${LOCAL_BASE_PATH_COMPONENT:}
   sqs:
     endpoint: http://localhost:${ELASTICMQ_PORT:9324}
@@ -118,6 +122,7 @@ plausible:
 gov-uk-pay:
   base-url: http://localhost:${server.port}/local/gov-uk-pay
   api-key: local-gov-uk-pay-api-key
+  moto-api-key: local-gov-uk-pay-moto-api-key
   annual-payment-amount-in-pence: 6500
   gratis-period-end-date: 2026-10-14
   # How long a payment stays in progress after the mock card page, so the payment processing page can be seen. Set it
@@ -169,6 +174,15 @@ features:
       enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-1878-international-addresses"
+      enabled: true
+      expiry-date: "2027-01-01"
+    - name: "pdjb-2227-passphrase-sms"
+      enabled: true
+      expiry-date: "2027-01-01"
+    - name: "pdjb-2227-passphrase-email"
+      enabled: true
+      expiry-date: "2027-01-01"
+    - name: "pdjb-1899-act-as-landlord"
       enabled: true
       expiry-date: "2027-01-01"
 
@@ -294,6 +308,8 @@ spring:
 # environment uses the full-scale defaults from application.yml.
 # Addresses are generated locally because the real NGD address data requires an OS API key and a large download.
 nft-seed:
+  # LocalFileDownloader reads by object key and does not use this metadata as an S3 version.
+  certificate-version-id: local-file-uploader
   system-operators: ${NFT_SEED_SYSTEM_OPERATORS:5}
   local-council-users: ${NFT_SEED_LOCAL_COUNCIL_USERS:10}
   landlords: ${NFT_SEED_LANDLORDS:30}
