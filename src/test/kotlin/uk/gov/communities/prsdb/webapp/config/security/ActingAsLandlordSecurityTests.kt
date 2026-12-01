@@ -10,15 +10,9 @@ import org.springframework.data.domain.PageImpl
 import org.springframework.http.HttpHeaders
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
-import org.springframework.mock.web.MockHttpSession
 import org.springframework.security.core.Authentication
-import org.springframework.security.core.authority.SimpleGrantedAuthority
-import org.springframework.security.core.context.SecurityContext
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.core.context.SecurityContextImpl
-import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
-import org.springframework.security.oauth2.core.oidc.OidcIdToken
-import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY
 import org.springframework.security.web.context.SecurityContextRepository
@@ -27,7 +21,6 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.web.context.WebApplicationContext
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTING_AS_USER_ID
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_PHASE_THREE
 import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
@@ -42,8 +35,9 @@ import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 import uk.gov.communities.prsdb.webapp.services.UsersIncompletePropertyService
+import uk.gov.communities.prsdb.webapp.testHelpers.ActingAsLandlordTestHelper.Companion.createOneLoginToken
+import uk.gov.communities.prsdb.webapp.testHelpers.ActingAsLandlordTestHelper.Companion.createSession
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createIndividualLandlord
-import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
@@ -213,30 +207,6 @@ class ActingAsLandlordSecurityTests(
         mvc.get("/$LANDLORD_ROUTE") { this.session = session }.andExpect {
             header { doesNotExist(HttpHeaders.LOCATION) }
         }
-    }
-
-    private fun createSession(
-        context: SecurityContext,
-        actingAsUserId: String?,
-    ) = MockHttpSession().apply {
-        setAttribute(SPRING_SECURITY_CONTEXT_KEY, context)
-        actingAsUserId?.let { setAttribute(ACTING_AS_USER_ID, it) }
-    }
-
-    private fun createOneLoginToken(
-        subject: String,
-        role: String,
-    ): OAuth2AuthenticationToken {
-        val authorities = listOf(SimpleGrantedAuthority(role))
-        val idToken =
-            OidcIdToken
-                .withTokenValue("id-token")
-                .subject(subject)
-                .issuer("http://localhost")
-                .issuedAt(Instant.now())
-                .expiresAt(Instant.now().plusSeconds(300))
-                .build()
-        return OAuth2AuthenticationToken(DefaultOidcUser(authorities, idToken), authorities, "one-login")
     }
 
     companion object {

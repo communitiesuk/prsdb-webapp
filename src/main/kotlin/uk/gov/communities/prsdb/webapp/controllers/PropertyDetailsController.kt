@@ -83,7 +83,7 @@ class PropertyDetailsController(
     private val featureFlagManager: FeatureFlagManager,
 ) {
     @AllowIfLandlord
-    @GetMapping(LANDLORD_PROPERTY_DETAILS_ROUTE)
+    @GetMapping(LANDLORD_PROPERTY_DETAILS_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_PROPERTY_DETAILS_ROUTE")
     fun getPropertyDetails(
         @PathVariable propertyOwnershipId: Long,
     ): ModelAndView {
@@ -227,7 +227,7 @@ class PropertyDetailsController(
 
     // TODO: PDJB-1060: We should not be using a GET for editing actions. Replace with a confirmation page.PDJB
     @AllowIfLandlord
-    @GetMapping(REMOVE_EXPIRED_INVITE_ROUTE)
+    @GetMapping(REMOVE_EXPIRED_INVITE_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$REMOVE_EXPIRED_INVITE_ROUTE")
     fun removeExpiredInvite(
         @PathVariable propertyOwnershipId: Long,
         @PathVariable invitationId: Long,

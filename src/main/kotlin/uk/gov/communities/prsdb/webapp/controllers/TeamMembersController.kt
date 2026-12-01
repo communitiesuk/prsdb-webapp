@@ -16,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.ORGANISATIONAL_LANDLORD_INVITATION_LIFETIME_IN_DAYS
 import uk.gov.communities.prsdb.webapp.constants.REMOVE_EXPIRED_INVITE_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.RESEND_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.InviteOrganisationalLandlordUserController.Companion.INVITE_ORGANISATIONAL_LANDLORD_USER_PATH
 import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController.Companion.TEAM_MEMBERS_ROUTE
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
@@ -27,7 +28,7 @@ import java.security.Principal
 
 @PreAuthorize("hasRole('ORG_ADMIN')")
 @PrsdbController
-@RequestMapping(TEAM_MEMBERS_ROUTE)
+@RequestMapping(TEAM_MEMBERS_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$TEAM_MEMBERS_ROUTE")
 class TeamMembersController(
     private val userToLandlordService: UserToLandlordService,
     private val organisationalLandlordUserService: OrganisationalLandlordUserService,
