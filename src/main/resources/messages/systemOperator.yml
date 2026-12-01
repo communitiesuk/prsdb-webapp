@@ -3,8 +3,6 @@ dashboard:
     heading: System operator dashboard
   manage:
     heading: Manage the service
-  generatePasscode:
-    button: Generate a passcode
   generatePassphrase:
     button: Generate a passphrase
   inviteLocalCouncilAdmin:
