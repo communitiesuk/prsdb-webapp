@@ -356,6 +356,14 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
 
             assertPageIs(page, SystemOperatorDashboardPage::class)
         }
+
+        @Test
+        fun `the act as this landlord button is not shown on the system operator's own landlord record`() {
+            // The signed-in mock user is landlord 1 and a system operator
+            val detailsPage = navigator.goToLandlordDetailsAsASystemOperator(1)
+
+            assertThat(detailsPage.actAsLandlordButton).isHidden()
+        }
     }
 
     @Nested

@@ -5,6 +5,10 @@
 
     <h1 class="govuk-heading-l" th:text="${landlord.name}">landlord.name</h1>
 
+    <form th:if="${actAsLandlordUrl != null}" method="post" th:action="@{${actAsLandlordUrl}}">
+        <button th:replace="~{fragments/buttons/secondaryButton :: secondaryButton(buttonText=#{landlordDetails.systemOperatorView.actAsLandlordButton})}"></button>
+    </form>
+
     <div th:replace="~{fragments/lastModifiedInsetText :: lastModifiedInsetText(${landlord.name}, ${lastModifiedDate})}"></div>
 
     <div id="tabs" th:replace="~{fragments/tabs/tabs :: tabs(~{::#tabs/content()})}">
