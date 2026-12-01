@@ -18,6 +18,7 @@ import uk.gov.communities.prsdb.webapp.constants.REMOVE_EXPIRED_INVITE_PATH_SEGM
 import uk.gov.communities.prsdb.webapp.constants.RESEND_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.InviteOrganisationalLandlordUserController.Companion.INVITE_ORGANISATIONAL_LANDLORD_USER_PATH
+import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController.Companion.ACTING_AS_LANDLORD_TEAM_MEMBERS_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController.Companion.TEAM_MEMBERS_ROUTE
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.TeamMembersViewModel
@@ -28,7 +29,7 @@ import java.security.Principal
 
 @PreAuthorize("hasRole('ORG_ADMIN')")
 @PrsdbController
-@RequestMapping(TEAM_MEMBERS_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$TEAM_MEMBERS_ROUTE")
+@RequestMapping(TEAM_MEMBERS_ROUTE, ACTING_AS_LANDLORD_TEAM_MEMBERS_ROUTE)
 class TeamMembersController(
     private val userToLandlordService: UserToLandlordService,
     private val organisationalLandlordUserService: OrganisationalLandlordUserService,
@@ -91,6 +92,7 @@ class TeamMembersController(
     companion object {
         const val TEAM_MEMBERS_PATH_SEGMENT = "team-members"
         const val TEAM_MEMBERS_ROUTE = "/$LANDLORD_PATH_SEGMENT/$TEAM_MEMBERS_PATH_SEGMENT"
+        const val ACTING_AS_LANDLORD_TEAM_MEMBERS_ROUTE = "/$SYSTEM_OPERATOR_PATH_SEGMENT$TEAM_MEMBERS_ROUTE"
         const val ADMINISTRATORS_FRAGMENT = "administrators"
         const val EDITORS_FRAGMENT = "editors"
         const val INVITATIONS_FRAGMENT = "invitations"
