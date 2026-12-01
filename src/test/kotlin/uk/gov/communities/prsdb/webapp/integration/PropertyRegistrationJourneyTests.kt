@@ -2,7 +2,6 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Browser
 import com.microsoft.playwright.Page
-import com.microsoft.playwright.Route
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.minus
@@ -635,8 +634,6 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         }
         val payNowUrl = "https://paynow.encoded.test/orders/test-order"
         whenever(encodedClient.createOrder(any())).thenReturn(EncodedOrder("test-order", EncodedOrderLinks(paynow = payNowUrl)))
-        // Requests to external hosts are aborted, so the browser is given a stand-in for the Encoded PayNow page
-        page.route(payNowUrl) { route -> route.fulfill(Route.FulfillOptions().setContentType("text/html").setBody("PayNow")) }
         val actedAsLandlordId = 2L
         val actedAsLandlordUserId = "urn:fdc:gov.uk:2022:ABCDE"
 
@@ -646,9 +643,9 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
         val journeyId = ensureIncompletePropertyExistsForCurrentJourney(page, actedAsLandlordUserId)
 
-        paymentSummaryPage.form.submit()
+        // Playwright can't route redirected requests, so this checks the browser is sent to the PayNow page (which doesn't resolve)
+        page.waitForRequest(payNowUrl) { paymentSummaryPage.form.submit() }
 
-        assertEquals(payNowUrl, page.url())
         verify(govUkPayClient, never()).createPayment(any())
         val motoRequestCaptor = argumentCaptor<GovUkPayCreateMotoPaymentRequest>()
         verify(govUkPayClient).createMotoPayment(motoRequestCaptor.capture())
