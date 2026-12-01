@@ -26,7 +26,7 @@ class ScanProcessingOnlyTests {
         @JvmStatic
         fun profileCombinations() =
             listOf(
-                Arguments.of(listOf("default", "integration", "require-passcode"), false),
+                Arguments.of(listOf("default", "integration"), false),
                 Arguments.of(listOf("web-server-deactivated", "email-worker", "integration"), false),
                 Arguments.of(listOf("web-server-deactivated", "email-worker", "scan-result-worker", "integration"), true),
                 Arguments.of(listOf("web-server-deactivated", "scan-result-worker", "integration"), true),

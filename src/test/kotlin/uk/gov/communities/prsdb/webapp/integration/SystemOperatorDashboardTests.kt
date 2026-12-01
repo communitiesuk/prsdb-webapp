@@ -27,10 +27,4 @@ class SystemOperatorDashboardTests : IntegrationTestWithImmutableData("data-loca
         dashboard.metricsButton.clickAndWait()
         assertPageIs(page, MetricsPage::class)
     }
-
-    @Test
-    fun `the generate passcode button is not shown when the require-passcode profile is inactive`(page: Page) {
-        val dashboard = navigator.goToSystemOperatorDashboard()
-        assertThat(dashboard.generatePasscodeButton).isHidden()
-    }
 }
