@@ -7,7 +7,7 @@ abstract class CheckAnswersLandlordRegistrationBasePage(
     page: Page,
     urlSegment: String,
 ) : BasePage(page, urlSegment) {
-    override val expectedTitleHeading = "Check your answers before sending your application"
+    override val expectedTitleHeading = "Check your landlord registration answers"
 
     val form = PostForm(page)
 
