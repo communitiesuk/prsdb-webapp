@@ -4,6 +4,7 @@ import org.springframework.context.MessageSource
 import org.springframework.security.core.context.SecurityContextHolder
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
 import uk.gov.communities.prsdb.webapp.constants.DEPRECATED
+import uk.gov.communities.prsdb.webapp.constants.ENGLAND_OR_WALES
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.OrgType
 import uk.gov.communities.prsdb.webapp.exceptions.NotNullFormModelValueIsNullException.Companion.notNullValue
@@ -67,7 +68,7 @@ class LandlordRegistrationCyaStepConfig(
                     state.identityTask.dateOfBirthStep.formModel
                         .toLocalDate(),
                 phoneNumber = state.phoneNumberStep.formModel.notNullValue(PhoneNumberFormModel::phoneNumber),
-                address = state.individualLandlordLocationTask.addressTask.getAddress(),
+                address = state.individualLandlordAddressTask.getAddress(),
                 countryOfResidence = ENGLAND_OR_WALES,
                 hasAcceptedPrivacyNotice = state.privacyNoticeStep.formModel.notNullValue(PrivacyNoticeFormModel::agreesToPrivacyNotice),
             )

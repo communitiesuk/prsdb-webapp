@@ -11,7 +11,6 @@ import org.springframework.security.core.authority.AuthorityUtils
 import org.springframework.security.core.context.SecurityContextHolder
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.LandlordRegistrationState
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.tasks.IdentityTask
-import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.tasks.IndividualLandlordLocationTask
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.NameStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.tasks.LandlordAddressTask
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
@@ -124,9 +123,7 @@ class LandlordRegistrationCyaStepConfigTests {
         val phoneStep: PhoneNumberStep = mock()
         whenever(state.phoneNumberStep).thenReturn(phoneStep)
         whenever(phoneStep.formModel).thenReturn(PhoneNumberFormModel().apply { phoneNumber = "07123456789" })
-        val location: IndividualLandlordLocationTask = mock()
-        whenever(state.individualLandlordLocationTask).thenReturn(location)
-        whenever(location.addressTask).thenReturn(addressTask)
+        whenever(state.individualLandlordAddressTask).thenReturn(addressTask)
         whenever(addressTask.getAddress()).thenReturn(address)
     }
 }
