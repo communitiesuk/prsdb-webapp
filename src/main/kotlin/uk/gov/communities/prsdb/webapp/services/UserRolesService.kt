@@ -13,14 +13,13 @@ import uk.gov.communities.prsdb.webapp.constants.enums.SystemOperatorRole
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.LocalCouncilUserRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
-import uk.gov.communities.prsdb.webapp.database.repository.SystemOperatorRepository
 
 @PrsdbWebService
 class UserRolesService(
     val individualLandlordRepository: IndividualLandlordRepository,
     val organisationalLandlordUserRepository: OrganisationalLandlordUserRepository,
     val localCouncilUserRepository: LocalCouncilUserRepository,
-    val systemOperatorRepository: SystemOperatorRepository,
+    val systemOperatorService: SystemOperatorService,
 ) {
     // Note: there is no ROLE_LETTING_AGENT, because the letting agent is not a distinct system user.
     // Letting agents are instead granted access to a particular property during the session
@@ -54,7 +53,7 @@ class UserRolesService(
             roles.add(ROLE_LOCAL_COUNCIL_USER)
         }
 
-        val matchingSystemOperator = systemOperatorRepository.findByBaseUser_Id(subjectId)
+        val matchingSystemOperator = systemOperatorService.findSystemOperator(subjectId)
         if (matchingSystemOperator != null) {
             roles.add(ROLE_SYSTEM_OPERATOR)
             if (matchingSystemOperator.role == SystemOperatorRole.ADMIN) {
