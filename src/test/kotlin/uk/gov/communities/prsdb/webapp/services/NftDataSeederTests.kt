@@ -84,7 +84,6 @@ class NftDataSeederTests(
     ) = NftDataSeeder(
         sessionFactory = sessionFactory,
         localCouncilRepository = localCouncilRepository,
-        epcCertificateBaseUrl = "http://localhost",
         numOfSystemOperators = 2,
         numOfLcUsers = 2,
         numOfLandlords = landlords,
@@ -399,7 +398,7 @@ class NftDataSeederTests(
                 WHERE has_gas_supply IS NOT NULL
                    OR eicr_expiry_date IS NOT NULL
                    OR eic_issue_date IS NOT NULL
-                   OR epc_url IS NOT NULL
+                   OR epc_number IS NOT NULL
                    OR epc_exemption_reason IS NOT NULL
                 """.trimIndent(),
                 Long::class.java,
@@ -659,10 +658,10 @@ class NftDataSeederTests(
                 .toSet()
 
         val invitedOrganisationLandlordIds =
-            jdbcTemplate.queryForList<Long>(
-                "SELECT DISTINCT organisation_landlord_id FROM organisational_landlord_invitation",
-            )
-                .toSet()
+            jdbcTemplate
+                .queryForList<Long>(
+                    "SELECT DISTINCT organisation_landlord_id FROM organisational_landlord_invitation",
+                ).toSet()
 
         assertTrue(invitedOrganisationLandlordIds.isNotEmpty(), "Expected organisational landlord invitations to be seeded")
         assertTrue(invitedOrganisationLandlordIds.all { it in organisationLandlordIds }) {
@@ -977,7 +976,7 @@ class NftDataSeederTests(
                 jdbcTemplate.queryForList(
                     """
                     SELECT property_ownership_id, gas_safety_cert_issue_date, has_gas_supply,
-                           eicr_expiry_date, eic_issue_date, electrical_cert_type, epc_url, epc_expiry_date,
+                           eicr_expiry_date, eic_issue_date, electrical_cert_type, epc_number, epc_expiry_date,
                            tenancy_started_before_epc_expiry, epc_energy_rating, epc_exemption_reason,
                            epc_mees_exemption_reason
                     FROM property_compliance
@@ -1063,7 +1062,12 @@ class NftDataSeederTests(
         val sql = ClassPathResource("data-nft-saved-registration-fixtures.sql").getContentAsString(Charsets.UTF_8)
         val fixtures = Json.parseToJsonElement(jdbcTemplate.queryForObject(sql, String::class.java)!!).jsonArray
         assertTrue(fixtures.isNotEmpty())
-        val subjects = fixtures.map { it.jsonObject.getValue("subject").jsonPrimitive.content }
+        val subjects =
+            fixtures.map {
+                it.jsonObject
+                    .getValue("subject")
+                    .jsonPrimitive.content
+            }
         assertEquals(subjects.size, subjects.toSet().size)
         val allIds =
             fixtures.flatMap { element ->
@@ -1088,7 +1092,13 @@ class NftDataSeederTests(
         assertEquals(allIds.size, allIds.toSet().size)
         jdbcTemplate.update("UPDATE landlord SET is_active = false WHERE individual_subject_identifier = ?", subjects.first())
         val remaining = Json.parseToJsonElement(jdbcTemplate.queryForObject(sql, String::class.java)!!).jsonArray
-        assertTrue(remaining.none { it.jsonObject.getValue("subject").jsonPrimitive.content == subjects.first() })
+        assertTrue(
+            remaining.none {
+                it.jsonObject
+                    .getValue("subject")
+                    .jsonPrimitive.content == subjects.first()
+            },
+        )
     }
 
     @Test
@@ -1099,8 +1109,19 @@ class NftDataSeederTests(
         fun fixtures() = Json.parseToJsonElement(jdbcTemplate.queryForObject(sql, String::class.java)!!).jsonArray
         val initial = fixtures()
         assertTrue(initial.size >= 5)
-        val subjects = initial.map { it.jsonObject.getValue("subject").jsonPrimitive.content }
-        val ids = initial.map { it.jsonObject.getValue("propertyOwnershipId").jsonPrimitive.content.toLong() }
+        val subjects =
+            initial.map {
+                it.jsonObject
+                    .getValue("subject")
+                    .jsonPrimitive.content
+            }
+        val ids =
+            initial.map {
+                it.jsonObject
+                    .getValue("propertyOwnershipId")
+                    .jsonPrimitive.content
+                    .toLong()
+            }
         assertEquals(subjects.size, subjects.toSet().size)
         assertEquals(ids.size, ids.toSet().size)
         for (element in initial) {
@@ -1116,16 +1137,29 @@ class NftDataSeederTests(
                     JOIN file_upload f ON f.id IN (g.gas_safety_file_uploads_id, e.electrical_safety_file_uploads_id)
                     WHERE pc.property_ownership_id = ?
                     """.trimIndent(),
-                    fixture.getValue("propertyOwnershipId").jsonPrimitive.content.toLong(),
+                    fixture
+                        .getValue("propertyOwnershipId")
+                        .jsonPrimitive.content
+                        .toLong(),
                 )
             assertEquals(
                 expectedFiles.map { Triple(it["object_key"], it["extension"], it["version_id"]) }.toSet(),
-                files.map {
-                    val objectKey = it.jsonObject.getValue("objectKey").jsonPrimitive.content
-                    val extension = it.jsonObject.getValue("extension").jsonPrimitive.content
-                    val versionId = it.jsonObject.getValue("versionId").jsonPrimitive.content
-                    Triple(objectKey, extension, versionId)
-                }.toSet(),
+                files
+                    .map {
+                        val objectKey =
+                            it.jsonObject
+                                .getValue("objectKey")
+                                .jsonPrimitive.content
+                        val extension =
+                            it.jsonObject
+                                .getValue("extension")
+                                .jsonPrimitive.content
+                        val versionId =
+                            it.jsonObject
+                                .getValue("versionId")
+                                .jsonPrimitive.content
+                        Triple(objectKey, extension, versionId)
+                    }.toSet(),
             )
             assertEquals(
                 1L,
@@ -1137,7 +1171,10 @@ class NftDataSeederTests(
                       AND a.single_line_address = ?
                     """.trimIndent(),
                     Long::class.java,
-                    fixture.getValue("propertyOwnershipId").jsonPrimitive.content.toLong(),
+                    fixture
+                        .getValue("propertyOwnershipId")
+                        .jsonPrimitive.content
+                        .toLong(),
                     fixture.getValue("subject").jsonPrimitive.content,
                     fixture.getValue("address").jsonPrimitive.content,
                 ),
@@ -1159,8 +1196,21 @@ class NftDataSeederTests(
             ids[4],
         )
         val remaining = fixtures()
-        assertTrue(remaining.none { it.jsonObject.getValue("subject").jsonPrimitive.content == subjects[0] })
-        assertTrue(remaining.none { it.jsonObject.getValue("propertyOwnershipId").jsonPrimitive.content.toLong() in ids.take(4) })
+        assertTrue(
+            remaining.none {
+                it.jsonObject
+                    .getValue("subject")
+                    .jsonPrimitive.content == subjects[0]
+            },
+        )
+        assertTrue(
+            remaining.none {
+                it.jsonObject
+                    .getValue("propertyOwnershipId")
+                    .jsonPrimitive.content
+                    .toLong() in ids.take(4)
+            },
+        )
     }
 
     @Test
@@ -1180,8 +1230,19 @@ class NftDataSeederTests(
         fun fixtures() = Json.parseToJsonElement(jdbcTemplate.queryForObject(sql, String::class.java)!!).jsonArray
         val initial = fixtures()
         assertTrue(initial.size >= 3)
-        val ids = initial.map { it.jsonObject.getValue("organisationId").jsonPrimitive.content.toLong() }
-        val subjects = initial.map { it.jsonObject.getValue("subject").jsonPrimitive.content }
+        val ids =
+            initial.map {
+                it.jsonObject
+                    .getValue("organisationId")
+                    .jsonPrimitive.content
+                    .toLong()
+            }
+        val subjects =
+            initial.map {
+                it.jsonObject
+                    .getValue("subject")
+                    .jsonPrimitive.content
+            }
         assertEquals(ids.size, ids.toSet().size)
         assertEquals(subjects.size, subjects.toSet().size)
         for (element in initial) {
@@ -1197,23 +1258,51 @@ class NftDataSeederTests(
                       AND r.number = ? AND l.organisation_landlord_name = ?
                     """.trimIndent(),
                     Long::class.java,
-                    fixture.getValue("organisationId").jsonPrimitive.content.toLong(),
+                    fixture
+                        .getValue("organisationId")
+                        .jsonPrimitive.content
+                        .toLong(),
                     fixture.getValue("subject").jsonPrimitive.content,
-                    fixture.getValue("registrationNumber").jsonPrimitive.content.toLong(),
+                    fixture
+                        .getValue("registrationNumber")
+                        .jsonPrimitive.content
+                        .toLong(),
                     fixture.getValue("name").jsonPrimitive.content,
                 ),
             )
         }
         jdbcTemplate.update("UPDATE organisational_landlord_user SET role = 1 WHERE organisation_landlord_id = ?", ids[0])
-        assertTrue(fixtures().none { it.jsonObject.getValue("organisationId").jsonPrimitive.content.toLong() == ids[0] })
+        assertTrue(
+            fixtures().none {
+                it.jsonObject
+                    .getValue("organisationId")
+                    .jsonPrimitive.content
+                    .toLong() == ids[0]
+            },
+        )
         jdbcTemplate.update(
             "UPDATE organisational_landlord_user SET role = 0, organisation_landlord_id = ? WHERE subject_identifier = ?",
             ids[1],
             subjects[0],
         )
         val remaining = fixtures()
-        assertEquals(1, remaining.count { it.jsonObject.getValue("organisationId").jsonPrimitive.content.toLong() == ids[1] })
-        assertTrue(remaining.none { it.jsonObject.getValue("organisationId").jsonPrimitive.content.toLong() == ids[0] })
+        assertEquals(
+            1,
+            remaining.count {
+                it.jsonObject
+                    .getValue("organisationId")
+                    .jsonPrimitive.content
+                    .toLong() == ids[1]
+            },
+        )
+        assertTrue(
+            remaining.none {
+                it.jsonObject
+                    .getValue("organisationId")
+                    .jsonPrimitive.content
+                    .toLong() == ids[0]
+            },
+        )
     }
 
     @Test
@@ -1284,24 +1373,47 @@ class NftDataSeederTests(
             ),
         )
         val verificationSql = ClassPathResource("data-nft-qa-verify.sql").inputStream.bufferedReader().use { it.readText() }
-        val result = jdbcTemplate.queryForList(verificationSql).single().values.toList()
+        val result =
+            jdbcTemplate
+                .queryForList(verificationSql)
+                .single()
+                .values
+                .toList()
         assertEquals(listOf(26L, 0L, 0L, 2L, 0L), result.take(5))
         assertTrue((result.last() as Long) > 0)
         assertEquals(
             "1 QA Fixture Road\nTestville\nQA1 1AA\nEngland",
-            propertyOwnershipRepository.findById(1).get().address.toMultiLineAddress(),
+            propertyOwnershipRepository
+                .findById(1)
+                .get()
+                .address
+                .toMultiLineAddress(),
         )
         assertEquals(
             "1 Provide Later Road\nTestville\nQA1 1AA\nEngland",
-            propertyOwnershipRepository.findById(18).get().address.toMultiLineAddress(),
+            propertyOwnershipRepository
+                .findById(18)
+                .get()
+                .address
+                .toMultiLineAddress(),
         )
         jdbcTemplate.execute("UPDATE address SET street_name = null WHERE id = 2")
-        val missingComponentsResult = jdbcTemplate.queryForList(verificationSql).single().values.toList()
+        val missingComponentsResult =
+            jdbcTemplate
+                .queryForList(verificationSql)
+                .single()
+                .values
+                .toList()
         assertEquals(1L, missingComponentsResult[2])
         jdbcTemplate.execute("UPDATE address SET street_name = 'QA Fixture Road' WHERE id = 2")
 
         jdbcTemplate.execute("DELETE FROM ownership_link WHERE landlordship_id = 1 AND landlord_id = 1")
-        val missingLinkResult = jdbcTemplate.queryForList(verificationSql).single().values.toList()
+        val missingLinkResult =
+            jdbcTemplate
+                .queryForList(verificationSql)
+                .single()
+                .values
+                .toList()
         assertEquals(1L, missingLinkResult[2])
         assertEquals(7449183L, jdbcTemplate.queryForObject("SELECT nextval(pg_get_serial_sequence('address', 'id'))", Long::class.java))
     }

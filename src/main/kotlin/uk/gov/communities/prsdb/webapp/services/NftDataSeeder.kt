@@ -37,8 +37,6 @@ import kotlin.math.min
 class NftDataSeeder(
     private val sessionFactory: SessionFactory,
     private val localCouncilRepository: LocalCouncilRepository,
-    @Value("\${epc.certificate-base-url}")
-    private val epcCertificateBaseUrl: String,
     @Value("\${nft-seed.system-operators}")
     private val numOfSystemOperators: Int,
     @Value("\${nft-seed.local-council-users}")
@@ -1004,9 +1002,7 @@ class NftDataSeeder(
         propertyComplianceStmt.setIntOrNull(9, complianceData.electricalCertType?.ordinal)
         propertyComplianceStmt.setStringOrNull(
             10,
-            complianceData.epcNumber?.let {
-                "$epcCertificateBaseUrl/${EpcDataModel.parseCertificateNumberOrNull(it)}"
-            },
+            complianceData.epcNumber?.let { EpcDataModel.parseCertificateNumberOrNull(it) },
         )
         propertyComplianceStmt.setDateOrNull(11, complianceData.epcExpiryDate)
         propertyComplianceStmt.setBooleanOrNull(12, complianceData.tenancyStartedBeforeEpcExpiry)

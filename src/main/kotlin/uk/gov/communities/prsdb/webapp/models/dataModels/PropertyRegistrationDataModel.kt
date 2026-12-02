@@ -42,7 +42,7 @@ data class PropertyRegistrationDataModel(
     val eicExpiryDate: LocalDate?,
     val electricalCertType: CertificateType?,
     val electricalSafetyCertProvideLater: Boolean,
-    val epcCertificateUrl: String?,
+    val epcCertificateNumber: String?,
     val epcExpiryDate: LocalDate?,
     val epcEnergyRating: String?,
     val tenancyStartedBeforeEpcExpiry: Boolean?,

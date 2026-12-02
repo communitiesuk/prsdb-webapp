@@ -505,12 +505,12 @@ VALUES (1,'2025-02-19 12:01:07.575927+00',null,'urn:fdc:gov.uk:2022:UVWXY', 1),
 
 SELECT setval(pg_get_serial_sequence('system_operator', 'id'), (SELECT MAX(id) FROM system_operator));
 
-INSERT INTO property_compliance (id, property_ownership_id, created_date, last_modified_date, gas_safety_cert_issue_date, has_gas_supply, eicr_expiry_date, electrical_cert_type, eic_issue_date, epc_url, epc_expiry_date, tenancy_started_before_epc_expiry, epc_energy_rating, epc_exemption_reason, epc_mees_exemption_reason, has_fire_safety_declaration, has_keep_property_safe_declaration, has_responsibility_to_tenants_declaration)
+INSERT INTO property_compliance (id, property_ownership_id, created_date, last_modified_date, gas_safety_cert_issue_date, has_gas_supply, eicr_expiry_date, electrical_cert_type, eic_issue_date, epc_number, epc_expiry_date, tenancy_started_before_epc_expiry, epc_energy_rating, epc_exemption_reason, epc_mees_exemption_reason, has_fire_safety_declaration, has_keep_property_safe_declaration, has_responsibility_to_tenants_declaration)
 VALUES
        (1, 8, '01/01/25', '01/01/25', null, true, null, null, null, null, null, null, null, null, null, true, true, true),
-       (2, 9, '01/01/25', '01/01/25', '1990-02-28', true, null, null, null, 'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', '2021-03-16', false, 'c', null, null, true, true, true),
-       (3, 10, '01/01/25', '01/01/25', null, false, null, null, null, 'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-1050-2867', '2031-02-28', null, 'g', null, null, true, true, true),
-       (4, 11, '01/01/25', '01/01/25', null, false, null, null, null, 'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-1050-2867', '2031-02-28', null, 'g', null, 0, true, true, true),
+       (2, 9, '01/01/25', '01/01/25', '1990-02-28', true, null, null, null, '0000-0000-0000-0961-0832', '2021-03-16', false, 'c', null, null, true, true, true),
+       (3, 10, '01/01/25', '01/01/25', null, false, null, null, null, '0000-0000-0000-1050-2867', '2031-02-28', null, 'g', null, null, true, true, true),
+       (4, 11, '01/01/25', '01/01/25', null, false, null, null, null, '0000-0000-0000-1050-2867', '2031-02-28', null, 'g', null, 0, true, true, true),
        (5, 12, '01/01/25', null, null, false, null, null, null, null, null, null, null, 1, null, true, true, true),
        (6, 33, '01/01/25', null, null, false, null, null, null, null, null, null, null, 1, null, true, true, true),
        (7, 2, '01/01/25', null, null, null, null, null, null, null, null, null, null, null, null, true, true, true),
@@ -542,18 +542,18 @@ VALUES
        (33, 35, '01/01/25', null, null, null, null, null, null, null, null, null, null, null, null, true, true, true),
        (34, 36, '01/01/25', null, null, null, null, null, null, null, null, null, null, null, null, true, true, true),
        -- EIC example: expired (issued 2019-03-01, so it expired on 2024-03-01)
-       (35, 37, '01/01/25', null, '2023-06-15', true, null, 1, '2019-03-01', 'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', '2030-09-15', null, 'c', null, null, true, true, true),
+       (35, 37, '01/01/25', null, '2023-06-15', true, null, 1, '2019-03-01', '0000-0000-0000-0961-0832', '2030-09-15', null, 'c', null, null, true, true, true),
        (36, 1, '01/01/25', null, null, null, null, null, null, null, null, null, null, null, null, true, true, true),
        (37, 4, '01/01/25', null, null, null, null, null, null, null, null, null, null, null, null, true, true, true),
        (38, 38, '01/01/25', '01/01/25', null, true, null, null, null, null, null, null, null, null, null, true, true, true),
        -- Fully compliant records for properties 41-43 (gas not required, electrical + EPC valid and
        -- in date, all declarations true) so hasComplianceIssue is false and the pure provide-later
        -- banner variants (TENANCY / LICENSING / BOTH) render instead of COMBINED.
-       (39, 41, '01/01/25', '01/01/25', null, false, '2035-01-01', 0, null, 'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', '2035-01-01', null, 'c', null, null, true, true, true),
+       (39, 41, '01/01/25', '01/01/25', null, false, '2035-01-01', 0, null, '0000-0000-0000-0961-0832', '2035-01-01', null, 'c', null, null, true, true, true),
        -- EIC example: valid (issued a year ago)
-       (40, 42, '01/01/25', '01/01/25', null, false, null, 1, current_date - 365, 'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', '2035-01-01', null, 'c', null, null, true, true, true),
-       (41, 43, '01/01/25', '01/01/25', null, false, '2035-01-01', 0, null, 'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', '2035-01-01', null, 'c', null, null, true, true, true),
-       (49, 50, '01/01/25', '01/01/25', null, false, '2035-01-01', 0, null, 'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', '2035-01-01', null, 'c', null, null, true, true, true),
+       (40, 42, '01/01/25', '01/01/25', null, false, null, 1, current_date - 365, '0000-0000-0000-0961-0832', '2035-01-01', null, 'c', null, null, true, true, true),
+       (41, 43, '01/01/25', '01/01/25', null, false, '2035-01-01', 0, null, '0000-0000-0000-0961-0832', '2035-01-01', null, 'c', null, null, true, true, true),
+       (49, 50, '01/01/25', '01/01/25', null, false, '2035-01-01', 0, null, '0000-0000-0000-0961-0832', '2035-01-01', null, 'c', null, null, true, true, true),
        -- Compliance records for the org-landlord properties (PO 47, 48) so their details pages render.
        (47, 47, '01/01/25', null, null, null, null, null, null, null, null, null, null, null, null, true, true, true),
        (48, 48, '01/01/25', null, null, null, null, null, null, null, null, null, null, null, null, true, true, true),
@@ -569,28 +569,28 @@ SELECT setval(pg_get_serial_sequence('property_compliance', 'id'), (SELECT MAX(i
 --   46  PO 40 (11 Complete Fields Road): all certs valid & in date, no provide-later -> no banner.
 --   51  PO 52 (Inactive House): all three certs "provide later", for the PDJB-844 reactivation journey.
 INSERT INTO property_compliance (id, property_ownership_id, created_date, last_modified_date, gas_safety_cert_issue_date, has_gas_supply,
-                                 eicr_expiry_date, electrical_cert_type, epc_url, epc_expiry_date,
+                                 eicr_expiry_date, electrical_cert_type, epc_number, epc_expiry_date,
                                  tenancy_started_before_epc_expiry, epc_energy_rating, epc_exemption_reason, epc_mees_exemption_reason,
                                  has_fire_safety_declaration, has_keep_property_safe_declaration, has_responsibility_to_tenants_declaration,
                                  gas_safety_cert_provide_later, electrical_safety_cert_provide_later, epc_provide_later)
 VALUES (42, 39, '01/01/25', '01/01/25', null, true, null, null, null, null,
         null, null, null, null, true, true, true, true, true, true),
        (43, 44, '01/01/25', '01/01/25', current_date - 730, true, current_date + 730, 0,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', current_date + 730,
+        '0000-0000-0000-0961-0832', current_date + 730,
         null, 'c', null, null, true, true, true, false, false, false),
        (44, 45, '01/01/25', '01/01/25', current_date - 730, true, current_date + 730, 0,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', current_date - 365,
+        '0000-0000-0000-0961-0832', current_date - 365,
         false, 'c', null, null, true, true, true, false, false, false),
        (45, 46, '01/01/25', '01/01/25', null, true, current_date + 730, 0,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', current_date + 730,
+        '0000-0000-0000-0961-0832', current_date + 730,
         null, 'c', null, null, true, true, true, true, false, false),
        (46, 40, '01/01/25', '01/01/25', current_date - 30, true, current_date + 730, 0,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', current_date + 730,
+        '0000-0000-0000-0961-0832', current_date + 730,
         null, 'c', null, null, true, true, true, false, false, false),
        (52, 49, '08/19/26', '08/19/26', null, false, null, null, null, null,
         null, null, null, null, true, true, true, false, false, false),
        (50, 51, '01/01/25', '01/01/25', current_date - 30, true, current_date + 730, 0,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', current_date + 730,
+        '0000-0000-0000-0961-0832', current_date + 730,
         null, 'c', null, null, true, true, true, false, false, false),
        (51, 52, '01/15/25', '01/15/25', null, true, null, null, null, null,
         null, null, null, null, true, true, true, true, true, true) ON CONFLICT DO NOTHING;
