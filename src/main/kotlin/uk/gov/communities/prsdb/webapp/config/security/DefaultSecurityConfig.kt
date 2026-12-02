@@ -76,8 +76,7 @@ class DefaultSecurityConfig(
                     .authenticated()
             }.oauth2Login { oauth ->
                 oauth.loginPage("/oauth2/authorization/one-login")
-            }
-            .logout { logout ->
+            }.logout { logout ->
                 logout.logoutSuccessHandler(oidcLogoutSuccessHandler())
             }.csrf { requests ->
                 requests.ignoringRequestMatchers("/local/**")
@@ -86,9 +85,7 @@ class DefaultSecurityConfig(
                     .contentSecurityPolicy { csp ->
                         csp
                             .policyDirectives(CONTENT_SECURITY_POLICY_DIRECTIVES)
-                    }
-                    .permissionsPolicyHeader {
-                            permissions ->
+                    }.permissionsPolicyHeader { permissions ->
                         permissions
                             .policy(PERMISSIONS_POLICY_DIRECTIVES)
                     }.crossOriginOpenerPolicy { coop ->
@@ -124,9 +121,16 @@ class DefaultSecurityConfig(
                 "img-src 'self'; " +
                 "style-src 'self'; " +
                 "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; " +
-                // Form submissions can redirect to GOV.UK One Login and internal access (e.g. when signing out), and
-                // their subdomains redirect to each other, so they must be allowed as form-action redirect targets
-                "form-action 'self' https://*.account.gov.uk https://*.service.security.gov.uk;"
+                "form-action 'self' " +
+                // Form submissions can redirect to these external services:
+                // - GOV.UK One Login (signing in and out)
+                "https://*.account.gov.uk " +
+                // - Internal access (signing in and out)
+                "https://*.service.security.gov.uk " +
+                // - GOV.UK Pay (starting a payment)
+                "https://*.payments.service.gov.uk " +
+                // - Encoded PayNow (starting a payment)
+                "https://*.encoded.services;"
 
         // The permission policy directives are from:
         // https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy#directives
