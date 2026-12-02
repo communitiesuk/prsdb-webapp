@@ -39,7 +39,7 @@ class IncompletePropertiesControllerTests(
     @Test
     fun `landlordIncompleteProperties returns a redirect for unauthenticated user`() {
         mvc
-            .get(LandlordController.Companion.INCOMPLETE_PROPERTIES_URL)
+            .get(LandlordController.INCOMPLETE_PROPERTIES_URL)
             .andExpect {
                 status { is3xxRedirection() }
             }
@@ -49,7 +49,7 @@ class IncompletePropertiesControllerTests(
     @WithMockUser
     fun `landlordIncompleteProperties returns 403 for unauthorized user`() {
         mvc
-            .get(LandlordController.Companion.INCOMPLETE_PROPERTIES_URL)
+            .get(LandlordController.INCOMPLETE_PROPERTIES_URL)
             .andExpect {
                 status { isForbidden() }
             }
@@ -62,7 +62,7 @@ class IncompletePropertiesControllerTests(
             usersIncompletePropertyService.getCurrentUsersIncompleteProperties(0),
         ).thenReturn(PageImpl(emptyList()))
         mvc
-            .get(LandlordController.Companion.INCOMPLETE_PROPERTIES_URL)
+            .get(LandlordController.INCOMPLETE_PROPERTIES_URL)
             .andExpect {
                 status { isOk() }
             }
@@ -98,9 +98,9 @@ class IncompletePropertiesControllerTests(
 
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `Posting Yes to AreYouSure deletes the form context, adds the id to the session and redirects to the confirmation page`() {
+        fun `posting Yes to AreYouSure deletes the form context, adds the id to the session and redirects to the confirmation page`() {
             mvc
-                .post(IncompletePropertiesController.getDeleteIncompletePropertyPath(defaultContextId.toString())) {
+                .post(IncompletePropertiesController.getDeleteIncompletePropertyPath(defaultContextId)) {
                     contentType = MediaType.APPLICATION_FORM_URLENCODED
                     content = "wantsToProceed=true"
                     with(SecurityMockMvcRequestPostProcessors.csrf())
@@ -115,7 +115,7 @@ class IncompletePropertiesControllerTests(
 
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `Posting No to deleteIncompletePropertyAreYouSure redirects to Incomplete Properties page without deleting`() {
+        fun `posting No to deleteIncompletePropertyAreYouSure redirects to Incomplete Properties page without deleting`() {
             mvc
                 .post(IncompletePropertiesController.getDeleteIncompletePropertyPath(defaultContextId)) {
                     contentType = MediaType.APPLICATION_FORM_URLENCODED
@@ -133,13 +133,35 @@ class IncompletePropertiesControllerTests(
 
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+        fun `Posting an unconvertible value to deleteIncompletePropertyAreYouSure shows the missing answer error`() {
+            // Arrange
+            whenever(usersIncompletePropertyService.getAddressData(any(), any())).thenReturn("1 Example Street")
+
+            // Act, Assert
+            mvc
+                .post(IncompletePropertiesController.getDeleteIncompletePropertyPath(defaultContextId)) {
+                    contentType = MediaType.APPLICATION_FORM_URLENCODED
+                    content = "wantsToProceed=maybe"
+                    with(SecurityMockMvcRequestPostProcessors.csrf())
+                }.andExpect {
+                    status { isOk() }
+                    view { name("deleteIncompletePropertyRegistration") }
+                    model { attributeHasFieldErrorCode("formModel", "wantsToProceed", "NotNull") }
+                }
+
+            verify(usersIncompletePropertyService, never())
+                .deleteIncompleteProperty(anyString(), anyString())
+        }
+
+        @Test
+        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `deleteIncompletePropertyConfirmation returns 404 if the requested form context id is not in the session`() {
             whenever(confirmationService.wasIncompletePropertyDeletedThisSession(defaultContextId))
                 .thenReturn(false)
 
             mvc
                 .get(
-                    IncompletePropertiesController.Companion.getDeleteIncompletePropertyConfirmationPath(
+                    IncompletePropertiesController.getDeleteIncompletePropertyConfirmationPath(
                         defaultContextId,
                     ),
                 ).andExpect {
@@ -157,7 +179,7 @@ class IncompletePropertiesControllerTests(
 
             mvc
                 .get(
-                    IncompletePropertiesController.Companion.getDeleteIncompletePropertyConfirmationPath(
+                    IncompletePropertiesController.getDeleteIncompletePropertyConfirmationPath(
                         defaultContextId,
                     ),
                 ).andExpect {
@@ -173,7 +195,7 @@ class IncompletePropertiesControllerTests(
 
             mvc
                 .get(
-                    IncompletePropertiesController.Companion.getDeleteIncompletePropertyConfirmationPath(
+                    IncompletePropertiesController.getDeleteIncompletePropertyConfirmationPath(
                         defaultContextId,
                     ),
                 ).andExpect {

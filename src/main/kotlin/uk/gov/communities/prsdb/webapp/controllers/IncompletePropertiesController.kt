@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Min
 import org.springframework.http.HttpStatus
 import org.springframework.ui.Model
 import org.springframework.validation.BindingResult
+import org.springframework.validation.Validator
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PostMapping
@@ -26,6 +27,7 @@ import uk.gov.communities.prsdb.webapp.constants.DELETE_INCOMPLETE_PROPERTY_PATH
 import uk.gov.communities.prsdb.webapp.constants.INCOMPLETE_PROPERTIES_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
+import uk.gov.communities.prsdb.webapp.helpers.extensions.replaceBindingFailuresWithValidationErrors
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.DeleteIncompletePropertyRegistrationAreYouSureFormModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.PaginationViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.formModels.RadiosViewModel
@@ -43,6 +45,7 @@ class IncompletePropertiesController(
     private val usersIncompletePropertyService: UsersIncompletePropertyService,
     private val backUrlStorageService: BackUrlStorageService,
     private val featureFlagManager: FeatureFlagManager,
+    private val validator: Validator,
 ) {
     @GetMapping("/${INCOMPLETE_PROPERTIES_PATH_SEGMENT}")
     fun landlordIncompleteProperties(
@@ -115,6 +118,10 @@ class IncompletePropertiesController(
         bindingResult: BindingResult,
     ): String {
         if (bindingResult.hasErrors()) {
+            model.addAttribute(
+                BindingResult.MODEL_KEY_PREFIX + "formModel",
+                bindingResult.replaceBindingFailuresWithValidationErrors(validator),
+            )
             populateDeleteIncompletePropertyRegistrationModel(model, contextId, principal.name)
             return "deleteIncompletePropertyRegistration"
         }
