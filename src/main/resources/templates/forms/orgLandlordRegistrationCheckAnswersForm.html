@@ -21,20 +21,22 @@
 
         <th:block th:if="${leadTrusteeCard != null or !#lists.isEmpty(governingBodyMemberCards)}">
             <h2 class="govuk-heading-m" th:text="#{registerAsALandlord.orgCheckAnswers.governingBody.heading}">registerAsALandlord.orgCheckAnswers.governingBody.heading</h2>
-            <th:block th:if="${leadTrusteeCard != null}">
+            <div id="lead-trustee-section" th:if="${leadTrusteeCard != null}">
                 <h3 class="govuk-heading-s" th:text="#{registerAsALandlord.orgCheckAnswers.governingBody.subheading.one}">registerAsALandlord.orgCheckAnswers.governingBody.subheading.one</h3>
                 <div th:replace="~{fragments/summaryCard :: summaryCardWithHeadingLevel(${leadTrusteeCard.title}, ${leadTrusteeCard.cardNumber}, ${leadTrusteeCard.actions}, ${leadTrusteeCard.summaryList}, 'h4')}"></div>
-            </th:block>
-            <th:block th:unless="${#lists.isEmpty(governingBodyMemberCards)}">
+            </div>
+            <div id="governing-body-members-section" th:unless="${#lists.isEmpty(governingBodyMemberCards)}">
                 <h3 class="govuk-heading-s" th:text="#{registerAsALandlord.orgCheckAnswers.governingBody.subheading.two}">registerAsALandlord.orgCheckAnswers.governingBody.subheading.two</h3>
                 <th:block th:each="memberCard : ${governingBodyMemberCards}">
                     <div th:replace="~{fragments/summaryCard :: summaryCardWithHeadingLevel(${memberCard.title}, ${memberCard.cardNumber}, ${memberCard.actions}, ${memberCard.summaryList}, 'h4')}"></div>
                 </th:block>
-            </th:block>
+            </div>
         </th:block>
 
-        <h2 class="govuk-heading-s" th:text="#{registerAsALandlord.orgCheckAnswers.governingBody.subheading.three}">registerAsALandlord.orgCheckAnswers.governingBody.subheading.three</h2>
-        <div th:replace="~{fragments/summaryCard :: summaryCardWithHeadingLevel(${mainContactCard.title}, ${mainContactCard.cardNumber}, ${mainContactCard.actions}, ${mainContactCard.summaryList}, 'h3')}"></div>
+        <div id="main-contact-section">
+            <h3 class="govuk-heading-s" th:text="#{registerAsALandlord.orgCheckAnswers.governingBody.subheading.three}">registerAsALandlord.orgCheckAnswers.governingBody.subheading.three</h3>
+            <div th:replace="~{fragments/summaryCard :: summaryCardWithHeadingLevel(${mainContactCard.title}, ${mainContactCard.cardNumber}, ${mainContactCard.actions}, ${mainContactCard.summaryList}, 'h4')}"></div>
+        </div>
 
         <div th:replace="~{fragments/warningText :: warningText(#{forms.warning})}">forms.warning</div>
     </th:block>

@@ -81,9 +81,8 @@ confirmation:
         two: invite team members
         three: update your organisation details
   whatYouNeedToDo:
-    heading:
-      one: What you need to do next
-      two: About landlord and rental property numbers
+    heading: What you need to do next
+    subheading: About landlord and rental property numbers
     paragraph:
       one: You now need to register your rental properties.
       two: In the future, you will need to include landlord and rental property numbers when advertising a property. We’ll publish guidance before this happens.
