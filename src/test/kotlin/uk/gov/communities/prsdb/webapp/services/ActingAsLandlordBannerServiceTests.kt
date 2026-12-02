@@ -91,8 +91,7 @@ class ActingAsLandlordBannerServiceTests {
         whenever(userToLandlordService.getLandlordForBaseUserIdOrNull("member-user-id")).thenReturn(organisation)
         whenever(
             organisationalLandlordUserService.getOrganisationalLandlordUserInOrganisationByBaseUserId(organisation.id, "member-user-id"),
-        )
-            .thenReturn(member)
+        ).thenReturn(member)
 
         // Act
         val result = actingAsLandlordBannerService.getActingAsLandlordBannerViewModel()
@@ -123,7 +122,7 @@ class ActingAsLandlordBannerServiceTests {
     }
 
     @Test
-    fun `getActingAsLandlordBannerViewModel returns only the stop acting URL when multiple landlords are found`() {
+    fun `getActingAsLandlordBannerViewModel returns only the stop acting URL when multiple landlords error is returned`() {
         // Arrange
         whenever(actingAsLandlordSessionService.getActingAsUserId()).thenReturn("multiple-landlord-user-id")
         whenever(userToLandlordService.getLandlordForBaseUserIdOrNull("multiple-landlord-user-id"))
