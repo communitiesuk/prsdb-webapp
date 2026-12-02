@@ -109,6 +109,7 @@ class PropertyUpdateEmailServiceTests {
         val ownership = MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actor, other))
         whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(ownership)
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails("Current User", null))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
 
         notifier.sendUpdateEmails(propertyId, bullets)
