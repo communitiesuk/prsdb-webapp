@@ -6,12 +6,10 @@
 <!DOCTYPE html>
 <html th:replace="~{fragments/forms/questionPage :: questionPage(#{${fieldSetHeading}}, ${formModel}, ~{::#form-content}, ${backUrl}, ${sectionHeaderInfo})}">
 <th:block id="form-content">
-    <th:block th:with="fieldSetHeadingLabelTo='certificateNumber'">
-        <th:block id="fieldset-content"
-                  th:replace="~{fragments/forms/fieldSet :: fieldSet(~{::#fieldset-content/content()}, 'searchForEpc',
-                                #{${fieldSetHeading}}, null)}">
-            <div th:replace="~{fragments/forms/fixedWidthTextInput :: fixedWidthTextInput(null, 'certificateNumber', #{propertyCompliance.epcTask.findYourEpc.certificateNumber.hint}, 20)}"></div>
-        </th:block>
+    <th:block id="fieldset-content"
+              th:replace="~{fragments/forms/fieldSet :: fieldSet(content=~{::#fieldset-content/content()}, fieldName='searchForEpc',
+                            fieldSetHeading=#{${fieldSetHeading}}, fieldSetHint=null, fieldSetHeadingLabelTo='certificateNumber')}">
+        <div th:replace="~{fragments/forms/fixedWidthTextInput :: fixedWidthTextInput(null, 'certificateNumber', #{propertyCompliance.epcTask.findYourEpc.certificateNumber.hint}, 20)}"></div>
     </th:block>
     <button th:replace="~{fragments/buttons/primaryButton :: primaryButton(#{propertyCompliance.epcTask.findYourEpc.searchButton.text})}"></button>
     <h2 class="govuk-heading-s" th:text="#{propertyCompliance.epcTask.findYourEpc.explanation.heading}">propertyCompliance.epcTask.findYourEpc.explanation.heading</h2>
