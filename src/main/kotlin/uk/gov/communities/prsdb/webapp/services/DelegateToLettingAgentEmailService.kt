@@ -34,15 +34,18 @@ class DelegateToLettingAgentEmailService(
         val currentUser = currentUserService.getRegisteredUserDetails()
         val propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString()
 
-        confirmationEmailService.sendEmail(
-            currentUser.email,
-            DelegateToLettingAgentConfirmationEmail(
-                recipientName = currentUser.name,
-                propertyAddress = propertyOwnership.address.toMultiLineAddress(),
-                lettingAgentEmail = invitedLettingAgentEmail,
-                propertyRecordUrl = propertyRecordUrl,
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUser.email?.let { email ->
+            confirmationEmailService.sendEmail(
+                email,
+                DelegateToLettingAgentConfirmationEmail(
+                    recipientName = currentUser.name,
+                    propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                    lettingAgentEmail = invitedLettingAgentEmail,
+                    propertyRecordUrl = propertyRecordUrl,
+                ),
+            )
+        }
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         propertyOwnership.otherLandlordsTo(actingLandlord).forEach { landlord ->
@@ -100,15 +103,18 @@ class DelegateToLettingAgentEmailService(
         val propertyAddress = propertyOwnership.address.toMultiLineAddress()
         val propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString()
 
-        cancelLandlordConfirmationEmailService.sendEmail(
-            currentUser.email,
-            CancelDelegationLandlordConfirmationEmail(
-                landlordName = currentUser.name,
-                propertyAddress = propertyAddress,
-                lettingAgentEmail = lettingAgentEmail,
-                propertyRecordUrl = propertyRecordUrl,
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUser.email?.let { email ->
+            cancelLandlordConfirmationEmailService.sendEmail(
+                email,
+                CancelDelegationLandlordConfirmationEmail(
+                    landlordName = currentUser.name,
+                    propertyAddress = propertyAddress,
+                    lettingAgentEmail = lettingAgentEmail,
+                    propertyRecordUrl = propertyRecordUrl,
+                ),
+            )
+        }
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         propertyOwnership.otherLandlordsTo(actingLandlord).forEach { jointLandlord ->

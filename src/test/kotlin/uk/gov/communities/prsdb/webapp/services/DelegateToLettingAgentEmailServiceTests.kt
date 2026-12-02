@@ -114,6 +114,29 @@ class DelegateToLettingAgentEmailServiceTests {
     }
 
     @Test
+    fun `sendDelegationEmails skips confirmation but notifies joint landlords when current user has no email`() {
+        val actor = MockLandlordData.createIndividualLandlord(email = null)
+        val other = MockLandlordData.createIndividualLandlord(name = "Lois", email = "other@example.com")
+        val propertyOwnership =
+            MockLandlordData.createPropertyOwnership(id = propertyOwnershipId, landlords = mutableSetOf(actor, other))
+        whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyOwnershipId)).thenReturn(propertyOwnership)
+        whenever(mockUserToLandlordService.getCurrentLandlordForUser()).thenReturn(actor)
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails("Current User", null))
+        whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyOwnershipId)).thenReturn(URI("http://property"))
+
+        emailService.sendDelegationEmailToLandlords(propertyOwnershipId, agentEmail)
+
+        verify(mockConfirmationEmailService, never()).sendEmail(any(), any())
+        verify(mockNotificationEmailService).sendEmailToLandlord(
+            eq(other),
+            argThat<JointLandlordDelegateToLettingAgentNotificationEmail> {
+                recipientName == other.name && lettingAgentEmail == agentEmail && propertyRecordUrl == "http://property"
+            },
+        )
+        verify(mockNotificationEmailService, never()).sendEmailToLandlord(eq(actor), any())
+    }
+
+    @Test
     fun `sendDelegationEmails sends notifications to joint landlords but not the acting landlord`() {
         val baseUserId = "acting-user"
         val actor =
@@ -205,6 +228,34 @@ class DelegateToLettingAgentEmailServiceTests {
             },
         )
         verify(mockInvitationEmailService, never()).sendEmail(any(), any())
+    }
+
+    @Test
+    fun `sendCancellationEmails skips confirmation but notifies joint landlords and letting agent when current user has no email`() {
+        val actor = MockLandlordData.createIndividualLandlord(name = "Alice", email = null)
+        val other = MockLandlordData.createIndividualLandlord(name = "Bob", email = "bob@example.com")
+        val propertyOwnership = MockLandlordData.createPropertyOwnership(id = 5, landlords = mutableSetOf(actor, other))
+        whenever(mockUserToLandlordService.getCurrentLandlordForUser()).thenReturn(actor)
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails("Current User", null))
+        whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(5)).thenReturn(URI("https://example.com/property/5"))
+
+        emailService.sendCancellationEmails(propertyOwnership, agentEmail)
+
+        verify(mockCancelLandlordConfirmationEmailService, never()).sendEmail(any(), any())
+        verify(mockCancelJointLandlordNotificationEmailService).sendEmailToLandlord(
+            eq(other),
+            argThat<CancelDelegationJointLandlordNotificationEmail> {
+                jointLandlordName == other.name && lettingAgentEmail == agentEmail &&
+                    propertyRecordUrl == "https://example.com/property/5"
+            },
+        )
+        verify(mockCancelJointLandlordNotificationEmailService, never()).sendEmailToLandlord(eq(actor), any())
+        verify(mockCancelLettingAgentNotificationEmailService).sendEmail(
+            eq(agentEmail),
+            argThat<CancelDelegationLettingAgentNotificationEmail> {
+                propertyAddress == propertyOwnership.address.toMultiLineAddress()
+            },
+        )
     }
 
     @Test

@@ -212,7 +212,7 @@ class IncompletePropertiesReminderTaskApplicationRunnerTests {
     }
 
     @Test
-    fun `sendIncompletePropertyReminders prints an error then continues if no email is found for the user`() {
+    fun `sendIncompletePropertyReminders prints an error then continues if no landlord is found for the user`() {
         // Arrange
         setupTwoEmailsToSend()
         val reminderCutoffDate =
@@ -259,6 +259,22 @@ class IncompletePropertiesReminderTaskApplicationRunnerTests {
         }
 
         verify(emailSender, never()).sendEmail(eq(emailAddress1), any())
+        verify(emailSender).sendEmail(emailAddress2, reminderEmail2)
+        verify(incompletePropertiesService, never()).recordReminderEmailSent(savedJourneyState1)
+        verify(incompletePropertiesService).recordReminderEmailSent(savedJourneyState2)
+    }
+
+    // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+    @Test
+    fun `sendIncompletePropertyReminders skips users without email and continues with other recipients`() {
+        setupTwoEmailsToSend()
+        setupTwoEntriesOnOneDatabasePage()
+        whenever(landlordUserEmailService.getEmailsByBaseUserId(listOf("user-1", "user-2")))
+            .thenReturn(mapOf("user-1" to null, "user-2" to emailAddress2))
+
+        val failures = taskLogic.sendIncompletePropertyReminders()
+
+        assertEquals(0, failures)
         verify(emailSender).sendEmail(emailAddress2, reminderEmail2)
         verify(incompletePropertiesService, never()).recordReminderEmailSent(savedJourneyState1)
         verify(incompletePropertiesService).recordReminderEmailSent(savedJourneyState2)

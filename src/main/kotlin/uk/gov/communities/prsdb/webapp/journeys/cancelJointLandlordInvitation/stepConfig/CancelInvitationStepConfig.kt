@@ -52,15 +52,18 @@ class CancelInvitationStepConfig(
 
         // Email the canceller
         val currentUser = currentUserService.getRegisteredUserDetails()
-        cancellerEmailSender.sendEmail(
-            currentUser.email,
-            JointLandlordInvitationCancellationCancellerEmail(
-                recipientName = currentUser.name,
-                invitedEmail = state.invitedEmail,
-                propertyAddress = propertyAddress,
-                propertyRecordUrl = propertyRecordUrl,
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUser.email?.let { email ->
+            cancellerEmailSender.sendEmail(
+                email,
+                JointLandlordInvitationCancellationCancellerEmail(
+                    recipientName = currentUser.name,
+                    invitedEmail = state.invitedEmail,
+                    propertyAddress = propertyAddress,
+                    propertyRecordUrl = propertyRecordUrl,
+                ),
+            )
+        }
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         // Email the other landlords

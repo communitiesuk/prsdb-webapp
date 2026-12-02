@@ -1000,6 +1000,7 @@ class LandlordServiceTests {
     fun `updateOrganisationalLandlordToRegisteredCompany sets the companyNumber and clears governing body members`() {
         val orgLandlord = createOrgLandlord(isCompany = false, companyNumber = null)
         whenever(mockUserToLandlordService.getCurrentOrganisationLandlordForUser()).thenReturn(orgLandlord)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("admin@example.com")
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("example.com/landlord-dashboard"))
 
         landlordService.updateOrganisationalLandlordToRegisteredCompany("12345678")
@@ -1012,6 +1013,7 @@ class LandlordServiceTests {
     fun `updateOrganisationalLandlordToRegisteredCompany does not change the organisation type flag`() {
         val orgLandlord = createOrgLandlord(isCompany = true, companyNumber = null)
         whenever(mockUserToLandlordService.getCurrentOrganisationLandlordForUser()).thenReturn(orgLandlord)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("admin@example.com")
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("example.com/landlord-dashboard"))
 
         landlordService.updateOrganisationalLandlordToRegisteredCompany("12345678")
@@ -1048,6 +1050,7 @@ class LandlordServiceTests {
     fun `updateOrganisationalLandlordToNonRegisteredCompany clears the companyNumber and sets governing body members`() {
         val orgLandlord = createOrgLandlord(isCompany = true, companyNumber = "12345678")
         whenever(mockUserToLandlordService.getCurrentOrganisationLandlordForUser()).thenReturn(orgLandlord)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("admin@example.com")
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("example.com/landlord-dashboard"))
         val governingBodyMembers = listOf(mock<GoverningBodyMemberDataModel>())
 
@@ -1061,6 +1064,7 @@ class LandlordServiceTests {
     fun `updateOrganisationalLandlordToNonRegisteredCompany does not change the organisation type flag`() {
         val orgLandlord = createOrgLandlord(isCompany = true, companyNumber = "12345678")
         whenever(mockUserToLandlordService.getCurrentOrganisationLandlordForUser()).thenReturn(orgLandlord)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("admin@example.com")
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("example.com/landlord-dashboard"))
 
         landlordService.updateOrganisationalLandlordToNonRegisteredCompany(emptyList())
@@ -1172,6 +1176,7 @@ class LandlordServiceTests {
         orgLandlord.charityRegisteredWith = CharityRegulator.ENGLAND_AND_WALES
         orgLandlord.charityNumber = "1234567"
         whenever(mockUserToLandlordService.getCurrentOrganisationLandlordForUser()).thenReturn(orgLandlord)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("admin@example.com")
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("example.com/landlord-dashboard"))
 
         landlordService.updateOrganisationLandlordAsNotARegisteredCharity()
@@ -1186,6 +1191,7 @@ class LandlordServiceTests {
         orgLandlord.charityRegisteredWith = CharityRegulator.ENGLAND_AND_WALES
         orgLandlord.charityNumber = "1234567"
         whenever(mockUserToLandlordService.getCurrentOrganisationLandlordForUser()).thenReturn(orgLandlord)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("admin@example.com")
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("example.com/landlord-dashboard"))
 
         landlordService.updateOrganisationLandlordAsRegisteredCharityWithNoRegulator()

@@ -33,7 +33,7 @@ class UpdateCorrespondenceEmailJourneyFactory(
         if (!state.isStateInitialized) {
             state.propertyId = propertyId
             state.lastModifiedDate = propertyOwnershipService.getLastModifiedDate(propertyId).toString()
-            state.loggedInLandlordEmailAtStartOfJourney = currentUserService.getCurrentEmail()
+            state.loggedInLandlordEmailAtStartOfJourney = currentUserService.getCurrentEmail()!!
             state.isStateInitialized = true
         }
 

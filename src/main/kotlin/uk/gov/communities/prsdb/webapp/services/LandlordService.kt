@@ -77,7 +77,7 @@ class LandlordService(
     fun createIndividualLandlord(
         baseUser: PrsdbUser,
         name: String,
-        email: String,
+        email: String?,
         phoneNumber: String,
         addressDataModel: AddressDataModel,
         countryOfResidence: String,
@@ -480,7 +480,7 @@ class LandlordService(
     private fun sendUpdateConfirmationEmail(
         landlordUpdate: IndividualLandlordUpdateModel,
         landlord: IndividualLandlord,
-        oldEmail: String,
+        oldEmail: String?,
     ) {
         val updatedDetail =
             when {
@@ -492,9 +492,10 @@ class LandlordService(
                 else -> null
             }
 
-        val emails = listOf(landlord.email, oldEmail).distinctBy { it.toNormalizedEmail() }
+        val emails = listOfNotNull(landlord.email, oldEmail).distinctBy { it.toNormalizedEmail() }
 
         updatedDetail?.let { detail ->
+            // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
             emails.forEach { email ->
                 individualUpdateConfirmationSender.sendEmail(
                     email,
@@ -520,13 +521,16 @@ class LandlordService(
     }
 
     private fun sendOrgUpdateConfirmationEmail(updatedDetail: String) {
-        orgUpdateConfirmationSender.sendEmail(
-            currentUserService.getCurrentEmail(),
-            OrganisationalLandlordUpdateConfirmation(
-                dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri(),
-                updatedDetail = "The $updatedDetail.",
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUserService.getCurrentEmail()?.let {
+            orgUpdateConfirmationSender.sendEmail(
+                it,
+                OrganisationalLandlordUpdateConfirmation(
+                    dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri(),
+                    updatedDetail = "The $updatedDetail.",
+                ),
+            )
+        }
         // TODO: PDJB-1274: Update emails to account for other users in the org
     }
 }

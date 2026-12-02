@@ -56,7 +56,7 @@ class PropertyDetailsLandlordViewModelBuilder {
                 ),
                 SummaryListRowViewModel(
                     fieldHeading = "landlordDetails.personalDetails.emailAddress",
-                    fieldValue = landlord.getDisplayEmail(),
+                    fieldValue = landlord.getDisplayEmail() ?: "commonText.notProvided",
                 ),
             )
 
@@ -120,7 +120,7 @@ class PropertyDetailsLandlordViewModelBuilder {
                 ),
                 SummaryListRowViewModel(
                     fieldHeading = "landlordDetails.personalDetails.emailAddress",
-                    fieldValue = landlord.email,
+                    fieldValue = landlord.email ?: "commonText.notProvided",
                 ),
                 SummaryListRowViewModel(
                     fieldHeading = "propertyDetails.landlordDetails.contactNumber",
