@@ -25,6 +25,8 @@ import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
 import uk.gov.communities.prsdb.webapp.controllers.ActingAsLandlordController.Companion.getActAsLandlordPath
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
+import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
+import uk.gov.communities.prsdb.webapp.models.dataModels.LandlordLastModifiedBy
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.DeactivatedPropertyLandlordViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.InactiveLandlordNotificationBannerViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.LandlordViewModel
@@ -72,6 +74,13 @@ class LandlordDetailsControllerTests(
 
     @MockitoBean
     private lateinit var actingAsLandlordService: ActingAsLandlordService
+
+    @BeforeEach
+    fun stubLastModifiedBy() {
+        whenever(landlordService.getLastModifiedBy(any())).thenAnswer {
+            LandlordLastModifiedBy.Landlord(it.getArgument<IndividualLandlord>(0).name)
+        }
+    }
 
     @Nested
     inner class GetUserLandlordDetailsTests {
@@ -610,20 +619,26 @@ class LandlordDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
         fun `getLandlordDetails shows the system operator wording when a system operator made the latest change`() {
-            whenever(landlordService.wasLastModifiedBySystemOperator(landlord)).thenReturn(true)
+            whenever(landlordService.getLastModifiedBy(landlord)).thenReturn(LandlordLastModifiedBy.SystemOperator)
 
             mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(landlord.id)).andExpect {
-                model { attribute("lastModifiedBySystemOperator", true) }
+                model {
+                    attribute("lastModifiedBySystemOperator", true)
+                    attributeDoesNotExist("lastModifiedByLandlordName")
+                }
             }
         }
 
         @Test
         @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
-        fun `getLandlordDetails shows the landlord's name when a system operator did not make the latest change`() {
-            whenever(landlordService.wasLastModifiedBySystemOperator(landlord)).thenReturn(false)
+        fun `getLandlordDetails shows the name of the landlord who made the latest change`() {
+            whenever(landlordService.getLastModifiedBy(landlord)).thenReturn(LandlordLastModifiedBy.Landlord("Joint Landlord"))
 
             mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(landlord.id)).andExpect {
-                model { attribute("lastModifiedBySystemOperator", false) }
+                model {
+                    attribute("lastModifiedByLandlordName", "Joint Landlord")
+                    attributeDoesNotExist("lastModifiedBySystemOperator")
+                }
             }
         }
 
@@ -795,7 +810,7 @@ class LandlordDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["SYSTEM_OPERATOR"])
         fun `getLandlordDetailsAsSystemOperator shows the system operator wording when a system operator made the latest change`() {
-            whenever(landlordService.wasLastModifiedBySystemOperator(individualLandlord)).thenReturn(true)
+            whenever(landlordService.getLastModifiedBy(individualLandlord)).thenReturn(LandlordLastModifiedBy.SystemOperator)
 
             mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
                 model { attribute("lastModifiedBySystemOperator", true) }

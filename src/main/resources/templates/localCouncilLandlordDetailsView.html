@@ -9,7 +9,7 @@
         <button th:replace="~{fragments/buttons/secondaryButton :: secondaryButton(buttonText=#{landlordDetails.systemOperatorView.actAsLandlordButton})}"></button>
     </form>
 
-    <div th:replace="~{fragments/lastModifiedInsetText :: lastModifiedInsetText(lastModifiedBy=${lastModifiedBySystemOperator} ? #{lastUpdated.systemOperator} : ${landlord.name}, lastModifiedDate=${lastModifiedDate})}"></div>
+    <div th:replace="~{fragments/lastModifiedInsetText :: lastModifiedInsetText(lastModifiedBy=${lastModifiedBySystemOperator} ? #{lastUpdated.systemOperator} : ${lastModifiedByLandlordName}, lastModifiedDate=${lastModifiedDate})}"></div>
 
     <div id="tabs" th:replace="~{fragments/tabs/tabs :: tabs(~{::#tabs/content()})}">
         <ul id="tab-headings" th:replace="~{fragments/tabs/tabsHeadingList :: tabsHeadingList(~{::#tab-headings/content()})}">

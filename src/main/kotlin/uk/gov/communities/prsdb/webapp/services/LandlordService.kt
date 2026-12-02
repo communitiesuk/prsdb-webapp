@@ -22,6 +22,7 @@ import uk.gov.communities.prsdb.webapp.exceptions.UpdateConflictException
 import uk.gov.communities.prsdb.webapp.helpers.extensions.StringExtensions.Companion.toNormalizedEmail
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.LandlordLastModifiedBy
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.updateModels.IndividualLandlordUpdateModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.updateModels.OrganisationLandlordUpdateModel
@@ -56,11 +57,18 @@ class LandlordService(
 
     fun getAnniversary(landlordId: Long): MonthDay? = retrieveLandlordById(landlordId)?.anniversary
 
-    fun wasLastModifiedBySystemOperator(landlord: IndividualLandlord): Boolean {
-        val lastModifiedBy = landlordRepository.findLastModifiedBySubjectIdentifier(landlord.id) ?: return false
-        // Other landlords can change this record too (e.g. reactivating a jointly owned property reactivates every
-        // landlord on it), and a system operator changing their own landlord record does so as the landlord
-        return lastModifiedBy != landlord.baseUser.id && systemOperatorService.isSystemOperator(lastModifiedBy)
+    fun getLastModifiedBy(landlord: IndividualLandlord): LandlordLastModifiedBy {
+        val lastModifiedBy = landlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)
+        // A system operator changing their own landlord record does so as the landlord
+        if (lastModifiedBy == null || lastModifiedBy == landlord.baseUser.id) {
+            return LandlordLastModifiedBy.Landlord(landlord.name)
+        }
+        if (systemOperatorService.isSystemOperator(lastModifiedBy)) {
+            return LandlordLastModifiedBy.SystemOperator
+        }
+        // Another landlord can change this record, e.g. reactivating a jointly owned property reactivates every landlord on it
+        val otherLandlord = userToLandlordService.getLandlordForBaseUserIdOrNull(lastModifiedBy)
+        return LandlordLastModifiedBy.Landlord(otherLandlord?.name ?: landlord.name)
     }
 
     @Transactional
