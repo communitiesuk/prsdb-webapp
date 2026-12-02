@@ -78,7 +78,7 @@ class BindingResultExtensionsTests {
     }
 
     @Test
-    fun `replaceBindingFailuresWithValidationErrors rejects a type mismatch on a field whose default passes validation with a hidden error`() {
+    fun `replaceBindingFailuresWithValidationErrors rejects type mismatches with hidden errors`() {
         // Arrange
         val bindingResult = bindAndValidate(mapOf("number" to "1", "type" to "VALID", "count" to "not-a-number"))
 
