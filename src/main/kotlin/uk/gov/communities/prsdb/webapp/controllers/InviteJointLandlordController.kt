@@ -22,6 +22,7 @@ import uk.gov.communities.prsdb.webapp.journeys.JourneyStepDispatcher
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.inviteJointLandlord.InviteJointLandlordJourneyFactory
 import uk.gov.communities.prsdb.webapp.journeys.shared.inviteJointLandlord.StartInviteJointLandlordStep
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
@@ -35,6 +36,7 @@ class InviteJointLandlordController(
     private val propertyOwnershipService: PropertyOwnershipService,
     private val jointLandlordInvitationService: JointLandlordInvitationService,
     private val userToLandlordService: UserToLandlordService,
+    private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
 ) {
     @GetMapping("/{*stepPath}")
     fun getUpdateStep(
@@ -83,7 +85,8 @@ class InviteJointLandlordController(
         val invitingLandlord = userToLandlordService.getCurrentLandlordForUser()
         val email = jointLandlordInvitationService.resendInvitation(invitationId, propertyOwnership, invitingLandlord)
         redirectAttributes.addFlashAttribute("resendInvitationEmail", email)
-        return "redirect:${PropertyDetailsController.getPropertyDetailsPath(propertyOwnershipId)}#$PEOPLE_RESPONSIBLE_FRAGMENT"
+        val propertyDetailsPath = PropertyDetailsController.getPropertyDetailsPath(propertyOwnershipId)
+        return "redirect:${actingAsLandlordSessionService.getLandlordPathForCurrentUser(propertyDetailsPath)}#$PEOPLE_RESPONSIBLE_FRAGMENT"
     }
 
     @GetMapping(CONFIRMATION_PATH_SEGMENT)
