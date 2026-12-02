@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.integration.pageObjects.pages
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.OUTSTANDING_ACTIONS_URL
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.ActingAsLandlordBanner
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Heading
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.InsetText
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Pagination
@@ -13,6 +14,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.B
 class OutstandingActionsPage(
     page: Page,
 ) : BasePage(page, OUTSTANDING_ACTIONS_URL) {
+    val actingAsLandlordBanner = ActingAsLandlordBanner(page)
     val heading = Heading.default(page)
     val hintText = Heading(page.locator("p.govuk-hint"))
     val bodyText = Heading(page.locator("header p.govuk-body"))
