@@ -75,7 +75,7 @@ data class PropertyProvideLaterStatus(
         private fun hasEpcDetails(compliance: PropertyCompliance): Boolean =
             compliance.hasEpcExemption ||
                 (
-                    !compliance.epcUrl.isNullOrBlank() &&
+                    !compliance.epcNumber.isNullOrBlank() &&
                         compliance.epcExpiryDate != null &&
                         !compliance.epcEnergyRating.isNullOrBlank()
                 )
