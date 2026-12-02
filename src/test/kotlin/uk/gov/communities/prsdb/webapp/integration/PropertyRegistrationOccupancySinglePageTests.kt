@@ -12,7 +12,7 @@ class PropertyRegistrationOccupancySinglePageTests : IntegrationTestWithImmutabl
     @Nested
     inner class OccupancyStep {
         @Test
-        fun `Submitting with no occupancy option selected returns an error`(page: Page) {
+        fun `Submitting with no occupancy option selected returns an error`() {
             val occupancyPage = navigator.skipToPropertyRegistrationOccupancyPage()
             occupancyPage.form.submit()
             assertThat(occupancyPage.form.getErrorMessage()).containsText("Select whether the property is occupied")
@@ -24,6 +24,8 @@ class PropertyRegistrationOccupancySinglePageTests : IntegrationTestWithImmutabl
         @Test
         fun `Submitting with a blank numberOfHouseholds field returns an error`() {
             val householdsPage = navigator.skipToTenancyDetailsHouseholdsPage()
+            BaseComponent.assertThat(householdsPage.form.householdsInput)
+                .hasAccessibleName("How many households live in this property?")
             householdsPage.form.submitPrimaryButton()
             assertThat(householdsPage.form.getErrorMessage()).containsText("Enter how many separate households, like 1 or 2")
         }
@@ -64,14 +66,16 @@ class PropertyRegistrationOccupancySinglePageTests : IntegrationTestWithImmutabl
     @Nested
     inner class NumberOfPeopleStep {
         @Test
-        fun `Submitting with a blank numberOfPeople field returns an error`(page: Page) {
+        fun `Submitting with a blank numberOfPeople field returns an error`() {
             val peoplePage = navigator.skipToTenancyDetailsPeoplePage()
+            BaseComponent.assertThat(peoplePage.form.peopleInput)
+                .hasAccessibleName("How many people live here in total?")
             peoplePage.form.submit()
             assertThat(peoplePage.form.getErrorMessage()).containsText("Enter how many people, like 2 or 5")
         }
 
         @Test
-        fun `Submitting with a non-numerical value in the numberOfPeople field returns an error`(page: Page) {
+        fun `Submitting with a non-numerical value in the numberOfPeople field returns an error`() {
             val peoplePage = navigator.skipToTenancyDetailsPeoplePage()
             peoplePage.submitNumOfPeople("not-a-number")
             assertThat(peoplePage.form.getErrorMessage())
@@ -79,7 +83,7 @@ class PropertyRegistrationOccupancySinglePageTests : IntegrationTestWithImmutabl
         }
 
         @Test
-        fun `Submitting with a non-integer number in the numberOfPeople field returns an error`(page: Page) {
+        fun `Submitting with a non-integer number in the numberOfPeople field returns an error`() {
             val peoplePage = navigator.skipToTenancyDetailsPeoplePage()
             peoplePage.submitNumOfPeople("2.3")
             assertThat(peoplePage.form.getErrorMessage())
@@ -87,7 +91,7 @@ class PropertyRegistrationOccupancySinglePageTests : IntegrationTestWithImmutabl
         }
 
         @Test
-        fun `Submitting with a negative integer in the numberOfPeople field returns an error`(page: Page) {
+        fun `Submitting with a negative integer in the numberOfPeople field returns an error`() {
             val peoplePage = navigator.skipToTenancyDetailsPeoplePage()
             peoplePage.submitNumOfPeople("-2")
             assertThat(peoplePage.form.getErrorMessage())
@@ -95,7 +99,7 @@ class PropertyRegistrationOccupancySinglePageTests : IntegrationTestWithImmutabl
         }
 
         @Test
-        fun `Submitting with a zero integer in the numberOfPeople field returns an error`(page: Page) {
+        fun `Submitting with a zero integer in the numberOfPeople field returns an error`() {
             val peoplePage = navigator.skipToTenancyDetailsPeoplePage()
             peoplePage.submitNumOfPeople(0)
             assertThat(peoplePage.form.getErrorMessage())

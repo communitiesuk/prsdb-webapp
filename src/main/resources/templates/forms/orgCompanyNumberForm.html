@@ -7,8 +7,10 @@
 <!--/*@thymesVar id="submitButtonText" type="java.lang.String"*/-->
 <!DOCTYPE html>
 <html id="form-content" th:replace="~{fragments/forms/questionPage :: questionPage(#{${fieldSetHeading}}, ${formModel}, ~{::#form-content/content()}, ${backUrl}, ${sectionHeaderInfo})}">
-    <th:block id="fieldset-content" th:replace="~{fragments/forms/fieldSet :: fieldSet(~{::#fieldset-content/content()}, 'companyNumber', #{${fieldSetHeading}}, null)}">
-        <div th:replace="~{fragments/forms/fixedWidthTextInput :: fixedWidthTextInput(null, 'companyNumber', #{${hint}}, 10)}"></div>
+    <th:block th:with="fieldSetHeadingLabelTo='companyNumber'">
+        <th:block id="fieldset-content" th:replace="~{fragments/forms/fieldSet :: fieldSet(~{::#fieldset-content/content()}, 'companyNumber', #{${fieldSetHeading}}, null)}">
+            <div th:replace="~{fragments/forms/fixedWidthTextInput :: fixedWidthTextInput(null, 'companyNumber', #{${hint}}, 10)}"></div>
+        </th:block>
     </th:block>
     <button th:replace="~{fragments/buttons/primaryButton :: primaryButton(#{${submitButtonText}})}"></button>
     <h2 class="govuk-heading-s" th:text="#{forms.orgCompanyNumber.whereToFind.header}">forms.orgCompanyNumber.whereToFind.header</h2>

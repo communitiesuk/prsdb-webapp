@@ -21,6 +21,7 @@ class SystemOperatorLandlordNotesJourneyTests : IntegrationTestWithMutableData("
 
         notesRow.clickNamedActionLinkAndWait("Change")
         val notesPage = assertPageIs(page, SystemOperatorLandlordNotesFormPage::class, urlArguments)
+        assertThat(notesPage.form.notesInput).hasAccessibleName("Notes on this landlord record")
         notesPage.submitNotes("Changed email at the landlord's request\nTicket 123")
 
         val updatedDetailsPage = assertPageIs(page, SystemOperatorViewLandlordDetailsPage::class, urlArguments)

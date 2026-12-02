@@ -6,10 +6,12 @@
 <!DOCTYPE html>
 <html th:replace="~{fragments/forms/questionPage :: questionPage(#{${fieldSetHeading}}, ${formModel}, ~{::#form-content}, ${backUrl}, null)}">
 <th:block id="form-content">
-    <th:block id="fieldset-content"
-              th:replace="~{fragments/forms/fieldSet :: fieldSet(~{::#fieldset-content/content()}, 'notes', #{${fieldSetHeading}}, #{${fieldSetHint}})}">
-        <div th:replace="~{fragments/forms/textArea :: textArea(null, 'notes', null)}">
-        </div>
+    <th:block th:with="fieldSetHeadingLabelTo='notes'">
+        <th:block id="fieldset-content"
+                  th:replace="~{fragments/forms/fieldSet :: fieldSet(~{::#fieldset-content/content()}, 'notes', #{${fieldSetHeading}}, #{${fieldSetHint}})}">
+            <div th:replace="~{fragments/forms/textArea :: textArea(null, 'notes', null)}">
+            </div>
+        </th:block>
     </th:block>
     <button th:replace="~{fragments/buttons/transactionSubmitButton :: transactionSubmitButton(#{${submitButtonText}})}"></button>
 </th:block>
