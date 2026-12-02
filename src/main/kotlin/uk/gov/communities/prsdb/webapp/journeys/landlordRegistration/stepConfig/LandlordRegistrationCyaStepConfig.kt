@@ -291,7 +291,7 @@ class LandlordRegistrationCyaStepConfig(
         val verified = state.identityTask.getIsIdentityVerified()
         return listOf(
             SummaryListRowViewModel.forCheckYourAnswersPage(
-                "registerAsALandlord.orgCheckAnswers.yourDetails.name",
+                "forms.personalDetails.name",
                 state.identityTask.getName(),
                 if (verified) {
                     Destination.Nowhere()
@@ -300,7 +300,7 @@ class LandlordRegistrationCyaStepConfig(
                 },
             ),
             SummaryListRowViewModel.forCheckYourAnswersPage(
-                "registerAsALandlord.orgCheckAnswers.yourDetails.dateOfBirth",
+                "forms.personalDetails.dateOfBirth",
                 state.identityTask.getDateOfBirth(),
                 if (verified) {
                     Destination.Nowhere()
@@ -312,7 +312,7 @@ class LandlordRegistrationCyaStepConfig(
                 },
             ),
             SummaryListRowViewModel.forCheckYourAnswersPage(
-                "registerAsALandlord.orgCheckAnswers.yourDetails.email",
+                "forms.contactDetails.email",
                 state.emailStep.formModel.notNullValue(EmailFormModel::emailAddress),
                 Destination.VisitableStep(
                     state.emailStep,
@@ -320,7 +320,7 @@ class LandlordRegistrationCyaStepConfig(
                 ),
             ),
             SummaryListRowViewModel.forCheckYourAnswersPage(
-                "registerAsALandlord.orgCheckAnswers.yourDetails.phoneNumber",
+                "forms.contactDetails.phoneNumber",
                 state.phoneNumberStep.formModel.notNullValue(PhoneNumberFormModel::phoneNumber),
                 Destination.VisitableStep(
                     state.phoneNumberStep,
@@ -494,25 +494,25 @@ class LandlordRegistrationCyaStepConfig(
         val rows =
             listOf(
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.dateOfBirth",
+                    "forms.personalDetails.dateOfBirth",
                     org.leadTrusteeTask.leadTrusteeDobStep.formModel
                         .toLocalDateOrNull(),
                     Destination.Nowhere(),
                 ),
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.email",
+                    "forms.contactDetails.email",
                     org.leadTrusteeTask.leadTrusteeEmailStep.formModel
                         .notNullValue(LeadTrusteeEmailFormModel::emailAddress),
                     Destination.Nowhere(),
                 ),
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.phoneNumber",
+                    "forms.contactDetails.phoneNumber",
                     org.leadTrusteeTask.leadTrusteePhoneStep.formModel
                         .notNullValue(LeadTrusteePhoneFormModel::phoneNumber),
                     Destination.Nowhere(),
                 ),
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.address",
+                    "forms.contactDetails.address",
                     org.leadTrusteeTask.trusteeAddressTask
                         .getAddress()
                         .toMultiLineAddress()
@@ -548,12 +548,12 @@ class LandlordRegistrationCyaStepConfig(
         val rows =
             listOf(
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.email",
+                    "forms.contactDetails.email",
                     mainContact.notNullValue(OrgMainContactFormModel::emailAddress),
                     Destination.Nowhere(),
                 ),
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.phoneNumber",
+                    "forms.contactDetails.phoneNumber",
                     mainContact.notNullValue(OrgMainContactFormModel::phoneNumber),
                     Destination.Nowhere(),
                 ),
