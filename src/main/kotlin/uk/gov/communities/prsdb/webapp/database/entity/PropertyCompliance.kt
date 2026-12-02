@@ -50,7 +50,7 @@ class PropertyCompliance() : ModifiableAuditableEntity() {
 
     var electricalCertType: CertificateType? = null
 
-    var epcUrl: String? = null
+    var epcNumber: String? = null
 
     var epcExpiryDate: LocalDate? = null
 
@@ -100,11 +100,11 @@ class PropertyCompliance() : ModifiableAuditableEntity() {
 
     val epcHasFaults: Boolean
         get() =
-            (!hasEpcUrl && !hasEpcExemption) ||
+            (!hasEpcNumber && !hasEpcExemption) ||
                 (isEpcRatingLow == true && (isEpcExpired == false || tenancyStartedBeforeEpcExpiry == true))
 
-    val hasEpcUrl: Boolean
-        get() = epcUrl != null
+    val hasEpcNumber: Boolean
+        get() = epcNumber != null
 
     val isEpcExpiredAfterTenancyStart: Boolean
         get() = isEpcExpired == true && tenancyStartedBeforeEpcExpiry == false
@@ -131,7 +131,7 @@ class PropertyCompliance() : ModifiableAuditableEntity() {
         eicrExpiryDate: LocalDate? = null,
         eicIssueDate: LocalDate? = null,
         electricalCertType: CertificateType? = null,
-        epcUrl: String? = null,
+        epcNumber: String? = null,
         epcExpiryDate: LocalDate? = null,
         tenancyStartedBeforeEpcExpiry: Boolean? = null,
         epcEnergyRating: String? = null,
@@ -148,7 +148,7 @@ class PropertyCompliance() : ModifiableAuditableEntity() {
         this.eicrExpiryDate = eicrExpiryDate
         this.eicIssueDate = eicIssueDate
         this.electricalCertType = electricalCertType
-        this.epcUrl = epcUrl
+        this.epcNumber = epcNumber
         this.epcExpiryDate = epcExpiryDate
         this.tenancyStartedBeforeEpcExpiry = tenancyStartedBeforeEpcExpiry
         this.epcEnergyRating = epcEnergyRating

@@ -170,15 +170,15 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
 
         val savedCompliance =
             jdbcTemplate.queryForMap(
-                "SELECT has_gas_supply, gas_safety_cert_provide_later, electrical_safety_cert_provide_later, epc_provide_later, epc_url " +
-                    "FROM property_compliance WHERE property_ownership_id = ?",
+                "SELECT has_gas_supply, gas_safety_cert_provide_later, electrical_safety_cert_provide_later, epc_provide_later, " +
+                    "epc_number FROM property_compliance WHERE property_ownership_id = ?",
                 INACTIVE_PROPERTY_WITH_ALL_DETAILS_TO_PROVIDE_LATER,
             )
         assertEquals(false, savedCompliance["has_gas_supply"])
         assertEquals(false, savedCompliance["gas_safety_cert_provide_later"])
         assertEquals(false, savedCompliance["electrical_safety_cert_provide_later"])
         assertEquals(false, savedCompliance["epc_provide_later"])
-        assertNotNull(savedCompliance["epc_url"])
+        assertNotNull(savedCompliance["epc_number"])
         verify(confirmationEmailSender).sendEmail(any(), any())
     }
 

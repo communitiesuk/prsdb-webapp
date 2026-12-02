@@ -39,7 +39,7 @@ class TrusteeAddressTask(
         )
 
     override val selectAddressContentProperties: Map<String, Any?> =
-        mapOf("title" to "addressForms.selectAddress.trusteeRegistration.pageTitle")
+        mapOf("fieldSetHeading" to "addressForms.selectAddress.trusteeRegistration.fieldSetHeading")
 
     override val manualAddressContentProperties: Map<String, Any?> =
         mapOf(

@@ -65,7 +65,7 @@ class LandlordDetailsController(
     private val actingAsLandlordService: ActingAsLandlordService,
 ) {
     @AllowIfLandlord
-    @GetMapping(LANDLORD_DETAILS_FOR_LANDLORD_ROUTE)
+    @GetMapping(LANDLORD_DETAILS_FOR_LANDLORD_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_DETAILS_FOR_LANDLORD_ROUTE")
     fun getUserLandlordDetails(model: Model): String {
         val landlord = userToLandlordService.getCurrentLandlordForUser()
 
