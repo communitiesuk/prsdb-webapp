@@ -117,7 +117,10 @@ class DefaultSecurityConfig(
                 "connect-src 'self' $PLAUSIBLE_URL; " +
                 "img-src 'self'; " +
                 "style-src 'self'; " +
-                "object-src 'none'; base-uri 'none'; frame-ancestors 'none';"
+                "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; " +
+                // Form submissions can redirect to GOV.UK One Login and internal access (e.g. when signing out), and
+                // their subdomains redirect to each other, so they must be allowed as form-action redirect targets
+                "form-action 'self' https://*.account.gov.uk https://*.service.security.gov.uk;"
 
         // The permission policy directives are from:
         // https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy#directives
