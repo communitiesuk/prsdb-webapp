@@ -22,10 +22,15 @@ class PropertyRegistrationOccupancySinglePageTests : IntegrationTestWithImmutabl
     @Nested
     inner class NumberOfHouseholdsStep {
         @Test
-        fun `Submitting with a blank numberOfHouseholds field returns an error`() {
+        fun `The numberOfHouseholds input is labelled by the question`() {
             val householdsPage = navigator.skipToTenancyDetailsHouseholdsPage()
             BaseComponent.assertThat(householdsPage.form.householdsInput)
                 .hasAccessibleName("How many households live in this property?")
+        }
+
+        @Test
+        fun `Submitting with a blank numberOfHouseholds field returns an error`() {
+            val householdsPage = navigator.skipToTenancyDetailsHouseholdsPage()
             householdsPage.form.submitPrimaryButton()
             assertThat(householdsPage.form.getErrorMessage()).containsText("Enter how many separate households, like 1 or 2")
         }
@@ -66,10 +71,15 @@ class PropertyRegistrationOccupancySinglePageTests : IntegrationTestWithImmutabl
     @Nested
     inner class NumberOfPeopleStep {
         @Test
-        fun `Submitting with a blank numberOfPeople field returns an error`() {
+        fun `The numberOfPeople input is labelled by the question`() {
             val peoplePage = navigator.skipToTenancyDetailsPeoplePage()
             BaseComponent.assertThat(peoplePage.form.peopleInput)
                 .hasAccessibleName("How many people live here in total?")
+        }
+
+        @Test
+        fun `Submitting with a blank numberOfPeople field returns an error`() {
+            val peoplePage = navigator.skipToTenancyDetailsPeoplePage()
             peoplePage.form.submit()
             assertThat(peoplePage.form.getErrorMessage()).containsText("Enter how many people, like 2 or 5")
         }

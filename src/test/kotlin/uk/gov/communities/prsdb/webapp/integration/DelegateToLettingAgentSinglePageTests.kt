@@ -13,10 +13,15 @@ class DelegateToLettingAgentSinglePageTests : IntegrationTestWithMutableData("da
     @Nested
     inner class AllowLettingAgentPage {
         @Test
-        fun `submitting an empty email address returns an error`() {
+        fun `the email input is labelled by the question`() {
             val allowLettingAgentPage = navigator.goToDelegateToLettingAgentAllowLettingAgentPage(PROPERTY_OWNERSHIP_ID)
             assertThat(allowLettingAgentPage.form.emailInput)
                 .hasAccessibleName("What is your letting agent or property manager’s email address?")
+        }
+
+        @Test
+        fun `submitting an empty email address returns an error`() {
+            val allowLettingAgentPage = navigator.goToDelegateToLettingAgentAllowLettingAgentPage(PROPERTY_OWNERSHIP_ID)
 
             allowLettingAgentPage.submitEmail("")
 
