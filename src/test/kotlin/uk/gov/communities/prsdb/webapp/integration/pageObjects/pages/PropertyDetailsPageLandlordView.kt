@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.integration.pageObjects.pages
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.ActingAsLandlordBanner
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Button
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Link
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.NotificationBanner
@@ -45,6 +46,8 @@ class PropertyDetailsPageLandlordView(
         get() = page.locator("p:has-text('If there are other landlords')")
 
     val notificationBanner = NotificationBannerPropertyDetailsLandlordView(page)
+
+    val actingAsLandlordBanner = ActingAsLandlordBanner(page)
 
     val freeholderSection: Locator
         get() = page.locator("#freeholder-section")
