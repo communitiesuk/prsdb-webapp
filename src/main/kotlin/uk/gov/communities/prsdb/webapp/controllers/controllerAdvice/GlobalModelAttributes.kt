@@ -100,10 +100,7 @@ class GlobalModelAttributes(
             model.addAttribute("showServiceNavigation", true)
         }
 
-        val navLinks = mutableListOf<NavigationLinkViewModel>()
-        dashboardUrlProvider.getDashboardUrlForCurrentUser()?.let { dashboardUrl ->
-            navLinks.add(NavigationLinkViewModel(dashboardUrl, "navLink.dashboard.title", uri == dashboardUrl))
-        }
+        val navLinks = dashboardUrlProvider.getDashboardNavLinksForCurrentUser(uri).toMutableList()
         manageTeamMembersUrlProvider.getManageTeamMembersUrlForCurrentUser()?.let { manageTeamMembersUrl ->
             navLinks.add(NavigationLinkViewModel(manageTeamMembersUrl, "navLink.manageTeamMembers.title", uri == manageTeamMembersUrl))
         }

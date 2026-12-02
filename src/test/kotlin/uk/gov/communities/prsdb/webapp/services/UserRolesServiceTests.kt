@@ -11,11 +11,12 @@ import uk.gov.communities.prsdb.webapp.constants.ROLE_LOCAL_COUNCIL_USER
 import uk.gov.communities.prsdb.webapp.constants.ROLE_ORG_ADMIN
 import uk.gov.communities.prsdb.webapp.constants.ROLE_ORG_EDITOR
 import uk.gov.communities.prsdb.webapp.constants.ROLE_SYSTEM_OPERATOR
+import uk.gov.communities.prsdb.webapp.constants.ROLE_SYSTEM_OPERATOR_ADMIN
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
+import uk.gov.communities.prsdb.webapp.constants.enums.SystemOperatorRole
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.LocalCouncilUserRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
-import uk.gov.communities.prsdb.webapp.database.repository.SystemOperatorRepository
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLocalCouncilData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPrsdbUserData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockSystemOperatorData
@@ -24,7 +25,7 @@ class UserRolesServiceTests {
     private lateinit var individualLandlordRepository: IndividualLandlordRepository
     private lateinit var organisationalLandlordUserRepository: OrganisationalLandlordUserRepository
     private lateinit var localCouncilUserRepository: LocalCouncilUserRepository
-    private lateinit var systemOperatorRepository: SystemOperatorRepository
+    private lateinit var systemOperatorService: SystemOperatorService
     private lateinit var userRolesService: UserRolesService
 
     @BeforeEach
@@ -32,13 +33,13 @@ class UserRolesServiceTests {
         individualLandlordRepository = Mockito.mock(IndividualLandlordRepository::class.java)
         organisationalLandlordUserRepository = Mockito.mock(OrganisationalLandlordUserRepository::class.java)
         localCouncilUserRepository = Mockito.mock(LocalCouncilUserRepository::class.java)
-        systemOperatorRepository = Mockito.mock(SystemOperatorRepository::class.java)
+        systemOperatorService = Mockito.mock(SystemOperatorService::class.java)
         userRolesService =
             UserRolesService(
                 individualLandlordRepository,
                 organisationalLandlordUserRepository,
                 localCouncilUserRepository,
-                systemOperatorRepository,
+                systemOperatorService,
             )
     }
 
@@ -96,10 +97,7 @@ class UserRolesServiceTests {
     fun `getAllRolesForSubjectId returns ROLE_SYSTEM_OPERATOR for a system operator user`() {
         // Arrange
         val baseUser = MockPrsdbUserData.createPrsdbUser()
-        val systemOperator = MockSystemOperatorData.createSystemOperator(baseUser)
-
-        whenever(systemOperatorRepository.findByBaseUser_Id(baseUser.id))
-            .thenReturn(systemOperator)
+        whenever(systemOperatorService.findSystemOperator(baseUser.id)).thenReturn(MockSystemOperatorData.createSystemOperator(baseUser))
 
         // Act
         val roles = userRolesService.getAllRolesForSubjectId(baseUser.id)
@@ -107,6 +105,24 @@ class UserRolesServiceTests {
         // Assert
         Assertions.assertEquals(1, roles.size)
         Assertions.assertEquals(ROLE_SYSTEM_OPERATOR, roles[0])
+    }
+
+    @Test
+    fun `getAllRolesForSubjectId returns ROLE_SYSTEM_OPERATOR and ROLE_SYSTEM_OPERATOR_ADMIN for a system operator admin`() {
+        // Arrange
+        val baseUser = MockPrsdbUserData.createPrsdbUser()
+        val systemOperator = MockSystemOperatorData.createSystemOperator(baseUser, role = SystemOperatorRole.ADMIN)
+
+        whenever(systemOperatorService.findSystemOperator(baseUser.id))
+            .thenReturn(systemOperator)
+
+        // Act
+        val roles = userRolesService.getAllRolesForSubjectId(baseUser.id)
+
+        // Assert
+        Assertions.assertEquals(2, roles.size)
+        Assertions.assertTrue(roles.contains(ROLE_SYSTEM_OPERATOR))
+        Assertions.assertTrue(roles.contains(ROLE_SYSTEM_OPERATOR_ADMIN))
     }
 
     @Test
@@ -182,10 +198,7 @@ class UserRolesServiceTests {
     fun `getLandlordRolesForSubjectId returns no roles for a system operator user`() {
         // Arrange
         val baseUser = MockPrsdbUserData.createPrsdbUser()
-        val systemOperator = MockSystemOperatorData.createSystemOperator(baseUser)
-
-        whenever(systemOperatorRepository.findByBaseUser_Id(baseUser.id))
-            .thenReturn(systemOperator)
+        whenever(systemOperatorService.findSystemOperator(baseUser.id)).thenReturn(MockSystemOperatorData.createSystemOperator(baseUser))
 
         // Act
         val roles = userRolesService.getLandlordRolesForSubjectId(baseUser.id)
@@ -247,10 +260,7 @@ class UserRolesServiceTests {
     fun `getLocalCouncilRolesForSubjectId returns ROLE_SYSTEM_OPERATOR for a system operator user`() {
         // Arrange
         val baseUser = MockPrsdbUserData.createPrsdbUser()
-        val systemOperator = MockSystemOperatorData.createSystemOperator(baseUser)
-
-        whenever(systemOperatorRepository.findByBaseUser_Id(baseUser.id))
-            .thenReturn(systemOperator)
+        whenever(systemOperatorService.findSystemOperator(baseUser.id)).thenReturn(MockSystemOperatorData.createSystemOperator(baseUser))
 
         // Act
         val roles = userRolesService.getLocalCouncilRolesForSubjectId(baseUser.id)
@@ -258,6 +268,24 @@ class UserRolesServiceTests {
         // Assert
         Assertions.assertEquals(1, roles.size)
         Assertions.assertTrue(roles.contains(ROLE_SYSTEM_OPERATOR))
+    }
+
+    @Test
+    fun `getLocalCouncilRolesForSubjectId returns ROLE_SYSTEM_OPERATOR and ROLE_SYSTEM_OPERATOR_ADMIN for a system operator admin`() {
+        // Arrange
+        val baseUser = MockPrsdbUserData.createPrsdbUser()
+        val systemOperator = MockSystemOperatorData.createSystemOperator(baseUser, role = SystemOperatorRole.ADMIN)
+
+        whenever(systemOperatorService.findSystemOperator(baseUser.id))
+            .thenReturn(systemOperator)
+
+        // Act
+        val roles = userRolesService.getLocalCouncilRolesForSubjectId(baseUser.id)
+
+        // Assert
+        Assertions.assertEquals(2, roles.size)
+        Assertions.assertTrue(roles.contains(ROLE_SYSTEM_OPERATOR))
+        Assertions.assertTrue(roles.contains(ROLE_SYSTEM_OPERATOR_ADMIN))
     }
 
     @Test

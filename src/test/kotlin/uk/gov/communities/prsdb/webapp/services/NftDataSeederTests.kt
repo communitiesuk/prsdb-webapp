@@ -22,6 +22,7 @@ import org.springframework.test.context.TestPropertySource
 import uk.gov.communities.prsdb.webapp.TestcontainersConfiguration
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
+import uk.gov.communities.prsdb.webapp.constants.enums.SystemOperatorRole
 import uk.gov.communities.prsdb.webapp.database.dao.NftDataSeederDao
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordIncompletePropertiesRepository
@@ -149,6 +150,14 @@ class NftDataSeederTests(
 
         assertEquals(numOfLandlords.toLong(), landlordRepository.count())
         assertEquals(numOfProperties.toLong(), propertyOwnershipRepository.count() + incompletePropertiesRepository.count())
+    }
+
+    @Test
+    fun `seedDatabase seeds exactly one system operator admin and the rest as standard`() {
+        newSeeder(minimumFreeAddresses = 100).seedDatabase()
+
+        assertEquals(1L, countSystemOperatorsWithRole(SystemOperatorRole.ADMIN))
+        assertEquals(1L, countSystemOperatorsWithRole(SystemOperatorRole.STANDARD))
     }
 
     @Test
@@ -918,6 +927,13 @@ class NftDataSeederTests(
         }
         return captureSeedSnapshot()
     }
+
+    private fun countSystemOperatorsWithRole(role: SystemOperatorRole): Long =
+        jdbcTemplate.queryForObject(
+            "SELECT count(*) FROM system_operator WHERE role = ?",
+            Long::class.java,
+            role.ordinal,
+        )!!
 
     private fun countRows(tableName: String): Long =
         jdbcTemplate.queryForObject(

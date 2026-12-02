@@ -188,7 +188,7 @@ class PropertyOwnershipService(
 
         if (isLocalCouncil) return propertyOwnership
 
-        val isLandlord = landlord != null && propertyOwnership.landlords.any { it.id == landlord.id }
+        val isLandlord = landlord != null && propertyOwnership.isOwnedBy(landlord)
 
         if (isLandlord) return propertyOwnership
 
@@ -213,7 +213,7 @@ class PropertyOwnershipService(
     fun getPropertyRenewalDate(propertyOwnershipId: Long): LocalDate = getPropertyOwnership(propertyOwnershipId).renewalDate
 
     fun getPropertyPaidForUntil(propertyOwnershipId: Long): LocalDate =
-        retrievePropertyOwnershipByIdRegardlessOfActiveStatus(propertyOwnershipId).paidForUntil
+        getPropertyOwnershipRegardlessOfActiveStatus(propertyOwnershipId).paidForUntil
 
     fun getLettingAgentAccess(propertyOwnershipId: Long): LettingAgentAccess? {
         if (!hasLettingAgent(propertyOwnershipId)) return null
@@ -247,14 +247,14 @@ class PropertyOwnershipService(
 
     fun isCurrentUserLandlord(propertyOwnershipId: Long): Boolean {
         val landlord = userToLandlordService.getCurrentLandlordForUserOrNull() ?: return false
-        return getPropertyOwnership(propertyOwnershipId).landlords.any { it.id == landlord.id }
+        return getPropertyOwnership(propertyOwnershipId).isOwnedBy(landlord)
     }
 
     fun getInactivePropertyOwnershipForCurrentLandlord(propertyOwnershipId: Long): PropertyOwnership {
         val landlord = userToLandlordService.getCurrentLandlordForUserOrNull()
         val propertyOwnership = propertyOwnershipRepository.findByIdAndIsActiveFalse(propertyOwnershipId)
 
-        if (landlord == null || propertyOwnership == null || propertyOwnership.landlords.none { it.id == landlord.id }) {
+        if (landlord == null || propertyOwnership == null || !propertyOwnership.isOwnedBy(landlord)) {
             throw ResponseStatusException(
                 HttpStatus.NOT_FOUND,
                 "No inactive property ownership $propertyOwnershipId found for the current landlord",
@@ -313,7 +313,7 @@ class PropertyOwnershipService(
     fun retrievePropertyOwnershipById(propertyOwnershipId: Long): PropertyOwnership? =
         propertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnershipId)
 
-    private fun retrievePropertyOwnershipByIdRegardlessOfActiveStatus(propertyOwnershipId: Long): PropertyOwnership =
+    fun getPropertyOwnershipRegardlessOfActiveStatus(propertyOwnershipId: Long): PropertyOwnership =
         propertyOwnershipRepository.findById(propertyOwnershipId).orElseThrow {
             ResponseStatusException(HttpStatus.NOT_FOUND, "Property ownership $propertyOwnershipId not found")
         }
@@ -640,6 +640,18 @@ class PropertyOwnershipService(
     }
 
     @Transactional
+    fun updateSystemOperatorNotes(
+        id: Long,
+        notes: String,
+        initialLastModifiedDate: Instant,
+    ) {
+        val propertyOwnership = getPropertyOwnershipRegardlessOfActiveStatus(id)
+        throwErrorIfLastModifiedDatesConflict(propertyOwnership, initialLastModifiedDate)
+        propertyOwnership.updateSystemOperatorNotes(notes.ifBlank { null })
+        propertyOwnershipRepository.save(propertyOwnership)
+    }
+
+    @Transactional
     fun updateRentIncludesBills(
         id: Long,
         billsIncludedList: String?,
@@ -710,7 +722,7 @@ class PropertyOwnershipService(
         propertyOwnershipId: Long,
         paidForUntil: LocalDate,
     ) {
-        val propertyOwnership = retrievePropertyOwnershipByIdRegardlessOfActiveStatus(propertyOwnershipId)
+        val propertyOwnership = getPropertyOwnershipRegardlessOfActiveStatus(propertyOwnershipId)
         propertyOwnership.updatePaidForUntil(paidForUntil)
         propertyOwnershipRepository.save(propertyOwnership)
     }

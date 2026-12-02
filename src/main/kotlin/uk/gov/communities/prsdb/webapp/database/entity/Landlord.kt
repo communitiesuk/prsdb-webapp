@@ -15,6 +15,7 @@ import jakarta.persistence.OneToOne
 import jakarta.persistence.Transient
 import org.hibernate.envers.Audited
 import org.hibernate.envers.RelationTargetAuditMode
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_NOTES_MAX_LENGTH
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
 import java.time.LocalDate
 import java.time.MonthDay
@@ -69,6 +70,10 @@ abstract class Landlord : ModifiableAuditableEntity() {
     open var lastDeactivatedDate: LocalDate? = null
         protected set
 
+    @Column(name = "system_operator_notes", length = SYSTEM_OPERATOR_NOTES_MAX_LENGTH)
+    open var systemOperatorNotes: String? = null
+        protected set
+
     val anniversary: MonthDay?
         get() {
             val day = anniversaryDay
@@ -101,5 +106,9 @@ abstract class Landlord : ModifiableAuditableEntity() {
     fun reactivate() {
         isActive = true
         lastDeactivatedDate = null
+    }
+
+    fun updateSystemOperatorNotes(notes: String?) {
+        systemOperatorNotes = notes
     }
 }

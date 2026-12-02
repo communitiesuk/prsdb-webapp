@@ -394,7 +394,7 @@ class LandlordStateSessionBuilder(
 
         fun beforePhoneNumber() = beforeEmail().withEmail()
 
-        fun beforeCountryOfResidence() =
+        fun beforeAddressInUk() =
             beforeLandlordType()
                 .withLandlordType(LandlordType.INDIVIDUAL)
 
@@ -465,7 +465,9 @@ class LandlordStateSessionBuilder(
 
         fun beforeOrgCheckAnswers() = beforeOrgMainContact().withOrgMainContact()
 
-        fun beforeLookupAddress() = beforeCountryOfResidence().withEnglandOrWalesResidence()
+        fun beforeLookupAddress() = beforeAddressInUk().withAddressInUk()
+
+        fun beforeNonUkManualAddress() = beforeAddressInUk().withAddressInUk(false)
 
         fun beforeSelectAddress() = beforeLookupAddress().withLookupAddress()
 

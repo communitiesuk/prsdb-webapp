@@ -100,5 +100,5 @@ The full checklist covers:
 - TODO comments for this ticket searched for and removed
 - Seed data updated
 - `NftDataSeeder` updated for schema changes
-- Special release instructions added as checklist items to a draft PR
+- Special release instructions added to the Jira release ticket, referencing the ticket number
 - QA instructions added to the ticket

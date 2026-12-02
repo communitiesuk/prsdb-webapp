@@ -194,17 +194,21 @@ class GlobalModelAttributesTests {
     }
 
     @Test
-    fun `addGlobalModelAttributes adds a dashboard nav link pointing at the current user's dashboard`() {
+    fun `addGlobalModelAttributes adds the dashboard nav links for the current page`() {
+        // Arrange
         whenever(messageSource.getMessage(eq("serviceName"), anyOrNull(), any<String>(), any()))
             .thenReturn(defaultServiceName)
-        whenever(dashboardUrlProvider.getDashboardUrlForCurrentUser()).thenReturn("/landlord/dashboard")
+        val dashboardLink = NavigationLinkViewModel("/landlord/dashboard", "navLink.dashboard.title", true)
+        whenever(dashboardUrlProvider.getDashboardNavLinksForCurrentUser("/landlord/dashboard")).thenReturn(listOf(dashboardLink))
         val globalModelAttributes = createGlobalModelAttributes()
         val model = ExtendedModelMap()
         val request = MockHttpServletRequest()
         request.requestURI = "/landlord/dashboard"
 
+        // Act
         globalModelAttributes.addGlobalModelAttributes(model, request)
 
+        // Assert
         @Suppress("UNCHECKED_CAST")
         val navLinks = model["navLinks"] as List<NavigationLinkViewModel>
         assertEquals(1, navLinks.size)
@@ -214,88 +218,45 @@ class GlobalModelAttributesTests {
     }
 
     @Test
-    fun `addGlobalModelAttributes marks the dashboard link unselected when not on the dashboard`() {
-        whenever(messageSource.getMessage(eq("serviceName"), anyOrNull(), any<String>(), any()))
-            .thenReturn(defaultServiceName)
-        whenever(dashboardUrlProvider.getDashboardUrlForCurrentUser()).thenReturn("/landlord/dashboard")
-        val globalModelAttributes = createGlobalModelAttributes()
-        val model = ExtendedModelMap()
-        val request = MockHttpServletRequest()
-        request.requestURI = "/landlord/incomplete-properties"
-
-        globalModelAttributes.addGlobalModelAttributes(model, request)
-
-        @Suppress("UNCHECKED_CAST")
-        val navLinks = model["navLinks"] as List<NavigationLinkViewModel>
-        assertEquals(1, navLinks.size)
-        assertEquals("/landlord/dashboard", navLinks[0].href)
-        assertFalse(navLinks[0].isActive)
-    }
-
-    @Test
-    fun `addGlobalModelAttributes adds the dashboard nav link on pages without a service-specific route`() {
-        whenever(messageSource.getMessage(eq("serviceName"), anyOrNull(), any<String>(), any()))
-            .thenReturn(defaultServiceName)
-        whenever(dashboardUrlProvider.getDashboardUrlForCurrentUser()).thenReturn("/landlord/dashboard")
-        val globalModelAttributes = createGlobalModelAttributes()
-        val model = ExtendedModelMap()
-        val request = MockHttpServletRequest()
-        request.requestURI = "/cookies"
-
-        globalModelAttributes.addGlobalModelAttributes(model, request)
-
-        @Suppress("UNCHECKED_CAST")
-        val navLinks = model["navLinks"] as List<NavigationLinkViewModel>
-        assertEquals(1, navLinks.size)
-        assertEquals("/landlord/dashboard", navLinks[0].href)
-        assertFalse(navLinks[0].isActive)
-    }
-
-    @Test
-    fun `addGlobalModelAttributes points the dashboard link at the local council dashboard for a local council user`() {
+    fun `addGlobalModelAttributes adds every dashboard nav link before the manage team members link`() {
+        // Arrange
         whenever(messageSource.getMessage(eq("localCouncilServiceName"), anyOrNull(), any<String>(), any()))
             .thenReturn(customServiceName)
-        whenever(dashboardUrlProvider.getDashboardUrlForCurrentUser()).thenReturn("/local-council/dashboard")
-        val globalModelAttributes = createGlobalModelAttributes()
-        val model = ExtendedModelMap()
-        val request = MockHttpServletRequest()
-        request.requestURI = "/local-council/dashboard"
-
-        globalModelAttributes.addGlobalModelAttributes(model, request)
-
-        @Suppress("UNCHECKED_CAST")
-        val navLinks = model["navLinks"] as List<NavigationLinkViewModel>
-        assertEquals(1, navLinks.size)
-        assertEquals("/local-council/dashboard", navLinks[0].href)
-        assertEquals("navLink.dashboard.title", navLinks[0].messageProperty)
-        assertTrue(navLinks[0].isActive)
-    }
-
-    @Test
-    fun `addGlobalModelAttributes points the dashboard link at the system operator dashboard for a system operator`() {
-        whenever(messageSource.getMessage(eq("localCouncilServiceName"), anyOrNull(), any<String>(), any()))
-            .thenReturn(customServiceName)
-        whenever(dashboardUrlProvider.getDashboardUrlForCurrentUser()).thenReturn("/system-operator/dashboard")
+        val actingLinks =
+            listOf(
+                NavigationLinkViewModel("/system-operator/landlord/dashboard", "navLink.landlordDashboard.title", false),
+                NavigationLinkViewModel("/system-operator/dashboard", "navLink.systemOperatorDashboard.title", true),
+            )
+        whenever(dashboardUrlProvider.getDashboardNavLinksForCurrentUser("/system-operator/dashboard")).thenReturn(actingLinks)
+        whenever(manageTeamMembersUrlProvider.getManageTeamMembersUrlForCurrentUser()).thenReturn("/landlord/team-members")
         val globalModelAttributes = createGlobalModelAttributes()
         val model = ExtendedModelMap()
         val request = MockHttpServletRequest()
         request.requestURI = "/system-operator/dashboard"
 
+        // Act
         globalModelAttributes.addGlobalModelAttributes(model, request)
 
+        // Assert
         @Suppress("UNCHECKED_CAST")
         val navLinks = model["navLinks"] as List<NavigationLinkViewModel>
-        assertEquals(1, navLinks.size)
-        assertEquals("/system-operator/dashboard", navLinks[0].href)
-        assertEquals("navLink.dashboard.title", navLinks[0].messageProperty)
-        assertTrue(navLinks[0].isActive)
+        assertEquals(3, navLinks.size)
+        assertEquals("/system-operator/landlord/dashboard", navLinks[0].href)
+        assertEquals("navLink.landlordDashboard.title", navLinks[0].messageProperty)
+        assertFalse(navLinks[0].isActive)
+        assertEquals("/system-operator/dashboard", navLinks[1].href)
+        assertEquals("navLink.systemOperatorDashboard.title", navLinks[1].messageProperty)
+        assertTrue(navLinks[1].isActive)
+        assertEquals("/landlord/team-members", navLinks[2].href)
+        assertEquals("navLink.manageTeamMembers.title", navLinks[2].messageProperty)
+        assertFalse(navLinks[2].isActive)
     }
 
     @Test
     fun `addGlobalModelAttributes adds no nav link when the user has no dashboard`() {
         whenever(messageSource.getMessage(eq("serviceName"), anyOrNull(), any<String>(), any()))
             .thenReturn(defaultServiceName)
-        whenever(dashboardUrlProvider.getDashboardUrlForCurrentUser()).thenReturn(null)
+        whenever(dashboardUrlProvider.getDashboardNavLinksForCurrentUser(any())).thenReturn(emptyList())
         val globalModelAttributes = createGlobalModelAttributes()
         val model = ExtendedModelMap()
         val request = MockHttpServletRequest()
@@ -311,7 +272,8 @@ class GlobalModelAttributesTests {
         // Arrange
         whenever(messageSource.getMessage(eq("serviceName"), anyOrNull(), any<String>(), any()))
             .thenReturn(defaultServiceName)
-        whenever(dashboardUrlProvider.getDashboardUrlForCurrentUser()).thenReturn("/landlord/dashboard")
+        whenever(dashboardUrlProvider.getDashboardNavLinksForCurrentUser("/landlord/team-members"))
+            .thenReturn(listOf(NavigationLinkViewModel("/landlord/dashboard", "navLink.dashboard.title", false)))
         whenever(manageTeamMembersUrlProvider.getManageTeamMembersUrlForCurrentUser()).thenReturn("/landlord/team-members")
         val globalModelAttributes = createGlobalModelAttributes()
         val model = ExtendedModelMap()
@@ -341,7 +303,7 @@ class GlobalModelAttributesTests {
         globalModelAttributes.addGlobalModelAttributes(model, request)
 
         verify(backUrlStorageService, never()).storeCurrentUrlReturningKey()
-        verify(dashboardUrlProvider, never()).getDashboardUrlForCurrentUser()
+        verify(dashboardUrlProvider, never()).getDashboardNavLinksForCurrentUser(any())
         verify(manageTeamMembersUrlProvider, never()).getManageTeamMembersUrlForCurrentUser()
         verifyNoInteractions(messageSource)
         verifyNoInteractions(actingAsLandlordBannerService)
