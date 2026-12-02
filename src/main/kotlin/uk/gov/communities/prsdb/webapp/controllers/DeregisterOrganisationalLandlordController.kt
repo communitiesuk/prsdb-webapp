@@ -13,6 +13,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbControlle
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEREGISTER_ORGANISATIONAL_LANDLORD_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.DeregisterOrganisationalLandlordController.Companion.ORGANISATIONAL_LANDLORD_DEREGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStepDispatcher
@@ -23,7 +24,7 @@ import uk.gov.communities.prsdb.webapp.services.LandlordDeregistrationService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 
 @PrsdbController
-@RequestMapping(ORGANISATIONAL_LANDLORD_DEREGISTRATION_ROUTE)
+@RequestMapping(ORGANISATIONAL_LANDLORD_DEREGISTRATION_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$ORGANISATIONAL_LANDLORD_DEREGISTRATION_ROUTE")
 class DeregisterOrganisationalLandlordController(
     private val organisationalLandlordDeregistrationJourneyFactory: OrganisationalLandlordDeregistrationJourneyFactory,
     private val landlordDeregistrationService: LandlordDeregistrationService,
