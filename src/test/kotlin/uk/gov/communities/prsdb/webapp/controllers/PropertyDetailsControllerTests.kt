@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
+import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
@@ -1417,6 +1418,22 @@ class PropertyDetailsControllerTests(
             }
 
             verify(jointLandlordInvitationService).hideExpiredInvitation(eq(1L))
+        }
+
+        @Test
+        fun `removeExpiredInvite redirects a system operator acting as a landlord to the acting property details route`() {
+            whenever(userRolesService.getLandlordRolesForSubjectId(LANDLORD_USER_ID)).thenReturn(listOf(ROLE_INDIVIDUAL_LANDLORD))
+
+            mvc
+                .get("/$SYSTEM_OPERATOR_PATH_SEGMENT${PropertyDetailsController.getRemoveExpiredInvitePath(1L, 1L)}") {
+                    session = createActingSession(SYSTEM_OPERATOR_USER_ID, LANDLORD_USER_ID)
+                }.andExpect {
+                    redirectedUrl(
+                        "/$SYSTEM_OPERATOR_PATH_SEGMENT${PropertyDetailsController.getPropertyDetailsPath(1L)}" +
+                            "#$PEOPLE_RESPONSIBLE_FRAGMENT",
+                    )
+                    flash { attribute("inviteRemoved", true) }
+                }
         }
     }
 

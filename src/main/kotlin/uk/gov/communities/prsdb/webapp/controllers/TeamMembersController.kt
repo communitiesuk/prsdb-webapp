@@ -22,6 +22,7 @@ import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController.Compani
 import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController.Companion.TEAM_MEMBERS_ROUTE
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.TeamMembersViewModel
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.OrganisationalLandlordInvitationService
 import uk.gov.communities.prsdb.webapp.services.OrganisationalLandlordUserService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
@@ -34,6 +35,7 @@ class TeamMembersController(
     private val userToLandlordService: UserToLandlordService,
     private val organisationalLandlordUserService: OrganisationalLandlordUserService,
     private val organisationalLandlordInvitationService: OrganisationalLandlordInvitationService,
+    private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
 ) {
     @GetMapping
     // TODO PDJB-1828: Remove this annotation when the MULTI_USER_ORGANISATIONS flag is removed
@@ -71,7 +73,7 @@ class TeamMembersController(
         val resentEmail = organisationalLandlordInvitationService.resendInvitation(invitationId, getCurrentOrganisationalLandlord())
         redirectAttributes.addFlashAttribute("successBanner", "resendInvitation")
         redirectAttributes.addFlashAttribute("resendInvitationEmail", resentEmail)
-        return "redirect:$TEAM_MEMBERS_ROUTE#$INVITATIONS_FRAGMENT"
+        return "redirect:${actingAsLandlordSessionService.getLandlordPathForCurrentUser(TEAM_MEMBERS_ROUTE)}#$INVITATIONS_FRAGMENT"
     }
 
     // TODO PDJB-1828: Remove this annotation when the MULTI_USER_ORGANISATIONS flag is removed
@@ -82,7 +84,7 @@ class TeamMembersController(
     ): String {
         organisationalLandlordInvitationService.hideExpiredInvitation(invitationId, getCurrentOrganisationalLandlord())
 
-        return "redirect:$TEAM_MEMBERS_ROUTE#$INVITATIONS_FRAGMENT"
+        return "redirect:${actingAsLandlordSessionService.getLandlordPathForCurrentUser(TEAM_MEMBERS_ROUTE)}#$INVITATIONS_FRAGMENT"
     }
 
     private fun getCurrentOrganisationalLandlord(): OrganisationalLandlord =

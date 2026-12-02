@@ -42,6 +42,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyD
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyDetailsViewType
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.propertyComplianceViewModels.NotificationBannerViewModelService
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.propertyComplianceViewModels.PropertyComplianceViewModelFactory
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationService
 import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
@@ -79,6 +80,7 @@ class PropertyDetailsController(
     private val messageSource: MessageSource,
     private val jointLandlordInvitationService: JointLandlordInvitationService,
     private val userToLandlordService: UserToLandlordService,
+    private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
     // TODO PDJB-2016 and PDJB-2149: remove this once the ASSOCIATED_PARTIES and ACTIVE_INACTIVE flags are removed
     private val featureFlagManager: FeatureFlagManager,
 ) {
@@ -235,7 +237,8 @@ class PropertyDetailsController(
     ): String {
         jointLandlordInvitationService.hideExpiredInvitation(invitationId)
         redirectAttributes.addFlashAttribute("inviteRemoved", true)
-        return "redirect:${getPropertyDetailsPath(propertyOwnershipId)}#$PEOPLE_RESPONSIBLE_FRAGMENT"
+        val propertyDetailsPath = actingAsLandlordSessionService.getLandlordPathForCurrentUser(getPropertyDetailsPath(propertyOwnershipId))
+        return "redirect:$propertyDetailsPath#$PEOPLE_RESPONSIBLE_FRAGMENT"
     }
 
     @PreAuthorize("hasAnyRole('LOCAL_COUNCIL_USER', 'LOCAL_COUNCIL_ADMIN')")
