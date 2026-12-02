@@ -4,6 +4,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.csrf.CsrfFilter
 import org.springframework.security.web.csrf.CsrfTokenRepository
 import org.springframework.security.web.header.HeaderWriterFilter
+import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
 import uk.gov.communities.prsdb.webapp.config.filters.MultipartFormDataFilter
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
@@ -21,5 +22,7 @@ fun HttpSecurity.applyLandlordChainSettings(csrfTokenRepository: CsrfTokenReposi
                 }.permissionsPolicyHeader { permissions ->
                     permissions
                         .policy(PERMISSIONS_POLICY_DIRECTIVES)
+                }.crossOriginOpenerPolicy { coop ->
+                    coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN)
                 }
         }.addFilterBefore(CSPNonceFilter(), HeaderWriterFilter::class.java)

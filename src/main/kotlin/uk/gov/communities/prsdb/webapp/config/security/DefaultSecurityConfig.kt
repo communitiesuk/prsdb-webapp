@@ -16,6 +16,7 @@ import org.springframework.security.web.authentication.logout.LogoutSuccessHandl
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository
 import org.springframework.security.web.context.SecurityContextRepository
 import org.springframework.security.web.header.HeaderWriterFilter
+import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
 import uk.gov.communities.prsdb.webapp.constants.ASSETS_PATH_SEGMENT
@@ -89,6 +90,8 @@ class DefaultSecurityConfig(
                             permissions ->
                         permissions
                             .policy(PERMISSIONS_POLICY_DIRECTIVES)
+                    }.crossOriginOpenerPolicy { coop ->
+                        coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN)
                     }
             }.addFilterBefore(CSPNonceFilter(), HeaderWriterFilter::class.java)
 

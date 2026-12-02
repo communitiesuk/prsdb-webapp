@@ -12,6 +12,7 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler
 import org.springframework.security.web.header.HeaderWriterFilter
+import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
@@ -62,6 +63,8 @@ class LocalCouncilSecurityConfig(
                             permissions ->
                         permissions
                             .policy(PERMISSIONS_POLICY_DIRECTIVES)
+                    }.crossOriginOpenerPolicy { coop ->
+                        coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN)
                     }
             }.addFilterBefore(CSPNonceFilter(), HeaderWriterFilter::class.java)
 
