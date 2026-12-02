@@ -16,6 +16,7 @@ setPassword:
     error:
       missing: Enter a password
       invalid: Your password must be at least 8 characters and include letters and numbers
+      tooCommon: Your password is too common. Enter a password that is harder to guess
       mismatch: Enter the same password in both fields
   confirmPassword:
     label: Re-type password
