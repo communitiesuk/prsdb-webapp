@@ -22,6 +22,8 @@ import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
+import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
 import uk.gov.communities.prsdb.webapp.controllers.ActingAsLandlordController.Companion.getActAsLandlordPath
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
@@ -39,6 +41,7 @@ import uk.gov.communities.prsdb.webapp.services.OrganisationPermissionsProvider
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 import uk.gov.communities.prsdb.webapp.services.UsersIncompletePropertyService
+import uk.gov.communities.prsdb.webapp.testHelpers.ActingAsLandlordTestHelper.Companion.createActingSession
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import java.time.LocalDate
 import kotlin.test.Test
@@ -108,6 +111,27 @@ class LandlordDetailsControllerTests(
                 view { name("individualLandlordDetailsView") }
                 model { attributeExists("landlord") }
             }
+        }
+
+        @Test
+        fun `getUserLandlordDetails returns the landlord view to a system operator acting as the landlord`() {
+            val landlord = MockLandlordData.createIndividualLandlord()
+            whenever(userRolesService.getLandlordRolesForSubjectId(LANDLORD_USER_ID)).thenReturn(listOf(ROLE_INDIVIDUAL_LANDLORD))
+            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
+            whenever(
+                propertyOwnershipService.getActivePropertiesForLandlordUser(
+                    landlord,
+                    currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
+                ),
+            ).thenReturn(emptyList())
+
+            mvc
+                .get("/$SYSTEM_OPERATOR_PATH_SEGMENT${LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE}") {
+                    session = createActingSession(SYSTEM_OPERATOR_USER_ID, LANDLORD_USER_ID)
+                }.andExpect {
+                    status { isOk() }
+                    view { name("individualLandlordDetailsView") }
+                }
         }
 
         @Test
@@ -897,5 +921,10 @@ class LandlordDetailsControllerTests(
                 notesRow.actions,
             )
         }
+    }
+
+    companion object {
+        private const val SYSTEM_OPERATOR_USER_ID = "system-operator-user-id"
+        private const val LANDLORD_USER_ID = "landlord-user-id"
     }
 }

@@ -13,6 +13,7 @@ import org.springframework.web.util.UriTemplate
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.ChangeOrgTeamMemberAccessLevelController.Companion.CHANGE_ACCESS_LEVEL_ROUTE
 import uk.gov.communities.prsdb.webapp.exceptions.OrganisationalLandlordUserMismatchException
 import uk.gov.communities.prsdb.webapp.journeys.FormData
@@ -25,7 +26,7 @@ import uk.gov.communities.prsdb.webapp.services.OrganisationalLandlordUserServic
 
 @PreAuthorize("hasRole('ORG_ADMIN')")
 @PrsdbController
-@RequestMapping(CHANGE_ACCESS_LEVEL_ROUTE)
+@RequestMapping(CHANGE_ACCESS_LEVEL_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$CHANGE_ACCESS_LEVEL_ROUTE")
 class ChangeOrgTeamMemberAccessLevelController(
     private val journeyFactory: ChangeOrgTeamMemberAccessLevelJourneyFactory,
     private val organisationalLandlordUserService: OrganisationalLandlordUserService,
