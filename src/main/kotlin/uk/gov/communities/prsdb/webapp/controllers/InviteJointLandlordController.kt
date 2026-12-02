@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_DETAILS_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.RESEND_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.InviteJointLandlordController.Companion.INVITE_JOINT_LANDLORD_ROUTE
 import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStepDispatcher
@@ -27,7 +28,7 @@ import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 import java.security.Principal
 
 @PrsdbController
-@RequestMapping(INVITE_JOINT_LANDLORD_ROUTE)
+@RequestMapping(INVITE_JOINT_LANDLORD_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$INVITE_JOINT_LANDLORD_ROUTE")
 @AllowIfLandlord
 class InviteJointLandlordController(
     private val journeyFactory: InviteJointLandlordJourneyFactory,
