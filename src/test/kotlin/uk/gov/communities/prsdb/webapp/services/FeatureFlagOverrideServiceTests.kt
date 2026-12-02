@@ -12,7 +12,6 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.web.context.request.RequestContextHolder
@@ -22,12 +21,14 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.FeatureFlagOverrides
 
 class FeatureFlagOverrideServiceTests {
     private lateinit var session: HttpSession
+    private lateinit var requestSession: MockHttpSession
 
     @BeforeEach
     fun setUp() {
         session = mock()
+        requestSession = MockHttpSession()
         val request = MockHttpServletRequest()
-        request.setSession(MockHttpSession())
+        request.setSession(requestSession)
         RequestContextHolder.setRequestAttributes(ServletRequestAttributes(request))
     }
 
@@ -37,9 +38,9 @@ class FeatureFlagOverrideServiceTests {
     }
 
     @Test
-    fun `getOverrides returns the overrides stored in the session`() {
+    fun `getOverrides returns the overrides stored in the request's session`() {
         val storedOverrides = FeatureFlagOverrides(flags = mapOf("some-flag" to true))
-        whenever(session.getAttribute(FEATURE_FLAG_OVERRIDES)).thenReturn(storedOverrides)
+        requestSession.setAttribute(FEATURE_FLAG_OVERRIDES, storedOverrides)
 
         val service = FeatureFlagOverrideService(session, overridesEnabled = true)
 
@@ -48,19 +49,18 @@ class FeatureFlagOverrideServiceTests {
 
     @Test
     fun `getOverrides returns empty overrides when the session holds nothing`() {
-        whenever(session.getAttribute(FEATURE_FLAG_OVERRIDES)).thenReturn(null)
-
         val service = FeatureFlagOverrideService(session, overridesEnabled = true)
 
         assertTrue(service.getOverrides().isEmpty())
     }
 
     @Test
-    fun `getOverrides returns empty overrides without reading the session when overrides are disabled`() {
+    fun `getOverrides returns empty overrides when overrides are disabled`() {
+        requestSession.setAttribute(FEATURE_FLAG_OVERRIDES, FeatureFlagOverrides(flags = mapOf("some-flag" to true)))
+
         val service = FeatureFlagOverrideService(session, overridesEnabled = false)
 
         assertTrue(service.getOverrides().isEmpty())
-        verify(session, never()).getAttribute(FEATURE_FLAG_OVERRIDES)
     }
 
     @Test
@@ -115,7 +115,7 @@ class FeatureFlagOverrideServiceTests {
 
     @Test
     fun `hasActiveOverrides is false when no overrides are set`() {
-        whenever(session.getAttribute(FEATURE_FLAG_OVERRIDES)).thenReturn(FeatureFlagOverrides())
+        requestSession.setAttribute(FEATURE_FLAG_OVERRIDES, FeatureFlagOverrides())
 
         val service = FeatureFlagOverrideService(session, overridesEnabled = true)
 
@@ -124,8 +124,7 @@ class FeatureFlagOverrideServiceTests {
 
     @Test
     fun `hasActiveOverrides is true when an override is set`() {
-        whenever(session.getAttribute(FEATURE_FLAG_OVERRIDES))
-            .thenReturn(FeatureFlagOverrides(flags = mapOf("some-flag" to true)))
+        requestSession.setAttribute(FEATURE_FLAG_OVERRIDES, FeatureFlagOverrides(flags = mapOf("some-flag" to true)))
 
         val service = FeatureFlagOverrideService(session, overridesEnabled = true)
 
