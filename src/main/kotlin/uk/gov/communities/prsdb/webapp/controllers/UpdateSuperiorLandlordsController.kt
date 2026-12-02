@@ -13,6 +13,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbControlle
 import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_DETAILS_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.UpdateSuperiorLandlordsController.Companion.UPDATE_SUPERIOR_LANDLORDS_ROUTE
 import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStepDispatcher
@@ -23,7 +24,7 @@ import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import java.security.Principal
 
 @PrsdbController
-@RequestMapping(UPDATE_SUPERIOR_LANDLORDS_ROUTE)
+@RequestMapping(UPDATE_SUPERIOR_LANDLORDS_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$UPDATE_SUPERIOR_LANDLORDS_ROUTE")
 @AllowIfLandlord
 class UpdateSuperiorLandlordsController(
     private val journeyFactory: UpdateSuperiorLandlordsJourneyFactory,
