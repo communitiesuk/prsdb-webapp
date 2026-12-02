@@ -10,6 +10,7 @@ import org.springframework.web.servlet.ModelAndView
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_DETAILS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.UpdateLandlordNameController.Companion.UPDATE_NAME_ROUTE
 import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStepDispatcher
@@ -18,7 +19,7 @@ import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.update.name
 import java.security.Principal
 
 @PrsdbController
-@RequestMapping(UPDATE_NAME_ROUTE)
+@RequestMapping(UPDATE_NAME_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$UPDATE_NAME_ROUTE")
 @PreAuthorize("hasRole('INDIVIDUAL_LANDLORD')")
 class UpdateLandlordNameController(
     private val journeyFactory: UpdateNameJourneyFactory,

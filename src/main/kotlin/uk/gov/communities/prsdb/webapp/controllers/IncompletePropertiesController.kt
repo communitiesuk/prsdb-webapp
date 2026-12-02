@@ -39,7 +39,7 @@ import java.security.Principal
 
 @AllowIfLandlord
 @PrsdbController
-@RequestMapping(LandlordController.LANDLORD_BASE_URL, "/")
+@RequestMapping(LandlordController.LANDLORD_BASE_URL, LandlordController.ACTING_AS_LANDLORD_BASE_URL, "/")
 class IncompletePropertiesController(
     private val propertyRegistrationService: PropertyRegistrationConfirmationService,
     private val usersIncompletePropertyService: UsersIncompletePropertyService,
