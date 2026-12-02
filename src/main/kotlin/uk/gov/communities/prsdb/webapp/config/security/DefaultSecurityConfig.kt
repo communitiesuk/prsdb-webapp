@@ -92,9 +92,9 @@ class DefaultSecurityConfig(
                         permissions
                             .policy(PERMISSIONS_POLICY_DIRECTIVES)
                     }.crossOriginOpenerPolicy { coop ->
-                        coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN)
+                        coop.policy(CROSS_ORIGIN_OPENER_POLICY)
                     }.crossOriginResourcePolicy { corp ->
-                        corp.policy(CrossOriginResourcePolicy.SAME_ORIGIN)
+                        corp.policy(CROSS_ORIGIN_RESOURCE_POLICY)
                     }
             }.addFilterBefore(CSPNonceFilter(), HeaderWriterFilter::class.java)
 
@@ -141,5 +141,9 @@ class DefaultSecurityConfig(
                 "picture-in-picture=(), publickey-credentials-create=(), publickey-credentials-get=(), screen-wake-lock=(), " +
                 "serial=(), storage-access=(), summarizer=(), translator=(), usb=(), web-share=(), " +
                 "window-management=(), xr-spatial-tracking=()"
+
+        val CROSS_ORIGIN_OPENER_POLICY = CrossOriginOpenerPolicy.SAME_ORIGIN
+
+        val CROSS_ORIGIN_RESOURCE_POLICY = CrossOriginResourcePolicy.SAME_ORIGIN
     }
 }
