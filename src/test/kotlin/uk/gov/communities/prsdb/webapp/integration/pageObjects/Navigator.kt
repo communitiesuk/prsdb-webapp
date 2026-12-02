@@ -65,6 +65,7 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipTypeController
 import uk.gov.communities.prsdb.webapp.controllers.UpdatePropertyManagerController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateSystemOperatorLandlordNotesController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateSystemOperatorPropertyNotesController
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ActingAsLandlordDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.CancelLocalCouncilAdminInvitationPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ComplianceActionsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.CookiesPage
@@ -1645,6 +1646,11 @@ class Navigator(
     fun goToLandlordDetailsAsASystemOperator(id: Long): SystemOperatorViewLandlordDetailsPage {
         navigate(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(id))
         return createValidPage(page, SystemOperatorViewLandlordDetailsPage::class, mapOf("id" to id.toString()))
+    }
+
+    fun startActingAsLandlord(id: Long): ActingAsLandlordDashboardPage {
+        goToLandlordDetailsAsASystemOperator(id).actAsLandlordButton.clickAndWait()
+        return createValidPage(page, ActingAsLandlordDashboardPage::class)
     }
 
     fun goToSystemOperatorLandlordNotesForm(id: Long): SystemOperatorLandlordNotesFormPage {
