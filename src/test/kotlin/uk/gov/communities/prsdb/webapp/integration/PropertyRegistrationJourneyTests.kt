@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Browser
 import com.microsoft.playwright.Page
+import com.microsoft.playwright.Route
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.minus
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.mockito.ArgumentCaptor.captor
+import org.mockito.Mockito.timeout
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
@@ -49,6 +51,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
+import uk.gov.communities.prsdb.webapp.controllers.CrossSiteEntryController.Companion.CROSS_SITE_ENTRY_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController
 import uk.gov.communities.prsdb.webapp.database.entity.FileUpload
 import uk.gov.communities.prsdb.webapp.database.entity.LandlordIncompleteProperty
@@ -180,6 +183,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCreateOr
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedGovUkPayAttributes
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrder
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrderLinks
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
@@ -314,6 +318,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
                     "&${PaymentReferenceParameterService.PARAMETER_NAME}=${invocation.getArgument<String>(1)}",
             )
         }
+        whenever(absoluteUrlProvider.buildCrossSiteEntryUri(any())).thenCallRealMethod()
         // The fake GOV.UK Pay sends the user straight back to the return URL, as if they had completed the card details pages
         whenever(govUkPayClient.createPayment(any())).thenAnswer { invocation ->
             val request = invocation.getArgument<GovUkPayCreatePaymentRequest>(0)
@@ -657,16 +662,82 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val orderRequest = orderRequestCaptor.firstValue
         assertEquals(motoRequest.reference, orderRequest.ref)
         assertEquals(EncodedGovUkPayAttributes("test-moto-payment", "test-one-time-token"), orderRequest.attributes.govUkPay)
-        assertTrue(
-            orderRequest.paynow.returnUrl.endsWith(
+        assertEquals(
+            "http://localhost:$port$CROSS_SITE_ENTRY_ROUTE${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/" +
                 "${PaymentReturnStep.ROUTE_SEGMENT}?${JourneyIdProvider.PARAMETER_NAME}=$journeyId" +
-                    "&${PaymentReferenceParameterService.PARAMETER_NAME}=${motoRequest.reference}",
-            ),
+                "&${PaymentReferenceParameterService.PARAMETER_NAME}=${motoRequest.reference}",
+            orderRequest.paynow.returnUrl,
         )
         val payment = paymentRepository.findAll().single { it.reference == motoRequest.reference }
         assertTrue(payment.isMoto)
         assertEquals(PaymentStatus.CREATED, payment.status)
         assertEquals(motoRequest.amount, payment.amountInPence)
+    }
+
+    @Test
+    fun `a system operator returned from Encoded by a cross-site POST reaches the payment return page in their own session`(page: Page) {
+        featureFlagManager.enableFeature(ACT_AS_LANDLORD)
+        // Stops the poller redirecting away from the payment return page
+        stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
+        whenever(govUkPayClient.createMotoPayment(any())).thenAnswer { invocation ->
+            val request = invocation.getArgument<GovUkPayCreateMotoPaymentRequest>(0)
+            MockGovUkPayData.createGovUkPayCreatedMotoPayment(
+                paymentId = "test-moto-payment",
+                amount = request.amount,
+                reference = request.reference,
+                oneTimeToken = "test-one-time-token",
+            )
+        }
+        // Another site, so the browser doesn't send the SameSite=Lax session cookie with its POST. It's http so the browser
+        // doesn't warn about a secure page's form posting to the (http) app.
+        val payNowUrl = "http://paynow.encoded.test/orders/test-order"
+        whenever(encodedClient.createOrder(any())).thenReturn(EncodedOrder("test-order", EncodedOrderLinks(paynow = payNowUrl)))
+
+        navigator.startActingAsLandlord(2L)
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        checkAnswersPage.confirm()
+        val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
+        ensureIncompletePropertyExistsForCurrentJourney(page, "urn:fdc:gov.uk:2022:ABCDE")
+        val sessionCookie = page.context().cookies().single { it.name == "SESSION" }.value
+        // Playwright can't route redirected requests, so the PayNow page is routed and visited separately below
+        page.waitForRequest(payNowUrl) { paymentSummaryPage.form.submit() }
+        val orderRequestCaptor = argumentCaptor<EncodedCreateOrderRequest>()
+        verify(encodedClient).createOrder(orderRequestCaptor.capture())
+        val returnUrl = orderRequestCaptor.firstValue.paynow.returnUrl
+
+        // Stands in for Encoded's PayNow page, which posts the payment result back to the return URL
+        page.route(payNowUrl) { route ->
+            route.fulfill(
+                Route
+                    .FulfillOptions()
+                    .setContentType("text/html")
+                    .setBody(
+                        """
+                        <form method="post" action="${returnUrl.replace("&", "&amp;")}">
+                        <input type="hidden" name="orderId" value="test-order">
+                        <input type="hidden" name="transactionId" value="test-transaction">
+                        <input type="hidden" name="result" value="success">
+                        <button type="submit">Return</button>
+                        </form>
+                        """.trimIndent(),
+                    ),
+            )
+        }
+        page.navigate(payNowUrl)
+        val crossSitePost =
+            page.waitForRequest({ request -> request.method() == "POST" && request.url() == returnUrl }) {
+                page.locator("button").click()
+            }
+        // Checks the browser treats the POST as cross-site, so the test covers the cookieless path
+        assertFalse(crossSitePost.headerValue("cookie").orEmpty().contains("SESSION="))
+
+        page.waitForURL { url ->
+            url.contains("${RegisterPropertyController.ACTING_AS_LANDLORD_PROPERTY_REGISTRATION_ROUTE}/${PaymentReturnStep.ROUTE_SEGMENT}")
+        }
+        assertPageIs(page, PaymentReturnFormPagePropertyRegistration::class)
+        assertEquals(sessionCookie, page.context().cookies().single { it.name == "SESSION" }.value)
+        verify(govUkPayClient, timeout(10_000).atLeastOnce()).getPayment("test-moto-payment", GovUkPayAccount.MOTO)
+        verify(govUkPayClient, never()).getPayment(any(), eq(GovUkPayAccount.ONLINE))
     }
 
     @Test

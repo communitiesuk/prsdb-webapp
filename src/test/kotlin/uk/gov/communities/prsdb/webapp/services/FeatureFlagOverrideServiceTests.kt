@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpSession
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -13,6 +14,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.mock.web.MockHttpServletRequest
+import org.springframework.mock.web.MockHttpSession
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
 import uk.gov.communities.prsdb.webapp.constants.FEATURE_FLAG_OVERRIDES
@@ -24,7 +26,9 @@ class FeatureFlagOverrideServiceTests {
     @BeforeEach
     fun setUp() {
         session = mock()
-        RequestContextHolder.setRequestAttributes(ServletRequestAttributes(MockHttpServletRequest()))
+        val request = MockHttpServletRequest()
+        request.setSession(MockHttpSession())
+        RequestContextHolder.setRequestAttributes(ServletRequestAttributes(request))
     }
 
     @AfterEach
@@ -57,6 +61,18 @@ class FeatureFlagOverrideServiceTests {
 
         assertTrue(service.getOverrides().isEmpty())
         verify(session, never()).getAttribute(FEATURE_FLAG_OVERRIDES)
+    }
+
+    @Test
+    fun `getOverrides returns empty overrides without creating a session when the request has none`() {
+        val requestWithoutSession = MockHttpServletRequest()
+        RequestContextHolder.setRequestAttributes(ServletRequestAttributes(requestWithoutSession))
+
+        val service = FeatureFlagOverrideService(session, overridesEnabled = true)
+
+        assertTrue(service.getOverrides().isEmpty())
+        verify(session, never()).getAttribute(FEATURE_FLAG_OVERRIDES)
+        assertNull(requestWithoutSession.getSession(false))
     }
 
     @Test

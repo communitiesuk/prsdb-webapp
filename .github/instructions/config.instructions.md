@@ -21,6 +21,7 @@ The application uses a **3-tier OAuth2 security setup** with GOV.UK One Login, o
 
 | Config | Order | Matches | Purpose |
 |--------|-------|---------|---------|
+| `CrossSiteEntrySecurityConfig` | 0 | `/cross-site-entry/**` | Stateless, public, no CSRF: POSTs from other sites (e.g. Encoded's payment return) that only redirect |
 | `LandlordSecurityConfig` (ID verification chain) | 1 | `/id-verification/**` | Identity verification with elevated trust level |
 | `LandlordSecurityConfig` (main chain) | 2 | `/landlord/**` | Landlord routes with session management |
 | `LocalCouncilSecurityConfig` | 3 | `/local-council/**` | Local council routes |
