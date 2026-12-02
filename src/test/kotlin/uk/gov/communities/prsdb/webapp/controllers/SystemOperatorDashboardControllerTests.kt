@@ -172,4 +172,49 @@ class SystemOperatorDashboardControllerTests(
             content { string(not(containsString("Search and view a landlord or property record"))) }
         }
     }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `systemOperatorDashboard renders the register a landlord button when the act as landlord flag is enabled`() {
+        whenever(featureFlagManager.checkFeature(ACT_AS_LANDLORD)).thenReturn(true)
+
+        mvc.get(SYSTEM_OPERATOR_DASHBOARD_URL).andExpect {
+            status { isOk() }
+            model { attributeExists("registerLandlordUrl") }
+            content { string(containsString("Register a landlord")) }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `systemOperatorDashboard does not render the register a landlord button when the act as landlord flag is disabled`() {
+        whenever(featureFlagManager.checkFeature(ACT_AS_LANDLORD)).thenReturn(false)
+
+        mvc.get(SYSTEM_OPERATOR_DASHBOARD_URL).andExpect {
+            status { isOk() }
+            model { attributeDoesNotExist("registerLandlordUrl") }
+            content { string(not(containsString("Register a landlord"))) }
+        }
+    }
+
+    // TODO PDJB-1709: Assert the button is rendered for admins once the manage system operators page exists
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR", "SYSTEM_OPERATOR_ADMIN"])
+    fun `systemOperatorDashboard does not render the manage system operators button for an admin until the page exists`() {
+        mvc.get(SYSTEM_OPERATOR_DASHBOARD_URL).andExpect {
+            status { isOk() }
+            model { attributeDoesNotExist("manageSystemOperatorsUrl") }
+            content { string(not(containsString("Manage system operators"))) }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `systemOperatorDashboard does not render the manage system operators button for a non-admin system operator`() {
+        mvc.get(SYSTEM_OPERATOR_DASHBOARD_URL).andExpect {
+            status { isOk() }
+            model { attributeDoesNotExist("manageSystemOperatorsUrl") }
+            content { string(not(containsString("Manage system operators"))) }
+        }
+    }
 }
