@@ -12,6 +12,7 @@ import org.mockito.kotlin.whenever
 import uk.gov.communities.prsdb.webapp.constants.enums.RegistrationNumberType
 import uk.gov.communities.prsdb.webapp.controllers.ActingAsLandlordController.Companion.STOP_ACTING_ROUTE
 import uk.gov.communities.prsdb.webapp.database.entity.RegistrationNumber
+import uk.gov.communities.prsdb.webapp.exceptions.MultipleLandlordsForUserException
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.ActingAsLandlordBannerViewModel
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createIndividualLandlord
@@ -113,6 +114,20 @@ class ActingAsLandlordBannerServiceTests {
         // Arrange
         whenever(actingAsLandlordSessionService.getActingAsUserId()).thenReturn("orphan-user-id")
         whenever(userToLandlordService.getLandlordForBaseUserIdOrNull("orphan-user-id")).thenReturn(null)
+
+        // Act
+        val result = actingAsLandlordBannerService.getActingAsLandlordBannerViewModel()
+
+        // Assert
+        assertEquals(ActingAsLandlordBannerViewModel(null, null, null, STOP_ACTING_ROUTE), result)
+    }
+
+    @Test
+    fun `getActingAsLandlordBannerViewModel returns only the stop acting URL when multiple landlords are found`() {
+        // Arrange
+        whenever(actingAsLandlordSessionService.getActingAsUserId()).thenReturn("multiple-landlord-user-id")
+        whenever(userToLandlordService.getLandlordForBaseUserIdOrNull("multiple-landlord-user-id"))
+            .thenThrow(MultipleLandlordsForUserException("Multiple landlords"))
 
         // Act
         val result = actingAsLandlordBannerService.getActingAsLandlordBannerViewModel()

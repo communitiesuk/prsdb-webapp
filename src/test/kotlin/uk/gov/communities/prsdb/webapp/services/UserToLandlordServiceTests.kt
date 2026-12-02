@@ -19,7 +19,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlordUser
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
-import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.exceptions.MultipleLandlordsForUserException
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -134,7 +134,7 @@ class UserToLandlordServiceTests {
     }
 
     @Test
-    fun `getCurrentLandlordForUser throws a PrsdbWebException when multiple landlords are found`() {
+    fun `getCurrentLandlordForUser throws a MultipleLandlordsForUserException when multiple landlords are found`() {
         val baseUserId = "multiple-landlord-user"
         setMockPrincipal(baseUserId)
         whenever(individualLandlordRepository.findByBaseUser_Id(baseUserId)).thenReturn(MockLandlordData.createIndividualLandlord())
@@ -150,7 +150,7 @@ class UserToLandlordServiceTests {
             ),
         )
 
-        assertThrows<PrsdbWebException> { service.getCurrentLandlordForUser() }
+        assertThrows<MultipleLandlordsForUserException> { service.getCurrentLandlordForUser() }
     }
 
     @Test
