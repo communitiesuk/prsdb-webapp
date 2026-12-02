@@ -44,7 +44,8 @@ VALUES ('urn:fdc:gov.uk:2022:ABCDE', '09/13/24'),
        ('urn:fdc:gov.uk:2022:ORG03', '07/23/26'), -- Local org editor (Carl Editor)
        ('urn:fdc:gov.uk:2022:OJhyoHBpqAWPIqCCe_n9eVA4HGvFfgXCQMHSAsKSiRw', '07/23/26'), -- Team-PRSDB+orglandlord@softwire.com
        ('urn:fdc:gov.uk:2022:i9iTdfNB4Vh3FCmIE7NZ7QKePVzq5L36yVGFdmwEbdk', '07/23/26'), -- Team-PRSDB+orglandlordeditor@softwire.com
-       ('urn:fdc:gov.uk:2022:HWihy8O1bH7nvqzL8zTP1RYQrPU3CxK6g6vYQvZ6tm4', '08/25/26'); -- Katrina.DiMuro@communities.gov.uk
+       ('urn:fdc:gov.uk:2022:HWihy8O1bH7nvqzL8zTP1RYQrPU3CxK6g6vYQvZ6tm4', '08/25/26'), -- Katrina.DiMuro@communities.gov.uk
+       ('urn:fdc:gov.uk:2022:NOEMAIL', '08/25/26');
 
 
 -- TODO PDJB-607: Replace One Login subject identifiers with Internal Access equivalents
@@ -170,6 +171,8 @@ VALUES (1, '09/13/24', 2001001001, 1),
        (87, '01/15/25', 1502423351, 0),
        (88, '01/15/25', 1502423352, 0),
        (89, '01/15/25', 1502423353, 0),
+       (94, '08/25/26', 1502423358, 1),
+       (95, '08/25/26', 1502423359, 0),
        (900, '07/23/26', 1502423349, 1), -- Test org landlord (Team-PRSDB+orglandlord)
        (901, '07/23/26', 1502423350, 1); -- Test editor org landlord (Team-PRSDB+orglandlordeditor)
 
@@ -224,7 +227,8 @@ VALUES (1, '09/13/24', '09/13/24', 1, '1 Fictional Road, FA1 1AA', 1, 'FA1 1AA',
        (51, '09/13/24', '09/13/24', 5005, '14 Both Skipped Road, BS1 1AA', 1, 'BS1 1AA', '14', 'Both Skipped Road'),
        (52, '09/13/24', '09/13/24', 5006, '15 Gas Expired Road, GE1 1AA', 1, 'GE1 1AA', '15', 'Gas Expired Road'),
        (53, '09/13/24', '09/13/24', 5007, '16 Certs Expired Road, CE1 1AA', 1, 'CE1 1AA', '16', 'Certs Expired Road'),
-       (54, '09/13/24', '09/13/24', 5008, '17 Gas Provide Later Road, GP1 1AA', 1, 'GP1 1AA', '17', 'Gas Provide Later Road');
+       (54, '09/13/24', '09/13/24', 5008, '17 Gas Provide Later Road, GP1 1AA', 1, 'GP1 1AA', '17', 'Gas Provide Later Road'),
+       (71, '08/25/26', '08/25/26', NULL, 'No Email House, PRSDB Road, NE1 1AA', 1, 'NE1 1AA', NULL, 'PRSDB Road');
 
 INSERT INTO address (id, created_date, last_modified_date, uprn, single_line_address, local_council_id, postcode, building_name, street_name)
 VALUES (41, '09/13/24', '09/13/24', 1038, 'Registered House, PRSDB Road, AA3 1AB ', 1, 'AA3 1AB ', 'Registered House', 'PRSDB Road'),
@@ -288,7 +292,8 @@ VALUES (1, '09/13/24', '09/13/24', 1, 1, '09/13/2000', true, 07111111111, 'urn:f
        (33, '01/15/25', '01/15/25', 33, 5, '06/13/1989', true, 0, 'urn:fdc:gov.uk:2022:Z', 'PRSDB', 'test@example.com', 'England or Wales', true, true),
        (34, '07/01/26', '07/01/26', 71, 5, '01/01/1990', true, 07777777777, 'urn:fdc:gov.uk:2022:ErdvdxjqbulqrJI9hDob1vE0BQ_BqVXlv-mWZwgBJgA', 'Danielle Dias', 'danielle.dias@madetech.com', 'England or Wales', true, true),
        (35, '07/02/26', '07/02/26', 72, 5, '01/01/1990', true, 07777777777, 'urn:fdc:gov.uk:2022:qw2_iN4-Be1BkbYb8y-KyMuPfG7F49W_1fsa_V6iX9w', 'Ben Johnson', 'benjamin.johnson@madetech.com', 'England or Wales', true, true),
-       (37, '08/25/26', '08/25/26', 85, 5, '01/01/1990', true, 07777777777, 'urn:fdc:gov.uk:2022:HWihy8O1bH7nvqzL8zTP1RYQrPU3CxK6g6vYQvZ6tm4', 'Katrina DiMuro', 'Katrina.DiMuro@communities.gov.uk', 'England or Wales', true, true);
+       (37, '08/25/26', '08/25/26', 85, 5, '01/01/1990', true, 07777777777, 'urn:fdc:gov.uk:2022:HWihy8O1bH7nvqzL8zTP1RYQrPU3CxK6g6vYQvZ6tm4', 'Katrina DiMuro', 'Katrina.DiMuro@communities.gov.uk', 'England or Wales', true, true),
+       (38, '08/25/26', '08/25/26', 94, 5, '01/01/1990', true, 07777777777, 'urn:fdc:gov.uk:2022:NOEMAIL', 'No Email Landlord', NULL, 'England or Wales', true, true);
 
 -- TODO: PDJB-1295: Add some more
 INSERT INTO landlord (id, created_date, last_modified_date, registration_number_id, landlord_type,
@@ -390,7 +395,8 @@ VALUES (1, true, 1, 1, 1, 2, 6, 6, '01/15/25', '02/02/25', null, 1, 1, null, nul
        (35, true, 0, 2, 0, 0, 67, 40, '2025-01-15 00:00:00+00', null, null, 1, null, null, null, null, null, null, null, null, false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
        (36, true, 0, 2, 0, 0, 68, 41, '2025-01-15', '01/15/25', null, 1, null, null, null, null, null, null, null, null, false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
        (37, true, 0, 2, 0, 0, 69, 42, '2026-02-27', '02/27/26', null, 4, null, null, null, null, null, null, null, 'End terrace', false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (38, true, 1, 1, 1, 1, 70, 46, '07/15/25', '07/15/25', null, 1, 1, null, null, 2, 1, null, 123.12, null, true, true, 'email@example.com', 1, current_date + 365, current_date + 365);
+       (38, true, 1, 1, 1, 1, 70, 46, '07/15/25', '07/15/25', null, 1, 1, null, null, 2, 1, null, 123.12, null, true, true, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (58, true, 2, 3, 0, 0, 95, 71, '08/25/26', '08/25/26', null, 1, null, null, null, null, null, null, null, null, true, false, 'email@example.com', 1, current_date + 365, current_date + 365);
 
 INSERT INTO property_ownership (id, is_active, ownership_type_before_pdjb955, ownership_type, current_num_households, current_num_tenants, registration_number_id, address_id, created_date, last_modified_date, license_id, property_build_type,
                                 num_bedrooms, bills_included_list, custom_bills_included, furnished_status, rent_frequency, custom_rent_frequency, rent_amount, custom_property_type, marked_joint_landlord, is_occupied, last_occupied_date, license_provide_later, tenancy_provide_later, correspondence_email, correspondence_address_id, renewal_date, paid_for_until)
@@ -484,7 +490,9 @@ VALUES (1, 1, '2025-01-15'),
        (1, 50, '2025-01-15'),
        (1, 51, '2025-01-15'),
        (1, 52, '2025-01-15'),
-       (1, 53, '2025-01-15')
+       (1, 53, '2025-01-15'),
+       (1, 58, '2026-08-25'),
+       (38, 58, '2026-08-25')
 ON CONFLICT DO NOTHING;
 
 UPDATE landlord l
@@ -548,7 +556,8 @@ VALUES
        (49, 50, '01/01/25', '01/01/25', null, false, '2035-01-01', 0, null, 'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', '2035-01-01', null, 'c', null, null, true, true, true),
        -- Compliance records for the org-landlord properties (PO 47, 48) so their details pages render.
        (47, 47, '01/01/25', null, null, null, null, null, null, null, null, null, null, null, null, true, true, true),
-       (48, 48, '01/01/25', null, null, null, null, null, null, null, null, null, null, null, null, true, true, true) ON CONFLICT DO NOTHING;
+       (48, 48, '01/01/25', null, null, null, null, null, null, null, null, null, null, null, null, true, true, true),
+       (53, 58, '08/25/26', null, null, false, null, null, null, null, null, null, null, null, null, true, true, true) ON CONFLICT DO NOTHING;
 
 SELECT setval(pg_get_serial_sequence('property_compliance', 'id'), (SELECT MAX(id) FROM property_compliance));
 

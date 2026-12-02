@@ -8,7 +8,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
-import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.exceptions.MultipleLandlordsForUserException
 
 /**
  * Given a user, find the landlord they're associated with
@@ -65,7 +65,7 @@ class UserToLandlordService(
                 organisationalLandlordUserRepository.findByBaseUser_Id(baseUserId).map { it.organisationalLandlord }
 
         if (landlords.size > 1) {
-            throw PrsdbWebException("Multiple landlords were found for user with baseUserId $baseUserId")
+            throw MultipleLandlordsForUserException("Multiple landlords were found for user with baseUserId $baseUserId")
         }
 
         return landlords.singleOrNull()
