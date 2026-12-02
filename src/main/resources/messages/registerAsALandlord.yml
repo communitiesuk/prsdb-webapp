@@ -38,10 +38,6 @@ orgCheckAnswers:
   pageTitle: Check your organisation registration answers
   yourDetails:
     heading: Your details
-    name: Name
-    dateOfBirth: Date of birth
-    email: Email
-    phoneNumber: Phone number
   landlordDetails:
     heading: Landlord details
     landlordType: Landlord type
@@ -60,10 +56,6 @@ orgCheckAnswers:
       one: Lead trustee
       two: Directors, trustees, partners and other members
       three: Main contact
-    dateOfBirth: Date of birth
-    email: Email
-    phoneNumber: Phone number
-    address: Address
   submitButton: Confirm and submit
 confirmation:
   banner:
