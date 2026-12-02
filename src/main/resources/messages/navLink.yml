@@ -4,3 +4,7 @@ manageUsers:
   title: Manage users
 manageTeamMembers:
   title: Manage team members
+landlordDashboard:
+  title: Landlord dashboard
+systemOperatorDashboard:
+  title: System operator dashboard

@@ -35,6 +35,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.InactiveL
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.LandlordViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.OrgLandlordViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.OrganisationalLandlordContactsViewModel
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordService
 import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 import uk.gov.communities.prsdb.webapp.services.LandlordActiveStatusService
 import uk.gov.communities.prsdb.webapp.services.LandlordService
@@ -60,6 +61,7 @@ class LandlordDetailsController(
     private val featureFlagManager: FeatureFlagManager,
     private val usersIncompletePropertyService: UsersIncompletePropertyService,
     private val landlordActiveStatusService: LandlordActiveStatusService,
+    private val actingAsLandlordService: ActingAsLandlordService,
 ) {
     @AllowIfLandlord
     @GetMapping(LANDLORD_DETAILS_FOR_LANDLORD_ROUTE)
@@ -242,7 +244,17 @@ class LandlordDetailsController(
         val lastModifiedDate = DateTimeHelper.getDateInUK(landlord.getMostRecentlyUpdated().toKotlinInstant())
 
         model.addAttribute("lastModifiedDate", lastModifiedDate)
-        model.addAttribute("landlord", LandlordViewModel(landlord, withChangeLinks = false))
+        model.addAttribute(
+            "landlord",
+            LandlordViewModel(
+                landlord,
+                withChangeLinks = false,
+                withSystemOperatorNotes = viewType == LandlordDetailsViewType.SystemOperatorView,
+            ),
+        )
+        if (viewType == LandlordDetailsViewType.SystemOperatorView && actingAsLandlordService.canActAsLandlord(landlord)) {
+            model.addAttribute("actAsLandlordUrl", ActingAsLandlordController.getActAsLandlordPath(landlord.id))
+        }
 
         addLocalCouncilLandlordDetailsSharedAttributes(landlord.id, model, viewType)
 
@@ -254,7 +266,15 @@ class LandlordDetailsController(
         model: Model,
         viewType: LandlordDetailsViewType,
     ): String {
-        model.addAttribute("orgLandlord", OrgLandlordViewModel(orgLandlord, messageSource, withChangeLinks = false))
+        model.addAttribute(
+            "orgLandlord",
+            OrgLandlordViewModel(
+                orgLandlord,
+                messageSource,
+                withChangeLinks = false,
+                withSystemOperatorNotes = viewType == LandlordDetailsViewType.SystemOperatorView,
+            ),
+        )
         model.addAttribute(
             "orgLandlordContacts",
             OrganisationalLandlordContactsViewModel(orgLandlord, orgLandlord.governingBodyMembers, withChangeLinks = false),

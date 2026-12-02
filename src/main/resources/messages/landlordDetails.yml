@@ -2,6 +2,8 @@ heading: Landlord record
 pageTitle: Your landlord record
 localCouncilView:
   pageTitle: "Landlord record for {0,,landlordName}"
+systemOperatorView:
+  actAsLandlordButton: Act as this landlord
 removeRecord: Delete account
 personalDetails:
   heading: Personal details

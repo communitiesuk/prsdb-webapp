@@ -72,7 +72,7 @@ class EpcViewModelFactory(
     fun fromEntity(propertyCompliance: PropertyCompliance): List<SummaryListRowViewModel> =
         mutableListOf<SummaryListRowViewModel>()
             .apply {
-                if (propertyCompliance.epcExemptionReason != null) {
+                if (propertyCompliance.hasEpcExemption) {
                     addRow(
                         key = "propertyDetails.complianceInformation.energyPerformance.hasEpc",
                         value = "commonText.no",

@@ -48,18 +48,24 @@ class PropertyReactivationEmailService(
         val hasJointLandlords = propertyOwnership.otherLandlordsTo(userToLandlordService.getCurrentLandlordForUser()).isNotEmpty()
 
         // TODO PDJB-1274: Update emails to account for other users in the org
-        confirmationEmailSender.sendEmail(
-            currentUser.email,
-            PropertyReactivationConfirmationEmail(
-                recipientName = currentUser.name,
-                multiLineAddress = propertyOwnership.address.toMultiLineAddress(),
-                registrationNumber = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
-                dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri().toString(),
-                hasJointLandlords = hasJointLandlords,
-                landlordReactivated = landlordReactivated,
-                // TODO PDJB-2076: Include the payment details when payment is taken during reactivation
-                paymentDetails = null,
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUser.email?.let { email ->
+            confirmationEmailSender.sendEmail(
+                email,
+                PropertyReactivationConfirmationEmail(
+                    recipientName = currentUser.name,
+                    multiLineAddress = propertyOwnership.address.toMultiLineAddress(),
+                    registrationNumber =
+                        RegistrationNumberDataModel.fromRegistrationNumber(
+                            propertyOwnership.registrationNumber,
+                        ).toString(),
+                    dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri().toString(),
+                    hasJointLandlords = hasJointLandlords,
+                    landlordReactivated = landlordReactivated,
+                    // TODO PDJB-2076: Include the payment details when payment is taken during reactivation
+                    paymentDetails = null,
+                ),
+            )
+        }
     }
 }

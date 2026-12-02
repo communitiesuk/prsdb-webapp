@@ -232,28 +232,31 @@ class PropertyRegistrationService(
         landlordReactivated: Boolean,
     ) = with(registrationData) {
         // TODO: PDJB-1274: Update emails to account for org landlord (check which org email address to use, currently registrant)
-        confirmationEmailSender.sendEmail(
-            currentUserService.getCurrentEmail(),
-            PropertyRegistrationConfirmationEmail(
-                RegistrationNumberDataModel
-                    .fromRegistrationNumber(propertyOwnership.registrationNumber)
-                    .toString(),
-                propertyOwnership.address.toMultiLineAddress(),
-                absoluteUrlProvider.buildLandlordDashboardUri().toString(),
-                propertyOwnership.isOccupied,
-                jointLandlordEmails,
-                isDelegatedToLettingAgent,
-                licenseProvideLater = licenseProvideLater,
-                gasSafetyCertProvideLater = gasSafetyCertProvideLater,
-                electricalSafetyCertProvideLater = electricalSafetyCertProvideLater,
-                epcProvideLater = epcProvideLater,
-                tenancyProvideLater = tenancyProvideLater,
-                // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
-                landlordReactivated = featureFlagManager.checkFeature(ACTIVE_INACTIVE) && landlordReactivated,
-                // TODO PDJB-1734: Always get the payment details when the PAYMENTS flag is removed
-                paymentDetails = if (featureFlagManager.checkFeature(PAYMENTS)) getPaymentDetails(propertyOwnership) else null,
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUserService.getCurrentEmail()?.let { email ->
+            confirmationEmailSender.sendEmail(
+                email,
+                PropertyRegistrationConfirmationEmail(
+                    RegistrationNumberDataModel
+                        .fromRegistrationNumber(propertyOwnership.registrationNumber)
+                        .toString(),
+                    propertyOwnership.address.toMultiLineAddress(),
+                    absoluteUrlProvider.buildLandlordDashboardUri().toString(),
+                    propertyOwnership.isOccupied,
+                    jointLandlordEmails,
+                    isDelegatedToLettingAgent,
+                    licenseProvideLater = licenseProvideLater,
+                    gasSafetyCertProvideLater = gasSafetyCertProvideLater,
+                    electricalSafetyCertProvideLater = electricalSafetyCertProvideLater,
+                    epcProvideLater = epcProvideLater,
+                    tenancyProvideLater = tenancyProvideLater,
+                    // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
+                    landlordReactivated = featureFlagManager.checkFeature(ACTIVE_INACTIVE) && landlordReactivated,
+                    // TODO PDJB-1734: Always get the payment details when the PAYMENTS flag is removed
+                    paymentDetails = if (featureFlagManager.checkFeature(PAYMENTS)) getPaymentDetails(propertyOwnership) else null,
+                ),
+            )
+        }
     }
 
     private fun getPaymentDetails(propertyOwnership: PropertyOwnership): PropertyRegistrationConfirmationEmail.PaymentDetails {

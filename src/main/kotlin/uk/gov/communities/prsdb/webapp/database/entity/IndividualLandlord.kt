@@ -32,7 +32,7 @@ class IndividualLandlord() : Landlord() {
     override lateinit var name: String
 
     @Column(name = "individual_email")
-    lateinit var email: String
+    var email: String? = null
 
     @Column(name = "individual_phone_number")
     lateinit var phoneNumber: String
@@ -66,7 +66,7 @@ class IndividualLandlord() : Landlord() {
     constructor(
         baseUser: PrsdbUser,
         name: String,
-        email: String,
+        email: String?,
         phoneNumber: String,
         address: Address,
         registrationNumber: RegistrationNumber,

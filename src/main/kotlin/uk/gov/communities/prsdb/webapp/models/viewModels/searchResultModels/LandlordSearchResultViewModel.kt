@@ -11,7 +11,7 @@ data class LandlordSearchResultViewModel(
     val name: String,
     val registrationNumber: String,
     val contactAddress: String,
-    val email: String,
+    val email: String?,
     val phoneNumber: String,
     val recordLink: String,
     val propertyCount: Int,
