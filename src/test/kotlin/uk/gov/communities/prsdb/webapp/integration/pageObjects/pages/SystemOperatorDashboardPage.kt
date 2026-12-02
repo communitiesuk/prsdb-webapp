@@ -10,7 +10,6 @@ class SystemOperatorDashboardPage(
     page: Page,
 ) : BasePage(page, SYSTEM_OPERATOR_DASHBOARD_URL) {
     val bannerHeading = Heading(page.locator("div.prsd-dashboard-panel h1.govuk-heading-xl"))
-    val generatePasscodeButton = Button.byText(page, "Generate a passcode")
     val inviteLocalCouncilAdminButton = Button.byText(page, "Invite a local council admin")
     val metricsButton = Button.byText(page, "View metrics")
 }

@@ -991,7 +991,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -1337,7 +1337,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -1382,7 +1382,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -1429,7 +1429,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -1472,7 +1472,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -1650,7 +1650,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -1718,7 +1718,7 @@ class PropertyComplianceServiceTests {
                 isJointLandlord = isJointLandlord,
             )
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(expectedEmail(mockLoggedInLandlord.name, isJointLandlord = false)),
             )
             verify(mockComplianceUpdateConfirmationSender).sendEmailToLandlord(
@@ -1793,7 +1793,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -1996,7 +1996,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -2086,7 +2086,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -2131,7 +2131,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -2178,7 +2178,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -2221,7 +2221,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -2483,7 +2483,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -2523,7 +2523,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,
@@ -2566,7 +2566,7 @@ class PropertyComplianceServiceTests {
             )
 
             verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(mockLoggedInLandlord.email),
+                eq(requireNotNull(mockLoggedInLandlord.email)),
                 eq(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = mockLoggedInLandlord.name,

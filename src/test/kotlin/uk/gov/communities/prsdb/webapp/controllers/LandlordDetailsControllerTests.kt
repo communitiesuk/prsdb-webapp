@@ -23,6 +23,7 @@ import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
+import uk.gov.communities.prsdb.webapp.controllers.ActingAsLandlordController.Companion.getActAsLandlordPath
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.DeactivatedPropertyLandlordViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.InactiveLandlordNotificationBannerViewModel
@@ -30,7 +31,9 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.LandlordV
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.OrgLandlordViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.OrganisationalLandlordContactsViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryCardViewModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowActionsViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordService
 import uk.gov.communities.prsdb.webapp.services.LandlordService
 import uk.gov.communities.prsdb.webapp.services.OrganisationPermissionsProvider
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
@@ -39,6 +42,7 @@ import uk.gov.communities.prsdb.webapp.services.UsersIncompletePropertyService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import java.time.LocalDate
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -65,6 +69,9 @@ class LandlordDetailsControllerTests(
     // TODO PDJB-2149: Remove this mock when the ACTIVE_INACTIVE feature flag is removed
     @MockitoBean
     private lateinit var featureFlagManager: FeatureFlagManager
+
+    @MockitoBean
+    private lateinit var actingAsLandlordService: ActingAsLandlordService
 
     @Nested
     inner class GetUserLandlordDetailsTests {
@@ -494,6 +501,32 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
             }
         }
+
+        @Test
+        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+        fun `getUserLandlordDetails does not show the system operator notes row to an individual landlord`() {
+            val landlord = MockLandlordData.createIndividualLandlord()
+            landlord.updateSystemOperatorNotes("Some notes")
+            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
+
+            val result = mvc.get(LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE).andReturn()
+
+            val rows = (result.modelAndView?.model?.get("landlord") as LandlordViewModel).personalDetails
+            assertTrue(rows.none { it.fieldHeading == "systemOperator.notes.key" })
+        }
+
+        @Test
+        @WithMockUser(roles = ["ORG_ADMIN"])
+        fun `getUserLandlordDetails does not show the system operator notes row to an organisation landlord`() {
+            val orgLandlord = MockLandlordData.createOrgLandlord(registrantRole = OrganisationalLandlordUserRole.ADMIN)
+            orgLandlord.updateSystemOperatorNotes("Some notes")
+            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(orgLandlord)
+
+            val result = mvc.get(LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE).andReturn()
+
+            val rows = (result.modelAndView?.model?.get("orgLandlord") as OrgLandlordViewModel).organisationDetails
+            assertTrue(rows.none { it.fieldHeading == "systemOperator.notes.key" })
+        }
     }
 
     @Nested
@@ -563,6 +596,27 @@ class LandlordDetailsControllerTests(
                 model { attributeExists("landlord") }
             }
         }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getLandlordDetails does not add the act as landlord URL for an LC user`() {
+            whenever(actingAsLandlordService.canActAsLandlord(landlord)).thenReturn(true)
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(landlord.id)).andExpect {
+                model { attributeDoesNotExist("actAsLandlordUrl") }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getLandlordDetails does not show the system operator notes row to local council users`() {
+            landlord.updateSystemOperatorNotes("Some notes")
+
+            val result = mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(landlord.id)).andReturn()
+
+            val rows = (result.modelAndView?.model?.get("landlord") as LandlordViewModel).personalDetails
+            assertTrue(rows.none { it.fieldHeading == "systemOperator.notes.key" })
+        }
     }
 
     @Nested
@@ -604,6 +658,17 @@ class LandlordDetailsControllerTests(
                 view { name("orgLandlordDetailsView") }
             }
         }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getLandlordDetails does not show the system operator notes row to local council users for an organisation landlord`() {
+            orgLandlord.updateSystemOperatorNotes("Some notes")
+
+            val result = mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(orgLandlord.id)).andReturn()
+
+            val rows = (result.modelAndView?.model?.get("orgLandlord") as OrgLandlordViewModel).organisationDetails
+            assertTrue(rows.none { it.fieldHeading == "systemOperator.notes.key" })
+        }
     }
 
     @Nested
@@ -611,11 +676,11 @@ class LandlordDetailsControllerTests(
         private val individualLandlordId = 1L
         private val orgLandlordId = 2L
         private val unknownLandlordId = 3L
+        private val individualLandlord = MockLandlordData.createIndividualLandlord()
 
         @BeforeEach
         fun setUp() {
-            whenever(landlordService.retrieveLandlordById(individualLandlordId))
-                .thenReturn(MockLandlordData.createIndividualLandlord())
+            whenever(landlordService.retrieveLandlordById(individualLandlordId)).thenReturn(individualLandlord)
             whenever(landlordService.retrieveLandlordById(orgLandlordId)).thenReturn(MockLandlordData.createOrgLandlord())
             whenever(landlordService.retrieveLandlordById(unknownLandlordId)).thenReturn(null)
             whenever(propertyOwnershipService.getRegisteredPropertiesForLandlord(any(), anyOrNull(), any())).thenReturn(emptyList())
@@ -681,6 +746,34 @@ class LandlordDetailsControllerTests(
 
         @Test
         @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator does not add the act as landlord URL for an org landlord`() {
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(orgLandlordId)).andExpect {
+                model { attributeDoesNotExist("actAsLandlordUrl") }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator adds the act as landlord URL when the landlord can be acted as`() {
+            whenever(actingAsLandlordService.canActAsLandlord(individualLandlord)).thenReturn(true)
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                model { attribute("actAsLandlordUrl", getActAsLandlordPath(individualLandlord.id)) }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator does not add the act as landlord URL when the landlord cannot be acted as`() {
+            whenever(actingAsLandlordService.canActAsLandlord(individualLandlord)).thenReturn(false)
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                model { attributeDoesNotExist("actAsLandlordUrl") }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
         fun `getLandlordDetailsAsSystemOperator requests property record links to the system operator view`() {
             mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
                 status { isOk() }
@@ -699,6 +792,110 @@ class LandlordDetailsControllerTests(
             mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(unknownLandlordId)).andExpect {
                 status { isNotFound() }
             }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator shows not added in the notes row when an individual landlord has no notes`() {
+            val landlord = MockLandlordData.createIndividualLandlord()
+            whenever(landlordService.retrieveLandlordById(individualLandlordId)).thenReturn(landlord)
+
+            val notesRow = getIndividualLandlordNotesRow()
+
+            assertIsNotesRowWithChangeLink(notesRow, "systemOperator.notes.notAdded", landlord.id)
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator shows the notes split into lines when an individual landlord has notes`() {
+            val landlord = MockLandlordData.createIndividualLandlord()
+            landlord.updateSystemOperatorNotes("Line one\nLine two")
+            whenever(landlordService.retrieveLandlordById(individualLandlordId)).thenReturn(landlord)
+
+            val notesRow = getIndividualLandlordNotesRow()
+
+            assertIsNotesRowWithChangeLink(notesRow, listOf("Line one", "Line two"), landlord.id)
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator shows not added in the notes row when an organisational landlord has no notes`() {
+            val orgLandlord = MockLandlordData.createOrgLandlord()
+            whenever(landlordService.retrieveLandlordById(orgLandlordId)).thenReturn(orgLandlord)
+
+            val notesRow = getOrgLandlordNotesRow()
+
+            assertIsNotesRowWithChangeLink(notesRow, "systemOperator.notes.notAdded", orgLandlord.id)
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator shows the notes split into lines when an organisational landlord has notes`() {
+            val orgLandlord = MockLandlordData.createOrgLandlord()
+            orgLandlord.updateSystemOperatorNotes("Line one\nLine two")
+            whenever(landlordService.retrieveLandlordById(orgLandlordId)).thenReturn(orgLandlord)
+
+            val notesRow = getOrgLandlordNotesRow()
+
+            assertIsNotesRowWithChangeLink(notesRow, listOf("Line one", "Line two"), orgLandlord.id)
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator shows the notes row with a change link when an individual landlord is inactive`() {
+            // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE feature flag is removed
+            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
+            val landlord = MockLandlordData.createIndividualLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
+            landlord.updateSystemOperatorNotes("Some notes")
+            whenever(landlordService.retrieveLandlordById(individualLandlordId)).thenReturn(landlord)
+            whenever(landlordActiveStatusService.isLandlordInactive(landlord)).thenReturn(true)
+
+            val notesRow = getIndividualLandlordNotesRow()
+
+            assertIsNotesRowWithChangeLink(notesRow, listOf("Some notes"), landlord.id)
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator shows the notes row with a change link when an organisational landlord is inactive`() {
+            // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE feature flag is removed
+            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
+            val orgLandlord = MockLandlordData.createOrgLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
+            orgLandlord.updateSystemOperatorNotes("Some notes")
+            whenever(landlordService.retrieveLandlordById(orgLandlordId)).thenReturn(orgLandlord)
+            whenever(landlordActiveStatusService.isLandlordInactive(orgLandlord)).thenReturn(true)
+
+            val notesRow = getOrgLandlordNotesRow()
+
+            assertIsNotesRowWithChangeLink(notesRow, listOf("Some notes"), orgLandlord.id)
+        }
+
+        private fun getIndividualLandlordNotesRow(): SummaryListRowViewModel {
+            val result = mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andReturn()
+            return (result.modelAndView?.model?.get("landlord") as LandlordViewModel).personalDetails.last()
+        }
+
+        private fun getOrgLandlordNotesRow(): SummaryListRowViewModel {
+            val result = mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(orgLandlordId)).andReturn()
+            return (result.modelAndView?.model?.get("orgLandlord") as OrgLandlordViewModel).organisationDetails.last()
+        }
+
+        private fun assertIsNotesRowWithChangeLink(
+            notesRow: SummaryListRowViewModel,
+            expectedValue: Any,
+            landlordId: Long,
+        ) {
+            assertEquals("systemOperator.notes.key", notesRow.fieldHeading)
+            assertEquals(expectedValue, notesRow.fieldValue)
+            assertEquals(
+                listOf(
+                    SummaryListRowActionsViewModel(
+                        "forms.links.change",
+                        UpdateSystemOperatorLandlordNotesController.getUpdateNotesStepPath(landlordId),
+                    ),
+                ),
+                notesRow.actions,
+            )
         }
     }
 }

@@ -107,7 +107,7 @@ class AssociatedPartyNotificationService(
 
     private fun landlordsRentingOutProperty(propertyOwnership: PropertyOwnership): List<String> =
         propertyOwnership.landlords.sortedBy { it.name }.map { landlord ->
-            "${landlord.name} (${landlord.getDisplayEmail()})"
+            landlord.getDisplayEmail()?.let { "${landlord.name} ($it)" } ?: landlord.name
         }
 
     fun sendNotificationToPropertyManagerAddedToProperty(

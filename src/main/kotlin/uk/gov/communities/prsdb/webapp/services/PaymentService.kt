@@ -114,7 +114,7 @@ class PaymentService(
 
     fun createPropertyRegistrationPayment(
         journeyId: String,
-        email: String,
+        email: String?,
         quote: PropertyPaymentQuote,
     ): PaymentCreationResult {
         val incompleteProperty = getIncompletePropertyForCurrentUser(journeyId)
@@ -143,7 +143,7 @@ class PaymentService(
     fun createPropertyReactivationPayment(
         propertyOwnershipId: Long,
         journeyId: String,
-        email: String,
+        email: String?,
         quote: PropertyPaymentQuote,
     ): PaymentCreationResult {
         check(quote.amountInPence > 0) {
@@ -201,7 +201,7 @@ class PaymentService(
         reference: String,
         returnUrl: String,
         descriptionKey: String,
-        email: String,
+        email: String?,
     ): GovUkPayCreatedPayment =
         govUkPayClient.createPayment(
             GovUkPayCreatePaymentRequest(

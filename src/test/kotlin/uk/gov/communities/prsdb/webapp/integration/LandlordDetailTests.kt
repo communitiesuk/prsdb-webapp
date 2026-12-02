@@ -78,6 +78,18 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
         }
 
         @Nested
+        inner class LandlordWithoutEmail :
+            NestedIntegrationTestWithImmutableData(listOf("data-local.sql", "data-overlay-mockuser-landlord-no-email.sql")) {
+            @Test
+            fun `the landlord record shows not provided when email is missing`() {
+                val detailsPage = navigator.goToLandlordDetails()
+                val emailRow = detailsPage.personalDetailsSummaryList.emailRow
+
+                assertThat(emailRow.value).hasText("Not provided")
+            }
+        }
+
+        @Nested
         inner class LandlordWithoutProperties : NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-no-properties.sql") {
             // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
             @Test
@@ -305,9 +317,10 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
     }
 
     @Nested
-    inner class OrgLandlordDetailsLocalCouncilViewForTrust : NestedIntegrationTestWithImmutableData(
-        listOf("data-mockuser-org-landlord-trust.sql", "data-mockuser-local-council-user-not-admin.sql"),
-    ) {
+    inner class OrgLandlordDetailsLocalCouncilViewForTrust :
+        NestedIntegrationTestWithImmutableData(
+            listOf("data-mockuser-org-landlord-trust.sql", "data-mockuser-local-council-user-not-admin.sql"),
+        ) {
         private val trustOrgLandlordId = 1L
 
         @Test
@@ -355,6 +368,14 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
             detailsPage.backLink.clickAndWait()
 
             assertPageIs(page, SystemOperatorDashboardPage::class)
+        }
+
+        @Test
+        fun `the act as this landlord button is not shown on the system operator's own landlord record`() {
+            // The signed-in mock user is landlord 1 and a system operator
+            val detailsPage = navigator.goToLandlordDetailsAsASystemOperator(1)
+
+            assertThat(detailsPage.actAsLandlordButton).isHidden()
         }
     }
 

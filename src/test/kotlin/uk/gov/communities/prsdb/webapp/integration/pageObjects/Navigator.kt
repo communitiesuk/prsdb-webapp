@@ -27,7 +27,6 @@ import uk.gov.communities.prsdb.webapp.controllers.DeregisterLandlordController
 import uk.gov.communities.prsdb.webapp.controllers.DeregisterOrganisationalLandlordController
 import uk.gov.communities.prsdb.webapp.controllers.DeregisterPropertyController
 import uk.gov.communities.prsdb.webapp.controllers.FeatureFlagOverrideController.Companion.FEATURE_FLAG_OVERRIDES_ROUTE
-import uk.gov.communities.prsdb.webapp.controllers.GeneratePasscodeController.Companion.GENERATE_PASSCODE_URL
 import uk.gov.communities.prsdb.webapp.controllers.GeneratePassphraseController.Companion.GENERATE_PASSPHRASE_URL
 import uk.gov.communities.prsdb.webapp.controllers.InviteJointLandlordController
 import uk.gov.communities.prsdb.webapp.controllers.InviteOrganisationalLandlordUserController
@@ -64,6 +63,8 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdateOccupancyController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOrganisationTypeController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipTypeController
 import uk.gov.communities.prsdb.webapp.controllers.UpdatePropertyManagerController
+import uk.gov.communities.prsdb.webapp.controllers.UpdateSystemOperatorLandlordNotesController
+import uk.gov.communities.prsdb.webapp.controllers.UpdateSystemOperatorPropertyNotesController
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.CancelLocalCouncilAdminInvitationPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ComplianceActionsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.CookiesPage
@@ -71,7 +72,6 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.DeleteIncom
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.DeleteLocalCouncilAdminPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.EditLocalCouncilAdminPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.FeatureFlagOverridesPage
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.GeneratePasscodePage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.GeneratePassphrasePage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.InviteLocalCouncilAdminPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.InviteNewLocalCouncilUserPage
@@ -97,6 +97,8 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchLandl
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchPropertyRegisterPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SelectAddressFormPageUpdateLandlordDetails
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorLandlordNotesFormPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorPropertyNotesFormPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorViewLandlordDetailsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.TeamMembersPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.acceptInvitationJourneyPages.CheckAnswersPage
@@ -244,11 +246,13 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SelectAddressFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SelectLocalCouncilFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SelectiveLicenceFormPagePropertyRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SuperiorLandlordAddressInUkFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SuperiorLandlordContactTypeFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SuperiorLandlordEmailFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SuperiorLandlordLookupAddressFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SuperiorLandlordManualAddressFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SuperiorLandlordNameFormPagePropertyRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SuperiorLandlordNonUkAddressFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SuperiorLandlordProvideDetailsFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SuperiorLandlordSelectAddressFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SuperiorLandlordsListFormPagePropertyRegistration
@@ -1265,6 +1269,23 @@ class Navigator(
         return createValidPage(page, SuperiorLandlordEmailFormPagePropertyRegistration::class)
     }
 
+    fun skipToPropertyRegistrationSuperiorLandlordAddressInUkPage(): SuperiorLandlordAddressInUkFormPagePropertyRegistration {
+        setJourneyStateInSession(PropertyStateSessionBuilder.beforePropertyRegistrationSuperiorLandlordAddressInUk().build())
+        navigateToPropertyRegistrationJourneyStep(
+            "${SuperiorLandlordAddressTask.ROUTE_SEGMENT}/${AddressInUkStep.ROUTE_SEGMENT}",
+        )
+        return createValidPage(page, SuperiorLandlordAddressInUkFormPagePropertyRegistration::class)
+    }
+
+    fun skipToPropertyRegistrationSuperiorLandlordNonUkAddressPage(): SuperiorLandlordNonUkAddressFormPagePropertyRegistration {
+        setJourneyStateInSession(PropertyStateSessionBuilder.beforePropertyRegistrationSuperiorLandlordNonUkAddress().build())
+        navigateToPropertyRegistrationJourneyStep(
+            "${SuperiorLandlordAddressTask.ROUTE_SEGMENT}/" +
+                InternationalAddressTask.INTERNATIONAL_MANUAL_ADDRESS_ROUTE_SEGMENT,
+        )
+        return createValidPage(page, SuperiorLandlordNonUkAddressFormPagePropertyRegistration::class)
+    }
+
     fun skipToPropertyRegistrationSuperiorLandlordLookupAddressPage(): SuperiorLandlordLookupAddressFormPagePropertyRegistration {
         setJourneyStateInSession(PropertyStateSessionBuilder.beforePropertyRegistrationSuperiorLandlordLookupAddress().build())
         navigateToPropertyRegistrationJourneyStep("${SuperiorLandlordAddressTask.ROUTE_SEGMENT}/${LookupAddressStep.ROUTE_SEGMENT}")
@@ -1626,6 +1647,11 @@ class Navigator(
         return createValidPage(page, SystemOperatorViewLandlordDetailsPage::class, mapOf("id" to id.toString()))
     }
 
+    fun goToSystemOperatorLandlordNotesForm(id: Long): SystemOperatorLandlordNotesFormPage {
+        navigate(UpdateSystemOperatorLandlordNotesController.getUpdateNotesStepPath(id))
+        return createValidPage(page, SystemOperatorLandlordNotesFormPage::class, mapOf("id" to id.toString()))
+    }
+
     fun goToUpdateLandlordDetailsUpdateAddressInUkPage(): AddressInUkFormPageUpdateLandlordDetails {
         navigate("${UpdateLandlordAddressController.UPDATE_ADDRESS_ROUTE}/${AddressInUkStep.ROUTE_SEGMENT}")
         return createValidPage(page, AddressInUkFormPageUpdateLandlordDetails::class)
@@ -1730,6 +1756,11 @@ class Navigator(
             PropertyDetailsPageSystemOperatorView::class,
             mapOf("propertyOwnershipId" to id.toString()),
         )
+    }
+
+    fun goToSystemOperatorPropertyNotesForm(id: Long): SystemOperatorPropertyNotesFormPage {
+        navigate(UpdateSystemOperatorPropertyNotesController.getUpdateNotesStepPath(id))
+        return createValidPage(page, SystemOperatorPropertyNotesFormPage::class, mapOf("propertyOwnershipId" to id.toString()))
     }
 
     fun navigateToUpdatePropertyManagerJourney(
@@ -1967,11 +1998,6 @@ class Navigator(
     fun goToFeatureFlagOverrides(): FeatureFlagOverridesPage {
         navigate(FEATURE_FLAG_OVERRIDES_ROUTE)
         return createValidPage(page, FeatureFlagOverridesPage::class)
-    }
-
-    fun goToGeneratePasscodePage(): GeneratePasscodePage {
-        navigate(GENERATE_PASSCODE_URL)
-        return createValidPage(page, GeneratePasscodePage::class)
     }
 
     fun goToGeneratePassphrasePage(): GeneratePassphrasePage {

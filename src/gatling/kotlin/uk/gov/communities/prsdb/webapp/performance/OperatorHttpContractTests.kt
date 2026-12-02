@@ -13,7 +13,7 @@ class OperatorHttpContractTests {
     lateinit var directory: Path
 
     @Test
-    fun `dashboard checks the invitation form without calling metrics or passcode dependencies`() {
+    fun `dashboard checks the invitation form without calling metrics dependencies`() {
         for (includeCsrf in listOf(true, false)) {
             val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
             val paths = mutableListOf<String>()

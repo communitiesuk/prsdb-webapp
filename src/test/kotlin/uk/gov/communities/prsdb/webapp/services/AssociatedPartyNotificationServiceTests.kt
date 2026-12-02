@@ -140,6 +140,22 @@ class AssociatedPartyNotificationServiceTests {
     }
 
     @Test
+    fun `buildFreeholderAddedToPropertyLetter omits email when an individual landlord has no email`() {
+        val propertyOwnership =
+            createPropertyOwnership(
+                address = createAddress(singleLineAddress = "12 Real Street, Bristol, BS8 1AA"),
+                landlords = mutableSetOf(createIndividualLandlord(name = "Jamie Jameson", email = null)),
+            )
+        val freeholder = createFreeholderModel(name = "Sarah Thompson", address = postalAddress)
+        whenever(absoluteUrlProvider.buildLandlordPrivacyNoticeLetterDisplayUrl())
+            .thenReturn("example.test/landlord/privacy-notice")
+
+        val result = associatedPartyNotificationService.buildFreeholderAddedToPropertyLetter(freeholder, propertyOwnership)
+
+        assertEquals(listOf("Jamie Jameson"), result.landlords)
+    }
+
+    @Test
     fun `freeholder added to property notification is sent as a letter built from journey details when the address is known`() {
         // Arrange
         val freeholder = createFreeholderModel(name = "Sarah Thompson", address = postalAddress)

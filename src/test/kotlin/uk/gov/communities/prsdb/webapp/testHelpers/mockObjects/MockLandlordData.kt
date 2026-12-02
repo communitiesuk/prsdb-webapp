@@ -20,7 +20,6 @@ import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlordInvitation
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlordUser
 import uk.gov.communities.prsdb.webapp.database.entity.OwnershipLink
-import uk.gov.communities.prsdb.webapp.database.entity.Passcode
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyManager
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.database.entity.PrsdbUser
@@ -50,7 +49,7 @@ class MockLandlordData {
         fun createIndividualLandlord(
             baseUser: PrsdbUser = createPrsdbUser(),
             name: String = "name",
-            email: String = "example@email.com",
+            email: String? = "example@email.com",
             phoneNumber: String = "07123456789",
             address: Address = createAddress(),
             registrationNumber: RegistrationNumber = RegistrationNumber(RegistrationNumberType.LANDLORD, 0L),
@@ -392,15 +391,10 @@ class MockLandlordData {
                 licenseProvideLater = licenseProvideLater,
             )
 
-        fun createPasscode(
-            code: String = "ABCDEF",
-            baseUser: PrsdbUser? = createPrsdbUser(),
-        ) = Passcode(code, baseUser)
-
         fun createLandlordSearchResultDataModel(
             id: Long = 1,
             name: String = "landlord name",
-            email: String = "landlord@test.org",
+            email: String? = "landlord@test.org",
             phoneNumber: String = "01234567890",
             registrationNumber: Long = 123456,
             singleLineAddress: String = "123 Test Street, Test Town, TE1 1ST",
