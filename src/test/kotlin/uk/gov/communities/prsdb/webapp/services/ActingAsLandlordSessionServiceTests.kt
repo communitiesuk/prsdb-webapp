@@ -14,6 +14,7 @@ import uk.gov.communities.prsdb.webapp.config.security.ActingAsLandlordAuthentic
 import uk.gov.communities.prsdb.webapp.constants.ACTING_AS_USER_ID
 import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.ROLE_SYSTEM_OPERATOR
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 
 class ActingAsLandlordSessionServiceTests {
     private lateinit var session: MockHttpSession
@@ -82,6 +83,24 @@ class ActingAsLandlordSessionServiceTests {
         // Assert
         assertNull(session.getAttribute(ACTING_AS_USER_ID))
         assertEquals("other value", session.getAttribute("otherAttribute"))
+    }
+
+    @Test
+    fun `getLandlordPathForCurrentUser returns the acting route when acting as a landlord`() {
+        // Arrange
+        session.setAttribute(ACTING_AS_USER_ID, "landlord-user-id")
+
+        // Act, Assert
+        assertEquals(
+            "/$SYSTEM_OPERATOR_PATH_SEGMENT/landlord/dashboard",
+            actingAsLandlordSessionService.getLandlordPathForCurrentUser("/landlord/dashboard"),
+        )
+    }
+
+    @Test
+    fun `getLandlordPathForCurrentUser returns the landlord route when not acting as a landlord`() {
+        // Act, Assert
+        assertEquals("/landlord/dashboard", actingAsLandlordSessionService.getLandlordPathForCurrentUser("/landlord/dashboard"))
     }
 
     @Test
