@@ -2,15 +2,13 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import org.junit.jupiter.api.Test
-import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.OUTSTANDING_ACTIONS_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.enums.RegistrationNumberType
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ActingAsLandlordDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.OutstandingActionsPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
-import kotlin.test.assertContains
-import kotlin.test.assertFalse
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 
 class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql") {
     @Test
@@ -21,14 +19,50 @@ class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql")
     }
 
     @Test
+    fun `the acting as a landlord banner shows the landlord's name and registration number`(page: Page) {
+        val dashboard = startActingAsLandlord(page)
+
+        assertThat(dashboard.actingAsLandlordBanner).containsText("Acting as")
+        assertThat(dashboard.actingAsLandlordBanner).containsText("$ACTED_AS_LANDLORD_NAME $ACTED_AS_LANDLORD_REGISTRATION_NUMBER.")
+    }
+
+    // TODO PDJB-1916: Add a test that the banner shows "<member name> in <organisation name> <registration number>." when acting as an
+    //  organisation member
+
+    @Test
     fun `following a landlord link while acting stays in the acting area`(page: Page) {
         val dashboard = startActingAsLandlord(page)
 
         dashboard.outstandingActionsButton.clickAndWait()
 
-        assertPageIs(page, OutstandingActionsPage::class)
-        // TODO PDJB-1912: Assert the acting as a landlord banner is shown instead of checking the URL
-        assertContains(page.url(), "/$SYSTEM_OPERATOR_PATH_SEGMENT/$LANDLORD_PATH_SEGMENT/$OUTSTANDING_ACTIONS_PATH_SEGMENT")
+        val outstandingActionsPage = assertPageIs(page, OutstandingActionsPage::class)
+        assertThat(outstandingActionsPage.actingAsLandlordBanner).containsText(ACTED_AS_LANDLORD_NAME)
+    }
+
+    @Test
+    fun `the acting as a landlord banner is shown on system operator pages while acting`(page: Page) {
+        startActingAsLandlord(page)
+
+        val systemOperatorDashboard = navigator.goToSystemOperatorDashboard()
+
+        assertThat(systemOperatorDashboard.actingAsLandlordBanner).containsText(ACTED_AS_LANDLORD_NAME)
+    }
+
+    @Test
+    fun `the acting as a landlord banner is not shown when not acting`(page: Page) {
+        val systemOperatorDashboard = navigator.goToSystemOperatorDashboard()
+
+        assertThat(systemOperatorDashboard.actingAsLandlordBanner).hasCount(0)
+    }
+
+    @Test
+    fun `clicking stop acting returns to the system operator dashboard without the banner`(page: Page) {
+        val dashboard = startActingAsLandlord(page)
+
+        dashboard.actingAsLandlordBanner.stopActingButton.clickAndWait()
+
+        val systemOperatorDashboard = assertPageIs(page, SystemOperatorDashboardPage::class)
+        assertThat(systemOperatorDashboard.actingAsLandlordBanner).hasCount(0)
     }
 
     @Test
@@ -38,8 +72,7 @@ class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql")
         navigator.navigate("/oauth2/authorization/one-login")
         val dashboard = navigator.goToLandlordDashboard()
 
-        // TODO PDJB-1912: Assert the acting as a landlord banner is not shown instead of checking the URL
-        assertFalse(page.url().contains("/$SYSTEM_OPERATOR_PATH_SEGMENT/"), "Expected to have stopped acting, but was ${page.url()}")
+        assertThat(dashboard.actingAsLandlordBanner).hasCount(0)
         assertThat(dashboard.dashboardBannerHeading).containsText(SIGNED_IN_LANDLORD_NAME)
     }
 
@@ -52,5 +85,7 @@ class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql")
         private const val ACTED_AS_LANDLORD_ID = 2L
         private const val ACTED_AS_LANDLORD_NAME = "Alexandra Davies"
         private const val SIGNED_IN_LANDLORD_NAME = "Alexander Smith"
+        private val ACTED_AS_LANDLORD_REGISTRATION_NUMBER =
+            RegistrationNumberDataModel(RegistrationNumberType.LANDLORD, 3002001002).toString()
     }
 }
