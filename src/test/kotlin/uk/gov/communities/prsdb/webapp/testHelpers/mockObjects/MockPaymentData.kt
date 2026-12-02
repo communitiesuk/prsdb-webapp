@@ -24,6 +24,7 @@ class MockPaymentData {
             forPeriodEnding: LocalDate = LocalDate.of(2027, 3, 1),
             status: PaymentStatus = PaymentStatus.CREATED,
             incompleteProperty: LandlordIncompleteProperty = LandlordIncompleteProperty(createPrsdbUser(), createSavedJourneyState()),
+            isMoto: Boolean = false,
         ) = Payment(
             paymentId = paymentId,
             amountInPence = amountInPence,
@@ -33,6 +34,7 @@ class MockPaymentData {
             forPeriodEnding = forPeriodEnding,
             status = status,
             incompleteProperty = incompleteProperty,
+            isMoto = isMoto,
         )
 
         fun createReactivationPayment(
