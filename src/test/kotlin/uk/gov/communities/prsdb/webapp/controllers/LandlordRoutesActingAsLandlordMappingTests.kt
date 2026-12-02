@@ -30,19 +30,6 @@ class LandlordRoutesActingAsLandlordMappingTests {
         )
     }
 
-    // TODO PDJB-1915: Delete this test and NOT_YET_MAPPED once every landlord controller is mapped
-    @Test
-    fun `controllers on the not yet mapped list still have a landlord route without an acting mapping`() {
-        val controllersWithUnmappedRoutes = findLandlordRoutesWithoutActingMapping().map { it.controller }.toSet()
-
-        val staleEntries = NOT_YET_MAPPED - controllersWithUnmappedRoutes
-
-        assertTrue(
-            staleEntries.isEmpty(),
-            "Remove these from NOT_YET_MAPPED: ${staleEntries.joinToString { it.simpleName }}",
-        )
-    }
-
     private data class UnmappedRoute(
         val controller: Class<*>,
         val methodName: String,
