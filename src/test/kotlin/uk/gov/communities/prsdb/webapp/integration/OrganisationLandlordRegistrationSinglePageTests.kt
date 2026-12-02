@@ -13,6 +13,7 @@ import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LandlordTypeFormPageLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LeadTrusteeAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LeadTrusteeAddressInUkFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LeadTrusteeEmailFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgEmailFormPageLandlordRegistration
@@ -27,6 +28,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordReg
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.LandlordStateSessionBuilder
+import kotlin.test.assertNull
 
 class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("data-mockuser-not-landlord.sql") {
     @Nested
@@ -425,6 +427,34 @@ class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmut
 
             assertThat(leadTrusteeAddressInUkPage.form.getErrorMessage())
                 .containsText("Select if the lead trustee’s contact address is in the UK")
+        }
+    }
+
+    // These check the shared name, date and address templates don't add autocomplete attributes by default, as they're
+    // also used for other people's details. If the lead trustee steps are removed, move these to other steps that
+    // collect someone else's details.
+    @Nested
+    inner class LeadTrusteeDetailsAutocomplete {
+        @Test
+        fun `the lead trustee name input has no autocomplete attribute`() {
+            val leadTrusteeNamePage = navigator.skipToOrgLandlordRegistrationLeadTrusteeNamePage()
+            assertNull(leadTrusteeNamePage.form.nameInput.locator.getAttribute("autocomplete"))
+        }
+
+        @Test
+        fun `the lead trustee date of birth inputs have no autocomplete attributes`() {
+            val leadTrusteeDobPage = navigator.skipToOrgLandlordRegistrationLeadTrusteeDobPage()
+            assertNull(leadTrusteeDobPage.form.dayInput.locator.getAttribute("autocomplete"))
+            assertNull(leadTrusteeDobPage.form.monthInput.locator.getAttribute("autocomplete"))
+            assertNull(leadTrusteeDobPage.form.yearInput.locator.getAttribute("autocomplete"))
+        }
+
+        @Test
+        fun `the lead trustee lookup address inputs have no autocomplete attributes`(page: Page) {
+            navigator.skipToOrgLandlordRegistrationLeadTrusteeAddressTaskRoute().submitYes()
+            val leadTrusteeLookupAddressPage = assertPageIs(page, LeadTrusteeAddressFormPageLandlordRegistration::class)
+            assertNull(leadTrusteeLookupAddressPage.form.postcodeInput.locator.getAttribute("autocomplete"))
+            assertNull(leadTrusteeLookupAddressPage.form.houseNameOrNumberInput.locator.getAttribute("autocomplete"))
         }
     }
 

@@ -16,6 +16,7 @@ class NameStepConfig : AbstractRequestableStepConfig<Complete, NameFormModel, Jo
             "fieldSetHeading" to "forms.name.fieldSetHeading",
             "fieldSetHint" to "forms.name.fieldSetHint",
             "label" to "forms.name.label",
+            "nameAutocomplete" to "name",
             "submitButtonText" to "forms.buttons.continue",
         )
 

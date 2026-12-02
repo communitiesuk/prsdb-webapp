@@ -15,6 +15,7 @@ class DateOfBirthStepConfig : AbstractRequestableStepConfig<Complete, DateOfBirt
         mapOf(
             "fieldSetHeading" to "forms.dateOfBirth.fieldSetHeading",
             "fieldSetHint" to "forms.dateOfBirth.fieldSetHint",
+            "dateAutocompletePrefix" to "bday",
             "submitButtonText" to "forms.buttons.continue",
         )
 
