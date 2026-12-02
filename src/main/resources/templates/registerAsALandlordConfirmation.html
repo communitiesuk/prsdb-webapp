@@ -55,11 +55,9 @@
            th:text="#{registerAsALandlord.confirmation.whatYouNeedToDo.paragraph.two}">
             registerAsALandlord.confirmation.whatYouNeedToDo.paragraph.two
         </p>
-        <div class="govuk-button-group">
-            <a th:replace="~{fragments/buttons/primaryButtonLink :: primaryButtonLink(@{${dashboardUrl}}, #{common.confirmationPage.goToDashboard})}">
-                common.confirmationPage.goToDashboard
-            </a>
-        </div>
+        <a th:replace="~{fragments/buttons/primaryButtonLink :: primaryButtonLink(@{${dashboardUrl}}, #{common.confirmationPage.goToDashboard})}">
+            common.confirmationPage.goToDashboard
+        </a>
     </div>
 </main>
 </html>
