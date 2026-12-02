@@ -25,7 +25,7 @@ class BackUrlStorageService(
             }
 
             null -> {
-                session.setAttribute(BACK_URL_STORAGE_SESSION_ATTRIBUTE, backUrlMap + (urlHash to urlToStore))
+                storeUrlInSession(backUrlMap, urlHash, urlToStore)
                 urlHash
             }
 
@@ -47,9 +47,24 @@ class BackUrlStorageService(
             while (backUrlMap.containsKey(newKey)) {
                 newKey++
             }
-            session.setAttribute(BACK_URL_STORAGE_SESSION_ATTRIBUTE, backUrlMap + (newKey to currentUrl))
+            storeUrlInSession(backUrlMap, newKey, currentUrl)
             return newKey
         }
+    }
+
+    private fun storeUrlInSession(
+        backUrlMap: Map<Int, String>,
+        key: Int,
+        url: String,
+    ) {
+        // Back URL maps preserve insertion order, so this evicts the oldest stored URLs first
+        val boundedBackUrlMap =
+            (backUrlMap + (key to url))
+                .entries
+                .toList()
+                .takeLast(MAX_STORED_BACK_URLS)
+                .associate { it.key to it.value }
+        session.setAttribute(BACK_URL_STORAGE_SESSION_ATTRIBUTE, boundedBackUrlMap)
     }
 
     fun getBackUrl(urlKey: Int): String? {
@@ -73,5 +88,9 @@ class BackUrlStorageService(
         return initialMap
             .map { (key, value) -> (key as? Int ?: return emptyMap()) to (value as? String ?: return emptyMap()) }
             .associate { it }
+    }
+
+    companion object {
+        const val MAX_STORED_BACK_URLS = 150
     }
 }
