@@ -34,6 +34,8 @@ import uk.gov.communities.prsdb.webapp.services.UserRolesService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 
 @PrsdbController
+// Unlike accepting an organisation invitation, this works when acting as a landlord: the acted-as user is already a
+// landlord, so the registration and ID verification branch is skipped and accepting links the property to them
 @RequestMapping(
     ACCEPT_OR_REJECT_JOINT_LANDLORD_INVITATION_ROUTE,
     "/$SYSTEM_OPERATOR_PATH_SEGMENT$ACCEPT_OR_REJECT_JOINT_LANDLORD_INVITATION_ROUTE",
