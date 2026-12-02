@@ -3023,7 +3023,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
                     propertyCompliance.id,
                 )
 
-            assertNull(propertyCompliance.epcUrl)
+            assertNull(propertyCompliance.epcNumber)
             assertNull(propertyCompliance.epcEnergyRating)
             assertNull(propertyCompliance.epcExpiryDate)
             assertNull(propertyCompliance.tenancyStartedBeforeEpcExpiry)

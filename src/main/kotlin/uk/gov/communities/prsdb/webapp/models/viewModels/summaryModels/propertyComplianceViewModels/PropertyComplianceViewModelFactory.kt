@@ -16,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.Complianc
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyDetailsViewType
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryCardActionViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryCardViewModel
+import uk.gov.communities.prsdb.webapp.services.EpcCertificateUrlProvider
 import java.util.UUID
 
 private const val VIEW_FULL_EPC_KEY = "propertyCompliance.epcTask.checkEpcAnswers.epc.viewFullEpc"
@@ -25,6 +26,7 @@ class PropertyComplianceViewModelFactory(
     private val gasSafetyViewModelFactory: GasSafetyViewModelFactory,
     private val electricalSafetyViewModelFactory: ElectricalSafetyViewModelFactory,
     private val epcViewModelFactory: EpcViewModelFactory,
+    private val epcCertificateUrlProvider: EpcCertificateUrlProvider,
 ) {
     fun create(
         propertyCompliance: PropertyCompliance,
@@ -80,7 +82,7 @@ class PropertyComplianceViewModelFactory(
                 insetViewModel = electricalSafetyInsetTextKey?.let { ComplianceActionInsetViewModel(messageKey = it) },
             )
 
-        val epcCertificateUrl = propertyCompliance.epcUrl
+        val epcCertificateUrl = propertyCompliance.epcNumber?.let { epcCertificateUrlProvider.getEpcCertificateUrl(it) }
 
         val epcActions =
             buildList {

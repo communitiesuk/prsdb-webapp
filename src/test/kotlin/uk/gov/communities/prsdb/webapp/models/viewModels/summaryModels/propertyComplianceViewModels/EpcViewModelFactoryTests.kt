@@ -243,7 +243,7 @@ class EpcViewModelFactoryTests {
                         ),
                         SummaryListRowViewModel(
                             "propertyDetails.complianceInformation.energyPerformance.certificateNumber",
-                            compliant.epcUrl?.substringAfterLast("/"),
+                            compliant.epcNumber,
                         ),
                     ),
                 ),
@@ -267,7 +267,7 @@ class EpcViewModelFactoryTests {
                         ),
                         SummaryListRowViewModel(
                             "propertyDetails.complianceInformation.energyPerformance.certificateNumber",
-                            expired.epcUrl?.substringAfterLast("/"),
+                            expired.epcNumber,
                         ),
                     ),
                 ),
@@ -291,7 +291,7 @@ class EpcViewModelFactoryTests {
                         ),
                         SummaryListRowViewModel(
                             "propertyDetails.complianceInformation.energyPerformance.certificateNumber",
-                            expiredUnoccupied.epcUrl?.substringAfterLast("/"),
+                            expiredUnoccupied.epcNumber,
                         ),
                     ),
                 ),
@@ -315,7 +315,7 @@ class EpcViewModelFactoryTests {
                         ),
                         SummaryListRowViewModel(
                             "propertyDetails.complianceInformation.energyPerformance.certificateNumber",
-                            expiredWithTenancyBeforeExpiry.epcUrl?.substringAfterLast("/"),
+                            expiredWithTenancyBeforeExpiry.epcNumber,
                         ),
                     ),
                 ),
@@ -339,7 +339,7 @@ class EpcViewModelFactoryTests {
                         ),
                         SummaryListRowViewModel(
                             "propertyDetails.complianceInformation.energyPerformance.certificateNumber",
-                            expiredWithTenancyBeforeExpiryAndLowRating.epcUrl?.substringAfterLast("/"),
+                            expiredWithTenancyBeforeExpiryAndLowRating.epcNumber,
                         ),
                     ),
                 ),
@@ -435,7 +435,7 @@ class EpcViewModelFactoryTests {
                         ),
                         SummaryListRowViewModel(
                             "propertyDetails.complianceInformation.energyPerformance.certificateNumber",
-                            meesCompliant.epcUrl?.substringAfterLast("/"),
+                            meesCompliant.epcNumber,
                         ),
                     ),
                 ),
@@ -455,7 +455,7 @@ class EpcViewModelFactoryTests {
                         ),
                         SummaryListRowViewModel(
                             "propertyDetails.complianceInformation.energyPerformance.certificateNumber",
-                            meesMissingExemptionReason.epcUrl?.substringAfterLast("/"),
+                            meesMissingExemptionReason.epcNumber,
                         ),
                     ),
                 ),
@@ -475,7 +475,7 @@ class EpcViewModelFactoryTests {
                         ),
                         SummaryListRowViewModel(
                             "propertyDetails.complianceInformation.energyPerformance.certificateNumber",
-                            meesMissingExemptionReasonOccupied.epcUrl?.substringAfterLast("/"),
+                            meesMissingExemptionReasonOccupied.epcNumber,
                         ),
                     ),
                 ),
@@ -499,7 +499,7 @@ class EpcViewModelFactoryTests {
                         ),
                         SummaryListRowViewModel(
                             "propertyDetails.complianceInformation.energyPerformance.certificateNumber",
-                            naturallyExpired.epcUrl?.substringAfterLast("/"),
+                            naturallyExpired.epcNumber,
                         ),
                     ),
                 ),
@@ -523,7 +523,7 @@ class EpcViewModelFactoryTests {
                         ),
                         SummaryListRowViewModel(
                             "propertyDetails.complianceInformation.energyPerformance.certificateNumber",
-                            naturallyExpiredUnoccupied.epcUrl?.substringAfterLast("/"),
+                            naturallyExpiredUnoccupied.epcNumber,
                         ),
                     ),
                 ),
@@ -547,7 +547,7 @@ class EpcViewModelFactoryTests {
                         ),
                         SummaryListRowViewModel(
                             "propertyDetails.complianceInformation.energyPerformance.certificateNumber",
-                            naturallyExpiredWithLowRating.epcUrl?.substringAfterLast("/"),
+                            naturallyExpiredWithLowRating.epcNumber,
                         ),
                     ),
                 ),
@@ -571,7 +571,7 @@ class EpcViewModelFactoryTests {
                         ),
                         SummaryListRowViewModel(
                             "propertyDetails.complianceInformation.energyPerformance.certificateNumber",
-                            naturallyExpiredWithLowRatingAndMeesExemption.epcUrl?.substringAfterLast("/"),
+                            naturallyExpiredWithLowRatingAndMeesExemption.epcNumber,
                         ),
                     ),
                 ),

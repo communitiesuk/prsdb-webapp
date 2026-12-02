@@ -29,11 +29,9 @@ import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.Occupancy
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.OwnershipTypeFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PropertyManagerDetailsFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PropertyTypeFormModel
-import uk.gov.communities.prsdb.webapp.services.EpcCertificateUrlProvider
 
 @PrsdbWebComponent
 class PropertyRegistrationDataModelFactory(
-    private val epcCertificateUrlProvider: EpcCertificateUrlProvider,
     private val featureFlagManager: FeatureFlagManager,
 ) {
     fun fromJourneyState(state: PropertyRegistrationJourneyState): PropertyRegistrationDataModel {
@@ -184,10 +182,9 @@ class PropertyRegistrationDataModelFactory(
                 isDelegatedToLettingAgent ||
                     state.electricalSafetyTask.electricalSafetyDetailsTask
                         .hasElectricalCertStep.outcome == HasElectricalCertMode.PROVIDE_THIS_LATER,
-            epcCertificateUrl =
-                state.epcTask.epcDetailsTask.acceptedEpcIfStillAccepted?.let {
-                    epcCertificateUrlProvider.getEpcCertificateUrl(it.certificateNumber)
-                },
+            epcCertificateNumber =
+                state.epcTask.epcDetailsTask.acceptedEpcIfStillAccepted
+                    ?.certificateNumber,
             epcExpiryDate =
                 state.epcTask.epcDetailsTask.acceptedEpcIfStillAccepted
                     ?.expiryDateAsJavaLocalDate,

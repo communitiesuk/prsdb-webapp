@@ -27,6 +27,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.database.entity.Payment
 import uk.gov.communities.prsdb.webapp.database.repository.PaymentRepository
 import uk.gov.communities.prsdb.webapp.exceptions.GovUkPayException
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PaymentRequiresManualInterventionEmail
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockGovUkPayData.Companion.createGovUkPayPayment
@@ -100,6 +101,22 @@ class PaymentReconciliationServiceTests {
             assertEquals(PaymentStatus.CANCELLING, result)
             verify(mockPaymentRepository, never())
                 .updateStatusIfCurrentStatusIs(any(), eq(PaymentStatus.CANCELLING), any(), any())
+        }
+
+        @Test
+        fun `cancels a MOTO payment through the MOTO account`() {
+            // Arrange
+            stubConditionalUpdate(PaymentStatus.CREATED, PaymentStatus.CANCELLING, rowsUpdated = 1)
+            stubConditionalUpdate(PaymentStatus.CANCELLING, PaymentStatus.CANCELLED, rowsUpdated = 1)
+            whenever(mockPaymentRepository.findIsMotoByPaymentId(PAYMENT_ID)).thenReturn(true)
+            whenever(mockPaymentRepository.findStatusByPaymentId(PAYMENT_ID)).thenReturn(PaymentStatus.CANCELLED)
+
+            // Act
+            val result = paymentReconciliationService.markForCancellation(PAYMENT_ID)
+
+            // Assert
+            assertEquals(PaymentStatus.CANCELLED, result)
+            verify(mockGovUkPayClient).cancelPayment(PAYMENT_ID, GovUkPayAccount.MOTO)
         }
 
         @ParameterizedTest
@@ -233,6 +250,36 @@ class PaymentReconciliationServiceTests {
             verify(mockGovUkPayClient, never()).getPaymentWithRetry(any(), any())
         }
 
+        @Test
+        fun `cancels a cancelling MOTO payment through the MOTO account`() {
+            // Arrange
+            stubCancellingPayments(createCancellingPayment(isMoto = true))
+
+            // Act
+            val failureCount = paymentReconciliationService.reconcilePayments(NOW)
+
+            // Assert
+            assertEquals(0, failureCount)
+            verify(mockGovUkPayClient).cancelPayment(PAYMENT_ID, GovUkPayAccount.MOTO)
+        }
+
+        @Test
+        fun `reads a cancelling MOTO payment's status from the MOTO account when GOV UK Pay does not cancel it`() {
+            // Arrange
+            stubCancellingPayments(createCancellingPayment(isMoto = true))
+            stubGovUkPayDoesNotCancel(GovUkPayAccount.MOTO)
+            whenever(mockGovUkPayClient.getPaymentWithRetry(PAYMENT_ID, GovUkPayAccount.MOTO))
+                .thenReturn(createGovUkPayPayment(PAYMENT_ID, GovUkPayPaymentStatus.CANCELLED))
+
+            // Act
+            val failureCount = paymentReconciliationService.reconcilePayments(NOW)
+
+            // Assert
+            assertEquals(0, failureCount)
+            verify(mockPaymentRepository)
+                .updateStatusIfCurrentStatusIs(eq(PAYMENT_ID), eq(PaymentStatus.CANCELLING), eq(PaymentStatus.CANCELLED), any())
+        }
+
         @ParameterizedTest
         @CsvSource("FAILED, FAILED", "CANCELLED, CANCELLED")
         fun `records the GOV UK Pay status when GOV UK Pay does not cancel a payment that has failed or been cancelled`(
@@ -352,7 +399,8 @@ class PaymentReconciliationServiceTests {
         private fun createCancellingPayment(
             paymentId: String = PAYMENT_ID,
             paymentCreatedAt: Instant = NOW.minus(1, ChronoUnit.HOURS),
-        ) = createPayment(paymentId = paymentId, paymentCreatedAt = paymentCreatedAt, status = PaymentStatus.CANCELLING)
+            isMoto: Boolean = false,
+        ) = createPayment(paymentId = paymentId, paymentCreatedAt = paymentCreatedAt, status = PaymentStatus.CANCELLING, isMoto = isMoto)
 
         private fun stubCancellingPayments(vararg payments: Payment) {
             whenever(mockPaymentRepository.findAllByStatus(PaymentStatus.CANCELLING)).thenReturn(payments.toList())
@@ -367,10 +415,10 @@ class PaymentReconciliationServiceTests {
             whenever(mockPaymentRepository.findById(PAYMENT_ID)).thenReturn(Optional.of(payment))
         }
 
-        private fun stubGovUkPayDoesNotCancel() {
+        private fun stubGovUkPayDoesNotCancel(account: GovUkPayAccount = GovUkPayAccount.ONLINE) {
             doThrow(GovUkPayException(HttpStatus.BAD_REQUEST, "P0501", "Cancellation of payment failed", RuntimeException()))
                 .whenever(mockGovUkPayClient)
-                .cancelPayment(PAYMENT_ID)
+                .cancelPayment(PAYMENT_ID, account)
         }
     }
 
