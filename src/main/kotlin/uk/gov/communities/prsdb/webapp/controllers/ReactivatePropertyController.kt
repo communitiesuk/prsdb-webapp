@@ -23,6 +23,7 @@ import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.REACTIVATE_PROPERTY_JOURNEY_URL
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController.Companion.PROPERTY_REACTIVATION_ROUTE
@@ -47,7 +48,7 @@ import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 
 @AllowIfLandlord
 @PrsdbController
-@RequestMapping(PROPERTY_REACTIVATION_ROUTE)
+@RequestMapping(PROPERTY_REACTIVATION_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$PROPERTY_REACTIVATION_ROUTE")
 class ReactivatePropertyController(
     private val propertyReactivationJourneyFactory: PropertyReactivationJourneyFactory,
     private val propertyOwnershipService: PropertyOwnershipService,
