@@ -144,6 +144,7 @@ class ActingAsLandlordJourneyTests : IntegrationTestWithMutableData("data-local.
     @Test
     fun `a system operator acting as a landlord sees the success banner after resending a pending joint landlord invitation`(page: Page) {
         val propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(PROPERTY_OWNERSHIP_ID)
+        assertInActingArea(page)
         propertyDetailsPage.tabs.goToPeopleResponsible()
         propertyDetailsPage.pendingInvitationsSummary.click()
         propertyDetailsPage.resendPendingInvitationLink(PENDING_INVITATION_EMAIL).clickAndWait()
