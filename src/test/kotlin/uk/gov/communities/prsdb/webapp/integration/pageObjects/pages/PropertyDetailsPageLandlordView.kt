@@ -83,6 +83,12 @@ class PropertyDetailsPageLandlordView(
 
     val resendInvitationLink = Link.byText(page, "Send a new email invitation")
 
+    fun resendPendingInvitationLink(email: String): Link {
+        val invitation =
+            pendingInvitationsDetails.locator(".govuk-details__text > div").filter(Locator.FilterOptions().setHasText(email))
+        return Link.byText(invitation, "Send a new email invitation")
+    }
+
     val expiredInvitationsDetails: Locator
         get() = page.locator("details", Page.LocatorOptions().setHasText("Expired invitations"))
 

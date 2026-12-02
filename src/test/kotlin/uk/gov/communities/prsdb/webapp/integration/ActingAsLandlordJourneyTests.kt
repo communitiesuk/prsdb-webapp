@@ -141,6 +141,20 @@ class ActingAsLandlordJourneyTests : IntegrationTestWithMutableData("data-local.
         verify(jointLandlordInvitationConfirmationEmailSender, never()).sendEmail(eq(SIGNED_IN_USER_EMAIL), any())
     }
 
+    @Test
+    fun `a system operator acting as a landlord sees the success banner after resending a pending joint landlord invitation`(page: Page) {
+        val propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(PROPERTY_OWNERSHIP_ID)
+        propertyDetailsPage.tabs.goToPeopleResponsible()
+        propertyDetailsPage.pendingInvitationsSummary.click()
+        propertyDetailsPage.resendPendingInvitationLink(PENDING_INVITATION_EMAIL).clickAndWait()
+
+        assertPageIs(page, PropertyDetailsPageLandlordView::class, propertyUrlArguments)
+        assertInActingArea(page)
+        val successBanner = page.locator(".govuk-notification-banner--success")
+        assertThat(successBanner).isVisible()
+        assertThat(successBanner).containsText(PENDING_INVITATION_EMAIL)
+    }
+
     private fun assertInActingArea(page: Page) {
         assertContains(page.url(), "/$SYSTEM_OPERATOR_PATH_SEGMENT/$LANDLORD_PATH_SEGMENT/")
     }
@@ -154,6 +168,7 @@ class ActingAsLandlordJourneyTests : IntegrationTestWithMutableData("data-local.
         // Owned jointly by the acted as landlord and the signed in user
         private const val PROPERTY_OWNERSHIP_ID = 8L
         private const val INVITED_EMAIL = "new.joint.landlord@example.com"
+        private const val PENDING_INVITATION_EMAIL = "jl.pending.one@example.com"
         private val propertyUrlArguments = mapOf("propertyOwnershipId" to PROPERTY_OWNERSHIP_ID.toString())
     }
 }
