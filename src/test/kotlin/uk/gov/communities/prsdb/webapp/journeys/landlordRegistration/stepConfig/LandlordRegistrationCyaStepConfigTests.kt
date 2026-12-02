@@ -9,6 +9,7 @@ import org.mockito.kotlin.whenever
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.AuthorityUtils
 import org.springframework.security.core.context.SecurityContextHolder
+import uk.gov.communities.prsdb.webapp.constants.DEPRECATED
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.LandlordRegistrationState
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.tasks.IdentityTask
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.NameStep
@@ -95,9 +96,10 @@ class LandlordRegistrationCyaStepConfigTests {
             "07123456789",
             address,
             dateOfBirth,
-            "England or Wales",
+            DEPRECATED,
             isVerified = true,
             hasAcceptedPrivacyNotice = true,
+            nonEnglandOrWalesAddress = null,
         )
         verify(securityContextService).refreshContext()
     }

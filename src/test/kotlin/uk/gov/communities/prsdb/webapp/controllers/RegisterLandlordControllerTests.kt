@@ -102,7 +102,7 @@ class RegisterLandlordControllerTests(
 
         val journeyId = "test-journey-id"
         whenever(landlordRegistrationJourneyFactory.createJourneySteps()).thenThrow(NoSuchJourneyException())
-        whenever(landlordRegistrationJourneyFactory.initializeJourneyState(any())).thenReturn(journeyId)
+        whenever(landlordRegistrationJourneyFactory.initializeJourneyState(any(), any())).thenReturn(journeyId)
 
         mvc
             .get("$LANDLORD_REGISTRATION_ROUTE/${PrivacyNoticeStep.ROUTE_SEGMENT}")

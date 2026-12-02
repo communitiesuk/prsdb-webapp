@@ -51,7 +51,7 @@ class RegisterAssistedLandlordControllerTests(
     @Test
     @WithMockUser(roles = ["LANDLORD"])
     fun `landlords cannot access assisted registration journey steps, submission, or confirmation`() {
-        listOf("", PrivacyNoticeStep.ROUTE_SEGMENT, CONFIRMATION_PATH_SEGMENT).forEach { path ->
+        listOf("", "/${PrivacyNoticeStep.ROUTE_SEGMENT}", "/$CONFIRMATION_PATH_SEGMENT").forEach { path ->
             mvc.get("$ASSISTED_LANDLORD_REGISTRATION_ROUTE$path").andExpect { status { isForbidden() } }
         }
 
