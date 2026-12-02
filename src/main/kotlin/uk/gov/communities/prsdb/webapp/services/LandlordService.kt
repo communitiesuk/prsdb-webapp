@@ -496,10 +496,6 @@ class LandlordService(
 
         updatedDetail?.let { detail ->
             // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-            // if (emails.isEmpty()) {
-            //    throw NoLandlordEmailRecipientsException(landlord.id)
-            // }
-
             emails.forEach { email ->
                 individualUpdateConfirmationSender.sendEmail(
                     email,

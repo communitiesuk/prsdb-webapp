@@ -24,7 +24,7 @@ class PropertyReactivationPaymentHandler(
         paymentService.createPropertyReactivationPayment(
             state.propertyOwnershipId,
             state.journeyId,
-            currentUserService.getCurrentEmail()!!,
+            currentUserService.getCurrentEmail(),
             quote,
         )
 

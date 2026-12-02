@@ -195,7 +195,7 @@ class LandlordViewModelTests {
     }
 
     @Test
-    fun `Landlord personal details shows email not provided and no change link when email is missing`() {
+    fun `Landlord personal details shows email not provided when email is missing`() {
         val testLandlord = MockLandlordData.createIndividualLandlord(email = null)
 
         val emailRow =
@@ -204,7 +204,6 @@ class LandlordViewModelTests {
             }
 
         assertEquals("commonText.notProvided", emailRow.fieldValue)
-        assert(emailRow.actions.isEmpty())
     }
 
     @Test

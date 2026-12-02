@@ -48,15 +48,10 @@ class EmailNotificationService<in EmailModel : EmailTemplateModel>(
                 // TODO PDJB-1952: Decide whether ADS users receive the notifications that call this method by letter or not at all.
                 is IndividualLandlord -> listOfNotNull(landlord.email)
 
-                is OrganisationalLandlord -> landlord.adminEmailAddresses
+                is OrganisationalLandlord -> landlord.adminEmailAddresses.ifEmpty { throw NoLandlordEmailRecipientsException(landlord.id) }
 
                 else -> throw IllegalArgumentException("Unsupported landlord type: ${landlord::class.simpleName}")
             }
-
-        // TODO PDJB-1952: Decide whether ADS users receive the notifications that call this method by letter or not at all.
-        if (landlord !is IndividualLandlord && recipientAddresses.isEmpty()) {
-            throw NoLandlordEmailRecipientsException(landlord.id)
-        }
 
         return recipientAddresses
     }
