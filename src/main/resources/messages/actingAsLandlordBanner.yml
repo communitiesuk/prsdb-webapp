@@ -1,0 +1,5 @@
+tag: Acting as
+text:
+  individual: '{0,,landlordName} {1,,registrationNumber}.'
+  organisation: '{0,,landlordName} in {1,,organisationName} {2,,registrationNumber}.'
+button: Stop acting

@@ -105,13 +105,9 @@ import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PropertyM
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PropertyTypeFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.RentAmountFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.RentFrequencyFormModel
-import uk.gov.communities.prsdb.webapp.services.EpcCertificateUrlProvider
 
 @ExtendWith(MockitoExtension::class)
 class PropertyRegistrationDataModelFactoryTests {
-    @Mock
-    private lateinit var mockEpcCertificateUrlProvider: EpcCertificateUrlProvider
-
     @Mock
     private lateinit var mockFeatureFlagManager: FeatureFlagManager
 
@@ -160,7 +156,6 @@ class PropertyRegistrationDataModelFactoryTests {
     fun setUp() {
         factory =
             PropertyRegistrationDataModelFactory(
-                epcCertificateUrlProvider = mockEpcCertificateUrlProvider,
                 featureFlagManager = mockFeatureFlagManager,
             )
     }
@@ -419,7 +414,6 @@ class PropertyRegistrationDataModelFactoryTests {
         val eicrExpiryDate = LocalDate(2029, 3, 20)
 
         val certificateNumber = "1234-5678-9012-3456-7890"
-        val epcUrl = "https://epc.example.com/$certificateNumber"
         val acceptedEpc =
             EpcDataModel(
                 certificateNumber = certificateNumber,
@@ -438,7 +432,6 @@ class PropertyRegistrationDataModelFactoryTests {
             eicrExpiryDate = eicrExpiryDate,
             electricalCertType = CertificateType.Eicr,
             acceptedEpc = acceptedEpc,
-            epcUrl = epcUrl,
             tenancyStartedBeforeEpcExpiry = true,
             epcExemptionReason = epcExemptionReason,
             meesExemptionReason = meesExemptionReason,
@@ -456,7 +449,7 @@ class PropertyRegistrationDataModelFactoryTests {
         assertEquals(eicrExpiryDate.toJavaLocalDate(), result.eicrExpiryDate)
         assertEquals(CertificateType.Eicr, result.electricalCertType)
         assertEquals(false, result.electricalSafetyCertProvideLater)
-        assertEquals(epcUrl, result.epcCertificateUrl)
+        assertEquals(certificateNumber, result.epcCertificateNumber)
         assertEquals(acceptedEpc.expiryDate.toJavaLocalDate(), result.epcExpiryDate)
         assertEquals(acceptedEpc.energyRating, result.epcEnergyRating)
         assertEquals(true, result.tenancyStartedBeforeEpcExpiry)
@@ -649,7 +642,7 @@ class PropertyRegistrationDataModelFactoryTests {
         assertEquals(emptyList<Long>(), result.electricalSafetyFileUploadIds)
         assertNull(result.eicrExpiryDate)
         assertNull(result.electricalCertType)
-        assertNull(result.epcCertificateUrl)
+        assertNull(result.epcCertificateNumber)
         assertNull(result.epcExpiryDate)
         assertNull(result.epcEnergyRating)
         assertNull(result.tenancyStartedBeforeEpcExpiry)
@@ -676,7 +669,7 @@ class PropertyRegistrationDataModelFactoryTests {
         assertEquals(emptyList<Long>(), result.electricalSafetyFileUploadIds)
         assertNull(result.eicrExpiryDate)
         assertNull(result.electricalCertType)
-        assertNull(result.epcCertificateUrl)
+        assertNull(result.epcCertificateNumber)
         assertNull(result.epcExpiryDate)
         assertNull(result.epcEnergyRating)
         assertNull(result.tenancyStartedBeforeEpcExpiry)
@@ -711,7 +704,7 @@ class PropertyRegistrationDataModelFactoryTests {
         assertEquals(emptyList<Long>(), result.electricalSafetyFileUploadIds)
         assertNull(result.eicrExpiryDate)
         assertNull(result.electricalCertType)
-        assertNull(result.epcCertificateUrl)
+        assertNull(result.epcCertificateNumber)
         assertNull(result.epcExpiryDate)
         assertNull(result.epcEnergyRating)
         assertNull(result.tenancyStartedBeforeEpcExpiry)
@@ -865,7 +858,6 @@ class PropertyRegistrationDataModelFactoryTests {
         eicExpiryDate: LocalDate? = null,
         electricalCertType: CertificateType? = null,
         acceptedEpc: EpcDataModel? = null,
-        epcUrl: String? = null,
         tenancyStartedBeforeEpcExpiry: Boolean? = null,
         epcExemptionReason: EpcExemptionReason = EpcExemptionReason.PROTECTED_ARCHITECTURAL_OR_HISTORICAL_MERIT,
         meesExemptionReason: MeesExemptionReason = MeesExemptionReason.HIGH_COST,
@@ -897,10 +889,6 @@ class PropertyRegistrationDataModelFactoryTests {
         whenever(electricalSafetyDetailsTask.getEicIssueDateIfReachable()).thenReturn(eicIssueDate)
         // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
         whenever(electricalSafetyDetailsTask.getEicExpiryDateIfReachable()).thenReturn(eicExpiryDate)
-
-        if (acceptedEpc != null) {
-            whenever(mockEpcCertificateUrlProvider.getEpcCertificateUrl(acceptedEpc.certificateNumber)).thenReturn(epcUrl)
-        }
 
         whenever(mockEpcDetailsTask.acceptedEpcIfStillAccepted).thenReturn(acceptedEpc)
 
