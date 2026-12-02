@@ -29,6 +29,7 @@ class PropertyReactivationPaymentHandler(
             quote,
         )
 
+    // TODO PDJB-1863: Create MOTO payments for property reactivation
     override fun createMotoPayment(quote: PropertyPaymentQuote): PaymentCreationResult =
         throw UnsupportedOperationException("MOTO payments are not supported for property reactivation")
 
