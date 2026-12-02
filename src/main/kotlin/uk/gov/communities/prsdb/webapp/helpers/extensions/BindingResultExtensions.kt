@@ -5,12 +5,17 @@ import org.springframework.validation.BindingResult
 import org.springframework.validation.Validator
 
 // Spring skips validation for fields that failed type conversion, so their raw "Failed to convert" error is shown
-// instead of ours. The failed fields are left at their defaults, so re-validating gives the normal missing-answer error.
+// instead of ours. Assuming a freshly created target, failed fields are left at their defaults, so re-validating gives
+// the normal missing-answer error. Binding failures on fields whose default passes validation are kept so they still fail.
 fun BindingResult.replaceBindingFailuresWithValidationErrors(validator: Validator): BindingResult {
-    if (fieldErrors.none { it.isBindingFailure }) return this
+    val bindingFailures = fieldErrors.filter { it.isBindingFailure }
+    if (bindingFailures.isEmpty()) return this
 
     val target = target ?: return this
     val revalidatedResult = BeanPropertyBindingResult(target, objectName)
     validator.validate(target, revalidatedResult)
+    bindingFailures
+        .filter { !revalidatedResult.hasFieldErrors(it.field) }
+        .forEach { revalidatedResult.addError(it) }
     return revalidatedResult
 }

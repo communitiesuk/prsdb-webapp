@@ -12,6 +12,7 @@ import org.springframework.web.bind.WebDataBinder
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class BindingResultExtensionsTests {
     enum class TestType {
@@ -26,6 +27,8 @@ class BindingResultExtensionsTests {
         var type: TestType? = null
 
         var text: String = ""
+
+        var count: Long = 0
     }
 
     private val validatorFactory: ValidatorFactory = Validation.buildDefaultValidatorFactory()
@@ -73,6 +76,19 @@ class BindingResultExtensionsTests {
         assertEquals("missing", typeError.defaultMessage)
         assertFalse(typeError.isBindingFailure)
         assertEquals(missingValueResult.getFieldError("type")!!.defaultMessage, typeError.defaultMessage)
+    }
+
+    @Test
+    fun `replaceBindingFailuresWithValidationErrors keeps a type mismatch on a field whose default passes validation`() {
+        // Arrange
+        val bindingResult = bindAndValidate(mapOf("number" to "1", "type" to "VALID", "count" to "not-a-number"))
+
+        // Act
+        val result = bindingResult.replaceBindingFailuresWithValidationErrors(validator)
+
+        // Assert
+        assertEquals(1, result.errorCount)
+        assertTrue(result.getFieldError("count")!!.isBindingFailure)
     }
 
     @Test
