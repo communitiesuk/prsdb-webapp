@@ -133,7 +133,7 @@ class IncompletePropertiesControllerTests(
 
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `Posting an unconvertible value to deleteIncompletePropertyAreYouSure shows the missing answer error`() {
+        fun `posting an unconvertible value to deleteIncompletePropertyAreYouSure shows the missing answer error`() {
             // Arrange
             whenever(usersIncompletePropertyService.getAddressData(any(), any())).thenReturn("1 Example Street")
 
