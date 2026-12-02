@@ -50,10 +50,18 @@ class LandlordService(
     private val absoluteUrlProvider: AbsoluteUrlProvider,
     private val organisationGoverningBodyMemberService: OrganisationGoverningBodyMemberService,
     private val currentUserService: CurrentUserService,
+    private val systemOperatorService: SystemOperatorService,
 ) {
     fun retrieveLandlordById(id: Long): Landlord? = landlordRepository.findById(id).orElse(null)
 
     fun getAnniversary(landlordId: Long): MonthDay? = retrieveLandlordById(landlordId)?.anniversary
+
+    fun wasLastModifiedBySystemOperator(landlord: IndividualLandlord): Boolean {
+        val lastModifiedBy = landlordRepository.findLastModifiedBySubjectIdentifier(landlord.id) ?: return false
+        // Other landlords can change this record too (e.g. reactivating a jointly owned property reactivates every
+        // landlord on it), and a system operator changing their own landlord record does so as the landlord
+        return lastModifiedBy != landlord.baseUser.id && systemOperatorService.isSystemOperator(lastModifiedBy)
+    }
 
     @Transactional
     fun updateSystemOperatorNotes(

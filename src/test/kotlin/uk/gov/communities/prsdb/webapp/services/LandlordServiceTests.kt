@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.services
 
 import jakarta.transaction.Transactional
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -56,6 +57,7 @@ import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createIndividualLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createLandlordSearchResultDataModel
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOrgLandlord
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPrsdbUser
 import java.net.URI
 import java.time.LocalDate
 import java.time.MonthDay
@@ -101,6 +103,9 @@ class LandlordServiceTests {
     @Mock
     private lateinit var mockCurrentUserService: CurrentUserService
 
+    @Mock
+    private lateinit var mockSystemOperatorService: SystemOperatorService
+
     private lateinit var landlordService: LandlordService
 
     @BeforeEach
@@ -119,6 +124,7 @@ class LandlordServiceTests {
                 absoluteUrlProvider,
                 mockOrganisationGoverningBodyMemberService,
                 mockCurrentUserService,
+                mockSystemOperatorService,
             )
     }
 
@@ -1286,6 +1292,41 @@ class LandlordServiceTests {
                 ),
             ),
         )
+    }
+
+    @Nested
+    inner class WasLastModifiedBySystemOperatorTests {
+        private val landlord = createIndividualLandlord(baseUser = createPrsdbUser("landlord-user-id"))
+
+        @Test
+        fun `wasLastModifiedBySystemOperator returns true when a system operator made the latest change`() {
+            whenever(mockLandlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)).thenReturn("system-operator-id")
+            whenever(mockSystemOperatorService.isSystemOperator("system-operator-id")).thenReturn(true)
+
+            assertTrue(landlordService.wasLastModifiedBySystemOperator(landlord))
+        }
+
+        @Test
+        fun `wasLastModifiedBySystemOperator returns false when another user who isn't a system operator made the latest change`() {
+            whenever(mockLandlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)).thenReturn("joint-landlord-id")
+            whenever(mockSystemOperatorService.isSystemOperator("joint-landlord-id")).thenReturn(false)
+
+            assertFalse(landlordService.wasLastModifiedBySystemOperator(landlord))
+        }
+
+        @Test
+        fun `wasLastModifiedBySystemOperator returns false when the landlord made the latest change`() {
+            whenever(mockLandlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)).thenReturn("landlord-user-id")
+
+            assertFalse(landlordService.wasLastModifiedBySystemOperator(landlord))
+        }
+
+        @Test
+        fun `wasLastModifiedBySystemOperator returns false when no user is recorded for the latest change`() {
+            whenever(mockLandlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)).thenReturn(null)
+
+            assertFalse(landlordService.wasLastModifiedBySystemOperator(landlord))
+        }
     }
 
     @Nested

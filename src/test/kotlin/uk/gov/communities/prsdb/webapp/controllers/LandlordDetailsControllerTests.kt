@@ -609,6 +609,26 @@ class LandlordDetailsControllerTests(
 
         @Test
         @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getLandlordDetails shows the system operator wording when a system operator made the latest change`() {
+            whenever(landlordService.wasLastModifiedBySystemOperator(landlord)).thenReturn(true)
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(landlord.id)).andExpect {
+                model { attribute("lastModifiedBySystemOperator", true) }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getLandlordDetails shows the landlord's name when a system operator did not make the latest change`() {
+            whenever(landlordService.wasLastModifiedBySystemOperator(landlord)).thenReturn(false)
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(landlord.id)).andExpect {
+                model { attribute("lastModifiedBySystemOperator", false) }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
         fun `getLandlordDetails does not show the system operator notes row to local council users`() {
             landlord.updateSystemOperatorNotes("Some notes")
 
@@ -769,6 +789,16 @@ class LandlordDetailsControllerTests(
 
             mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
                 model { attributeDoesNotExist("actAsLandlordUrl") }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator shows the system operator wording when a system operator made the latest change`() {
+            whenever(landlordService.wasLastModifiedBySystemOperator(individualLandlord)).thenReturn(true)
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                model { attribute("lastModifiedBySystemOperator", true) }
             }
         }
 

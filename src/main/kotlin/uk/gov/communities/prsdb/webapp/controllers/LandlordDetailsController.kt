@@ -244,6 +244,7 @@ class LandlordDetailsController(
         val lastModifiedDate = DateTimeHelper.getDateInUK(landlord.getMostRecentlyUpdated().toKotlinInstant())
 
         model.addAttribute("lastModifiedDate", lastModifiedDate)
+        model.addAttribute("lastModifiedBySystemOperator", landlordService.wasLastModifiedBySystemOperator(landlord))
         model.addAttribute(
             "landlord",
             LandlordViewModel(

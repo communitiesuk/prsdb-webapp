@@ -133,6 +133,48 @@ class AuditLoggingPersistenceTests : IntegrationTestWithMutableData("data-local.
     }
 
     @Test
+    fun `findLastModifiedBySubjectIdentifier returns the user who made the landlord's latest change`() {
+        SecurityContextHolder.getContext().authentication =
+            TestingAuthenticationToken("urn:fdc:gov.uk:2022:UVWXY", null, "ROLE_LANDLORD")
+        transactionTemplate.executeWithoutResult {
+            (landlordRepository.findById(1L).get() as IndividualLandlord).phoneNumber = "07700900777"
+        }
+
+        SecurityContextHolder.getContext().authentication =
+            ActingAsLandlordAuthenticationToken(
+                actingAsUserId = "urn:fdc:gov.uk:2022:UVWXY",
+                landlordRoles = listOf("ROLE_LANDLORD"),
+                systemOperatorId = "urn:fdc:gov.uk:2022:SYSTEM_OPERATOR",
+            )
+        transactionTemplate.executeWithoutResult {
+            (landlordRepository.findById(1L).get() as IndividualLandlord).phoneNumber = "07700900666"
+        }
+
+        assertEquals("urn:fdc:gov.uk:2022:SYSTEM_OPERATOR", landlordRepository.findLastModifiedBySubjectIdentifier(1L))
+    }
+
+    @Test
+    fun `findLastModifiedBySubjectIdentifier returns null for a landlord with no recorded changes`() {
+        assertNull(landlordRepository.findLastModifiedBySubjectIdentifier(2L))
+    }
+
+    @Test
+    fun `removing a landlord from a property records the link removal without a landlord revision`() {
+        transactionTemplate.executeWithoutResult {
+            propertyOwnershipRepository.findById(8L).get().removeLandlord(landlordRepository.findById(2L).get())
+        }
+
+        assertEquals(
+            1,
+            jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM ownership_link_aud WHERE landlord_id = 2 AND landlordship_id = 8 AND revtype = 2",
+                Int::class.java,
+            ),
+        )
+        assertEquals(0, jdbcTemplate.queryForObject("SELECT count(*) FROM landlord_aud WHERE id = 2", Int::class.java))
+    }
+
+    @Test
     fun `a change made by a letting agent records the letting agent access`() {
         val request = MockHttpServletRequest()
         request.setAttribute(LettingAgentAccessInterceptor.LETTING_AGENT_ACCESS_ID_ATTRIBUTE, 1L)
