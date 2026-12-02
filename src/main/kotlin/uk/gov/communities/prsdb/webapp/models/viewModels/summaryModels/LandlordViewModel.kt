@@ -71,7 +71,7 @@ class LandlordViewModel(
                 )
                 addRow(
                     "landlordDetails.personalDetails.emailAddress",
-                    landlord.email,
+                    landlord.email ?: "commonText.notProvided",
                     changeLinkMessageKey,
                     "$UPDATE_EMAIL_ROUTE/${EmailStep.ROUTE_SEGMENT}",
                     withActionLink = withChangeLinks,

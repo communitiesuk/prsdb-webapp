@@ -45,10 +45,13 @@ class CompleteSwitchToIndividualStepConfig(
         propertyOwnershipService.markAsNotJointLandlord(propertyOwnership)
         jointLandlordInvitationService.removeInvitations(pendingInvitations)
 
-        switchToIndividualConfirmationEmailSender.sendEmail(
-            currentUser.email,
-            SwitchToIndividualConfirmationEmail(landlordName = currentUser.name, propertyAddress = propertyAddress),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUser.email?.let { email ->
+            switchToIndividualConfirmationEmailSender.sendEmail(
+                email,
+                SwitchToIndividualConfirmationEmail(landlordName = currentUser.name, propertyAddress = propertyAddress),
+            )
+        }
 
         for (invitation in pendingInvitations) {
             inviteCancellationEmailSender.sendEmail(

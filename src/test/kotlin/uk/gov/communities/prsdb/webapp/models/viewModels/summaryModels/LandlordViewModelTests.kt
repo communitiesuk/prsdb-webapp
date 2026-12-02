@@ -195,6 +195,18 @@ class LandlordViewModelTests {
     }
 
     @Test
+    fun `Landlord personal details shows email not provided when email is missing`() {
+        val testLandlord = MockLandlordData.createIndividualLandlord(email = null)
+
+        val emailRow =
+            LandlordViewModel(testLandlord).personalDetails.single {
+                it.fieldHeading == "landlordDetails.personalDetails.emailAddress"
+            }
+
+        assertEquals("commonText.notProvided", emailRow.fieldValue)
+    }
+
+    @Test
     fun `Landlord personal details shows the correct telephone number`() {
         // Arrange
         val landlordPhoneNumber = "a phone number"

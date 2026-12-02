@@ -181,7 +181,7 @@ class CompleteSwitchToIndividualStepConfigTests {
         stepConfig.afterStepIsReached(mockState)
 
         verify(mockSwitchToIndividualConfirmationEmailSender).sendEmail(
-            eq(currentUser.email),
+            eq(currentUser.email!!),
             emailCaptor.capture(),
         )
         assertEquals(currentUser.name, emailCaptor.firstValue.landlordName)

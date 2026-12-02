@@ -40,13 +40,16 @@ class DeregisterStepConfig(
         // Stored only once the deletion has succeeded, as this doubles as the "deregistered in this session" flag
         landlordDeregistrationService.addDeregisteredOrganisationNameToSession(organisationName)
 
-        deregistrationEmailSender.sendEmail(
-            currentUser.email,
-            OrganisationalLandlordDeregistrationConfirmationEmail(
-                registrantName = currentUser.name,
-                organisationName = organisationName,
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUser.email?.let { email ->
+            deregistrationEmailSender.sendEmail(
+                email,
+                OrganisationalLandlordDeregistrationConfirmationEmail(
+                    registrantName = currentUser.name,
+                    organisationName = organisationName,
+                ),
+            )
+        }
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         jointlyOwnedProperties.forEach {

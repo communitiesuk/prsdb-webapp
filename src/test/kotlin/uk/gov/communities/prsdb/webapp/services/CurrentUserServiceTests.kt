@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.services
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertNull
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
@@ -67,6 +68,21 @@ class CurrentUserServiceTests {
 
         verify(individualLandlordRepository, times(2)).findByBaseUser_Id(baseUserId)
         verify(organisationalLandlordUserRepository, times(2)).findByBaseUser_Id(baseUserId)
+    }
+
+    @Test
+    fun `getCurrentEmail returns null when individual landlord email is missing`() {
+        val baseUserId = "individual-user-without-email"
+        val landlord =
+            MockLandlordData.createIndividualLandlord(
+                baseUser = MockLandlordData.createPrsdbUser(baseUserId),
+                email = null,
+            )
+        setMockPrincipal(baseUserId)
+        whenever(individualLandlordRepository.findByBaseUser_Id(baseUserId)).thenReturn(landlord)
+        whenever(organisationalLandlordUserRepository.findByBaseUser_Id(baseUserId)).thenReturn(emptyList())
+
+        assertNull(service.getCurrentEmail())
     }
 
     @ParameterizedTest
