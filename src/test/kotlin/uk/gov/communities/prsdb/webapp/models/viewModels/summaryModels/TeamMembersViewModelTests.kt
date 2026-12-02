@@ -5,6 +5,7 @@ import org.springframework.test.util.ReflectionTestUtils
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole.ADMIN
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole.EDITOR
+import uk.gov.communities.prsdb.webapp.controllers.ActingAsLandlordController
 import uk.gov.communities.prsdb.webapp.controllers.CancelOrganisationalLandlordInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.ChangeOrgTeamMemberAccessLevelController
 import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController
@@ -199,5 +200,89 @@ class TeamMembersViewModelTests {
         // Assert
         assertTrue(viewModel.pendingInvitationRows.isEmpty())
         assertTrue(viewModel.expiredInvitationRows.isEmpty())
+    }
+
+    @Test
+    fun `forSystemOperator splits and orders members like the admin view without a You suffix`() {
+        // Arrange
+        val members =
+            listOf(
+                member("zara Admin", ADMIN),
+                member("alex Admin", ADMIN, currentUserId),
+                member("Ed Editor", EDITOR),
+            )
+
+        // Act
+        val viewModel = TeamMembersViewModel.forSystemOperator(members, emptyList(), LANDLORD_ID) { true }
+
+        // Assert
+        assertEquals(listOf("alex Admin", "zara Admin"), viewModel.adminRows.map { it.fieldValue })
+        assertEquals(listOf(1, 2), viewModel.adminRows.map { it.optionalFieldHeadingParam })
+        assertEquals(listOf("Ed Editor"), viewModel.editorRows.map { it.fieldValue })
+        assertTrue(viewModel.adminRows.all { it.optionalFieldValueParam == null })
+    }
+
+    @Test
+    fun `forSystemOperator gives each member that can be acted as a single act as POST action`() {
+        // Arrange
+        val members = listOf(member("Ann Admin", ADMIN, entityId = 7L), member("Ed Editor", EDITOR, entityId = 8L))
+
+        // Act
+        val viewModel = TeamMembersViewModel.forSystemOperator(members, emptyList(), LANDLORD_ID) { true }
+
+        // Assert
+        assertEquals(
+            listOf(
+                SummaryListRowActionsViewModel(
+                    "forms.links.actAsThisUser",
+                    ActingAsLandlordController.getActAsLandlordPath(LANDLORD_ID, 7L),
+                    isPostAction = true,
+                ),
+            ),
+            viewModel.adminRows.single().actions,
+        )
+        assertEquals(
+            ActingAsLandlordController.getActAsLandlordPath(LANDLORD_ID, 8L),
+            viewModel.editorRows
+                .single()
+                .actions
+                .single()
+                .url,
+        )
+    }
+
+    @Test
+    fun `forSystemOperator gives no actions to members that cannot be acted as`() {
+        // Arrange
+        val members = listOf(member("Ann Admin", ADMIN, "ann"), member("Sam Operator", ADMIN, "so-user"))
+
+        // Act
+        val viewModel =
+            TeamMembersViewModel.forSystemOperator(members, emptyList(), LANDLORD_ID) { it.baseUser.id != "so-user" }
+
+        // Assert
+        assertEquals(listOf(false, true), viewModel.adminRows.map { it.actions.isEmpty() })
+    }
+
+    @Test
+    fun `forSystemOperator shows pending and expired invitations without actions`() {
+        // Arrange
+        val invitations =
+            listOf(
+                invitation("pending@example.com", daysAgo = 1),
+                invitation("expired@example.com", daysAgo = 60),
+            )
+
+        // Act
+        val viewModel = TeamMembersViewModel.forSystemOperator(emptyList(), invitations, LANDLORD_ID) { true }
+
+        // Assert
+        assertEquals(listOf("pending@example.com"), viewModel.pendingInvitationRows.map { it.fieldValue })
+        assertEquals(listOf("expired@example.com"), viewModel.expiredInvitationRows.map { it.fieldValue })
+        assertTrue((viewModel.pendingInvitationRows + viewModel.expiredInvitationRows).all { it.actions.isEmpty() })
+    }
+
+    companion object {
+        private const val LANDLORD_ID = 36L
     }
 }

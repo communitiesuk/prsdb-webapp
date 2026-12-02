@@ -31,6 +31,7 @@ links:
   remove: Remove
   cancel: Cancel
   resend: Resend
+  actAsThisUser: Act as this user
   goBack: Go back
 radios:
   dividerText: or

@@ -1,4 +1,6 @@
 heading: Team members
+systemOperatorView:
+  heading: "Team members for {0,,organisationName}"
 currentUserName: '{0,,name} (You)'
 inviteTeamMemberButton: Invite a team member
 successBanner:
