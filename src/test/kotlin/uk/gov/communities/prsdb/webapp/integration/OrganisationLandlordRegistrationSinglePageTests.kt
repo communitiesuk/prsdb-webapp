@@ -415,7 +415,9 @@ class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmut
         fun `navigating to the bare lead trustee address task route redirects to the task's first step`() {
             val leadTrusteeAddressInUkPage = navigator.skipToOrgLandlordRegistrationLeadTrusteeAddressTaskRoute()
 
-            assertThat(leadTrusteeAddressInUkPage.page.locator("h1")).containsText("Is the lead trustee’s contact address in the UK?")
+            assertThat(
+                leadTrusteeAddressInUkPage.page.locator("h1"),
+            ).containsText("Does the lead trustee have a contact address in the UK?")
         }
 
         @Test
@@ -800,7 +802,7 @@ class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmut
         fun `the governing body member address in UK page renders the heading`() {
             val addressInUkPage = navigator.skipToOrgLandlordRegistrationGovBodyMemberAddressInUkPage()
 
-            assertThat(addressInUkPage.form.fieldsetHeading).containsText("Is their contact address in the UK?")
+            assertThat(addressInUkPage.form.fieldsetHeading).containsText("Do they have a contact address in the UK?")
         }
 
         @Test
@@ -848,7 +850,7 @@ class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmut
         fun `the governing body member select address page renders the correct heading`() {
             val selectAddressPage = navigator.skipToOrgLandlordRegistrationGovBodyMemberSelectAddressPage()
 
-            assertThat(selectAddressPage.heading).containsText("Select their address")
+            assertThat(selectAddressPage.heading).containsText("Select their contact address")
         }
     }
 

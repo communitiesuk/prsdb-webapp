@@ -265,14 +265,14 @@ freeholders:
         missing: Select which contact information you can provide
   address:
     inUk:
-      fieldSetHeading: Is {0}’s contact address in the UK?
+      fieldSetHeading: Does {0} have a contact address in the UK?
       radios:
         error:
           missing: Select if their contact address is in the UK
     lookup:
       fieldSetHeading: What is {0}’s contact address?
     select:
-      fieldSetHeading: Select {0}’s address
+      fieldSetHeading: Select {0}’s contact address
     manual:
       fieldSetHeading: What is {0}’s contact address?
   list:
@@ -338,14 +338,14 @@ superiorLandlords:
       duplicate: You’ve already used this email address for another person in the ownership chain - enter a different email address
   address:
     inUk:
-      fieldSetHeading: Is {0}’s contact address in the UK?
+      fieldSetHeading: Does {0} have a contact address in the UK?
       radios:
         error:
           missing: Select if their contact address is in the UK
     lookup:
       fieldSetHeading: What is {0}’s contact address?
     select:
-      fieldSetHeading: Select {0}’s address
+      fieldSetHeading: Select {0}’s contact address
     manual:
       fieldSetHeading: What is {0}’s contact address?
   list:
