@@ -17,6 +17,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository
 import org.springframework.security.web.header.HeaderWriterFilter
 import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy
+import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
 import uk.gov.communities.prsdb.webapp.constants.ASSETS_PATH_SEGMENT
@@ -92,6 +93,8 @@ class DefaultSecurityConfig(
                             .policy(PERMISSIONS_POLICY_DIRECTIVES)
                     }.crossOriginOpenerPolicy { coop ->
                         coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN)
+                    }.crossOriginResourcePolicy { corp ->
+                        corp.policy(CrossOriginResourcePolicy.SAME_ORIGIN)
                     }
             }.addFilterBefore(CSPNonceFilter(), HeaderWriterFilter::class.java)
 

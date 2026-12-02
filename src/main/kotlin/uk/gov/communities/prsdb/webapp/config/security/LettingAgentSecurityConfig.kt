@@ -10,6 +10,7 @@ import org.springframework.security.web.csrf.CsrfFilter
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository
 import org.springframework.security.web.header.HeaderWriterFilter
 import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy
+import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
 import uk.gov.communities.prsdb.webapp.config.filters.MultipartFormDataFilter
@@ -44,6 +45,8 @@ class LettingAgentSecurityConfig {
                             .policy(PERMISSIONS_POLICY_DIRECTIVES)
                     }.crossOriginOpenerPolicy { coop ->
                         coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN)
+                    }.crossOriginResourcePolicy { corp ->
+                        corp.policy(CrossOriginResourcePolicy.SAME_ORIGIN)
                     }
             }.addFilterBefore(CSPNonceFilter(), HeaderWriterFilter::class.java)
 
