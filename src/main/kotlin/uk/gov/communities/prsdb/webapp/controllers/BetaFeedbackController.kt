@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.FEEDBACK_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.BetaFeedbackModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.BetaFeedbackEmail
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
@@ -27,13 +28,13 @@ class BetaFeedbackController(
     @Value("\${beta-feedback.team-email-address}")
     private lateinit var feedbackTeamEmailAddress: String
 
-    @GetMapping(LANDLORD_FEEDBACK_URL, FEEDBACK_URL)
+    @GetMapping(LANDLORD_FEEDBACK_URL, FEEDBACK_URL, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_FEEDBACK_URL")
     fun landlordFeedback(
         model: Model,
         request: HttpServletRequest,
     ): String = renderFeedback(model, request)
 
-    @GetMapping(LANDLORD_FEEDBACK_SUCCESS_URL)
+    @GetMapping(LANDLORD_FEEDBACK_SUCCESS_URL, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_FEEDBACK_SUCCESS_URL")
     fun landlordFeedbackSuccess(
         model: Model,
         request: HttpServletRequest,
@@ -53,7 +54,7 @@ class BetaFeedbackController(
         request: HttpServletRequest,
     ): String = renderFeedbackSuccess(model, request)
 
-    @PostMapping(LANDLORD_FEEDBACK_URL, FEEDBACK_URL)
+    @PostMapping(LANDLORD_FEEDBACK_URL, FEEDBACK_URL, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_FEEDBACK_URL")
     fun submitLandlordFeedback(
         @Valid @ModelAttribute("formModel") betaFeedbackModel: BetaFeedbackModel,
         bindingResult: BindingResult,

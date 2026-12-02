@@ -29,6 +29,7 @@ import uk.gov.communities.prsdb.webapp.constants.ORG_PROPERTY_REGISTRATION_SURVE
 import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.REGISTER_PROPERTY_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.RESUME_PAGE_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.TASK_LIST_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
@@ -60,7 +61,7 @@ import java.util.Locale
 
 @AllowIfLandlord
 @PrsdbController
-@RequestMapping(PROPERTY_REGISTRATION_ROUTE)
+@RequestMapping(PROPERTY_REGISTRATION_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$PROPERTY_REGISTRATION_ROUTE")
 class RegisterPropertyController(
     private val propertyRegistrationJourneyFactory: PropertyRegistrationJourneyFactory,
     private val propertyOwnershipService: PropertyOwnershipService,

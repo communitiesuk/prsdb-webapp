@@ -18,6 +18,7 @@ import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_DETAILS_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SWITCHED_TO_INDIVIDUAL_PROPERTY_ID
 import uk.gov.communities.prsdb.webapp.constants.SWITCH_TO_INDIVIDUAL_JOURNEY_URL
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.SwitchToIndividualController.Companion.SWITCH_TO_INDIVIDUAL_ROUTE
 import uk.gov.communities.prsdb.webapp.exceptions.PropertyOwnershipMismatchException
 import uk.gov.communities.prsdb.webapp.journeys.FormData
@@ -29,7 +30,7 @@ import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 
 @AllowIfLandlord
 @PrsdbController
-@RequestMapping(SWITCH_TO_INDIVIDUAL_ROUTE)
+@RequestMapping(SWITCH_TO_INDIVIDUAL_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$SWITCH_TO_INDIVIDUAL_ROUTE")
 class SwitchToIndividualController(
     private val switchToIndividualJourneyFactory: SwitchToIndividualJourneyFactory,
     private val propertyOwnershipService: PropertyOwnershipService,
