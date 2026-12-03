@@ -139,11 +139,10 @@ class OutstandingActionsDataModelTests {
 
     @Test
     fun `fromPropertyOwnership anchors the provide-later deadline to the registration date when occupied since registration`() {
-        val registrationDate = LocalDate.of(2025, 3, 1)
+        val registrationInstant = LocalDate.of(2025, 3, 1).atStartOfDay(DateTimeHelper.UK_ZONE).toInstant()
         val propertyOwnership =
             MockLandlordData.createOccupiedPropertyOwnership(
-                createdDate = registrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant(),
-                lastOccupiedDate = registrationDate,
+                createdDate = registrationInstant,
                 licenseProvideLater = true,
             )
 
@@ -155,6 +154,29 @@ class OutstandingActionsDataModelTests {
                 isGas14MonthExpiryEnabled = true,
             )
 
-        assertEquals(registrationDate.plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()), dataModel.provideLaterDeadline)
+        assertEquals(
+            registrationInstant.atZone(DateTimeHelper.UK_ZONE).toLocalDate().plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()),
+            dataModel.provideLaterDeadline,
+        )
+    }
+
+    @Test
+    fun `fromPropertyOwnership has no provide-later deadline when the property became occupied after registration`() {
+        val propertyOwnership =
+            MockLandlordData.createOccupiedPropertyOwnership(
+                hasOccupancyBeenUpdated = true,
+                licenseProvideLater = true,
+            )
+
+        val dataModel =
+            OutstandingActionsDataModel.fromPropertyOwnership(
+                propertyOwnership,
+                eicIssueDate = null,
+                electricalSafetyExpiryDate = null,
+                isGas14MonthExpiryEnabled = true,
+            )
+
+        assertTrue(dataModel.shouldShowLicensingAction)
+        assertNull(dataModel.provideLaterDeadline)
     }
 }

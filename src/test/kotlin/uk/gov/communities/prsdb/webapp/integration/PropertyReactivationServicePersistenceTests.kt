@@ -97,7 +97,7 @@ class PropertyReactivationServicePersistenceTests : IntegrationTestWithMutableDa
         assertEquals(false, propertyOwnership["is_active"])
         assertEquals(true, propertyOwnership["license_provide_later"])
         assertEquals(true, propertyOwnership["tenancy_provide_later"])
-        assertEquals(0, BigDecimal("123.12").compareTo(propertyOwnership["rent_amount"] as BigDecimal))
+        assertNull(propertyOwnership["rent_amount"])
         assertEquals(
             true,
             jdbcTemplate.queryForObject(
