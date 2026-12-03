@@ -350,6 +350,34 @@ class LandlordServiceTests {
     @Nested
     inner class SearchForLandlordsTests {
         @Test
+        fun `searchForLandlords returns results linking to the system operator view when isSystemOperatorView is true`() {
+            // Arrange
+            val searchTerm = "searchTerm"
+            val systemOperatorBaseUserId = "systemOperatorBaseUserId"
+            val pageRequest = PageRequest.of(0, 25)
+            val matchingLandlords = listOf(createLandlordSearchResultDataModel())
+            whenever(mockIndividualLandlordRepository.searchMatching(searchTerm, systemOperatorBaseUserId, pageable = pageRequest))
+                .thenReturn(PageImpl(matchingLandlords))
+            val currentUrlKey = 77
+            whenever(mockBackUrlStorageService.storeCurrentUrlReturningKey()).thenReturn(currentUrlKey)
+
+            // Act
+            val searchResults =
+                landlordService.searchForLandlords(
+                    searchTerm,
+                    systemOperatorBaseUserId,
+                    requestedPageIndex = 0,
+                    pageSize = 25,
+                    isSystemOperatorView = true,
+                )
+
+            // Assert
+            val expectedSearchResults =
+                matchingLandlords.map { LandlordSearchResultViewModel.fromDataModel(it, currentUrlKey, isSystemOperatorView = true) }
+            assertEquals(expectedSearchResults, searchResults.content)
+        }
+
+        @Test
         fun `searchForLandlords returns a corresponding list of LandlordSearchResultViewModels`() {
             // Arrange
             val searchTerm = "searchTerm"

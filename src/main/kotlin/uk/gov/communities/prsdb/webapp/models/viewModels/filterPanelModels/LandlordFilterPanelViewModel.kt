@@ -7,14 +7,15 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.formModels.CheckboxButt
 class LandlordFilterPanelViewModel(
     searchRequestModel: LandlordSearchRequestModel,
     httpServletRequest: HttpServletRequest,
+    includeLocalCouncilFilter: Boolean = true,
 ) : FilterPanelViewModel(
         filters =
-            listOf(
+            listOfNotNull(
                 FilterViewModel(
                     headingMsgKey = "landlordSearch.filter.localCouncil.heading",
                     searchRequestProperty = "restrictToLocalCouncil",
                     options = listOf(CheckboxButtonViewModel(value = true, labelMsgKey = "landlordSearch.filter.localCouncil.label")),
-                ),
+                ).takeIf { includeLocalCouncilFilter },
             ),
         searchRequestModel = searchRequestModel,
         httpServletRequest = httpServletRequest,

@@ -14,6 +14,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PaymentSummaryFormModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.PaymentService
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -22,6 +23,7 @@ import java.util.Locale
 @JourneyFrameworkComponent
 class PaymentSummaryStepConfig(
     private val paymentService: PaymentService,
+    private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
 ) : AbstractRequestableStepConfig<Complete, PaymentSummaryFormModel, PaymentState>() {
     override val formModelClass = PaymentSummaryFormModel::class
 
@@ -106,7 +108,14 @@ class PaymentSummaryStepConfig(
 
         getNoPaymentDueDestinationOrNull(state, quote)?.let { return it }
 
-        return when (val creationResult = dependencies.paymentHandler.createPayment(quote)) {
+        val creationResult =
+            if (actingAsLandlordSessionService.getActingSystemOperatorId() != null) {
+                dependencies.paymentHandler.createMotoPayment(quote)
+            } else {
+                dependencies.paymentHandler.createPayment(quote)
+            }
+
+        return when (creationResult) {
             is PaymentCreationResult.NewPayment -> Destination.ExternalUrl(creationResult.nextUrl)
             PaymentCreationResult.ConcurrentPaymentStarted -> Destination(state.paymentSummaryStep)
         }

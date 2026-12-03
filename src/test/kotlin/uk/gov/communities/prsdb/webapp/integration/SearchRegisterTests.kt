@@ -13,6 +13,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseCo
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilViewLandlordDetailsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.PropertyDetailsPageLocalCouncilView
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.PropertyDetailsPageSystemOperatorView
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchLandlordRegisterPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchLandlordRegisterPage.Companion.ADDRESS_COL_INDEX
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchLandlordRegisterPage.Companion.CONTACT_INFO_COL_INDEX
@@ -22,6 +23,10 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchPrope
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchPropertyRegisterPage.Companion.LOCAL_COUNCIL_COL_INDEX
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchPropertyRegisterPage.Companion.PROPERTY_COL_INDEX
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchPropertyRegisterPage.Companion.REG_NUM_COL_INDEX
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorSearchLandlordRegisterPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorSearchPropertyRegisterPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorViewLandlordDetailsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.services.LandlordService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
@@ -471,6 +476,73 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
 
             assertPageIs(page, SearchPropertyRegisterPage::class)
             assertThat(resultTable.getCell(0, PROPERTY_COL_INDEX)).containsText("11 PRSDB Square, EG1 2AK")
+        }
+    }
+
+    @Nested
+    inner class SystemOperatorSearchTests :
+        NestedIntegrationTestWithImmutableData(listOf("data-search.sql", "data-overlay-mockuser-is-system-operator.sql")) {
+        @Test
+        fun `system operator landlord search has no filter panel`() {
+            val searchPage = navigator.goToSystemOperatorLandlordSearchPage()
+            searchPage.searchBar.search("Alexander")
+
+            assertThat(searchPage.filterPanel).isHidden()
+            assertThat(searchPage.resultTable).isVisible()
+        }
+
+        @Test
+        fun `system operator landlord link goes to the system operator landlord details page`(page: Page) {
+            val searchPage = navigator.goToSystemOperatorLandlordSearchPage()
+            searchPage.searchBar.search("L-CKSQ-3SX9")
+            searchPage.getLandlordLink(rowIndex = 0).clickAndWait()
+
+            assertPageIs(page, SystemOperatorViewLandlordDetailsPage::class, mapOf("id" to "1"))
+        }
+
+        @Test
+        fun `system operator property search shows results from all councils without a council filter`(page: Page) {
+            val searchPage = navigator.goToSystemOperatorPropertySearchPage()
+            searchPage.searchBar.search("Way")
+
+            assertEquals(5, searchPage.resultTable.rows.count())
+            assertThat(searchPage.filterPanel.getFilterCheckboxes("Show properties in my council")).hasCount(0)
+            assertThat(searchPage.filterPanel.getFilterCheckboxes("Property licence")).isAttached()
+        }
+
+        @Test
+        fun `system operator property link goes to the system operator property details page`(page: Page) {
+            val searchPage = navigator.goToSystemOperatorPropertySearchPage()
+            searchPage.searchBar.search("P-C5YY-J34H")
+            searchPage.getPropertyLink(rowIndex = 0).clickAndWait()
+
+            assertPageIs(page, PropertyDetailsPageSystemOperatorView::class, mapOf("propertyOwnershipId" to "1"))
+        }
+
+        @Test
+        fun `property search link on a landlord search with no results goes to the system operator property search`(page: Page) {
+            val searchPage = navigator.goToSystemOperatorLandlordSearchPage()
+            searchPage.searchBar.search("non-matching searchTerm")
+            searchPage.getPropertySearchLink().clickAndWait()
+
+            assertPageIs(page, SystemOperatorSearchPropertyRegisterPage::class)
+        }
+
+        @Test
+        fun `landlord search link on a property search with no results goes to the system operator landlord search`(page: Page) {
+            val searchPage = navigator.goToSystemOperatorPropertySearchPage()
+            searchPage.searchBar.search("non-matching searchTerm")
+            searchPage.getLandlordSearchLink().clickAndWait()
+
+            assertPageIs(page, SystemOperatorSearchLandlordRegisterPage::class)
+        }
+
+        @Test
+        fun `back link returns to the system operator dashboard`(page: Page) {
+            val searchPage = navigator.goToSystemOperatorLandlordSearchPage()
+            searchPage.backLink.clickAndWait()
+
+            assertPageIs(page, SystemOperatorDashboardPage::class)
         }
     }
 }
