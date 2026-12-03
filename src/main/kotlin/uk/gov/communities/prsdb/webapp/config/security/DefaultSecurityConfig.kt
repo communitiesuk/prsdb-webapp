@@ -15,6 +15,8 @@ import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository
 import org.springframework.security.web.context.SecurityContextRepository
+import org.springframework.security.web.firewall.HttpFirewall
+import org.springframework.security.web.firewall.StrictHttpFirewall
 import org.springframework.security.web.header.HeaderWriterFilter
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
@@ -74,8 +76,7 @@ class DefaultSecurityConfig(
                     .authenticated()
             }.oauth2Login { oauth ->
                 oauth.loginPage("/oauth2/authorization/one-login")
-            }
-            .logout { logout ->
+            }.logout { logout ->
                 logout.logoutSuccessHandler(oidcLogoutSuccessHandler())
             }.csrf { requests ->
                 requests.ignoringRequestMatchers("/local/**")
@@ -84,9 +85,7 @@ class DefaultSecurityConfig(
                     .contentSecurityPolicy { csp ->
                         csp
                             .policyDirectives(CONTENT_SECURITY_POLICY_DIRECTIVES)
-                    }
-                    .permissionsPolicyHeader {
-                            permissions ->
+                    }.permissionsPolicyHeader { permissions ->
                         permissions
                             .policy(PERMISSIONS_POLICY_DIRECTIVES)
                     }
@@ -103,6 +102,13 @@ class DefaultSecurityConfig(
     fun securityContextRepository(): SecurityContextRepository =
         ActingTokenRejectingSecurityContextRepository(HttpSessionSecurityContextRepository())
 
+    @Bean
+    fun httpFirewall(): HttpFirewall =
+        StrictHttpFirewall().apply {
+            // Block NUL which is not accepted by Postgres
+            setAllowedParameterValues { value -> !value.contains(NUL_CHARACTER) }
+        }
+
     private fun oidcLogoutSuccessHandler(): LogoutSuccessHandler {
         val oidcLogoutSuccessHandler = OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository)
         oidcLogoutSuccessHandler.setPostLogoutRedirectUri("{baseUrl}/$SIGN_OUT_PATH_SEGMENT")
@@ -111,6 +117,8 @@ class DefaultSecurityConfig(
     }
 
     companion object {
+        const val NUL_CHARACTER = '\u0000'
+
         const val CONTENT_SECURITY_POLICY_DIRECTIVES =
             "default-src 'self'; " +
                 "script-src 'self' 'nonce-' $PLAUSIBLE_URL; " +
