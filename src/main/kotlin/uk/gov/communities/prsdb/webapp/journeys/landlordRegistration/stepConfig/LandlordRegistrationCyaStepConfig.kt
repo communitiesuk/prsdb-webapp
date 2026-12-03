@@ -277,62 +277,55 @@ class LandlordRegistrationCyaStepConfig(
         val registeredWithCompaniesHouse = isRegisteredWithCompaniesHouse(state)
         return mapOf(
             "submitButtonText" to "registerAsALandlord.orgCheckAnswers.submitButton",
-            "yourDetailsCard" to getYourDetailsCard(state),
+            "yourDetails" to getYourDetailsRows(state),
             "landlordDetails" to getLandlordDetailsRows(state),
+            "leadTrusteeCard" to getLeadTrusteeCard(state),
             "governingBodyMemberCards" to
-                (
-                    listOfNotNull(getLeadTrusteeCard(state)) +
-                        if (registeredWithCompaniesHouse) emptyList() else getGovBodyMemberCards(state)
-                ),
+                if (registeredWithCompaniesHouse) emptyList() else getGovBodyMemberCards(state),
             "mainContactCard" to getMainContactCard(state),
         )
     }
 
-    private fun getYourDetailsCard(state: LandlordRegistrationState): SummaryCardViewModel {
+    private fun getYourDetailsRows(state: LandlordRegistrationState): List<SummaryListRowViewModel> {
         val verified = state.identityTask.getIsIdentityVerified()
-        val rows =
-            listOf(
-                SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.yourDetails.name",
-                    state.identityTask.getName(),
-                    if (verified) {
-                        Destination.Nowhere()
-                    } else {
-                        Destination.VisitableStep(state.identityTask.nameStep, state.getCyaJourneyId(state.identityTask.nameStep))
-                    },
-                ),
-                SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.yourDetails.dateOfBirth",
-                    state.identityTask.getDateOfBirth(),
-                    if (verified) {
-                        Destination.Nowhere()
-                    } else {
-                        Destination.VisitableStep(
-                            state.identityTask.dateOfBirthStep,
-                            state.getCyaJourneyId(state.identityTask.dateOfBirthStep),
-                        )
-                    },
-                ),
-                SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.yourDetails.email",
-                    state.emailStep.formModel.notNullValue(EmailFormModel::emailAddress),
+        return listOf(
+            SummaryListRowViewModel.forCheckYourAnswersPage(
+                "forms.personalDetails.name",
+                state.identityTask.getName(),
+                if (verified) {
+                    Destination.Nowhere()
+                } else {
+                    Destination.VisitableStep(state.identityTask.nameStep, state.getCyaJourneyId(state.identityTask.nameStep))
+                },
+            ),
+            SummaryListRowViewModel.forCheckYourAnswersPage(
+                "forms.personalDetails.dateOfBirth",
+                state.identityTask.getDateOfBirth(),
+                if (verified) {
+                    Destination.Nowhere()
+                } else {
                     Destination.VisitableStep(
-                        state.emailStep,
-                        state.getCyaJourneyId(state.emailStep),
-                    ),
+                        state.identityTask.dateOfBirthStep,
+                        state.getCyaJourneyId(state.identityTask.dateOfBirthStep),
+                    )
+                },
+            ),
+            SummaryListRowViewModel.forCheckYourAnswersPage(
+                "forms.contactDetails.email",
+                state.emailStep.formModel.notNullValue(EmailFormModel::emailAddress),
+                Destination.VisitableStep(
+                    state.emailStep,
+                    state.getCyaJourneyId(state.emailStep),
                 ),
-                SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.yourDetails.phoneNumber",
-                    state.phoneNumberStep.formModel.notNullValue(PhoneNumberFormModel::phoneNumber),
-                    Destination.VisitableStep(
-                        state.phoneNumberStep,
-                        state.getCyaJourneyId(state.phoneNumberStep),
-                    ),
+            ),
+            SummaryListRowViewModel.forCheckYourAnswersPage(
+                "forms.contactDetails.phoneNumber",
+                state.phoneNumberStep.formModel.notNullValue(PhoneNumberFormModel::phoneNumber),
+                Destination.VisitableStep(
+                    state.phoneNumberStep,
+                    state.getCyaJourneyId(state.phoneNumberStep),
                 ),
-            )
-        return SummaryCardViewModel(
-            title = "registerAsALandlord.orgCheckAnswers.yourDetails.cardTitle",
-            summaryList = rows,
+            ),
         )
     }
 
@@ -359,7 +352,8 @@ class LandlordRegistrationCyaStepConfig(
                     "registerAsALandlord.orgCheckAnswers.landlordDetails.organisationAddress",
                     org.orgAddressTask
                         .getAddress()
-                        .singleLineAddress,
+                        .toMultiLineAddress()
+                        .split("\n"),
                     Destination.VisitableStep(
                         org.orgAddressTask.addressInUkStep,
                         state.getCyaJourneyId(org.orgAddressTask.addressInUkStep),
@@ -499,31 +493,25 @@ class LandlordRegistrationCyaStepConfig(
         val rows =
             listOf(
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.name",
-                    org.leadTrusteeTask.leadTrusteeNameStep.formModel
-                        .notNullValue(LeadTrusteeNameFormModel::name),
-                    Destination.Nowhere(),
-                ),
-                SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.dateOfBirth",
+                    "forms.personalDetails.dateOfBirth",
                     org.leadTrusteeTask.leadTrusteeDobStep.formModel
                         .toLocalDateOrNull(),
                     Destination.Nowhere(),
                 ),
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.email",
+                    "forms.contactDetails.email",
                     org.leadTrusteeTask.leadTrusteeEmailStep.formModel
                         .notNullValue(LeadTrusteeEmailFormModel::emailAddress),
                     Destination.Nowhere(),
                 ),
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.phoneNumber",
+                    "forms.contactDetails.phoneNumber",
                     org.leadTrusteeTask.leadTrusteePhoneStep.formModel
                         .notNullValue(LeadTrusteePhoneFormModel::phoneNumber),
                     Destination.Nowhere(),
                 ),
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.address",
+                    "forms.contactDetails.address",
                     org.leadTrusteeTask.trusteeAddressTask
                         .getAddress()
                         .toMultiLineAddress()
@@ -532,7 +520,9 @@ class LandlordRegistrationCyaStepConfig(
                 ),
             )
         return SummaryCardViewModel(
-            title = "registerAsALandlord.orgCheckAnswers.governingBody.leadTrusteeCardTitle",
+            title =
+                org.leadTrusteeTask.leadTrusteeNameStep.formModel
+                    .notNullValue(LeadTrusteeNameFormModel::name),
             summaryList = rows,
             actions =
                 SummaryCardActionViewModel.changeAction(
@@ -548,6 +538,7 @@ class LandlordRegistrationCyaStepConfig(
         orgCompaniesHouseDetailsHelper.getGovBodyMemberCards(
             state,
             state.orgLandlordRegistrationTask.orgGovBodyTask.orgGovBodyMembersTask,
+            useMemberNameAsTitle = true,
         )
 
     private fun getMainContactCard(state: LandlordRegistrationState): SummaryCardViewModel {
@@ -556,23 +547,18 @@ class LandlordRegistrationCyaStepConfig(
         val rows =
             listOf(
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.mainContact.name",
-                    mainContact.notNullValue(OrgMainContactFormModel::name),
-                    Destination.Nowhere(),
-                ),
-                SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.mainContact.email",
+                    "forms.contactDetails.email",
                     mainContact.notNullValue(OrgMainContactFormModel::emailAddress),
                     Destination.Nowhere(),
                 ),
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.mainContact.phoneNumber",
+                    "forms.contactDetails.phoneNumber",
                     mainContact.notNullValue(OrgMainContactFormModel::phoneNumber),
                     Destination.Nowhere(),
                 ),
             )
         return SummaryCardViewModel(
-            title = "registerAsALandlord.orgCheckAnswers.mainContact.cardTitle",
+            title = mainContact.notNullValue(OrgMainContactFormModel::name),
             summaryList = rows,
             actions =
                 SummaryCardActionViewModel.changeAction(

@@ -39,6 +39,13 @@ radios:
       label: 'Yes'
     'no':
       label: 'No'
+contactDetails:
+  email: Email
+  phoneNumber: Phone number
+  address: Address
+personalDetails:
+  name: Name
+  dateOfBirth: Date of birth
 orgCompanyNumber:
   fieldSetHeading: "What is your organisation’s company number?"
   hint: Enter the number as shown on the Companies House register
