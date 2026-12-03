@@ -33,6 +33,8 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.steps.React
 import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.steps.ReactivationConfirmMissingComplianceStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.steps.ReactivationInfoMode
 import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.steps.ReactivationInfoStep
+import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.steps.ReactivationRouteMode
+import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.steps.ReactivationRouteStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.BillsIncludedStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.CheckEicUploadsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.CheckEicrUploadsStep
@@ -74,6 +76,10 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.Licen
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.TenancyDetailsTask
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.hideCheckAnswersSectionHeader
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.useContinueButtons
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentContentKeys
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentDependencies
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentHandler
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentTask
 import uk.gov.communities.prsdb.webapp.journeys.shared.states.CheckYourAnswersJourneyState.Companion.checkAnswerStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.states.CheckYourAnswersJourneyState.Companion.checkAnswerTask
 import uk.gov.communities.prsdb.webapp.journeys.shared.states.CheckYourAnswersJourneyState.Companion.checkAnswerTaskFrom
@@ -175,7 +181,7 @@ class PropertyReactivationJourneyFactory(
                         }
 
                         ConfirmMissingComplianceCheckResult.UNOCCUPIED_OR_VALID_CERTIFICATES_OR_DELEGATED -> {
-                            journey.completeReactivationStep
+                            journey.routeStep
                         }
                     }
                 }
@@ -196,12 +202,26 @@ class PropertyReactivationJourneyFactory(
                 nextDestination { mode ->
                     when (mode) {
                         ConfirmMissingComplianceMode.GO_BACK -> Destination(journey.checkAnswersStep)
-                        ConfirmMissingComplianceMode.CONFIRMED -> Destination(journey.completeReactivationStep)
+                        ConfirmMissingComplianceMode.CONFIRMED -> Destination(journey.routeStep)
+                    }
+                }
+            }
+            step(journey.routeStep) {
+                parents { journey.routeStepParents() }
+                nextStep { mode ->
+                    when (mode) {
+                        ReactivationRouteMode.FREE -> journey.completeReactivationStep
+                        ReactivationRouteMode.PAYMENT_REQUIRED -> journey.paymentTask.firstStep
                     }
                 }
             }
             step(journey.completeReactivationStep) {
-                parents { journey.completeReactivationParents() }
+                parents { journey.routeStep.hasOutcome(ReactivationRouteMode.FREE) }
+                nextUrl { confirmationUrl(journey.propertyOwnershipId) }
+            }
+            task(journey.paymentTask) {
+                withDependencies { journey }
+                parents { journey.routeStep.hasOutcome(ReactivationRouteMode.PAYMENT_REQUIRED) }
                 nextUrl { confirmationUrl(journey.propertyOwnershipId) }
             }
             useContinueButtonsForTasks()
@@ -432,7 +452,7 @@ class PropertyReactivationJourneyFactory(
         requiredTaskTypes.filter { it > taskType }.minOrNull()?.let { entryStepFor(it) } ?: checkAnswersStep
 
     private fun PropertyReactivationJourneyState.stepAfterInfo(): JourneyStep<*, *, *> =
-        requiredTaskTypes.minOrNull()?.let { entryStepFor(it) } ?: completeReactivationStep
+        requiredTaskTypes.minOrNull()?.let { entryStepFor(it) } ?: routeStep
 
     private fun confirmationUrl(propertyOwnershipId: Long) =
         "${ReactivatePropertyController.getPropertyReactivationBasePath(propertyOwnershipId)}/$CONFIRMATION_PATH_SEGMENT"
@@ -453,7 +473,7 @@ class PropertyReactivationJourneyFactory(
         return SingleParent(previousStep) { previousStep.outcome != null }
     }
 
-    private fun PropertyReactivationJourneyState.completeReactivationParents(): Parentage =
+    private fun PropertyReactivationJourneyState.routeStepParents(): Parentage =
         OrParents(
             SingleParent(infoStep) { requiredTaskTypes.isEmpty() && infoStep.outcome == ReactivationInfoMode.PROPERTY_AVAILABLE },
             hasMissingComplianceStep.hasOutcome(ConfirmMissingComplianceCheckResult.UNOCCUPIED_OR_VALID_CERTIFICATES_OR_DELEGATED),
@@ -473,8 +493,12 @@ class PropertyReactivationJourney(
     override val checkAnswersStep: ReactivationCheckAnswersStep,
     override val hasMissingComplianceStep: HasMissingComplianceStep,
     override val confirmMissingComplianceStep: ReactivationConfirmMissingComplianceStep,
+    override val routeStep: ReactivationRouteStep,
     override val completeReactivationStep: CompleteReactivationStep,
+    override val paymentTask: PaymentTask,
     override val finishCyaStep: FinishCyaJourneyStep,
+    private val paymentHandlerFactory: PropertyReactivationPaymentHandlerFactory,
+    private val propertyOwnershipService: PropertyOwnershipService,
     journeyStateService: JourneyStateService,
     override val stateFactory: ObjectFactory<PropertyReactivationJourneyState>,
 ) : AbstractJourneyState(journeyStateService),
@@ -489,6 +513,28 @@ class PropertyReactivationJourney(
     override val allowProvideTenancyDetailsLaterRoute: Boolean = false
     override val allowProvideLicensingLaterRoute: Boolean = false
     override var isPropertyAlreadyRegistered: Boolean? by delegateProvider.nullableDelegate("isPropertyAlreadyRegistered")
+    override var isPaymentRequired: Boolean? by delegateProvider.nullableDelegate("isPaymentRequired")
+
+    override val paymentHandler: PaymentHandler by lazy { paymentHandlerFactory.create(this) }
+
+    override val paymentSummaryAddressLines: List<String>
+        get() =
+            propertyOwnershipService
+                .getInactivePropertyOwnershipForCurrentLandlord(propertyOwnershipId)
+                .address
+                .toMultiLineAddress()
+                .split("\n")
+
+    override val paymentContentKeys =
+        PaymentContentKeys(
+            summaryInsetText = "reactivateProperty.paymentSummary.insetText",
+            failedOutcomeText = "reactivateProperty.paymentFailed.notReactivated",
+            notCompletedOutcomeText = "reactivateProperty.paymentNotCompleted.notReactivated",
+            notCompletedWhatYouNeedToDoText = "reactivateProperty.paymentNotCompleted.whatYouNeedToDo",
+        )
+
+    override val noPaymentDueDestination: Destination
+        get() = if (requiredTaskTypes.isEmpty()) Destination(infoStep) else Destination(checkAnswersStep)
 
     override val cyaStep
         get() = checkAnswersStep
@@ -517,9 +563,10 @@ interface PropertyReactivationJourneyState :
     ElectricalSafetyDependencies,
     EpcDependencies,
     HouseholdsAndTenantsDependencies,
-    MissingComplianceState {
+    MissingComplianceState,
+    PaymentDependencies {
     val infoStep: ReactivationInfoStep
-    val alreadyRegisteredStep: ReactivationAlreadyRegisteredStep
+    override val alreadyRegisteredStep: ReactivationAlreadyRegisteredStep
     val licensingTask: LicensingTask
     val gasSafetyTask: GasSafetyTask
     val electricalSafetyTask: ElectricalSafetyTask
@@ -528,13 +575,19 @@ interface PropertyReactivationJourneyState :
     val checkAnswersStep: ReactivationCheckAnswersStep
     val hasMissingComplianceStep: HasMissingComplianceStep
     val confirmMissingComplianceStep: ReactivationConfirmMissingComplianceStep
+    val routeStep: ReactivationRouteStep
     val completeReactivationStep: CompleteReactivationStep
+    val paymentTask: PaymentTask
     var requiredTaskTypes: List<ReactivationTaskType>
     override var propertyOwnershipId: Long
     override var isOccupied: Boolean
     override var uprn: Long?
-    var isPropertyAlreadyRegistered: Boolean?
+    override var isPropertyAlreadyRegistered: Boolean?
+    var isPaymentRequired: Boolean?
     var previousRenewalDate: LocalDate
+
+    override val answersChangedSinceConfirmation: Boolean
+        get() = super<MissingComplianceState>.answersChangedSinceConfirmation
 
     override val isMissingComplianceCheckApplicable: Boolean
         get() = isOccupied

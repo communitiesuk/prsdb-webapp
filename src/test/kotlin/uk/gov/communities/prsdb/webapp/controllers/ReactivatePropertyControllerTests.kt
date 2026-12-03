@@ -1,12 +1,15 @@
 package uk.gov.communities.prsdb.webapp.controllers
 
 import com.github.dockerjava.zerodep.shaded.org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder
+import jakarta.servlet.ServletException
 import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
@@ -25,6 +28,7 @@ import org.springframework.web.servlet.ModelAndView
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.REACTIVATE_PROPERTY_JOURNEY_URL
+import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController.Companion.getPropertyReactivationBasePath
 import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController.Companion.getPropertyReactivationPath
@@ -36,11 +40,15 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.PropertyRea
 import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.steps.ReactivationInfoStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.UploadGasCertStep
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PaymentSummaryViewModel
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService.Companion.FILE_UPLOAD_COOKIE_NAME
+import uk.gov.communities.prsdb.webapp.services.PaymentService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.PropertyReactivationService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPaymentData.Companion.createReactivationPayment
+import java.time.LocalDate
 import kotlin.test.assertEquals
 
 @WebMvcTest(ReactivatePropertyController::class)
@@ -64,6 +72,9 @@ class ReactivatePropertyControllerTests(
 
     @MockitoBean
     private lateinit var userToLandlordService: UserToLandlordService
+
+    @MockitoBean
+    private lateinit var paymentService: PaymentService
 
     private val propertyOwnershipId = 1L
     private val placeholderModelAndView = ModelAndView("placeholder", mapOf("title" to "placeholder"))
@@ -271,9 +282,47 @@ class ReactivatePropertyControllerTests(
                 attribute("isOrganisationLandlord", false)
                 attribute("landlordDashboardUrl", LANDLORD_DASHBOARD_URL)
                 attribute("propertyDetailsUrl", PropertyDetailsController.getPropertyDetailsPath(propertyOwnershipId))
-                attributeExists("paymentSummaryViewModel")
+                attributeDoesNotExist("paymentSummaryViewModel")
             }
         }
+
+        verify(paymentService, never()).getLatestSucceededPaymentForProperty(any())
+    }
+
+    @Test
+    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+    fun `getConfirmation includes the payment summary when the reactivation was paid for`() {
+        // Arrange
+        val renewalDate = LocalDate.of(2027, 12, 16)
+        val propertyOwnership = MockLandlordData.createPropertyOwnership(id = propertyOwnershipId, renewalDate = renewalDate)
+        val payment =
+            createReactivationPayment(amountInPence = 61, status = PaymentStatus.SUCCEEDED, propertyOwnership = propertyOwnership)
+        whenever(propertyReactivationService.getLastPropertyOwnershipIdReactivatedThisSession()).thenReturn(propertyOwnershipId)
+        whenever(propertyReactivationService.wasLastReactivationPaid()).thenReturn(true)
+        whenever(propertyOwnershipService.getPropertyOwnership(propertyOwnershipId)).thenReturn(propertyOwnership)
+        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(MockLandlordData.createIndividualLandlord())
+        whenever(paymentService.getLatestSucceededPaymentForProperty(propertyOwnership)).thenReturn(payment)
+
+        // Act, Assert
+        mvc.get(confirmationPath).andExpect {
+            status { isOk() }
+            model { attribute("paymentSummaryViewModel", PaymentSummaryViewModel.from(payment, renewalDate)) }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+    fun `getConfirmation throws when the reactivation was paid for but the property has no succeeded payment`() {
+        // Arrange
+        val propertyOwnership = MockLandlordData.createPropertyOwnership(id = propertyOwnershipId)
+        whenever(propertyReactivationService.getLastPropertyOwnershipIdReactivatedThisSession()).thenReturn(propertyOwnershipId)
+        whenever(propertyReactivationService.wasLastReactivationPaid()).thenReturn(true)
+        whenever(propertyOwnershipService.getPropertyOwnership(propertyOwnershipId)).thenReturn(propertyOwnership)
+        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(MockLandlordData.createIndividualLandlord())
+        whenever(paymentService.getLatestSucceededPaymentForProperty(propertyOwnership)).thenReturn(null)
+
+        // Act, Assert
+        assertThrows<ServletException> { mvc.get(confirmationPath) }
     }
 
     @Test
