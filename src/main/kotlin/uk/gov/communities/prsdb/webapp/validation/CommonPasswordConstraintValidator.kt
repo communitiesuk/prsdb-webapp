@@ -4,6 +4,8 @@ import java.security.MessageDigest
 import java.util.HexFormat
 
 class CommonPasswordConstraintValidator : PropertyConstraintValidator {
+    // Many passwords in the hash will also fail the password constraint validator, so will come up as an insecure password that way.
+    // The hash contains all 100,000 passwords anyway so it doesn't break if we change our password constraints.
     override fun isValid(value: Any?): Boolean = value !is String || sha256Hex(value) !in commonPasswordHashes
 
     companion object {

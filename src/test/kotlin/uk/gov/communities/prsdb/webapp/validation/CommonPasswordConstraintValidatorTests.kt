@@ -37,8 +37,6 @@ class CommonPasswordConstraintValidatorTests {
         assertTrue(CommonPasswordConstraintValidator().isValid(input))
     }
 
-    // The hash contains the full 10,000 list of common passwords, though most passwords will fail our normal password requirements validator.
-    // We include all in the hash anyway so it doesn't break if we change our password constraints
     @Test
     fun `isValid returns false for a password that would fail the password constraint validator`() {
         assertFalse(CommonPasswordConstraintValidator().isValid("password"))
