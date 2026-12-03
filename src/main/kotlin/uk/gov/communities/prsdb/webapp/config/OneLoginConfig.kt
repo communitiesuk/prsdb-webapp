@@ -31,7 +31,9 @@ import java.security.interfaces.RSAPublicKey
 import java.util.UUID
 
 @PrsdbWebConfiguration
-class OneLoginConfig {
+class OneLoginConfig(
+    private val externalHttpClientConfig: ExternalHttpClientConfig,
+) {
     @Value("\${one-login.jwt.public.key}")
     lateinit var publicKey: RSAPublicKey
 
@@ -67,6 +69,7 @@ class OneLoginConfig {
     @Bean
     fun oneloginAuthorizationCodeTokenResponseClient() =
         RestClientAuthorizationCodeTokenResponseClient().apply {
+            setRestClient(externalHttpClientConfig.createOAuth2TokenRestClient())
             val converter =
                 NimbusJwtClientAuthenticationParametersConverter<OAuth2AuthorizationCodeGrantRequest> { clientRegistration ->
                     oneloginJWKResolver(clientRegistration)
@@ -111,7 +114,9 @@ class OneLoginConfig {
     private fun retrieveDidJsonObject(): JSONObject {
         val didResponseBody =
             RestClient
-                .create()
+                .builder()
+                .requestFactory(externalHttpClientConfig.createRequestFactory())
+                .build()
                 .get()
                 .uri(didUri)
                 .retrieve()

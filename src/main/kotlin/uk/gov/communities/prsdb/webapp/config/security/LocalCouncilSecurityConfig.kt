@@ -13,6 +13,7 @@ import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler
 import org.springframework.security.web.header.HeaderWriterFilter
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
+import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
@@ -27,6 +28,7 @@ import uk.gov.communities.prsdb.webapp.services.UserRolesService
 class LocalCouncilSecurityConfig(
     val userRolesService: UserRolesService,
     val clientRegistrationRepository: ClientRegistrationRepository,
+    private val externalHttpClientConfig: ExternalHttpClientConfig,
 ) {
     @Bean
     @Order(4)
@@ -69,7 +71,7 @@ class LocalCouncilSecurityConfig(
     }
 
     fun localCouncilOidcUserService(): OAuth2UserService<OidcUserRequest, OidcUser> =
-        UserServiceFactory.create(userRolesService::getLocalCouncilRolesForSubjectId)
+        UserServiceFactory.create(userRolesService::getLocalCouncilRolesForSubjectId, externalHttpClientConfig)
 
     private fun localCouncilLogoutSuccessHandler(): LogoutSuccessHandler {
         val handler = OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository)

@@ -197,9 +197,10 @@ class EncodedConfigTests {
         // Arrange
         ServerSocket(0).use { unresponsiveServer ->
             val client =
-                createConfig(clientRegistration(tokenUri = "http://127.0.0.1:${unresponsiveServer.localPort}/token"))
-                    .apply { readTimeout = Duration.ofMillis(100) }
-                    .encodedRestClient()
+                createConfig(
+                    clientRegistration(tokenUri = "http://127.0.0.1:${unresponsiveServer.localPort}/token"),
+                    readTimeout = Duration.ofMillis(100),
+                ).encodedRestClient()
 
             // Act
             val exception =
@@ -218,11 +219,9 @@ class EncodedConfigTests {
         withTokenServer { tokenUri ->
             ServerSocket(0).use { unresponsiveServer ->
                 val client =
-                    createConfig(clientRegistration(tokenUri))
-                        .apply {
-                            apiUrl = "http://127.0.0.1:${unresponsiveServer.localPort}"
-                            readTimeout = Duration.ofMillis(100)
-                        }.encodedRestClient()
+                    createConfig(clientRegistration(tokenUri), readTimeout = Duration.ofMillis(100))
+                        .apply { apiUrl = "http://127.0.0.1:${unresponsiveServer.localPort}" }
+                        .encodedRestClient()
 
                 // Act
                 val exception =
@@ -244,12 +243,16 @@ class EncodedConfigTests {
             .toBodilessEntity()
     }
 
-    private fun createConfig(clientRegistration: ClientRegistration = clientRegistration()) =
-        EncodedConfig(InMemoryClientRegistrationRepository(clientRegistration)).apply {
-            apiUrl = API_URL
+    private fun createConfig(
+        clientRegistration: ClientRegistration = clientRegistration(),
+        readTimeout: Duration = Duration.ofSeconds(1),
+    ) = EncodedConfig(
+        InMemoryClientRegistrationRepository(clientRegistration),
+        ExternalHttpClientConfig().apply {
             connectTimeout = Duration.ofSeconds(1)
-            readTimeout = Duration.ofSeconds(1)
-        }
+            this.readTimeout = readTimeout
+        },
+    ).apply { apiUrl = API_URL }
 
     private fun clientRegistration(tokenUri: String = TOKEN_URI) =
         ClientRegistration

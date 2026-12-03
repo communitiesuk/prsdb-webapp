@@ -9,11 +9,17 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.net.http.HttpTimeoutException
+import java.time.Duration
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 class OsDownloadsClient(
     private val client: HttpClient,
     private val baseURL: String,
     private val apiKey: String,
+    private val readTimeout: Duration,
 ) {
     fun getDataPackageVersionHistory(dataPackageId: String): String = getResponse("/dataPackages/$dataPackageId/versions").body()
 
@@ -40,7 +46,7 @@ class OsDownloadsClient(
                 .uri(URI.create(baseURL + endpoint))
                 .build()
 
-        val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+        val response = sendWithTimeout(request, HttpResponse.BodyHandlers.ofString())
 
         return when (response.statusCode()) {
             200 -> response
@@ -57,11 +63,28 @@ class OsDownloadsClient(
                 .uri(uri)
                 .build()
 
-        val response = client.send(request, HttpResponse.BodyHandlers.ofInputStream())
+        val response = sendWithTimeout(request, HttpResponse.BodyHandlers.ofInputStream())
 
         return when (response.statusCode()) {
             200 -> response
             else -> throw HttpException("Error ${response.statusCode()}: Unable to download file from OS Downloads")
+        }
+    }
+
+    // HttpRequest.timeout's coverage differs between JDK versions, so we enforce our own deadline instead. This bounds the
+    // whole response for String bodies, but only the wait for headers for InputStream bodies, so large downloads can stream
+    private fun <T> sendWithTimeout(
+        request: HttpRequest,
+        bodyHandler: HttpResponse.BodyHandler<T>,
+    ): HttpResponse<T> {
+        val responseFuture = client.sendAsync(request, bodyHandler)
+        return try {
+            responseFuture.get(readTimeout.toMillis(), TimeUnit.MILLISECONDS)
+        } catch (exception: TimeoutException) {
+            responseFuture.cancel(true)
+            throw HttpTimeoutException("No response from OS Downloads within $readTimeout")
+        } catch (exception: ExecutionException) {
+            throw exception.cause ?: exception
         }
     }
 
