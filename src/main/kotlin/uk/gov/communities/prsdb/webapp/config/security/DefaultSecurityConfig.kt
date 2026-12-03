@@ -117,7 +117,7 @@ class DefaultSecurityConfig(
     }
 
     companion object {
-        private const val NUL_CHARACTER = '\u0000'
+        const val NUL_CHARACTER = '\u0000'
 
         const val CONTENT_SECURITY_POLICY_DIRECTIVES =
             "default-src 'self'; " +
