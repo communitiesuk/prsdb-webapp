@@ -56,8 +56,7 @@ class GlobalModelAttributes(
             return
         }
 
-        // Cross-site entry requests arrive without the session cookie, and this setup uses the session. A new session's
-        // cookie would replace the user's, and the requests only redirect, so they need none of it.
+        // Cross-site entry requests mustn't use the session, and only redirect, so need none of this. See CrossSiteEntryController.
         if (request.requestURI.startsWith(CROSS_SITE_ENTRY_ROUTES_PREFIX)) {
             return
         }

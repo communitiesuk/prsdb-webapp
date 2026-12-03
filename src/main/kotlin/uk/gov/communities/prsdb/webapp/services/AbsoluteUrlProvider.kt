@@ -110,7 +110,6 @@ class AbsoluteUrlProvider(
             .build()
             .toUri()
 
-    // For a page that another site returns users to with a POST. See CrossSiteEntryController.
     fun buildCrossSiteEntryUri(destination: URI): URI =
         UriComponentsBuilder
             .fromUri(destination)

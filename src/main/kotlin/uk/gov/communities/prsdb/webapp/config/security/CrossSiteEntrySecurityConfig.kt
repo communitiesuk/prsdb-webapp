@@ -16,8 +16,8 @@ import uk.gov.communities.prsdb.webapp.controllers.CrossSiteEntryController.Comp
 @PrsdbWebConfiguration
 @EnableMethodSecurity
 class CrossSiteEntrySecurityConfig {
-    // POSTs from other sites arrive without the session cookie or a CSRF token. They mustn't create a session, as its
-    // cookie would replace the user's. The endpoints only redirect, so need neither. See CrossSiteEntryController.
+    // POSTs from other sites have no session cookie or CSRF token, and the endpoints only redirect, so need neither.
+    // See CrossSiteEntryController.
     @Bean
     @Order(0)
     fun crossSiteEntrySecurityFilterChain(http: HttpSecurity): SecurityFilterChain {

@@ -705,7 +705,6 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         verify(encodedClient).createOrder(orderRequestCaptor.capture())
         val returnUrl = orderRequestCaptor.firstValue.paynow.returnUrl
 
-        // Stands in for Encoded's PayNow page, which posts the payment result back to the return URL
         page.route(payNowUrl) { route ->
             route.fulfill(
                 Route
