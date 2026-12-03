@@ -35,6 +35,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryLi
 import uk.gov.communities.prsdb.webapp.services.LandlordRegistrationService
 import uk.gov.communities.prsdb.webapp.services.SecurityContextService
 
+// This mirrors AssistedLandlordRegistrationCyaStepConfig and must be kept in sync with it.
 @JourneyFrameworkComponent
 class LandlordRegistrationCyaStepConfig(
     private val landlordRegistrationService: LandlordRegistrationService,

@@ -21,6 +21,7 @@ import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
+import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
@@ -749,6 +750,8 @@ class LandlordDetailsControllerTests(
                     currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
                 ),
             ).thenReturn(emptyList())
+            // TODO PDJB-1828: Remove this stub when the MULTI_USER_ORGANISATIONS feature flag is removed
+            whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(true)
         }
 
         @Test
@@ -777,6 +780,14 @@ class LandlordDetailsControllerTests(
 
         @Test
         @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getLandlordDetails does not add the team members URL for local council users`() {
+            mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(orgLandlord.id)).andExpect {
+                model { attributeDoesNotExist("teamMembersUrl") }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
         fun `getLandlordDetails does not show the system operator notes row to local council users for an organisation landlord`() {
             orgLandlord.updateSystemOperatorNotes("Some notes")
 
@@ -800,6 +811,8 @@ class LandlordDetailsControllerTests(
             whenever(landlordService.retrieveLandlordById(orgLandlordId)).thenReturn(MockLandlordData.createOrgLandlord())
             whenever(landlordService.retrieveLandlordById(unknownLandlordId)).thenReturn(null)
             whenever(propertyOwnershipService.getRegisteredPropertiesForLandlord(any(), anyOrNull(), any())).thenReturn(emptyList())
+            // TODO PDJB-1828: Remove this stub when the MULTI_USER_ORGANISATIONS feature flag is removed
+            whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(true)
         }
 
         @Test
@@ -885,6 +898,19 @@ class LandlordDetailsControllerTests(
 
             mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
                 model { attributeDoesNotExist("actAsLandlordUrl") }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator adds the team members URL for an org landlord`() {
+            val orgLandlord = MockLandlordData.createOrgLandlord()
+            whenever(landlordService.retrieveLandlordById(orgLandlordId)).thenReturn(orgLandlord)
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(orgLandlordId)).andExpect {
+                model {
+                    attribute("teamMembersUrl", SystemOperatorTeamMembersController.getSystemOperatorTeamMembersPath(orgLandlord.id))
+                }
             }
         }
 
@@ -1007,6 +1033,23 @@ class LandlordDetailsControllerTests(
             val notesRow = getOrgLandlordNotesRow()
 
             assertIsNotesRowWithChangeLink(notesRow, listOf("Some notes"), orgLandlord.id)
+        }
+
+        // TODO PDJB-1828: Remove this nested class when the MULTI_USER_ORGANISATIONS feature flag is removed
+        @Nested
+        inner class BeforePdjb1210MultiUserOrganisations {
+            @BeforeEach
+            fun disableMultiUserOrganisations() {
+                whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(false)
+            }
+
+            @Test
+            @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+            fun `getLandlordDetailsAsSystemOperator does not add the team members URL`() {
+                mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(orgLandlordId)).andExpect {
+                    model { attributeDoesNotExist("teamMembersUrl") }
+                }
+            }
         }
 
         private fun getIndividualLandlordNotesRow(): SummaryListRowViewModel {

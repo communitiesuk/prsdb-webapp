@@ -13,12 +13,14 @@ import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.helpers.LandlordScheduledDeactivationDateHelper
+import uk.gov.communities.prsdb.webapp.helpers.TransactionHelper.Companion.runAfterTransactionCommits
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordRegistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.OrganisationalLandlordRegistrationConfirmationEmail
 import java.time.LocalDate
+import java.util.UUID
 
 @PrsdbWebService
 class LandlordRegistrationService(
@@ -31,6 +33,7 @@ class LandlordRegistrationService(
     private val absoluteUrlProvider: AbsoluteUrlProvider,
     private val currentUserService: CurrentUserService,
     private val featureFlagManager: FeatureFlagManager,
+    private val confirmationService: AssistedLandlordRegistrationConfirmationService,
 ) {
     @Transactional
     fun registerIndividualLandlord(
@@ -62,6 +65,35 @@ class LandlordRegistrationService(
             )
 
         sendRegistrationConfirmationEmail(landlord)
+
+        return landlord
+    }
+
+    @Transactional
+    fun registerAssistedIndividualLandlord(
+        name: String,
+        phoneNumber: String,
+        address: AddressDataModel,
+        dateOfBirth: LocalDate,
+        countryOfResidence: String,
+        hasAcceptedPrivacyNotice: Boolean,
+    ): IndividualLandlord {
+        val landlord =
+            registerIndividualLandlord(
+                baseUserId = "ads-ind:landlord:prsdb:${UUID.randomUUID().toString().replace("-", "")}",
+                name = name,
+                email = null,
+                phoneNumber = phoneNumber,
+                address = address,
+                countryOfResidence = countryOfResidence,
+                isVerified = false,
+                hasAcceptedPrivacyNotice = hasAcceptedPrivacyNotice,
+                dateOfBirth = dateOfBirth,
+            )
+
+        runAfterTransactionCommits {
+            confirmationService.setLastLandlordRegisteredThisSession(landlord.id)
+        }
 
         return landlord
     }

@@ -16,6 +16,11 @@
            th:text="#{landlordDetails.org.removeRecord}">landlordDetails.org.removeRecord</a>
     </p>
 
+    <p class="govuk-body" th:if="${teamMembersUrl != null}">
+        <a id="view-team-members-link" class="govuk-link" th:href="${teamMembersUrl}"
+           th:text="#{landlordDetails.systemOperatorView.viewTeamMembersLink}">landlordDetails.systemOperatorView.viewTeamMembersLink</a>
+    </p>
+
     <div id="tabs" th:replace="~{fragments/tabs/tabs :: tabs(~{::#tabs/content()})}">
         <ul id="tab-headings" th:replace="~{fragments/tabs/tabsHeadingList :: tabsHeadingList(~{::#tab-headings/content()})}">
             <li th:replace="~{fragments/tabs/tabsListItem :: tabsListItem('organisation-details', #{landlordDetails.org.tabs.organisationDetails})}"></li>

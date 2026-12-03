@@ -9,6 +9,7 @@ import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.ui.Model
 import org.springframework.validation.BindingResult
+import org.springframework.validation.Validator
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
@@ -37,6 +38,7 @@ import uk.gov.communities.prsdb.webapp.controllers.ManageLocalCouncilUsersContro
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.database.entity.LocalCouncil
 import uk.gov.communities.prsdb.webapp.exceptions.TransientEmailSentException
+import uk.gov.communities.prsdb.webapp.helpers.extensions.replaceBindingFailuresWithValidationErrors
 import uk.gov.communities.prsdb.webapp.models.dataModels.LocalCouncilUserDataModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.ConfirmedEmailRequestModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.LocalCouncilUserAccessLevelRequestModel
@@ -68,6 +70,7 @@ class ManageLocalCouncilUsersController(
     val absoluteUrlProvider: AbsoluteUrlProvider,
     val localCouncilService: LocalCouncilService,
     val securityContextService: SecurityContextService,
+    private val validator: Validator,
 ) {
     @GetMapping("/$MANAGE_USERS_PATH_SEGMENT")
     fun index(
@@ -270,6 +273,10 @@ class ManageLocalCouncilUsersController(
         model.addAttribute("backLinkPath", MANAGE_USERS_PATH_SEGMENT)
 
         if (bindingResult.hasErrors()) {
+            model.addAttribute(
+                BindingResult.MODEL_KEY_PREFIX + "confirmedEmailRequestModel",
+                bindingResult.replaceBindingFailuresWithValidationErrors(validator),
+            )
             return "inviteLocalCouncilUser"
         }
 

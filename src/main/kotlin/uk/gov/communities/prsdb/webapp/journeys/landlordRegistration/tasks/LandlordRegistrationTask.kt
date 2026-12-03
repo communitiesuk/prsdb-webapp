@@ -53,6 +53,7 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.NameStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.tasks.LandlordAddressTask
 import uk.gov.communities.prsdb.webapp.journeys.shared.tasks.OrgAddressTask
 
+// This mirrors AssistedLandlordRegistrationTask and must be kept in sync with it.
 @JourneyFrameworkComponent
 class LandlordRegistrationTask(
     override val identityTask: IdentityTask,

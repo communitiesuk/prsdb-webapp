@@ -5,6 +5,7 @@ import org.springframework.context.MessageSource
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.ui.Model
 import org.springframework.validation.BindingResult
+import org.springframework.validation.Validator
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PostMapping
@@ -13,6 +14,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbControlle
 import uk.gov.communities.prsdb.webapp.constants.METRICS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.helpers.MetricsDurationHelper
+import uk.gov.communities.prsdb.webapp.helpers.extensions.replaceBindingFailuresWithValidationErrors
 import uk.gov.communities.prsdb.webapp.models.dataModels.CloudWatchMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.CostMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.JourneyCompletionRatesDataModel
@@ -39,6 +41,7 @@ class MetricsController(
     private val cloudWatchMetricsService: CloudWatchMetricsService,
     private val costExplorerMetricsService: CostExplorerMetricsService,
     private val messageSource: MessageSource,
+    private val validator: Validator,
 ) {
     @GetMapping
     fun getMetrics(model: Model): String {
@@ -53,6 +56,12 @@ class MetricsController(
         bindingResult: BindingResult,
         model: Model,
     ): String {
+        if (bindingResult.hasErrors()) {
+            model.addAttribute(
+                BindingResult.MODEL_KEY_PREFIX + "formModel",
+                bindingResult.replaceBindingFailuresWithValidationErrors(validator),
+            )
+        }
         val metricRows =
             getReportingPeriodOrNull(bindingResult, formModel)
                 ?.let { period ->
