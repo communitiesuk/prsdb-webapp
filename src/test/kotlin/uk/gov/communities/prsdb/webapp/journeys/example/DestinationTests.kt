@@ -19,6 +19,7 @@ import org.springframework.web.servlet.support.RequestContextUtils
 import org.springframework.web.servlet.view.RedirectView
 import uk.gov.communities.prsdb.webapp.constants.ACTING_AS_USER_ID
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.LETTING_AGENT_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
@@ -235,6 +236,21 @@ class DestinationTests {
 
         // Assert
         assertEquals("redirect:/$LANDLORD_PATH_SEGMENT/team-members", modelAndView.viewName)
+    }
+
+    @Test
+    fun `ExternalUrl Destination with flash attributes does not rewrite a non-landlord url when acting as a landlord`() {
+        // Arrange
+        setRequestContext()
+        mockRequest.session!!.setAttribute(ACTING_AS_USER_ID, "landlord-user-id")
+        val destination =
+            Destination.ExternalUrl("/$LETTING_AGENT_PATH_SEGMENT/dashboard").withFlashAttribute("bannerKey", "bannerValue")
+
+        // Act
+        val modelAndView = destination.toModelAndView()
+
+        // Assert
+        assertEquals("redirect:/$LETTING_AGENT_PATH_SEGMENT/dashboard", modelAndView.viewName)
     }
 
     @Test
