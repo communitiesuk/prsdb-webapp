@@ -62,6 +62,7 @@ class RegisterAssistedLandlordController(
         principal: Principal,
     ): ModelAndView = dispatch(stepPath, principal) { postStepModelAndView(formData) }
 
+    // This follows very similar logic to RegisterLandlordController, and must be kept in sync with it.
     @GetMapping("/$CONFIRMATION_PATH_SEGMENT")
     @AvailableWhenFeatureEnabled(ACT_AS_LANDLORD)
     fun getConfirmation(model: Model): String {
