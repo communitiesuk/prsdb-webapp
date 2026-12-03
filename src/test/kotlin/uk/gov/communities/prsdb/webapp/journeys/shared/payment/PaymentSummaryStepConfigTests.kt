@@ -1,6 +1,7 @@
 package uk.gov.communities.prsdb.webapp.journeys.shared.payment
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -52,6 +53,7 @@ class PaymentSummaryStepConfigTests {
 
     private val journeyId = "journey-123"
     private val defaultDestination = Destination.ExternalUrl("default")
+    private val noPaymentDueDestination = Destination.ExternalUrl("no-payment-due")
     private val today = LocalDate.now(DateTimeHelper.UK_ZONE)
     private val paymentContentKeys = PaymentContentKeys("summary.inset", "failed.outcome", "notCompleted.outcome", "notCompleted.whatToDo")
 
@@ -156,6 +158,45 @@ class PaymentSummaryStepConfigTests {
     }
 
     @Test
+    fun `resolveChosenTemplate redirects to the no payment due destination when the quote is zero`() {
+        // Arrange
+        whenever(mockState.paymentQuote).thenReturn(createQuote(today, amountInPence = 0))
+        whenever(mockDependencies.noPaymentDueDestination).thenReturn(noPaymentDueDestination)
+
+        // Act
+        val result = stepConfig.resolveChosenTemplate(mockState, PAYMENT_SUMMARY_TEMPLATE)
+
+        // Assert
+        assertSame(noPaymentDueDestination, result)
+    }
+
+    @Test
+    fun `resolveChosenTemplate shows the payment summary for a zero quote if the journey doesn't skip payment when nothing is due`() {
+        // Arrange
+        whenever(mockState.paymentQuote).thenReturn(createQuote(today, amountInPence = 0))
+        whenever(mockDependencies.noPaymentDueDestination).thenReturn(null)
+
+        // Act
+        val result = stepConfig.resolveChosenTemplate(mockState, PAYMENT_SUMMARY_TEMPLATE)
+
+        // Assert
+        assertEquals(PAYMENT_SUMMARY_TEMPLATE, assertIs<Destination.Template>(result).templateName)
+    }
+
+    @Test
+    fun `resolveChosenTemplate returns the payment summary template when the quote is not zero`() {
+        // Arrange
+        whenever(mockState.paymentQuote).thenReturn(createQuote(today))
+
+        // Act
+        val result = stepConfig.resolveChosenTemplate(mockState, PAYMENT_SUMMARY_TEMPLATE)
+
+        // Assert
+        assertEquals(PAYMENT_SUMMARY_TEMPLATE, assertIs<Destination.Template>(result).templateName)
+        verify(mockDependencies, never()).noPaymentDueDestination
+    }
+
+    @Test
     fun `afterStepDataIsAdded clears the previous payment outcome and reference`() {
         // Arrange
         whenever(mockPaymentHandler.isPropertyAlreadyRegistered()).thenReturn(false)
@@ -223,6 +264,41 @@ class PaymentSummaryStepConfigTests {
         verify(mockPaymentHandler).createPayment(createQuote(today))
         verify(mockPaymentHandler, never()).getQuote(any())
         verify(mockState, never()).paymentQuote = anyOrNull()
+    }
+
+    @Test
+    fun `resolveNextDestination redirects to the no payment due destination without creating a payment when the quote is zero`() {
+        // Arrange
+        whenever(mockDependencies.isPropertyAlreadyRegistered).thenReturn(false)
+        whenever(mockState.paymentQuote).thenReturn(createQuote(today, amountInPence = 0))
+        stubSubmittedQuoteDate(today.toString())
+        whenever(mockDependencies.noPaymentDueDestination).thenReturn(noPaymentDueDestination)
+
+        // Act
+        val result = stepConfig.resolveNextDestination(mockState, defaultDestination)
+
+        // Assert
+        assertSame(noPaymentDueDestination, result)
+        verify(mockPaymentHandler, never()).createPayment(any())
+    }
+
+    @Test
+    fun `resolveNextDestination creates a payment for a zero quote if the journey doesn't skip payment when nothing is due`() {
+        // Arrange
+        whenever(mockDependencies.isPropertyAlreadyRegistered).thenReturn(false)
+        val zeroQuote = createQuote(today, amountInPence = 0)
+        whenever(mockState.paymentQuote).thenReturn(zeroQuote)
+        stubSubmittedQuoteDate(today.toString())
+        whenever(mockDependencies.noPaymentDueDestination).thenReturn(null)
+        whenever(mockPaymentHandler.createPayment(zeroQuote))
+            .thenReturn(PaymentCreationResult.NewPayment("https://pay.example.test/next"))
+
+        // Act
+        val result = stepConfig.resolveNextDestination(mockState, defaultDestination)
+
+        // Assert
+        assertEquals("https://pay.example.test/next", assertIs<Destination.ExternalUrl>(result).externalUrl)
+        verify(mockPaymentHandler).createPayment(zeroQuote)
     }
 
     @Test
@@ -328,14 +404,18 @@ class PaymentSummaryStepConfigTests {
         whenever(mockPaymentHandler.createPayment(quote)).thenReturn(result)
     }
 
-    private fun createQuote(quoteDate: LocalDate) =
-        PropertyPaymentQuote(
-            amountInPence = 1234,
-            quoteDate = quoteDate,
-            renewalDate = LocalDate.of(2028, 3, 1),
-        )
+    private fun createQuote(
+        quoteDate: LocalDate,
+        amountInPence: Int = 1234,
+    ) = PropertyPaymentQuote(
+        amountInPence = amountInPence,
+        quoteDate = quoteDate,
+        renewalDate = LocalDate.of(2028, 3, 1),
+    )
 
     companion object {
+        private const val PAYMENT_SUMMARY_TEMPLATE = "forms/paymentSummary"
+
         @JvmStatic
         fun provideStaleSubmittedQuoteDates() =
             listOf(

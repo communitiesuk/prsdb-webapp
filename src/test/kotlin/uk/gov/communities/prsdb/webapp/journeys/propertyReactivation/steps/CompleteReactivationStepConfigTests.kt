@@ -12,9 +12,12 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import uk.gov.communities.prsdb.webapp.exceptions.ReactivationPaymentRequiredException
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.PropertyReactivationDataModelFactory
 import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.PropertyReactivationJourneyState
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentSummaryStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentTask
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyReactivationDataModel
 import uk.gov.communities.prsdb.webapp.services.PropertyReactivationService
 import kotlin.test.assertIs
@@ -72,6 +75,40 @@ class CompleteReactivationStepConfigTests {
 
         // Assert
         verify(mockState).isPropertyAlreadyRegistered = true
+    }
+
+    @Test
+    fun `afterStepIsReached marks a payment as required when reactivation throws a ReactivationPaymentRequiredException`() {
+        // Arrange
+        whenever(mockState.propertyOwnershipId).thenReturn(propertyOwnershipId)
+        whenever(mockPropertyReactivationDataModelFactory.fromJourneyState(mockState)).thenReturn(reactivationData)
+        whenever(mockPropertyReactivationService.reactivatePropertyWithoutPayment(propertyOwnershipId, reactivationData))
+            .thenThrow(ReactivationPaymentRequiredException(propertyOwnershipId))
+
+        // Act
+        stepConfig.afterStepIsReached(mockState)
+
+        // Assert
+        verify(mockState).isPaymentRequired = true
+        verify(mockState, never()).isPropertyAlreadyRegistered = any()
+    }
+
+    @Test
+    fun `resolveNextDestination keeps the journey and goes to the payment task when a payment is required`() {
+        // Arrange
+        val mockPaymentTask = mock<PaymentTask>()
+        val mockPaymentSummaryStep = mock<PaymentSummaryStep>()
+        whenever(mockPaymentSummaryStep.currentJourneyId).thenReturn("test-journey-id")
+        whenever(mockPaymentTask.firstStep).thenReturn(mockPaymentSummaryStep)
+        whenever(mockState.isPaymentRequired).thenReturn(true)
+        whenever(mockState.paymentTask).thenReturn(mockPaymentTask)
+
+        // Act
+        val result = stepConfig.resolveNextDestination(mockState, defaultDestination)
+
+        // Assert
+        verify(mockState, never()).deleteJourney()
+        assertEquals(mockPaymentSummaryStep, assertIs<Destination.VisitableStep>(result).step)
     }
 
     @Test
