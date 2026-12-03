@@ -33,15 +33,17 @@ class LettingAgentInvitationSinglePageTests : IntegrationTestWithMutableData("da
         }
 
         @Test
-        fun `submitting a weak password shows strength error`(page: Page) {
+        fun `submitting a weak common password shows only the strength error`(page: Page) {
             val setPasswordPage = navigator.skipToLettingAgentInvitationSetPasswordPage(validToken)
 
+            // "short" is also in the common password list
             setPasswordPage.submitPasswords("short", "short")
 
             assertPageIs(page, SetPasswordPage::class)
-            BaseComponent
-                .assertThat(setPasswordPage.errorSummary)
-                .containsText("Your password must be at least 8 characters and include letters and numbers")
+            assertThat(setPasswordPage.errorSummary.allErrorLinks).hasCount(1)
+            assertThat(
+                setPasswordPage.errorSummary.errorLinks("Your password must be at least 8 characters and include letters and numbers"),
+            ).hasCount(1)
         }
 
         @Test
