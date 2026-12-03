@@ -1,7 +1,6 @@
 package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
-import com.microsoft.playwright.assertions.PlaywrightAssertions
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Nested
@@ -499,8 +498,8 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
             searchPage.searchBar.search("Way")
 
             assertEquals(5, searchPage.resultTable.rows.count())
-            PlaywrightAssertions.assertThat(page.getByText("Show properties in my council")).hasCount(0)
-            PlaywrightAssertions.assertThat(page.getByText("Property licence").first()).isAttached()
+            assertThat(searchPage.filterPanel.getFilterCheckboxes("Show properties in my council")).hasCount(0)
+            assertThat(searchPage.filterPanel.getFilterCheckboxes("Property licence")).isAttached()
         }
 
         @Test
