@@ -20,71 +20,24 @@ data class TeamMembersViewModel(
             members: List<OrganisationalLandlordUser>,
             invitations: List<OrganisationalLandlordInvitation>,
             currentUserId: String,
-        ): TeamMembersViewModel =
-            build(
-                members,
-                invitations,
-                createMemberRow = { member, rowNumber, rowHeadingKey ->
-                    createRow(member, rowNumber, rowHeadingKey, member.baseUser.id == currentUserId)
-                },
-                pendingInvitationActions = { invitation ->
-                    listOf(
-                        SummaryListRowActionsViewModel("forms.links.resend", TeamMembersController.getResendInvitationPath(invitation.id)),
-                        SummaryListRowActionsViewModel(
-                            "forms.links.cancel",
-                            CancelOrganisationalLandlordInvitationController.getCancelInvitationPath(invitation.id),
-                        ),
-                    )
-                },
-                expiredInvitationActions = { invitation ->
-                    listOf(
-                        SummaryListRowActionsViewModel("forms.links.resend", TeamMembersController.getResendInvitationPath(invitation.id)),
-                        SummaryListRowActionsViewModel(
-                            "forms.links.remove",
-                            TeamMembersController.getRemoveExpiredInvitationPath(invitation.id),
-                        ),
-                    )
-                },
-            )
+        ) = build(members, invitations, showInvitationActions = true) { member, rowNumber, rowHeadingKey ->
+            createRow(member, rowNumber, rowHeadingKey, member.baseUser.id == currentUserId)
+        }
 
         fun forSystemOperator(
             members: List<OrganisationalLandlordUser>,
             invitations: List<OrganisationalLandlordInvitation>,
             landlordId: Long,
             canActAs: (OrganisationalLandlordUser) -> Boolean,
-        ): TeamMembersViewModel =
-            build(
-                members,
-                invitations,
-                createMemberRow = { member, rowNumber, rowHeadingKey ->
-                    SummaryListRowViewModel(
-                        fieldHeading = rowHeadingKey,
-                        optionalFieldHeadingParam = rowNumber,
-                        fieldValue = member.name,
-                        actions =
-                            if (canActAs(member)) {
-                                listOf(
-                                    SummaryListRowActionsViewModel(
-                                        "forms.links.actAsThisUser",
-                                        ActingAsLandlordController.getActAsLandlordPath(landlordId, member.id),
-                                        isPostAction = true,
-                                    ),
-                                )
-                            } else {
-                                emptyList()
-                            },
-                    )
-                },
-                pendingInvitationActions = { emptyList() },
-                expiredInvitationActions = { emptyList() },
-            )
+        ) = build(members, invitations, showInvitationActions = false) { member, rowNumber, rowHeadingKey ->
+            createSystemOperatorRow(member, rowNumber, rowHeadingKey, landlordId, canActAs(member))
+        }
 
         private fun build(
             members: List<OrganisationalLandlordUser>,
             invitations: List<OrganisationalLandlordInvitation>,
-            createMemberRow: (OrganisationalLandlordUser, Int, String) -> SummaryListRowViewModel,
-            pendingInvitationActions: (OrganisationalLandlordInvitation) -> List<SummaryListRowActionsViewModel>,
-            expiredInvitationActions: (OrganisationalLandlordInvitation) -> List<SummaryListRowActionsViewModel>,
+            showInvitationActions: Boolean,
+            createMemberRow: (member: OrganisationalLandlordUser, rowNumber: Int, rowHeadingKey: String) -> SummaryListRowViewModel,
         ): TeamMembersViewModel {
             fun rowsForRole(
                 role: OrganisationalLandlordUserRole,
@@ -94,37 +47,20 @@ data class TeamMembersViewModel(
                 .sortedBy { it.name.lowercase() }
                 .mapIndexed { index, member -> createMemberRow(member, index + 1, rowHeadingKey) }
 
-            fun invitationRows(
-                status: OrganisationalLandlordInvitationStatus,
-                rowHeadingKey: String,
-                actions: (OrganisationalLandlordInvitation) -> List<SummaryListRowActionsViewModel>,
-            ) = invitations
-                .filter { it.status == status }
-                .sortedBy { it.createdDate }
-                .mapIndexed { index, invitation ->
-                    SummaryListRowViewModel(
-                        fieldHeading = rowHeadingKey,
-                        optionalFieldHeadingParam = index + 1,
-                        fieldValue = invitation.invitedEmail,
-                        actions = actions(invitation),
-                    )
-                }
+            fun invitationsWithStatus(status: OrganisationalLandlordInvitationStatus) =
+                invitations
+                    .filter { it.status == status }
+                    .sortedBy { it.createdDate }
 
             return TeamMembersViewModel(
                 adminRows = rowsForRole(OrganisationalLandlordUserRole.ADMIN, "teamMembers.administrators.rowHeading"),
                 editorRows = rowsForRole(OrganisationalLandlordUserRole.EDITOR, "teamMembers.editors.rowHeading"),
                 pendingInvitationRows =
-                    invitationRows(
-                        OrganisationalLandlordInvitationStatus.PENDING,
-                        "teamMembers.invitations.rowHeading",
-                        pendingInvitationActions,
-                    ),
+                    invitationsWithStatus(OrganisationalLandlordInvitationStatus.PENDING)
+                        .mapIndexed { index, invitation -> createPendingInvitationRow(invitation, index + 1, showInvitationActions) },
                 expiredInvitationRows =
-                    invitationRows(
-                        OrganisationalLandlordInvitationStatus.EXPIRED,
-                        "teamMembers.invitations.expired.rowHeading",
-                        expiredInvitationActions,
-                    ),
+                    invitationsWithStatus(OrganisationalLandlordInvitationStatus.EXPIRED)
+                        .mapIndexed { index, invitation -> createExpiredInvitationRow(invitation, index + 1, showInvitationActions) },
             )
         }
 
@@ -148,6 +84,74 @@ data class TeamMembersViewModel(
                             ChangeOrgTeamMemberAccessLevelController.getChangeAccessLevelPath(member.id),
                         ),
                     )
+                },
+        )
+
+        private fun createSystemOperatorRow(
+            member: OrganisationalLandlordUser,
+            rowNumber: Int,
+            rowHeadingKey: String,
+            landlordId: Long,
+            canActAs: Boolean,
+        ) = SummaryListRowViewModel(
+            fieldHeading = rowHeadingKey,
+            optionalFieldHeadingParam = rowNumber,
+            fieldValue = member.name,
+            actions =
+                if (canActAs) {
+                    listOf(
+                        SummaryListRowActionsViewModel(
+                            "forms.links.actAsThisUser",
+                            ActingAsLandlordController.getActAsLandlordPath(landlordId, member.id),
+                            isPostAction = true,
+                        ),
+                    )
+                } else {
+                    emptyList()
+                },
+        )
+
+        private fun createPendingInvitationRow(
+            invitation: OrganisationalLandlordInvitation,
+            rowNumber: Int,
+            showActions: Boolean,
+        ) = SummaryListRowViewModel(
+            fieldHeading = "teamMembers.invitations.rowHeading",
+            optionalFieldHeadingParam = rowNumber,
+            fieldValue = invitation.invitedEmail,
+            actions =
+                if (showActions) {
+                    listOf(
+                        SummaryListRowActionsViewModel("forms.links.resend", TeamMembersController.getResendInvitationPath(invitation.id)),
+                        SummaryListRowActionsViewModel(
+                            "forms.links.cancel",
+                            CancelOrganisationalLandlordInvitationController.getCancelInvitationPath(invitation.id),
+                        ),
+                    )
+                } else {
+                    emptyList()
+                },
+        )
+
+        private fun createExpiredInvitationRow(
+            invitation: OrganisationalLandlordInvitation,
+            rowNumber: Int,
+            showActions: Boolean,
+        ) = SummaryListRowViewModel(
+            fieldHeading = "teamMembers.invitations.expired.rowHeading",
+            optionalFieldHeadingParam = rowNumber,
+            fieldValue = invitation.invitedEmail,
+            actions =
+                if (showActions) {
+                    listOf(
+                        SummaryListRowActionsViewModel("forms.links.resend", TeamMembersController.getResendInvitationPath(invitation.id)),
+                        SummaryListRowActionsViewModel(
+                            "forms.links.remove",
+                            TeamMembersController.getRemoveExpiredInvitationPath(invitation.id),
+                        ),
+                    )
+                } else {
+                    emptyList()
                 },
         )
     }
