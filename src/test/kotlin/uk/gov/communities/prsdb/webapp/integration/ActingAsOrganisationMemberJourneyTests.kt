@@ -4,6 +4,7 @@ import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -14,29 +15,49 @@ import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
 import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController
+import uk.gov.communities.prsdb.webapp.database.repository.LandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ErrorPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.OrgLandlordDetailsPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.PropertyDetailsPageLandlordView
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.TeamMembersPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.changeOrgTeamMemberAccessLevelPages.AccessLevelPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.organisationalLandlordDeregistrationJourneyPages.AreYouSureFormPageOrganisationalLandlordDeregistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.organisationalLandlordDeregistrationJourneyPages.ConfirmationPageOrganisationalLandlordDeregistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDeactivationJourneyPages.ConfirmPagePropertyDeactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.OrgPhoneNumberFormPageUpdateLandlordDetails
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.OrganisationalLandlordDeregistrationConfirmationEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyDeactivationConfirmationEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyDeactivationInviteeCancellationEmail
+import uk.gov.communities.prsdb.webapp.services.DeactivationService
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 import uk.gov.communities.prsdb.webapp.services.SwapToIndividualNudgeEmailService
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 
-class ActingAsOrganisationMemberJourneyTests : IntegrationTestWithMutableData("data-local.sql") {
+class
+ActingAsOrganisationMemberJourneyTests : IntegrationTestWithMutableData("data-local.sql") {
     @Autowired
     private lateinit var organisationalLandlordUserRepository: OrganisationalLandlordUserRepository
 
+    @Autowired
+    private lateinit var landlordRepository: LandlordRepository
+
+    @Autowired
+    private lateinit var deactivationService: DeactivationService
+
     @MockitoBean
     private lateinit var deregistrationEmailSender: EmailNotificationService<OrganisationalLandlordDeregistrationConfirmationEmail>
+
+    @MockitoBean
+    private lateinit var propertyDeactivationEmailSender: EmailNotificationService<PropertyDeactivationConfirmationEmail>
+
+    @MockitoBean
+    private lateinit var inviteeCancellationEmailSender: EmailNotificationService<PropertyDeactivationInviteeCancellationEmail>
 
     @MockitoBean
     private lateinit var swapToIndividualNudgeEmailService: SwapToIndividualNudgeEmailService
@@ -104,6 +125,34 @@ class ActingAsOrganisationMemberJourneyTests : IntegrationTestWithMutableData("d
     }
 
     @Test
+    fun `a system operator acting as an organisation admin can deactivate the organisation's last active property`(page: Page) {
+        deactivationService.deactivateProperty(JOINT_PROPERTY_ID)
+        navigator.startActingAsOrganisationAdministrator(ORGANISATION_ID, ADMIN_NAME)
+
+        val propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(SOLE_PROPERTY_ID)
+        assertInActingArea(page)
+        propertyDetailsPage.deactivatePropertyLink.clickAndWait()
+
+        val propertyUrlArguments = mapOf("propertyOwnershipId" to SOLE_PROPERTY_ID.toString())
+        val confirmPage = assertPageIs(page, ConfirmPagePropertyDeactivation::class, propertyUrlArguments)
+        assertInActingArea(page)
+        assertThat(confirmPage.landlordAccountHeading).isVisible()
+        confirmPage.submitConfirm()
+
+        val deactivatedPropertyDetailsPage = assertPageIs(page, PropertyDetailsPageLandlordView::class, propertyUrlArguments)
+        assertInActingArea(page)
+        assertThat(deactivatedPropertyDetailsPage.deactivationSuccessBanner).containsText("Property deactivated.")
+        assertFalse(landlordRepository.findById(ORGANISATION_ID).get().isActive)
+        verify(propertyDeactivationEmailSender).sendEmail(eq(ADMIN_EMAIL), argThat { landlordDeactivated })
+        verify(propertyDeactivationEmailSender, never()).sendEmail(eq(SIGNED_IN_USER_EMAIL), any())
+
+        val orgLandlordDetailsPage = navigator.goToOrgLandlordDetails()
+        assertInActingArea(page)
+        assertThat(orgLandlordDetailsPage.inactiveLandlordNotificationBanner.content.heading)
+            .hasText("Your organisation’s landlord account has been deactivated.")
+    }
+
+    @Test
     fun `a system operator acting as an organisation editor cannot manage team members`(page: Page) {
         navigator.startActingAsOrganisationEditor(ORGANISATION_ID, EDITOR_NAME, editorCount = 1)
 
@@ -127,5 +176,7 @@ class ActingAsOrganisationMemberJourneyTests : IntegrationTestWithMutableData("d
         private const val EDITOR_USER_ID = "urn:fdc:gov.uk:2022:ORG03"
         private const val SIGNED_IN_USER_EMAIL = "alex.surname@example.com"
         private const val NEW_PHONE_NUMBER = "07999123456"
+        private const val SOLE_PROPERTY_ID = 47L
+        private const val JOINT_PROPERTY_ID = 48L
     }
 }
