@@ -101,7 +101,7 @@ data class TeamMembersViewModel(
                 if (canActAs) {
                     listOf(
                         SummaryListRowActionsViewModel(
-                            "forms.links.actAsThisUser",
+                            "teamMembers.systemOperatorView.actAsThisUser",
                             ActingAsLandlordController.getActAsLandlordPath(landlordId, member.id),
                             isPostAction = true,
                         ),

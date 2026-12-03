@@ -233,7 +233,7 @@ class TeamMembersViewModelTests {
         assertEquals(
             listOf(
                 SummaryListRowActionsViewModel(
-                    "forms.links.actAsThisUser",
+                    "teamMembers.systemOperatorView.actAsThisUser",
                     ActingAsLandlordController.getActAsLandlordPath(LANDLORD_ID, 7L),
                     isPostAction = true,
                 ),
