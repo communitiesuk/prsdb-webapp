@@ -1694,7 +1694,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         // Confirm Missing Compliance - render page
         assertThat(confirmMissingCompliancePage.heading).containsText("Confirm missing compliance certificates")
         assertThat(confirmMissingCompliancePage.warning).isVisible()
-        assertThat(confirmMissingCompliancePage.form.sectionHeader).containsText("Submit registration")
+        assertThat(confirmMissingCompliancePage.form.sectionHeader).containsText("Submit and pay")
 
         // Confirm Missing Compliance - submit
         confirmMissingCompliancePage.form.radios.selectValue("true")

@@ -77,7 +77,7 @@ deleteIncompleteProperties:
       two: 'If you want to register the property, you will need to add any details about the property again.'
     button:
       text: Return to incomplete properties
-submitRegistration: Submit registration
+submitRegistration: Submit and pay
 confirmMissingCompliance:
   areYouSure:
     heading: Are you sure you want to submit this registration?
