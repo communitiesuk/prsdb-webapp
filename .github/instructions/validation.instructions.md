@@ -71,6 +71,12 @@ override fun isValid(value: String?, context: ConstraintValidatorContext): Boole
 }
 ```
 
+### Type Conversion Failures
+Spring doesn't run validators on fields that fail type conversion, so their error is Spring's raw "Failed to convert…"
+message. `BindingResult.replaceBindingFailuresWithValidationErrors` (in `helpers/extensions/`) validates the form
+again so these fields show our normal missing-answer error instead. Journeys call it automatically. Controllers that
+bind a model directly must call it themselves (see "Handling Binding Errors" in `controllers.instructions.md`).
+
 ## Page-Level Validation
 ```kotlin
 class ExamplePage : Page() {
