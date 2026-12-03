@@ -1,6 +1,7 @@
 package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
+import com.microsoft.playwright.Response
 import org.junit.jupiter.api.Test
 import uk.gov.communities.prsdb.webapp.constants.ERROR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.CookiesController.Companion.COOKIES_ROUTE
@@ -72,8 +73,26 @@ class ErrorPageTests : IntegrationTestWithImmutableData("data-local.sql") {
         val rejectedRequestResponse = navigator.navigate("/foo;bar")!!
 
         val policy = assertNotNull(rejectedRequestResponse.headerValue("Content-Security-Policy"))
+        assertScriptsUseNonceFrom(policy, rejectedRequestResponse)
+    }
+
+    @Test
+    fun `not found error page keeps a single content security policy whose nonce its scripts use`() {
+        val notFoundResponse = navigator.navigate("$COOKIES_ROUTE/does-not-exist")!!
+
+        assertEquals(404, notFoundResponse.status())
+        val policies = notFoundResponse.headerValues("Content-Security-Policy")
+        assertEquals(1, policies.size, "Expected exactly one Content-Security-Policy header")
+        assertScriptsUseNonceFrom(policies.single(), notFoundResponse)
+    }
+
+    // Reads the raw HTML because browsers hide nonce attributes from the DOM once a CSP is applied.
+    private fun assertScriptsUseNonceFrom(
+        policy: String,
+        response: Response,
+    ) {
         val policyNonce = assertNotNull(POLICY_NONCE_REGEX.find(policy)?.groupValues?.get(1), "CSP header has no nonce")
-        val scriptNonces = SCRIPT_NONCE_REGEX.findAll(rejectedRequestResponse.text()).map { it.groupValues[1] }.toList()
+        val scriptNonces = SCRIPT_NONCE_REGEX.findAll(response.text()).map { it.groupValues[1] }.toList()
 
         assertTrue(scriptNonces.isNotEmpty(), "Error page has no scripts with a nonce")
         scriptNonces.forEach { assertEquals(policyNonce, it, "Script nonce does not match the CSP header's nonce") }
