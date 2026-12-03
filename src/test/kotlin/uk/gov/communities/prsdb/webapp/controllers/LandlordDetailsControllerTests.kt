@@ -213,10 +213,7 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 view { name("orgLandlordDetailsView") }
                 model {
-                    attribute(
-                        "deleteLandlordRecordUrl",
-                        DeregisterOrganisationalLandlordController.ORGANISATIONAL_LANDLORD_DEREGISTRATION_PATH,
-                    )
+                    attributeDoesNotExist("deleteLandlordRecordUrl")
                     attribute("registeredPropertiesTabId", REGISTERED_PROPERTIES_FRAGMENT)
                     attribute("isLandlordView", true)
                     attributeExists(
@@ -225,7 +222,6 @@ class LandlordDetailsControllerTests(
                         "activePropertiesList",
                         "registerPropertyUrl",
                         "backUrl",
-                        "showDeleteLandlordRecordLink",
                     )
                 }
             }
@@ -249,7 +245,7 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 view { name("orgLandlordDetailsView") }
                 model {
-                    attribute("showDeleteLandlordRecordLink", true)
+                    attributeExists("deleteLandlordRecordUrl")
                     attribute(
                         "orgLandlord",
                         Matchers.hasProperty<OrgLandlordViewModel>(
@@ -288,7 +284,7 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 view { name("orgLandlordDetailsView") }
                 model {
-                    attribute("showDeleteLandlordRecordLink", false)
+                    attributeDoesNotExist("deleteLandlordRecordUrl")
                     attribute(
                         "orgLandlord",
                         Matchers.hasProperty<OrgLandlordViewModel>(
@@ -312,6 +308,68 @@ class LandlordDetailsControllerTests(
                             Matchers.`is`(false),
                         ),
                     )
+                }
+            }
+        }
+
+        // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
+        @Test
+        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+        fun `getUserLandlordDetails does not add a delete record url for an individual landlord when ACTIVE_INACTIVE is enabled`() {
+            // Arrange
+            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
+            val landlord = MockLandlordData.createIndividualLandlord()
+            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
+            whenever(
+                propertyOwnershipService.getActivePropertiesForLandlordUser(
+                    landlord,
+                    currentUrlFragment = ACTIVE_PROPERTIES_FRAGMENT,
+                ),
+            ).thenReturn(emptyList())
+            whenever(
+                propertyOwnershipService.getDeactivatedPropertiesForLandlordUser(
+                    landlord,
+                    currentUrlFragment = DEACTIVATED_PROPERTIES_FRAGMENT,
+                ),
+            ).thenReturn(emptyList())
+
+            // Act, Assert
+            mvc.get(LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE).andExpect {
+                status { isOk() }
+                model {
+                    attributeDoesNotExist("deleteLandlordRecordUrl")
+                }
+            }
+        }
+
+        // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
+        @Test
+        @WithMockUser(roles = ["ORG_ADMIN"])
+        fun `getUserLandlordDetails hides the delete link for an org admin when ACTIVE_INACTIVE is enabled`() {
+            // Arrange
+            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
+            val orgLandlord = MockLandlordData.createOrgLandlord(registrantRole = OrganisationalLandlordUserRole.ADMIN)
+            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(orgLandlord)
+            whenever(
+                propertyOwnershipService.getActivePropertiesForLandlordUser(
+                    orgLandlord,
+                    currentUrlFragment = ACTIVE_PROPERTIES_FRAGMENT,
+                ),
+            ).thenReturn(emptyList())
+            whenever(
+                propertyOwnershipService.getDeactivatedPropertiesForLandlordUser(
+                    orgLandlord,
+                    currentUrlFragment = DEACTIVATED_PROPERTIES_FRAGMENT,
+                ),
+            ).thenReturn(emptyList())
+            whenever(organisationPermissionsProvider.canCurrentUserPerformOrgAdminActions()).thenReturn(true)
+
+            // Act, Assert
+            mvc.get(LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE).andExpect {
+                status { isOk() }
+                view { name("orgLandlordDetailsView") }
+                model {
+                    attributeDoesNotExist("deleteLandlordRecordUrl")
                 }
             }
         }
@@ -667,7 +725,6 @@ class LandlordDetailsControllerTests(
                 model {
                     attribute("registeredPropertiesTabId", REGISTERED_PROPERTIES_FRAGMENT)
                     attribute("isLandlordView", false)
-                    attribute("showDeleteLandlordRecordLink", false)
                     attributeExists("orgLandlord", "orgLandlordContacts", "registeredPropertiesList", "backUrl")
                     attributeDoesNotExist("deleteLandlordRecordUrl", "lastModifiedDate")
                 }
@@ -762,7 +819,7 @@ class LandlordDetailsControllerTests(
                 view { name("orgLandlordDetailsView") }
                 model {
                     attribute("isLandlordView", false)
-                    attribute("showDeleteLandlordRecordLink", false)
+                    attributeDoesNotExist("deleteLandlordRecordUrl")
                     attribute("backUrl", SYSTEM_OPERATOR_DASHBOARD_URL)
                 }
             }
