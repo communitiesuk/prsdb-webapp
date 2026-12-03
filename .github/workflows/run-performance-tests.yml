@@ -90,7 +90,7 @@ jobs:
       recovery-required: ${{ steps.recovery_status.outputs.recovery_required }}
     environment: nft
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       NFT_RESTORE_TASK_DEFINITION: ${{ inputs.restore-task-definition }}
       EXPECTED_NFT_SHA: ${{ inputs.expected-app-sha || needs.changes.outputs.sha }}
@@ -98,6 +98,7 @@ jobs:
       NFT_RESET_COMPATIBLE_APP_SHA: ${{ vars.NFT_RESET_COMPATIBLE_APP_SHA }}
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
       - uses: actions/checkout@v7
@@ -119,6 +120,10 @@ jobs:
           role-session-name: nft-readiness-${{ github.run_id }}
           aws-region: eu-west-2
           role-duration-seconds: 3600
+      - name: Check for active NFT infrastructure workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/performance-tests/check-nft-infra-workflows.sh
       - name: Resolve and checkpoint the active managed restore task
         id: resolve_restore
         env:
@@ -130,6 +135,8 @@ jobs:
         run: |
           test -n "$NFT_RESTORE_TASK_DEFINITION"
           printf 'NFT_RESTORE_TASK_DEFINITION=%s\n' "$NFT_RESTORE_TASK_DEFINITION" >> "$GITHUB_ENV"
+      - name: Verify NFT RDS health and storage before maintenance changes
+        run: node scripts/performance-tests/nft-vpc-restore.mjs preflight-rds
       - name: Snapshot all seven maintenance schedules before mutation
         run: node scripts/performance-tests/nft-vpc-restore.mjs snapshot-maintenance
       - name: Store schedule snapshot privately before mutation
@@ -141,6 +148,22 @@ jobs:
       - name: Store writer-stop recovery checkpoint privately, including partial failure
         if: always()
         run: node scripts/performance-tests/nft-recovery-state.mjs upload restore-state
+      - name: Refresh credentials before the database resize
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::448120078528:role/nft-performance-test-orchestrator-access
+          role-session-name: nft-database-resize-${{ github.run_id }}
+          aws-region: eu-west-2
+          role-duration-seconds: 3600
+      - name: Resize the stopped NFT database for performance testing
+        run: node scripts/performance-tests/nft-vpc-restore.mjs resize-up
+      - name: Refresh credentials after the database resize
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::448120078528:role/nft-performance-test-orchestrator-access
+          role-session-name: nft-seed-restore-${{ github.run_id }}
+          aws-region: eu-west-2
+          role-duration-seconds: 3600
       - name: Restore pinned seed dump inside the NFT VPC
         run: node scripts/performance-tests/nft-vpc-restore.mjs run
       - name: Migrate and verify the restored NFT database through SSM
@@ -245,6 +268,10 @@ jobs:
         uses: ./.github/actions/verify-nft-database
         with:
           mode: fixtures
+      - name: Observe RDS storage optimisation before Gatling
+        id: rdsStart
+        continue-on-error: true
+        run: node scripts/performance-tests/nft-rds-resize.mjs observe
       - name: Run basic Gatling journeys
         id: basicJourneys
         continue-on-error: true
@@ -952,6 +979,20 @@ jobs:
           role-session-name: nft-readiness-checkpoint-${{ github.run_id }}
           aws-region: eu-west-2
           role-duration-seconds: 3600
+      - name: Observe RDS storage optimisation after Gatling
+        id: rdsEnd
+        if: always()
+        continue-on-error: true
+        run: node scripts/performance-tests/nft-rds-resize.mjs observe
+      - name: Summarise NFT storage optimisation status
+        if: always()
+        continue-on-error: true
+        env:
+          RDS_START_STATUS: ${{ steps.rdsStart.outputs.status }}
+          RDS_START_OUTCOME: ${{ steps.rdsStart.outcome }}
+          RDS_END_STATUS: ${{ steps.rdsEnd.outputs.status }}
+          RDS_END_OUTCOME: ${{ steps.rdsEnd.outcome }}
+        run: node scripts/performance-tests/nft-rds-resize.mjs summary
       - name: Publish private Gatling diagnostics
         if: always()
         run: node scripts/performance-tests/nft-gatling.mjs publish
@@ -1042,13 +1083,51 @@ jobs:
       contents: read
       id-token: write
 
-  restore-app-after-database-reset:
-    name: Start NFT app and verify all QA fixtures after reset
+  resize-database-after-reset:
+    name: Restore NFT database instance class after reset
     needs: [changes, restore-dataset, reset-database]
     if: >-
       always() && needs.changes.result == 'success' &&
       needs.changes.outputs.run == 'true' &&
       needs.reset-database.result == 'success'
+    environment: nft
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      NFT_RESTORE_TASK_DEFINITION: ${{ needs.restore-dataset.outputs.restore-task-definition }}
+      NFT_DATABASE_RESET_PASSED: ${{ needs.reset-database.result == 'success' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: arn:aws:iam::448120078528:role/nft-performance-test-orchestrator-access
+          role-session-name: nft-database-recovery-${{ github.run_id }}
+          aws-region: eu-west-2
+          role-duration-seconds: 3600
+      - name: Retrieve private recovery checkpoints
+        run: node scripts/performance-tests/nft-recovery-state.mjs download
+      - name: Select the latest validated recovery checkpoints from this run
+        run: node scripts/performance-tests/nft-recovery-state.mjs select
+      - name: Restore the NFT database instance class before restarting services
+        run: node scripts/performance-tests/nft-vpc-restore.mjs resize-down
+      - name: Store database recovery checkpoint privately
+        if: always()
+        run: node scripts/performance-tests/nft-recovery-state.mjs upload cleanup-state
+
+  restore-app-after-database-reset:
+    name: Start NFT app and verify all QA fixtures after reset
+    needs: [changes, restore-dataset, reset-database, resize-database-after-reset]
+    if: >-
+      always() && needs.changes.result == 'success' &&
+      needs.changes.outputs.run == 'true' &&
+      needs.reset-database.result == 'success' &&
+      needs.resize-database-after-reset.result == 'success'
     environment: nft
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -1101,11 +1180,12 @@ jobs:
 
   restore-async-after-database-reset:
     name: Restore async service after QA reset
-    needs: [changes, restore-dataset, reset-database, restore-app-after-database-reset]
+    needs: [changes, restore-dataset, reset-database, resize-database-after-reset, restore-app-after-database-reset]
     if: >-
       always() && needs.changes.result == 'success' &&
       needs.changes.outputs.run == 'true' &&
       needs.reset-database.result == 'success' &&
+      needs.resize-database-after-reset.result == 'success' &&
       needs.restore-app-after-database-reset.result == 'success'
     environment: nft
     runs-on: ubuntu-latest
@@ -1203,6 +1283,7 @@ jobs:
             echo '### NFT maintenance recovery required'
             echo 'Maintenance or writer recovery remains incomplete. Leave paused schedules disabled and do not restart writers until the current database and service state are verified.'
             echo "Use this run's private recovery checkpoint and the NFT recovery procedure before restoring schedules or writers."
+            echo 'The database may still be running db.m8g.2xlarge if resize-down did not complete. Verify the live instance class before restarting writers.'
             if [ "$NFT_RESTORE_OUTCOME" != 'success' ]; then
               echo 'The NFT seed restore job did not complete successfully. Check the private checkpoint to determine whether the restore task started, and verify database state before restarting writers.'
             elif [ "$NFT_RESET_OUTCOME" != 'success' ]; then

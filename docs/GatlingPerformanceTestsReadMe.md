@@ -144,7 +144,32 @@ succeed. If they fail or ownership state is unavailable, the async worker remain
 reconciliation to avoid writing to a potentially incomplete database. Preserve private recovery
 checkpoints and investigate a failed or missing-state cleanup before retrying; do not fabricate state. The manual
 **Reset Database - NFT** workflow can instead verify the existing QA baseline with `verify-only`.
-No unattended restoration of modified environment settings is claimed.
+Unverified restoration of modified environment settings requires operator intervention.
+
+Before changing the environment, the workflow checks for active NFT infrastructure
+apply and deploy workflows. The checks are not atomic, so simultaneous starts can
+still overlap. Local Terraform applies and direct AWS changes are not covered;
+coordinate them with the test and deployment owners. After stopping writers it
+checks for pending RDS modifications and changes `nft-database` from
+`db.t4g.small` to `db.m8g.2xlarge`. It checkpoints the original class and resize
+intent before modifying RDS. After the QA reset it returns the database to the
+original class before starting the app or async worker.
+
+The workflow records RDS storage optimisation status immediately before and after the
+Gatling workload in the run summary. These observations are advisory: unavailable or
+unexpected status is reported as unknown and does not stop the tests. Optimisation
+may start and finish between the snapshots, so "not observed at boundary" does not
+prove that it did not overlap the run. NFT uses the production-sized DB class during
+the workload, but its data and storage history can differ from production.
+
+An interrupted run or unverified recovery requires an operator. Workflow checks
+do not block a new operation after a failed run ends. Inspect the run's private recovery checkpoint, the current RDS
+class, status and pending modifications, and the original writer and maintenance
+schedule states. Resume only a verified recovery belonging to that run; do not
+repeat a resize whose result is unknown or start another operation while a resize or
+Terraform apply is in flight. If a failed seed restore prevents automatic reset,
+keep writers stopped and complete the database and service recovery manually.
+Never remove a Terraform state lock as part of performance-test recovery.
 
 Recovery checkpoints are stored in the private NFT seed bucket under
 `performance-recovery/<run-id>/<attempt>/` for seven days, not in GitHub artifacts. Gatling stdout,

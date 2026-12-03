@@ -11,10 +11,12 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.OccupancyDetailsH
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AbstractCheckYourAnswersStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AbstractCheckYourAnswersStepConfig
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
+import uk.gov.communities.prsdb.webapp.services.PropertyReactivationService
 
 @JourneyFrameworkComponent
 class ReactivationCheckAnswersStepConfig(
     private val propertyOwnershipService: PropertyOwnershipService,
+    private val propertyReactivationService: PropertyReactivationService,
     private val licensingDetailsHelper: LicensingDetailsHelper,
     private val complianceDetailsHelper: ComplianceDetailsHelper,
     private val occupancyDetailsHelper: OccupancyDetailsHelper,
@@ -54,8 +56,16 @@ class ReactivationCheckAnswersStepConfig(
             "showElectricalSafety" to showElectricalSafety,
             "showEpc" to showEpc,
             "showTenancyDetails" to showTenancyDetails,
+            "submitButtonText" to submitButtonText(state),
         ) + licensingContent + gasSafetyContent + electricalSafetyContent + epcContent + tenancyContent
     }
+
+    private fun submitButtonText(state: PropertyReactivationJourneyState) =
+        if (propertyReactivationService.isPaymentRequired(state.propertyOwnershipId)) {
+            "reactivateProperty.checkAnswers.continueToPaymentButton"
+        } else {
+            "reactivateProperty.checkAnswers.submitButton"
+        }
 
     // override this as the next step will handle deleting the journey
     override fun resolveNextDestination(

@@ -54,4 +54,17 @@ class SystemOperatorLandlordNotesJourneyTests : IntegrationTestWithMutableData("
 
         assertThat(detailsPage.personalDetailsSummaryList.systemOperatorNotesRow).hasCount(0)
     }
+
+    @Test
+    fun `local council users see that a system operator updated a landlord record after a system operator changes its notes`(page: Page) {
+        // The integration test user is landlord 1's own user, so use a landlord that belongs to another user
+        val otherLandlordId = 2L
+        val notesPage = navigator.goToSystemOperatorLandlordNotesForm(otherLandlordId)
+        notesPage.submitNotes("Changed email at the landlord's request")
+        assertPageIs(page, SystemOperatorViewLandlordDetailsPage::class, mapOf("id" to otherLandlordId.toString()))
+
+        val detailsPage = navigator.goToLandlordDetailsAsALocalCouncilUser(otherLandlordId)
+
+        assertThat(detailsPage.insetText).containsText("A system operator updated these details on")
+    }
 }
