@@ -1,12 +1,12 @@
 confirmation:
   banner:
-    heading: Property registered
-  prn:
-    label: 'Your <strong>rental property number</strong> is:'
-  keepNumber: We’ve sent you a confirmation email including this number.
+    heading: Rental property registered
+  prn: Rental property number
+  youHaveRegistered: 'You have registered:'
+  keepNumber: We’ve sent you a confirmation email which includes the rental property number.
   paymentSummary:
-    heading: Payment summary
-    payment: Payment
+    heading: Payment details
+    amount: Amount
     paymentDate: Payment date
     renewalDate: Renewal date
   whatHappensNext:
@@ -31,6 +31,7 @@ confirmation:
     epc: energy performance certificate (EPC)
     tenancyDetails: tenancy details
   goToDashboard: Go to dashboard
+  registerAnotherProperty: Register another property
   landlordAccount:
     heading: Your landlord account
     individual: Your landlord account is now active.

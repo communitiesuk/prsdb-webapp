@@ -738,7 +738,7 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
             val payment = getCreatedPayment()
             val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)
             assertThat(confirmationPage.paymentSummaryHeading).isVisible()
-            assertThat(confirmationPage.paymentSummaryList.paymentRow.value)
+            assertThat(confirmationPage.paymentSummaryList.amountRow.value)
                 .containsText(PaymentHelper.formatPence(payment.amountInPence))
             assertThat(confirmationPage.paymentSummaryList.paymentDateRow.value)
                 .containsText(payment.quoteDate.format(dateFormatter))

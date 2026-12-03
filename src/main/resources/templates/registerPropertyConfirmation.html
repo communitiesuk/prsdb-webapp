@@ -3,21 +3,20 @@
 <main>
     <div id="page-contents" th:replace="~{fragments/layouts/twoThirdsLayout :: twoThirdsLayout(~{::#page-contents/content()})}">
 
-        <div class="govuk-panel govuk-panel--confirmation">
-            <h1 class="govuk-panel__title"
-                th:text="#{registerProperty.confirmation.banner.heading}">registerProperty.confirmation.banner.heading</h1>
-            <div class="govuk-panel__body">
-                <th:block th:replace="~{fragments/multiLineText :: multiLineText(${addressParts})}"></th:block>
-            </div>
+        <div id="confirmation-banner"
+             th:replace="~{fragments/banners/confirmationPageBanner :: confirmationPageBanner(#{registerProperty.confirmation.banner.heading}, ~{::#confirmation-banner/content()})}">
+            <span th:remove="tag" th:text="#{registerProperty.confirmation.prn}">registerProperty.confirmation.prn</span>
+            <br>
+            <strong id="registration-number" th:text="${prn}">L-GD47-39FX</strong>
         </div>
 
         <p class="govuk-body"
-           th:utext="#{registerProperty.confirmation.prn.label}">
-            registerProperty.confirmation.prn.label
+           th:text="#{registerProperty.confirmation.youHaveRegistered}">
+            registerProperty.confirmation.youHaveRegistered
         </p>
-        <div class="govuk-inset-text">
-            <strong th:text="${prn}">L-GD47-39FX</strong>
-        </div>
+        <p class="govuk-body">
+            <th:block th:replace="~{fragments/multiLineText :: multiLineText(${addressParts})}"></th:block>
+        </p>
 
         <p class="govuk-body"
            th:text="#{registerProperty.confirmation.keepNumber}">
@@ -101,13 +100,10 @@
             #{common.confirmationPage.feedback.heading},
             #{registerProperty.confirmation.feedback.body},
             ${propertyRegistrationSurveyUrl})}">
+        <div class="govuk-button-group">
+            <a th:replace="~{fragments/buttons/primaryButtonLink :: primaryButtonLink(@{${landlordDashboardUrl}}, #{registerProperty.confirmation.goToDashboard})}"></a>
+            <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(@{${registerPropertyUrl}}, #{registerProperty.confirmation.registerAnotherProperty})}"></a>
         </div>
-
-        <p class="govuk-body">
-            <a class="govuk-link"
-               th:href="@{${landlordDashboardUrl}}"
-               th:text="#{registerProperty.confirmation.goToDashboard}">registerProperty.confirmation.goToDashboard</a>
-        </p>
 
     </div>
 </main>
