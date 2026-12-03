@@ -40,7 +40,6 @@ import uk.gov.communities.prsdb.webapp.constants.EIC_VALIDITY_YEARS
 import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_YEARS_BEFORE_14_MONTHS_EXPIRY
-import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.MANUAL_ADDRESS_CHOSEN
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.FileUploadStatus
@@ -423,7 +422,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
         val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)
         assertThat(confirmationPage.paymentSummaryHeading).isVisible()
-        assertThat(confirmationPage.paymentSummaryList.paymentRow.value)
+        assertThat(confirmationPage.paymentSummaryList.amountRow.value)
             .containsText(PaymentHelper.formatPence(payment.amountInPence))
         assertThat(confirmationPage.paymentSummaryList.paymentDateRow.value)
             .containsText(payment.quoteDate.format(dateFormatter))
@@ -1247,9 +1246,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         assertFalse(confirmationPage.whatYouNeedToDoNextHeading.isVisible)
         assertFalse(confirmationPage.whatHappensNextHeading.isVisible)
         assertFalse(confirmationPage.lettingAgentSubHeading.isVisible)
-        assertTrue(confirmationPage.surveyLink.locator.isVisible)
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL)
-        assertTrue(confirmationPage.goToDashboardLink.locator.isVisible)
+        assertTrue(confirmationPage.goToDashboardButton.locator.isVisible)
 
         // Check confirmation email
         verifyConfirmationEmailSent(
@@ -1260,7 +1257,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         )
 
         // Go to dashboard
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
         assertPageIs(page, LandlordDashboardPage::class)
     }
 
@@ -1491,9 +1488,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         assertEquals("Pat Manager", propertyOwnershipCaptor.value.propertyManager?.name)
         assertEquals("pat.manager@example.com", propertyOwnershipCaptor.value.propertyManager?.email)
         assertFalse(confirmationPage.whatYouNeedToDoNextHeading.isVisible)
-        assertTrue(confirmationPage.surveyLink.locator.isVisible)
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL)
-        assertTrue(confirmationPage.goToDashboardLink.locator.isVisible)
+        assertTrue(confirmationPage.goToDashboardButton.locator.isVisible)
 
         // Check confirmation email
         verifyConfirmationEmailSent(
@@ -1504,7 +1499,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         )
 
         // Go to dashboard
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
         assertPageIs(page, LandlordDashboardPage::class)
     }
 
@@ -1763,9 +1758,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
             )
         assertEquals(expectedPropertyRegNum.toString(), confirmationPage.registrationNumberText)
         assertTrue(confirmationPage.whatYouNeedToDoNextHeading.isHidden)
-        assertTrue(confirmationPage.surveyLink.locator.isVisible)
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL)
-        assertTrue(confirmationPage.goToDashboardLink.locator.isVisible)
+        assertTrue(confirmationPage.goToDashboardButton.locator.isVisible)
     }
 
     @Test
