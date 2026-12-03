@@ -1,5 +1,7 @@
 package uk.gov.communities.prsdb.webapp.journeys
 
+import jakarta.validation.Validation
+import jakarta.validation.constraints.NotNull
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -15,6 +17,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.validation.BindingResult
+import org.springframework.validation.beanvalidation.SpringValidatorAdapter
 import uk.gov.communities.prsdb.webapp.exceptions.JourneyInitialisationException
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.FormModel
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysFalseValidator
@@ -25,6 +28,9 @@ import kotlin.test.assertSame
 class JourneyStepTests {
     class TestFormModel : FormModel {
         var field: String = ""
+
+        @NotNull(message = "missing")
+        var number: Int? = null
     }
 
     companion object {
@@ -152,6 +158,42 @@ class JourneyStepTests {
         assertTrue(bindingResult.hasErrors())
         val formModel = bindingResult.target as TestFormModel
         assertEquals("value", formModel.field)
+    }
+
+    @ParameterizedTest
+    @MethodSource("journeyStepProvider")
+    fun `validateSubmittedData replaces a type mismatch with the field's validation error`(
+        step: JourneyStep<TestEnum, TestFormModel, JourneyState>,
+        routeSegment: String?,
+    ) {
+        // Arrange
+        whenever(step.stepConfig.formModelClass).thenReturn(TestFormModel::class)
+        val formData = mapOf("field" to "value", "number" to "not-a-number")
+        step.initialize(
+            routeSegment,
+            mock(),
+            mock(),
+            { Destination.ExternalUrl("redirect") },
+            mock(),
+            { Destination.ExternalUrl("unreachable") },
+            false,
+        )
+        whenever(step.stepConfig.enrichSubmittedDataBeforeValidation(anyOrNull(), any())).thenCallRealMethod()
+        whenever(step.stepConfig.afterPrimaryValidation(anyOrNull(), any())).thenCallRealMethod()
+
+        Validation.buildDefaultValidatorFactory().use { validatorFactory ->
+            whenever(step.stepConfig.validator).thenReturn(SpringValidatorAdapter(validatorFactory.validator))
+
+            // Act
+            val bindingResult = step.validateSubmittedData(formData)
+
+            // Assert
+            assertEquals(1, bindingResult.errorCount)
+            val numberError = bindingResult.getFieldError("number")!!
+            assertEquals("missing", numberError.defaultMessage)
+            assertFalse(numberError.isBindingFailure)
+            assertEquals("value", (bindingResult.target as TestFormModel).field)
+        }
     }
 
     @ParameterizedTest
@@ -568,7 +610,7 @@ class JourneyStepTests {
             }
 
         // Assert
-        assertEquals(exception.journeyId, "jid123")
+        assertEquals("jid123", exception.journeyId)
     }
 
     @ParameterizedTest
