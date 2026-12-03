@@ -13,6 +13,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ErrorPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.createValidPage
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class ErrorPageTests : IntegrationTestWithImmutableData("data-local.sql") {
     @Test
@@ -66,9 +67,24 @@ class ErrorPageTests : IntegrationTestWithImmutableData("data-local.sql") {
         }
     }
 
+    @Test
+    fun `error page for a request rejected by the firewall gives its scripts the nonce the content security policy allows`() {
+        val rejectedRequestResponse = navigator.navigate("/foo;bar")!!
+
+        val policy = assertNotNull(rejectedRequestResponse.headerValue("Content-Security-Policy"))
+        val policyNonce = assertNotNull(POLICY_NONCE_REGEX.find(policy)?.groupValues?.get(1), "CSP header has no nonce")
+        val scriptNonces = SCRIPT_NONCE_REGEX.findAll(rejectedRequestResponse.text()).map { it.groupValues[1] }.toList()
+
+        assertTrue(scriptNonces.isNotEmpty(), "Error page has no scripts with a nonce")
+        scriptNonces.forEach { assertEquals(policyNonce, it, "Script nonce does not match the CSP header's nonce") }
+    }
+
     private fun String.withoutNonce() = replace(Regex("'nonce-[^']*'"), "'nonce-'")
 
     companion object {
+        private val POLICY_NONCE_REGEX = Regex("'nonce-([^']+)'")
+        private val SCRIPT_NONCE_REGEX = Regex("<script[^>]*\\snonce=\"([^\"]+)\"")
+
         private val SECURITY_HEADERS =
             listOf(
                 "Content-Security-Policy",
