@@ -84,6 +84,13 @@ Review findings:
 
 Long titles are fine. Matching the h1 matters more than length.
 
+## Input Labels
+
+Every single-value input needs a visible label linked to it (see "Input Labels" in
+`.github/instructions/frontend.instructions.md`). A new or changed template that passes a `null` label to a
+single-value input fragment (not radios or checkboxes) without setting `fieldSetHeadingLabelTo` on the surrounding
+`fieldSet` or `minorFieldSet` is a review finding.
+
 ## Email Templates
 
 Section headings in the body of email templates (`src/main/resources/emails/*.md`) should use `#`. Notify only supports

@@ -1648,14 +1648,14 @@ class Navigator(
         return createValidPage(page, SystemOperatorViewLandlordDetailsPage::class, mapOf("id" to id.toString()))
     }
 
+    fun startActingAsLandlord(id: Long): ActingAsLandlordDashboardPage {
+        goToLandlordDetailsAsASystemOperator(id).actAsLandlordButton.clickAndWait()
+        return createValidPage(page, ActingAsLandlordDashboardPage::class)
+    }
+
     fun goToSystemOperatorLandlordNotesForm(id: Long): SystemOperatorLandlordNotesFormPage {
         navigate(UpdateSystemOperatorLandlordNotesController.getUpdateNotesStepPath(id))
         return createValidPage(page, SystemOperatorLandlordNotesFormPage::class, mapOf("id" to id.toString()))
-    }
-
-    fun startActingAsLandlord(landlordId: Long): ActingAsLandlordDashboardPage {
-        goToLandlordDetailsAsASystemOperator(landlordId).actAsLandlordButton.clickAndWait()
-        return createValidPage(page, ActingAsLandlordDashboardPage::class)
     }
 
     fun goToUpdateLandlordDetailsUpdateAddressInUkPage(): AddressInUkFormPageUpdateLandlordDetails {

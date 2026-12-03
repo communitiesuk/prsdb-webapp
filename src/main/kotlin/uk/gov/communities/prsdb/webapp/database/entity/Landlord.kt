@@ -14,6 +14,7 @@ import jakarta.persistence.OneToMany
 import jakarta.persistence.OneToOne
 import jakarta.persistence.Transient
 import org.hibernate.envers.Audited
+import org.hibernate.envers.NotAudited
 import org.hibernate.envers.RelationTargetAuditMode
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_NOTES_MAX_LENGTH
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
@@ -45,7 +46,10 @@ abstract class Landlord : ModifiableAuditableEntity() {
     open lateinit var registrationNumber: RegistrationNumber
         protected set
 
+    // Link changes are audited in ownership_link_aud; auditing them here too would record landlord revisions where the
+    // landlord's own details didn't change
     @OneToMany(mappedBy = "landlord", orphanRemoval = true)
+    @NotAudited
     private var ownershipLinks: MutableSet<OwnershipLink> = mutableSetOf()
 
     val landlordships: Set<PropertyOwnership> get() = ownershipLinks.map { it.propertyOwnership }.toSet()

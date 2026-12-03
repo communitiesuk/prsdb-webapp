@@ -21,6 +21,7 @@ class PropertyReactivationPaymentHandler(
 ) : PaymentHandler {
     override fun getQuote(quoteDate: LocalDate) = paymentService.getPropertyReactivationPaymentQuote(state.propertyOwnershipId, quoteDate)
 
+    // TODO PDJB-1863: Take payment over the phone when acting as a landlord
     override fun createPayment(quote: PropertyPaymentQuote) =
         paymentService.createPropertyReactivationPayment(
             state.propertyOwnershipId,

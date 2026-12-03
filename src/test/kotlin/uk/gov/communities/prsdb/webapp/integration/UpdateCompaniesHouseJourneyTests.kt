@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.OrgLandlordDetailsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateCompaniesHousePages.CompaniesHouseUpdateCheckAnswersPage
@@ -114,6 +115,8 @@ class UpdateCompaniesHouseJourneyTests : IntegrationTestWithMutableData("data-lo
         interruptionPage.submit()
 
         val companyNumberPage = assertPageIs(page, OrgCompanyNumberFormPageUpdateCompaniesHouse::class)
+        assertThat(companyNumberPage.form.companyNumberInput)
+            .hasAccessibleName("What is your organisation’s company number?")
         companyNumberPage.submitCompanyNumber("87654321")
 
         val checkAnswersPage = assertPageIs(page, CompaniesHouseUpdateCheckAnswersPage::class)
