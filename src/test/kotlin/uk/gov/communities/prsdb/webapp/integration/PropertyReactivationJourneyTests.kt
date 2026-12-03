@@ -21,8 +21,10 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+import uk.gov.communities.prsdb.webapp.clients.EncodedClient
 import uk.gov.communities.prsdb.webapp.clients.EpcRegisterClient
 import uk.gov.communities.prsdb.webapp.clients.GovUkPayClient
+import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.EIC_VALIDITY_YEARS
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
@@ -90,6 +92,11 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRea
 import uk.gov.communities.prsdb.webapp.journeys.JourneyIdProvider
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentFailedStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentReturnStep
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCreateOrderRequest
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedGovUkPayAttributes
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrder
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrderLinks
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyReactivationConfirmationEmail
@@ -104,9 +111,11 @@ import java.nio.file.Path
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-local.sql") {
     companion object {
@@ -128,6 +137,9 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
 
     @MockitoBean
     private lateinit var govUkPayClient: GovUkPayClient
+
+    @MockitoBean
+    private lateinit var encodedClient: EncodedClient
 
     @MockitoSpyBean
     private lateinit var absoluteUrlProvider: AbsoluteUrlProvider
@@ -810,6 +822,65 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
             val requestCaptor = argumentCaptor<GovUkPayCreatePaymentRequest>()
             verify(govUkPayClient).createPayment(requestCaptor.capture())
             return paymentRepository.findAll().single { it.reference == requestCaptor.firstValue.reference }
+        }
+    }
+
+    @Nested
+    inner class WhenASystemOperatorIsActingAsTheLandlord :
+        NestedIntegrationTestWithMutableData(
+            listOf("data-local.sql", "data-overlay-payment-due-property-belongs-to-landlord-2.sql"),
+        ) {
+        @Test
+        fun `submitting the payment summary creates a MOTO payment and redirects to Encoded`(page: Page) {
+            featureFlagManager.enableFeature(ACT_AS_LANDLORD)
+            whenever(govUkPayClient.createMotoPayment(any())).thenAnswer { invocation ->
+                val request = invocation.getArgument<GovUkPayCreateMotoPaymentRequest>(0)
+                MockGovUkPayData.createGovUkPayCreatedMotoPayment(
+                    paymentId = "test-moto-payment",
+                    amount = request.amount,
+                    reference = request.reference,
+                    oneTimeToken = "test-one-time-token",
+                )
+            }
+            val payNowUrl = "https://paynow.encoded.test/orders/test-order"
+            whenever(encodedClient.createOrder(any())).thenReturn(EncodedOrder("test-order", EncodedOrderLinks(paynow = payNowUrl)))
+            val actedAsLandlordId = 2L
+            val actedAsLandlordUserId = "urn:fdc:gov.uk:2022:ABCDE"
+
+            navigator.startActingAsLandlord(actedAsLandlordId)
+            navigator.goToPropertyReactivationInfoPage(INACTIVE_PROPERTY_WITH_PAYMENT_DUE).submit()
+            val paymentSummaryPage =
+                assertPageIs(
+                    page,
+                    PaymentSummaryFormPagePropertyReactivation::class,
+                    mapOf("propertyOwnershipId" to INACTIVE_PROPERTY_WITH_PAYMENT_DUE.toString()),
+                )
+
+            // Playwright can't route redirected requests, so this checks the browser is sent to the PayNow page (which doesn't resolve)
+            page.waitForRequest(payNowUrl) { paymentSummaryPage.form.submit() }
+
+            verify(govUkPayClient, never()).createPayment(any())
+            val motoRequestCaptor = argumentCaptor<GovUkPayCreateMotoPaymentRequest>()
+            verify(govUkPayClient).createMotoPayment(motoRequestCaptor.capture())
+            val motoRequest = motoRequestCaptor.firstValue
+            assertEquals("Reactivate your rental property", motoRequest.description)
+            assertEquals("alexandra.q.davies@example.com", motoRequest.email)
+            val orderRequestCaptor = argumentCaptor<EncodedCreateOrderRequest>()
+            verify(encodedClient).createOrder(orderRequestCaptor.capture())
+            val orderRequest = orderRequestCaptor.firstValue
+            assertEquals(motoRequest.reference, orderRequest.ref)
+            assertEquals(EncodedGovUkPayAttributes("test-moto-payment", "test-one-time-token"), orderRequest.attributes.govUkPay)
+            val basePath = ReactivatePropertyController.getPropertyReactivationBasePath(INACTIVE_PROPERTY_WITH_PAYMENT_DUE)
+            assertContains(orderRequest.paynow.returnUrl, "$basePath/${PaymentReturnStep.ROUTE_SEGMENT}?")
+            assertTrue(
+                orderRequest.paynow.returnUrl.endsWith("&${PaymentReferenceParameterService.PARAMETER_NAME}=${motoRequest.reference}"),
+            )
+            val payment = paymentRepository.findAll().single { it.reference == motoRequest.reference }
+            assertTrue(payment.isMoto)
+            assertEquals(PaymentStatus.CREATED, payment.status)
+            assertEquals(motoRequest.amount, payment.amountInPence)
+            assertEquals(INACTIVE_PROPERTY_WITH_PAYMENT_DUE, payment.associatedProperty?.id)
+            assertEquals(actedAsLandlordUserId, payment.payingUser?.id)
         }
     }
 
