@@ -77,7 +77,6 @@ class LandlordRegistrationService(
         dateOfBirth: LocalDate,
         countryOfResidence: String,
         hasAcceptedPrivacyNotice: Boolean,
-        nonEnglandOrWalesAddress: String? = null,
     ): IndividualLandlord {
         val landlord =
             registerIndividualLandlord(
@@ -90,7 +89,6 @@ class LandlordRegistrationService(
                 isVerified = false,
                 hasAcceptedPrivacyNotice = hasAcceptedPrivacyNotice,
                 dateOfBirth = dateOfBirth,
-                nonEnglandOrWalesAddress = nonEnglandOrWalesAddress,
             )
 
         runAfterTransactionCommits {

@@ -18,7 +18,7 @@ import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL
-import uk.gov.communities.prsdb.webapp.constants.REGISTER_LANDLORD_JOURNEY_URL
+import uk.gov.communities.prsdb.webapp.constants.REGISTER_ASSISTED_LANDLORD_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordController.Companion.ASSISTED_LANDLORD_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
@@ -26,7 +26,7 @@ import uk.gov.communities.prsdb.webapp.helpers.LandlordScheduledDeactivationDate
 import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStepDispatcher
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
-import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.LandlordRegistrationJourneyFactory
+import uk.gov.communities.prsdb.webapp.journeys.assistedLandlordRegistration.AssistedLandlordRegistrationJourneyFactory
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.PrivacyNoticeStep
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.services.AssistedLandlordRegistrationConfirmationService
@@ -38,7 +38,7 @@ import java.security.Principal
 @PreAuthorize("hasRole('SYSTEM_OPERATOR')")
 @RequestMapping(ASSISTED_LANDLORD_REGISTRATION_ROUTE)
 class RegisterAssistedLandlordController(
-    private val journeyFactory: LandlordRegistrationJourneyFactory,
+    private val journeyFactory: AssistedLandlordRegistrationJourneyFactory,
     private val confirmationService: AssistedLandlordRegistrationConfirmationService,
     private val landlordService: LandlordService,
     private val featureFlagManager: FeatureFlagManager,
@@ -102,13 +102,13 @@ class RegisterAssistedLandlordController(
     ): ModelAndView =
         JourneyStepDispatcher.handleInitialisableRequest(
             stepPath,
-            { journeyFactory.createJourneySteps(isAssistedRegistration = true) },
-            { journeyFactory.initializeJourneyState(principal, isAssistedJourney = true) },
+            { journeyFactory.createJourneySteps() },
+            { journeyFactory.initializeJourneyState(principal) },
             action,
         )
 
     companion object {
-        const val ASSISTED_LANDLORD_REGISTRATION_ROUTE = "/$SYSTEM_OPERATOR_PATH_SEGMENT/$REGISTER_LANDLORD_JOURNEY_URL"
+        const val ASSISTED_LANDLORD_REGISTRATION_ROUTE = "/$SYSTEM_OPERATOR_PATH_SEGMENT/$REGISTER_ASSISTED_LANDLORD_JOURNEY_URL"
         const val ASSISTED_LANDLORD_REGISTRATION_CONFIRMATION_ROUTE = "$ASSISTED_LANDLORD_REGISTRATION_ROUTE/$CONFIRMATION_PATH_SEGMENT"
     }
 }
