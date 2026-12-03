@@ -12,10 +12,10 @@ class ConfirmationPagePropertyRegistration(
     page: Page,
 ) : BasePage(page, "${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT") {
     val registrationNumberText: String = page.locator("#registration-number").textContent().trim()
-    val whatYouNeedToDoNextHeading = page.locator("h2:has-text('What you need to do next')")
-    val whatHappensNextHeading = page.locator("h2:has-text('What happens next')")
-    val lettingAgentSubHeading =
-        page.locator("h3:has-text('Your letting agent or property manager needs to provide the remaining required details')")
+    val stepsLeftHeading = page.locator("h2:has-text('Steps left for this property')")
+    val provideMissingDetailsStep = page.locator("#provide-missing-details-step")
+    val lettingAgentStep = page.locator("#letting-agent-step")
+    val jointLandlordStep = page.locator("#joint-landlords-step")
     val paymentSummaryHeading = page.locator("h2:has-text('Payment details')")
     val paymentSummaryList = PaymentSummaryList(page)
 

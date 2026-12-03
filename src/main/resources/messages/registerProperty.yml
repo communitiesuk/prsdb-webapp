@@ -9,27 +9,20 @@ confirmation:
     amount: Amount
     paymentDate: Payment date
     renewalDate: Renewal date
-  whatHappensNext:
-    heading: What happens next
+  stepsLeft:
+    heading: Steps left for this property
+    provideMissingDetails:
+      heading: Provide any missing details
+      paragraph:
+        beforeLink: Provide anything you marked as ‘Provide this later’ before <strong>{0}</strong>. Add these details by going to the
+        link: property registration
+        afterLink: .
     lettingAgent:
-      subHeading: Your letting agent or property manager needs to provide the remaining required details
-      emailedParagraph: "We’ve now emailed your letting agent or property manager and asked them to provide:"
-      licensingDetails: licensing details
-      gasSafetyCertificate: gas safety certificate
-      electricalSafetyCertificate: electrical safety certificate
-      epc: energy performance certificate (EPC)
-      tenancyDetails: tenancy details
-      completeByParagraph: To keep the property registered, they must provide these details before {0}. We’ll notify you when they’ve provided this information.
-  provideMissingDetails:
-    heading: Providing missing details
-    paragraph:
-        one: 'You still need to provide the:'
-        two: To keep the property registered, provide these details before {0}.
-    licensingDetails: licensing details
-    gasSafetyCertificate: gas safety certificate
-    electricalSafetyCertificate: electrical safety certificate
-    epc: energy performance certificate (EPC)
-    tenancyDetails: tenancy details
+      heading: Your letting agent or property manager must provide any missing details
+      paragraph: They must provide these details by <strong>{0}</strong>. We’ve sent an email asking them to provide these details. We’ll send you an email when they provide any information.
+    jointLandlords:
+      heading: Joint landlords must add themselves to this registration
+      paragraph: They need to use the join link we’ve sent them within <strong>{0} days</strong>.
   goToDashboard: Go to dashboard
   registerAnotherProperty: Register another property
   landlordAccount:
