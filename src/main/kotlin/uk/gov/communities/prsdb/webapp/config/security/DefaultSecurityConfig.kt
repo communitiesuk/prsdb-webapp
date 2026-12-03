@@ -18,6 +18,7 @@ import org.springframework.security.web.context.SecurityContextRepository
 import org.springframework.security.web.header.HeaderWriterFilter
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
+import uk.gov.communities.prsdb.webapp.config.filters.ErrorDispatchHeaderWriterFilter
 import uk.gov.communities.prsdb.webapp.constants.ASSETS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.ERROR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.MAINTENANCE_PATH_SEGMENT
@@ -91,6 +92,7 @@ class DefaultSecurityConfig(
                             .policy(PERMISSIONS_POLICY_DIRECTIVES)
                     }
             }.addFilterBefore(CSPNonceFilter(), HeaderWriterFilter::class.java)
+            .addFilterAfter(ErrorDispatchHeaderWriterFilter(), HeaderWriterFilter::class.java)
 
         return http.build()
     }

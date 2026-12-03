@@ -1,0 +1,34 @@
+package uk.gov.communities.prsdb.webapp.config.filters
+
+import jakarta.servlet.DispatcherType
+import jakarta.servlet.http.HttpServletRequest
+import org.springframework.security.web.header.HeaderWriterFilter
+import org.springframework.security.web.header.writers.CacheControlHeadersWriter
+import org.springframework.security.web.header.writers.ContentSecurityPolicyHeaderWriter
+import org.springframework.security.web.header.writers.HstsHeaderWriter
+import org.springframework.security.web.header.writers.PermissionsPolicyHeaderWriter
+import org.springframework.security.web.header.writers.XContentTypeOptionsHeaderWriter
+import org.springframework.security.web.header.writers.XXssProtectionHeaderWriter
+import org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
+
+// Spring Security's HeaderWriterFilter skips error dispatches, so a request rejected before it ran (e.g. by the
+// HttpFirewall) would otherwise render the error page without our security headers. These writers match the
+// default chain's header config and never overwrite headers that are already set.
+class ErrorDispatchHeaderWriterFilter :
+    HeaderWriterFilter(
+        listOf(
+            XContentTypeOptionsHeaderWriter(),
+            XXssProtectionHeaderWriter(),
+            CacheControlHeadersWriter(),
+            HstsHeaderWriter(),
+            XFrameOptionsHeaderWriter(XFrameOptionsHeaderWriter.XFrameOptionsMode.DENY),
+            ContentSecurityPolicyHeaderWriter(CONTENT_SECURITY_POLICY_DIRECTIVES),
+            PermissionsPolicyHeaderWriter(PERMISSIONS_POLICY_DIRECTIVES),
+        ),
+    ) {
+    override fun shouldNotFilterErrorDispatch(): Boolean = false
+
+    override fun shouldNotFilter(request: HttpServletRequest): Boolean = request.dispatcherType != DispatcherType.ERROR
+}
