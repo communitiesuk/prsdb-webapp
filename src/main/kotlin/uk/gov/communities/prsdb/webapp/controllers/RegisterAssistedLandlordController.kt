@@ -18,7 +18,7 @@ import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL
-import uk.gov.communities.prsdb.webapp.constants.REGISTER_ASSISTED_LANDLORD_JOURNEY_URL
+import uk.gov.communities.prsdb.webapp.constants.REGISTER_ASSISTED_LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordController.Companion.ASSISTED_LANDLORD_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
@@ -108,7 +108,7 @@ class RegisterAssistedLandlordController(
         )
 
     companion object {
-        const val ASSISTED_LANDLORD_REGISTRATION_ROUTE = "/$SYSTEM_OPERATOR_PATH_SEGMENT/$REGISTER_ASSISTED_LANDLORD_JOURNEY_URL"
+        const val ASSISTED_LANDLORD_REGISTRATION_ROUTE = "/$SYSTEM_OPERATOR_PATH_SEGMENT/$REGISTER_ASSISTED_LANDLORD_PATH_SEGMENT"
         const val ASSISTED_LANDLORD_REGISTRATION_CONFIRMATION_ROUTE = "$ASSISTED_LANDLORD_REGISTRATION_ROUTE/$CONFIRMATION_PATH_SEGMENT"
     }
 }

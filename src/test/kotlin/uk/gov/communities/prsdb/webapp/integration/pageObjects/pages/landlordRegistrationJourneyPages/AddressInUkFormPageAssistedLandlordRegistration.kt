@@ -5,6 +5,6 @@ import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordContr
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.PageWithYesNoRadios
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AddressInUkStep
 
-class AssistedAddressInUkFormPageLandlordRegistration(
+class AddressInUkFormPageAssistedLandlordRegistration(
     page: Page,
 ) : PageWithYesNoRadios(page, "$ASSISTED_LANDLORD_REGISTRATION_ROUTE/${AddressInUkStep.ROUTE_SEGMENT}")

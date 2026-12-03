@@ -5,7 +5,7 @@ import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordContr
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.LookupAddressFormPage
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.LookupAddressStep
 
-class AssistedLookupAddressFormPageLandlordRegistration(
+class LookupAddressFormPageAssistedLandlordRegistration(
     page: Page,
 ) : LookupAddressFormPage(
         page,

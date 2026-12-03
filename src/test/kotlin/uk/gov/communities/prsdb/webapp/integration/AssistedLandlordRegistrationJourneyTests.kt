@@ -13,15 +13,15 @@ import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRep
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.AssistedAddressInUkFormPageLandlordRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.AssistedCheckAnswersPageLandlordRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.AssistedConfirmationPageLandlordRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.AssistedDateOfBirthFormPageLandlordRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.AssistedLookupAddressFormPageLandlordRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.AssistedNameFormPageLandlordRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.AssistedPhoneNumberFormPageLandlordRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.AssistedPrivacyNoticePageLandlordRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.AssistedSelectAddressFormPageLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.AddressInUkFormPageAssistedLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.CheckAnswersPageAssistedLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.ConfirmationPageAssistedLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.DateOfBirthFormPageAssistedLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LookupAddressFormPageAssistedLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.NameFormPageAssistedLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.PhoneNumberFormPageAssistedLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.PrivacyNoticePageAssistedLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.SelectAddressFormPageAssistedLandlordRegistration
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordRegistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
@@ -43,14 +43,14 @@ class AssistedLandlordRegistrationJourneyTests : IntegrationTestWithMutableData(
         navigator.navigateToAssistedLandlordRegistration()
 
         // Privacy notice
-        assertPageIs(page, AssistedPrivacyNoticePageLandlordRegistration::class).agreeAndSubmit()
+        assertPageIs(page, PrivacyNoticePageAssistedLandlordRegistration::class).agreeAndSubmit()
 
         // Identity
-        assertPageIs(page, AssistedNameFormPageLandlordRegistration::class).form.apply {
+        assertPageIs(page, NameFormPageAssistedLandlordRegistration::class).form.apply {
             nameInput.fill("Landlord")
             submit()
         }
-        assertPageIs(page, AssistedDateOfBirthFormPageLandlordRegistration::class).form.apply {
+        assertPageIs(page, DateOfBirthFormPageAssistedLandlordRegistration::class).form.apply {
             dayInput.fill("2")
             monthInput.fill("1")
             yearInput.fill("1980")
@@ -58,25 +58,25 @@ class AssistedLandlordRegistrationJourneyTests : IntegrationTestWithMutableData(
         }
 
         // Phone number
-        assertPageIs(page, AssistedPhoneNumberFormPageLandlordRegistration::class).form.apply {
+        assertPageIs(page, PhoneNumberFormPageAssistedLandlordRegistration::class).form.apply {
             phoneNumberInput.fill("07123456789")
             submit()
         }
 
         // Location
-        assertPageIs(page, AssistedAddressInUkFormPageLandlordRegistration::class).submitYes()
-        assertPageIs(page, AssistedLookupAddressFormPageLandlordRegistration::class).form.apply {
+        assertPageIs(page, AddressInUkFormPageAssistedLandlordRegistration::class).submitYes()
+        assertPageIs(page, LookupAddressFormPageAssistedLandlordRegistration::class).form.apply {
             postcodeInput.fill("EG1 2AA")
             houseNameOrNumberInput.fill("1")
             submit()
         }
-        assertPageIs(page, AssistedSelectAddressFormPageLandlordRegistration::class).form.apply {
+        assertPageIs(page, SelectAddressFormPageAssistedLandlordRegistration::class).form.apply {
             addressRadios.selectValue("1 PRSDB Square, EG1 2AA")
             submit()
         }
 
         // CYA
-        var cya = assertPageIs(page, AssistedCheckAnswersPageLandlordRegistration::class)
+        var cya = assertPageIs(page, CheckAnswersPageAssistedLandlordRegistration::class)
 
         // Steps that are not part of the assisted journey should not be present in the summary list
         assertThat(cya.summaryList.landlordTypeRow).hasCount(0)
@@ -84,18 +84,18 @@ class AssistedLandlordRegistrationJourneyTests : IntegrationTestWithMutableData(
 
         // Changing answers should work for fields in the summary list
         cya.summaryList.nameRow.clickFirstActionLinkAndWait()
-        assertPageIs(page, AssistedNameFormPageLandlordRegistration::class).form.apply {
+        assertPageIs(page, NameFormPageAssistedLandlordRegistration::class).form.apply {
             nameInput.fill("Updated landlord")
             submit()
         }
-        cya = assertPageIs(page, AssistedCheckAnswersPageLandlordRegistration::class)
+        cya = assertPageIs(page, CheckAnswersPageAssistedLandlordRegistration::class)
         assertThat(cya.summaryList.nameRow.value).containsText("Updated landlord")
         cya.confirmAndSubmit()
 
         // Confirmation
         val landlord = landlordRepository.findAll().single { it.name == "Updated landlord" }
         val lrn = RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString()
-        val confirmationPage = assertPageIs(page, AssistedConfirmationPageLandlordRegistration::class)
+        val confirmationPage = assertPageIs(page, ConfirmationPageAssistedLandlordRegistration::class)
         assertEquals(lrn, confirmationPage.confirmationBanner.registrationNumberText)
         confirmationPage.goToDashboardLink.clickAndWait()
         assertPageIs(page, SystemOperatorDashboardPage::class)

@@ -5,7 +5,7 @@ import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordContr
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.PrivacyNoticeBasePage
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.PrivacyNoticeStep
 
-class AssistedPrivacyNoticePageLandlordRegistration(
+class PrivacyNoticePageAssistedLandlordRegistration(
     page: Page,
 ) : PrivacyNoticeBasePage(
         page,

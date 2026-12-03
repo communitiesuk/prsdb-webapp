@@ -5,7 +5,7 @@ import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordContr
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.PhoneNumberFormPage
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.PhoneNumberStep
 
-class AssistedPhoneNumberFormPageLandlordRegistration(
+class PhoneNumberFormPageAssistedLandlordRegistration(
     page: Page,
 ) : PhoneNumberFormPage(
         page,

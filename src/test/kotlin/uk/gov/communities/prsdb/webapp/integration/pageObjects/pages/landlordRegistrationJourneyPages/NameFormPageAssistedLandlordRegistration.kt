@@ -5,6 +5,6 @@ import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordContr
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.TextFormPage
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.NameStep
 
-class AssistedNameFormPageLandlordRegistration(
+class NameFormPageAssistedLandlordRegistration(
     page: Page,
 ) : TextFormPage(page, "$ASSISTED_LANDLORD_REGISTRATION_ROUTE/${NameStep.ROUTE_SEGMENT}")

@@ -5,7 +5,7 @@ import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordContr
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.SelectAddressFormPage
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.SelectAddressStep
 
-class AssistedSelectAddressFormPageLandlordRegistration(
+class SelectAddressFormPageAssistedLandlordRegistration(
     page: Page,
 ) : SelectAddressFormPage(
         page,

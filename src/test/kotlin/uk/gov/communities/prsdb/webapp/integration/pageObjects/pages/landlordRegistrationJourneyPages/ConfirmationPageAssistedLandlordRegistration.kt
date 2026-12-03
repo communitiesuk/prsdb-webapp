@@ -4,6 +4,6 @@ import com.microsoft.playwright.Page
 import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordController.Companion.ASSISTED_LANDLORD_REGISTRATION_CONFIRMATION_ROUTE
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.ConfirmationPageLandlordRegistrationBasePage
 
-class AssistedConfirmationPageLandlordRegistration(
+class ConfirmationPageAssistedLandlordRegistration(
     page: Page,
 ) : ConfirmationPageLandlordRegistrationBasePage(page, ASSISTED_LANDLORD_REGISTRATION_CONFIRMATION_ROUTE)

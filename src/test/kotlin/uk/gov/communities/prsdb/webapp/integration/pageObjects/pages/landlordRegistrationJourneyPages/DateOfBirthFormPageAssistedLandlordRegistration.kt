@@ -5,6 +5,6 @@ import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordContr
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.DateFormPage
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.DateOfBirthStep
 
-class AssistedDateOfBirthFormPageLandlordRegistration(
+class DateOfBirthFormPageAssistedLandlordRegistration(
     page: Page,
 ) : DateFormPage(page, "$ASSISTED_LANDLORD_REGISTRATION_ROUTE/${DateOfBirthStep.ROUTE_SEGMENT}")

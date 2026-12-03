@@ -6,7 +6,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Summar
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.CheckAnswersLandlordRegistrationBasePage
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AbstractCheckYourAnswersStep
 
-class AssistedCheckAnswersPageLandlordRegistration(
+class CheckAnswersPageAssistedLandlordRegistration(
     page: Page,
 ) : CheckAnswersLandlordRegistrationBasePage(
         page,

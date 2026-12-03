@@ -3,7 +3,6 @@ package uk.gov.communities.prsdb.webapp.constants
 // TODO PDJB-2362: These constants no longer need to be held here but are here as a vestige of the former journey framework.
 
 const val REGISTER_LANDLORD_JOURNEY_URL: String = "register-as-a-landlord"
-const val REGISTER_ASSISTED_LANDLORD_JOURNEY_URL: String = "register-a-landlord"
 
 // TODO PDJB-2149: Remove this constant when the ACTIVE_INACTIVE flag is removed
 const val DEREGISTER_LANDLORD_JOURNEY_URL: String = "deregister-landlord"
