@@ -15,6 +15,8 @@ import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository
 import org.springframework.security.web.context.SecurityContextRepository
+import org.springframework.security.web.firewall.HttpFirewall
+import org.springframework.security.web.firewall.StrictHttpFirewall
 import org.springframework.security.web.header.HeaderWriterFilter
 import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy
 import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy
@@ -97,6 +99,13 @@ class DefaultSecurityConfig(
     fun securityContextRepository(): SecurityContextRepository =
         ActingTokenRejectingSecurityContextRepository(HttpSessionSecurityContextRepository())
 
+    @Bean
+    fun httpFirewall(): HttpFirewall =
+        StrictHttpFirewall().apply {
+            // Block NUL which is not accepted by Postgres
+            setAllowedParameterValues { value -> !value.contains(NUL_CHARACTER) }
+        }
+
     private fun oidcLogoutSuccessHandler(): LogoutSuccessHandler {
         val oidcLogoutSuccessHandler = OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository)
         oidcLogoutSuccessHandler.setPostLogoutRedirectUri("{baseUrl}/$SIGN_OUT_PATH_SEGMENT")
@@ -105,6 +114,8 @@ class DefaultSecurityConfig(
     }
 
     companion object {
+        const val NUL_CHARACTER = '\u0000'
+
         const val CONTENT_SECURITY_POLICY_DIRECTIVES =
             "default-src 'self'; " +
                 "script-src 'self' 'nonce-' $PLAUSIBLE_URL; " +
