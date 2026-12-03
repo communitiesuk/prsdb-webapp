@@ -31,6 +31,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
+import uk.gov.communities.prsdb.webapp.models.dataModels.EntityLastModifiedBy
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.InactiveLandlordNotificationBannerViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.LandlordViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.OrgLandlordViewModel
@@ -254,6 +255,10 @@ class LandlordDetailsController(
         val lastModifiedDate = DateTimeHelper.getDateInUK(landlord.getMostRecentlyUpdated().toKotlinInstant())
 
         model.addAttribute("lastModifiedDate", lastModifiedDate)
+        when (val lastModifiedBy = landlordService.getLastModifiedBy(landlord)) {
+            is EntityLastModifiedBy.Landlord -> model.addAttribute("lastModifiedByLandlordName", lastModifiedBy.name)
+            EntityLastModifiedBy.SystemOperator -> model.addAttribute("lastModifiedBySystemOperator", true)
+        }
         model.addAttribute(
             "landlord",
             LandlordViewModel(

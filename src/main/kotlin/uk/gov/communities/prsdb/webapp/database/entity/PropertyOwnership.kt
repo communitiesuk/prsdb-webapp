@@ -60,7 +60,10 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
     lateinit var registrationNumber: RegistrationNumber
         private set
 
+    // Link changes are audited in ownership_link_aud; auditing them here too would record property ownership revisions
+    // where the property ownership's own details didn't change
     @OneToMany(mappedBy = "propertyOwnership", orphanRemoval = true, cascade = [CascadeType.ALL])
+    @NotAudited
     private lateinit var ownershipLinks: MutableSet<OwnershipLink>
 
     val landlords: Set<Landlord> get() = ownershipLinks.map { it.landlord }.toSet()
