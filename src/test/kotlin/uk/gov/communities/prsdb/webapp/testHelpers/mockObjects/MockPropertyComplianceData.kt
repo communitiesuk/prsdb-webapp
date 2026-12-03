@@ -34,7 +34,7 @@ class MockPropertyComplianceData {
             eicrExpiryDate: LocalDate? = defaultElectricalSafetyExpiryDate,
             eicIssueDate: LocalDate? = null,
             electricalCertType: CertificateType? = CertificateType.Eicr,
-            epcUrl: String? = "epc.url/0000-0000-0000-0000-0000",
+            epcNumber: String? = "0000-0000-0000-0000-0000",
             epcExpiryDate: LocalDate? = defaultEpcExpiryDate,
             tenancyStartedBeforeEpcExpiry: Boolean? = null,
             epcEnergyRating: String? = defaultGoodEpcEnergyRating,
@@ -48,7 +48,7 @@ class MockPropertyComplianceData {
             eicrExpiryDate = eicrExpiryDate,
             eicIssueDate = eicIssueDate,
             electricalCertType = electricalCertType,
-            epcUrl = epcUrl,
+            epcNumber = epcNumber,
             epcExpiryDate = epcExpiryDate,
             tenancyStartedBeforeEpcExpiry = tenancyStartedBeforeEpcExpiry,
             epcEnergyRating = epcEnergyRating,
@@ -71,13 +71,20 @@ class MockPropertyComplianceData {
         ) = ElectricalSafetyDetailsDataModel(certType, eicrExpiryDate, eicIssueDate, eicExpiryDate, uploadIds)
 
         fun createEpcDetailsDataModel(
-            certificateUrl: String? = null,
+            certificateNumber: String? = null,
             expiryDate: LocalDate? = null,
             energyRating: String? = null,
             tenancyStartedBeforeExpiry: Boolean? = null,
             exemptionReason: EpcExemptionReason? = null,
             meesExemptionReason: MeesExemptionReason? = null,
-        ) = EpcDetailsDataModel(certificateUrl, expiryDate, energyRating, tenancyStartedBeforeExpiry, exemptionReason, meesExemptionReason)
+        ) = EpcDetailsDataModel(
+            certificateNumber,
+            expiryDate,
+            energyRating,
+            tenancyStartedBeforeExpiry,
+            exemptionReason,
+            meesExemptionReason,
+        )
 
         fun createPropertyComplianceForOwnership(
             propertyOwnership: PropertyOwnership,

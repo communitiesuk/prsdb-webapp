@@ -18,6 +18,8 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrder
  *
  * The PayNow fields aren't in the public API reference yet; Encoded supplied them in the XBP PayNow Agent Assist
  * Integration Guide.
+ *
+ * Locally, requests are served by [uk.gov.communities.prsdb.webapp.local.api.controllers.MockEncodedController].
  */
 @PrsdbWebService
 class EncodedClient(

@@ -39,6 +39,7 @@ class LandlordAddressTask(
     override val lookupAddressContentProperties: Map<String, Any?> =
         mapOf(
             "fieldSetHeading" to "addressForms.lookupAddress.landlordRegistration.fieldSetHeading",
+            "useAddressAutocomplete" to true,
         )
 
     override val selectAddressContentProperties: Map<String, Any?> =
@@ -50,5 +51,6 @@ class LandlordAddressTask(
         mapOf(
             "fieldSetHeading" to "addressForms.manualAddress.landlordRegistration.fieldSetHeading",
             "fieldSetHint" to null,
+            "useAddressAutocomplete" to true,
         )
 }

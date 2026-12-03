@@ -96,17 +96,20 @@ class ConfirmYouAreALandlordForThisPropertyStepConfig(
             RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
 
         val currentUser = currentUserService.getRegisteredUserDetails()
-        acceptedEmailSender.sendEmail(
-            currentUser.email,
-            JointLandlordInvitationAcceptedEmail(
-                recipientName = currentUser.name,
-                propertyAddress = propertyAddress,
-                propertyRecordUrl = propertyRecordUrl,
-                propertyRegistrationNumber = propertyRegistrationNumber,
-                // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
-                landlordReactivated = featureFlagManager.checkFeature(ACTIVE_INACTIVE) && landlordReactivated,
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUser.email?.let { email ->
+            acceptedEmailSender.sendEmail(
+                email,
+                JointLandlordInvitationAcceptedEmail(
+                    recipientName = currentUser.name,
+                    propertyAddress = propertyAddress,
+                    propertyRecordUrl = propertyRecordUrl,
+                    propertyRegistrationNumber = propertyRegistrationNumber,
+                    // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
+                    landlordReactivated = featureFlagManager.checkFeature(ACTIVE_INACTIVE) && landlordReactivated,
+                ),
+            )
+        }
         // TODO: PDJB-1274: Send emails to other members of the org
 
         propertyOwnership.landlords

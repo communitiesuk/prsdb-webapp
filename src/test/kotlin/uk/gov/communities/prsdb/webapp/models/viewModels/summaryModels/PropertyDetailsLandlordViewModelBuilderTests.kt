@@ -41,6 +41,15 @@ class PropertyDetailsLandlordViewModelBuilderTests {
         }
 
         @Test
+        fun `individual landlord card shows not provided when email is missing`() {
+            val landlord = MockLandlordData.createIndividualLandlord(email = null)
+
+            val card = PropertyDetailsLandlordViewModelBuilder.buildSummaryCards(setOf(landlord), landlord, 1L).single()
+
+            assertEquals("commonText.notProvided", card.summaryList[1].fieldValue)
+        }
+
+        @Test
         fun `with multiple landlords returns a card per landlord starting with the logged in landlord with a (you) suffix`() {
             // Arrange
             val landlordList =
@@ -179,6 +188,19 @@ class PropertyDetailsLandlordViewModelBuilderTests {
             assertEquals("propertyDetails.landlordDetails.contactNumber", card.summaryList[2].fieldHeading)
             assertEquals("07712345678", card.summaryList[2].fieldValue)
             assertEquals("landlordDetails.personalDetails.contactAddress", card.summaryList[3].fieldHeading)
+        }
+
+        @Test
+        fun `individual landlord cards show not provided when email is missing`() {
+            val landlord = MockLandlordData.createIndividualLandlord(email = null)
+
+            val card =
+                PropertyDetailsLandlordViewModelBuilder.buildLocalCouncilSummaryCards(
+                    setOf(landlord),
+                    landlordDetailsUrlProvider = { "/local-council/landlord-details/${it.id}" },
+                ).single()
+
+            assertEquals("commonText.notProvided", card.summaryList[1].fieldValue)
         }
 
         @Test

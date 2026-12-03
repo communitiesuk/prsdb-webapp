@@ -60,7 +60,10 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
     lateinit var registrationNumber: RegistrationNumber
         private set
 
+    // Link changes are audited in ownership_link_aud; auditing them here too would record property ownership revisions
+    // where the property ownership's own details didn't change
     @OneToMany(mappedBy = "propertyOwnership", orphanRemoval = true, cascade = [CascadeType.ALL])
+    @NotAudited
     private lateinit var ownershipLinks: MutableSet<OwnershipLink>
 
     val landlords: Set<Landlord> get() = ownershipLinks.map { it.landlord }.toSet()
@@ -271,6 +274,7 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
 
     fun isOwnedBy(landlord: Landlord): Boolean = ownershipLinks.any { it.landlord.id == landlord.id }
 
+    // TODO PDJB-2149: Remove this function when the ACTIVE_INACTIVE flag is removed
     fun isSolelyOwnedBy(landlord: Landlord): Boolean = ownershipLinks.singleOrNull()?.landlord?.id == landlord.id
 
     fun removeLandlord(landlord: Landlord) {

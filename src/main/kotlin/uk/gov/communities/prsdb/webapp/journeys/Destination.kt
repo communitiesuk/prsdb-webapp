@@ -7,6 +7,8 @@ import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
 import org.springframework.web.servlet.support.RequestContextUtils
 import org.springframework.web.util.UriComponentsBuilder
+import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import kotlin.collections.plus
 
 sealed class Destination {
@@ -80,6 +82,10 @@ sealed class Destination {
             if (flashAttributes.isNotEmpty()) {
                 val request = (RequestContextHolder.currentRequestAttributes() as ServletRequestAttributes).request
                 RequestContextUtils.getOutputFlashMap(request).putAll(flashAttributes)
+                if (externalUrl.startsWith("/$LANDLORD_PATH_SEGMENT/")) {
+                    val landlordUrl = ActingAsLandlordSessionService.getLandlordPathForSession(request.getSession(false), externalUrl)
+                    return ModelAndView("redirect:$landlordUrl", params)
+                }
             }
             return ModelAndView("redirect:$externalUrl", params)
         }

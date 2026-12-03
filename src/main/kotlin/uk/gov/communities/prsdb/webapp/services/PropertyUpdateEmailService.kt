@@ -43,15 +43,18 @@ class PropertyUpdateEmailService(
         val registrationNumber =
             RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
 
-        confirmationEmailService.sendEmail(
-            currentUserService.getCurrentEmail(),
-            PropertyUpdateConfirmation(
-                singleLineAddress = propertyOwnership.address.singleLineAddress,
-                registrationNumber = registrationNumber,
-                updatedBullets = updatedBullets,
-                dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri(),
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUserService.getCurrentEmail()?.let { email ->
+            confirmationEmailService.sendEmail(
+                email,
+                PropertyUpdateConfirmation(
+                    singleLineAddress = propertyOwnership.address.singleLineAddress,
+                    registrationNumber = registrationNumber,
+                    updatedBullets = updatedBullets,
+                    dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri(),
+                ),
+            )
+        }
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         val otherLandlords = propertyOwnership.landlords.filter { it.id != actingLandlord.id }
@@ -120,16 +123,19 @@ class PropertyUpdateEmailService(
         val currentUser = currentUserService.getRegisteredUserDetails()
         val propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString()
 
-        lettingAgentRemovedEmailService.sendEmail(
-            currentUser.email,
-            PropertyUpdateWithLettingAgentRemovedConfirmation(
-                name = currentUser.name,
-                propertyAddress = propertyOwnership.address.toMultiLineAddress(),
-                updatedMessage = updatedMessage,
-                lettingAgentEmail = lettingAgentEmail,
-                propertyRecordUrl = propertyRecordUrl,
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUser.email?.let { email ->
+            lettingAgentRemovedEmailService.sendEmail(
+                email,
+                PropertyUpdateWithLettingAgentRemovedConfirmation(
+                    name = currentUser.name,
+                    propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                    updatedMessage = updatedMessage,
+                    lettingAgentEmail = lettingAgentEmail,
+                    propertyRecordUrl = propertyRecordUrl,
+                ),
+            )
+        }
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         val otherLandlords = propertyOwnership.landlords.filter { it.id != actingLandlord.id }

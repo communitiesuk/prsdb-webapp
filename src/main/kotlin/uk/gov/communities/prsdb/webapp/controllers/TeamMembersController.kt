@@ -16,10 +16,13 @@ import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.ORGANISATIONAL_LANDLORD_INVITATION_LIFETIME_IN_DAYS
 import uk.gov.communities.prsdb.webapp.constants.REMOVE_EXPIRED_INVITE_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.RESEND_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.InviteOrganisationalLandlordUserController.Companion.INVITE_ORGANISATIONAL_LANDLORD_USER_PATH
+import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController.Companion.ACTING_AS_LANDLORD_TEAM_MEMBERS_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController.Companion.TEAM_MEMBERS_ROUTE
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.TeamMembersViewModel
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.OrganisationalLandlordInvitationService
 import uk.gov.communities.prsdb.webapp.services.OrganisationalLandlordUserService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
@@ -27,11 +30,12 @@ import java.security.Principal
 
 @PreAuthorize("hasRole('ORG_ADMIN')")
 @PrsdbController
-@RequestMapping(TEAM_MEMBERS_ROUTE)
+@RequestMapping(TEAM_MEMBERS_ROUTE, ACTING_AS_LANDLORD_TEAM_MEMBERS_ROUTE)
 class TeamMembersController(
     private val userToLandlordService: UserToLandlordService,
     private val organisationalLandlordUserService: OrganisationalLandlordUserService,
     private val organisationalLandlordInvitationService: OrganisationalLandlordInvitationService,
+    private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
 ) {
     @GetMapping
     // TODO PDJB-1828: Remove this annotation when the MULTI_USER_ORGANISATIONS flag is removed
@@ -69,7 +73,7 @@ class TeamMembersController(
         val resentEmail = organisationalLandlordInvitationService.resendInvitation(invitationId, getCurrentOrganisationalLandlord())
         redirectAttributes.addFlashAttribute("successBanner", "resendInvitation")
         redirectAttributes.addFlashAttribute("resendInvitationEmail", resentEmail)
-        return "redirect:$TEAM_MEMBERS_ROUTE#$INVITATIONS_FRAGMENT"
+        return "redirect:${actingAsLandlordSessionService.getLandlordPathForCurrentUser(TEAM_MEMBERS_ROUTE)}#$INVITATIONS_FRAGMENT"
     }
 
     // TODO PDJB-1828: Remove this annotation when the MULTI_USER_ORGANISATIONS flag is removed
@@ -80,7 +84,7 @@ class TeamMembersController(
     ): String {
         organisationalLandlordInvitationService.hideExpiredInvitation(invitationId, getCurrentOrganisationalLandlord())
 
-        return "redirect:$TEAM_MEMBERS_ROUTE#$INVITATIONS_FRAGMENT"
+        return "redirect:${actingAsLandlordSessionService.getLandlordPathForCurrentUser(TEAM_MEMBERS_ROUTE)}#$INVITATIONS_FRAGMENT"
     }
 
     private fun getCurrentOrganisationalLandlord(): OrganisationalLandlord =
@@ -90,6 +94,7 @@ class TeamMembersController(
     companion object {
         const val TEAM_MEMBERS_PATH_SEGMENT = "team-members"
         const val TEAM_MEMBERS_ROUTE = "/$LANDLORD_PATH_SEGMENT/$TEAM_MEMBERS_PATH_SEGMENT"
+        const val ACTING_AS_LANDLORD_TEAM_MEMBERS_ROUTE = "/$SYSTEM_OPERATOR_PATH_SEGMENT$TEAM_MEMBERS_ROUTE"
         const val ADMINISTRATORS_FRAGMENT = "administrators"
         const val EDITORS_FRAGMENT = "editors"
         const val INVITATIONS_FRAGMENT = "invitations"

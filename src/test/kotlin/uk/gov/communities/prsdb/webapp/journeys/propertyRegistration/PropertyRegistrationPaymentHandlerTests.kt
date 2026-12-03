@@ -78,6 +78,23 @@ class PropertyRegistrationPaymentHandlerTests {
     }
 
     @Test
+    fun `createMotoPayment creates a registration MOTO payment for the journey using the landlord's email from the start of the journey`() {
+        // Arrange
+        val quote = PropertyPaymentQuote(amountInPence = 1234, quoteDate = LocalDate.of(2026, 1, 1), renewalDate = LocalDate.of(2027, 1, 1))
+        val creationResult = PaymentCreationResult.NewPayment("https://paynow.example")
+        whenever(mockState.journeyId).thenReturn(journeyId)
+        whenever(mockState.loggedInLandlordEmailAtStartOfJourney).thenReturn("landlord@example.com")
+        whenever(mockPaymentService.createPropertyRegistrationMotoPayment(journeyId, "landlord@example.com", quote))
+            .thenReturn(creationResult)
+
+        // Act
+        val result = handler.createMotoPayment(quote)
+
+        // Assert
+        assertEquals(creationResult, result)
+    }
+
+    @Test
     fun `getStoredPaymentStatus gets the stored status of the journey's payment`() {
         // Arrange
         val storedStatus = PaymentStatusCheckDataModel(paymentId = paymentId, status = PaymentStatus.CREATED)

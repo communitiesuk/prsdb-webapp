@@ -186,6 +186,17 @@ class PaymentServicePersistenceTests : IntegrationTestWithMutableData("data-loca
     }
 
     @Test
+    fun `findIsMotoByPaymentId returns whether the payment was taken by MOTO, or null if the payment does not exist`() {
+        // Arrange
+        jdbcTemplate.update("UPDATE payment SET is_moto = true WHERE payment_id = ?", CANCELLING_PAYMENT_ID)
+
+        // Act, Assert
+        assertEquals(true, paymentRepository.findIsMotoByPaymentId(CANCELLING_PAYMENT_ID))
+        assertEquals(false, paymentRepository.findIsMotoByPaymentId(CREATED_PAYMENT_ID))
+        assertNull(paymentRepository.findIsMotoByPaymentId("unknown-payment"))
+    }
+
+    @Test
     fun `deleting a journey keeps its payments with no link to the journey`() {
         // Arrange
         val paymentIds = listOf(CREATED_PAYMENT_ID, CANCELLING_PAYMENT_ID, FAILED_PAYMENT_ID, CANCELLED_PAYMENT_ID)

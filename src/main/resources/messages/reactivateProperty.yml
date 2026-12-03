@@ -27,7 +27,15 @@ checkAnswers:
   insetText: You’ll be able to change the property’s other details after reactivating its registration.
   warning: Do not provide any false or misleading information on the database. By submitting this information, you confirm it’s accurate to the best of your knowledge.
   submitButton: Confirm details
+  continueToPaymentButton: Continue to payment
 paymentDescription: Reactivate your rental property
+paymentSummary:
+  insetText: Your property will be reactivated when you pay.
+paymentFailed:
+  notReactivated: Your property has not been reactivated. You must pay the property fee to complete your property reactivation.
+paymentNotCompleted:
+  notReactivated: This means your property has not been reactivated.
+  whatYouNeedToDo: Try the payment again to complete your property reactivation.
 confirmation:
   heading: Property reactivated
   youHaveReactivated: 'You have reactivated:'
