@@ -20,6 +20,10 @@ import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHe
 import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_OPENER_POLICY
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_RESOURCE_POLICY
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
 import uk.gov.communities.prsdb.webapp.constants.ASSETS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.ERROR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.MAINTENANCE_PATH_SEGMENT
@@ -80,20 +84,7 @@ class DefaultSecurityConfig(
                 logout.logoutSuccessHandler(oidcLogoutSuccessHandler())
             }.csrf { requests ->
                 requests.ignoringRequestMatchers("/local/**")
-            }.headers { headers ->
-                headers
-                    .contentSecurityPolicy { csp ->
-                        csp
-                            .policyDirectives(CONTENT_SECURITY_POLICY_DIRECTIVES)
-                    }.permissionsPolicyHeader { permissions ->
-                        permissions
-                            .policy(PERMISSIONS_POLICY_DIRECTIVES)
-                    }.crossOriginOpenerPolicy { coop ->
-                        coop.policy(CROSS_ORIGIN_OPENER_POLICY)
-                    }.crossOriginResourcePolicy { corp ->
-                        corp.policy(CROSS_ORIGIN_RESOURCE_POLICY)
-                    }
-            }.addFilterBefore(CSPNonceFilter(), HeaderWriterFilter::class.java)
+            }.applySecurityHeaders()
 
         return http.build()
     }
@@ -151,3 +142,18 @@ class DefaultSecurityConfig(
         val CROSS_ORIGIN_RESOURCE_POLICY = CrossOriginResourcePolicy.SAME_ORIGIN
     }
 }
+
+fun HttpSecurity.applySecurityHeaders(): HttpSecurity =
+    this
+        .headers { headers ->
+            headers
+                .contentSecurityPolicy { csp ->
+                    csp.policyDirectives(CONTENT_SECURITY_POLICY_DIRECTIVES)
+                }.permissionsPolicyHeader { permissions ->
+                    permissions.policy(PERMISSIONS_POLICY_DIRECTIVES)
+                }.crossOriginOpenerPolicy { coop ->
+                    coop.policy(CROSS_ORIGIN_OPENER_POLICY)
+                }.crossOriginResourcePolicy { corp ->
+                    corp.policy(CROSS_ORIGIN_RESOURCE_POLICY)
+                }
+        }.addFilterBefore(CSPNonceFilter(), HeaderWriterFilter::class.java)
