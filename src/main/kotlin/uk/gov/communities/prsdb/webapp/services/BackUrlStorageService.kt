@@ -43,6 +43,8 @@ class BackUrlStorageService(
         if (existingUrlKey != null) {
             return existingUrlKey
         } else {
+            // Evicted keys can be reallocated here, so a stale back link key may resolve to a different page.
+            // This needs a hash collision as well as an eviction, so it's an accepted risk.
             var newKey = 1
             while (backUrlMap.containsKey(newKey)) {
                 newKey++
