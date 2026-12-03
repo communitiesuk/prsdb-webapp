@@ -18,8 +18,14 @@ import org.springframework.security.web.context.SecurityContextRepository
 import org.springframework.security.web.firewall.HttpFirewall
 import org.springframework.security.web.firewall.StrictHttpFirewall
 import org.springframework.security.web.header.HeaderWriterFilter
+import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy
+import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_OPENER_POLICY
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_RESOURCE_POLICY
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
 import uk.gov.communities.prsdb.webapp.constants.ASSETS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.ERROR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.MAINTENANCE_PATH_SEGMENT
@@ -80,16 +86,7 @@ class DefaultSecurityConfig(
                 logout.logoutSuccessHandler(oidcLogoutSuccessHandler())
             }.csrf { requests ->
                 requests.ignoringRequestMatchers("/local/**")
-            }.headers { headers ->
-                headers
-                    .contentSecurityPolicy { csp ->
-                        csp
-                            .policyDirectives(CONTENT_SECURITY_POLICY_DIRECTIVES)
-                    }.permissionsPolicyHeader { permissions ->
-                        permissions
-                            .policy(PERMISSIONS_POLICY_DIRECTIVES)
-                    }
-            }.addFilterBefore(CSPNonceFilter(), HeaderWriterFilter::class.java)
+            }.applySecurityHeaders()
 
         return http.build()
     }
@@ -125,7 +122,17 @@ class DefaultSecurityConfig(
                 "connect-src 'self' $PLAUSIBLE_URL; " +
                 "img-src 'self'; " +
                 "style-src 'self'; " +
-                "object-src 'none'; base-uri 'none'; frame-ancestors 'none';"
+                "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; " +
+                "form-action 'self' " +
+                // Form submissions can redirect to these external services:
+                // - GOV.UK One Login (signing in and out)
+                "https://*.account.gov.uk " +
+                // - Internal access (signing in and out)
+                "https://*.service.security.gov.uk " +
+                // - GOV.UK Pay (starting a payment)
+                "https://*.payments.service.gov.uk " +
+                // - Encoded PayNow (starting a payment)
+                "https://*.encoded.services;"
 
         // The permission policy directives are from:
         // https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy#directives
@@ -140,5 +147,24 @@ class DefaultSecurityConfig(
                 "picture-in-picture=(), publickey-credentials-create=(), publickey-credentials-get=(), screen-wake-lock=(), " +
                 "serial=(), storage-access=(), summarizer=(), translator=(), usb=(), web-share=(), " +
                 "window-management=(), xr-spatial-tracking=()"
+
+        val CROSS_ORIGIN_OPENER_POLICY = CrossOriginOpenerPolicy.SAME_ORIGIN
+
+        val CROSS_ORIGIN_RESOURCE_POLICY = CrossOriginResourcePolicy.SAME_ORIGIN
     }
 }
+
+fun HttpSecurity.applySecurityHeaders(): HttpSecurity =
+    this
+        .headers { headers ->
+            headers
+                .contentSecurityPolicy { csp ->
+                    csp.policyDirectives(CONTENT_SECURITY_POLICY_DIRECTIVES)
+                }.permissionsPolicyHeader { permissions ->
+                    permissions.policy(PERMISSIONS_POLICY_DIRECTIVES)
+                }.crossOriginOpenerPolicy { coop ->
+                    coop.policy(CROSS_ORIGIN_OPENER_POLICY)
+                }.crossOriginResourcePolicy { corp ->
+                    corp.policy(CROSS_ORIGIN_RESOURCE_POLICY)
+                }
+        }.addFilterBefore(CSPNonceFilter(), HeaderWriterFilter::class.java)
