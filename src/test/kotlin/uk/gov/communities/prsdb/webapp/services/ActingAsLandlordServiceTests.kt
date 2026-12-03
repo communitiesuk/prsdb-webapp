@@ -149,6 +149,25 @@ class ActingAsLandlordServiceTests {
     }
 
     @Test
+    fun `canActAsOrganisationMember returns true for a member who is not a system operator`() {
+        // Arrange
+        val member = createOrganisationalLandlordUser(baseUser = createPrsdbUser("member-user-id"))
+
+        // Act, Assert
+        assertTrue(actingAsLandlordService.canActAsOrganisationMember(member))
+    }
+
+    @Test
+    fun `canActAsOrganisationMember returns false for a member who is a system operator`() {
+        // Arrange
+        val member = createOrganisationalLandlordUser(baseUser = createPrsdbUser("operator-user-id"))
+        whenever(systemOperatorService.isSystemOperator("operator-user-id")).thenReturn(true)
+
+        // Act, Assert
+        assertFalse(actingAsLandlordService.canActAsOrganisationMember(member))
+    }
+
+    @Test
     fun `stopActing resets the session`() {
         // Act
         actingAsLandlordService.stopActing()

@@ -15,6 +15,10 @@ dashboard:
     button: Invite a local council admin
   metrics:
     button: View metrics
+  registerLandlord:
+    button: Register a landlord
+  manageSystemOperators:
+    button: Manage system operators
 notes:
   key: System operator notes
   notAdded: Not added

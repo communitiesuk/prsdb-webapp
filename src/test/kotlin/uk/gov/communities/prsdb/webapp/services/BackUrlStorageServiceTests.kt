@@ -17,10 +17,13 @@ import org.mockito.kotlin.whenever
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
 import uk.gov.communities.prsdb.webapp.constants.BACK_URL_STORAGE_SESSION_ATTRIBUTE
+import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService.Companion.MAX_STORED_BACK_URLS
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 @ExtendWith(MockitoExtension::class)
 class BackUrlStorageServiceTests {
@@ -139,6 +142,68 @@ class BackUrlStorageServiceTests {
             val storedUrl = urlMapCaptor.firstValue[urlKey]
             assertEquals(exampleUrl, storedUrl)
         }
+
+        @Test
+        fun `storeCurrentUrlReturningKey evicts the oldest stored URL when storing a new URL would exceed the limit`() {
+            val fullMap = backUrlMapWithKeys(1..MAX_STORED_BACK_URLS)
+            whenever(httpSession.getAttribute(BACK_URL_STORAGE_SESSION_ATTRIBUTE)).thenReturn(fullMap)
+            val urlMapCaptor = argumentCaptor<Map<Int, String>>()
+
+            val urlKey = backUrlStorageService.storeCurrentUrlReturningKey()
+            verify(httpSession).setAttribute(eq(BACK_URL_STORAGE_SESSION_ATTRIBUTE), urlMapCaptor.capture())
+
+            val storedMap = urlMapCaptor.firstValue
+            assertEquals(MAX_STORED_BACK_URLS, storedMap.size)
+            assertFalse(storedMap.containsKey(1))
+            assertTrue(storedMap.containsKey(2))
+            assertEquals(exampleUrl, storedMap[urlKey])
+        }
+
+        @Suppress("ktlint:standard:max-line-length")
+        @Test
+        fun `storeCurrentUrlReturningKey evicts the oldest stored URL when storing a URL with a hash collision would exceed the limit`() {
+            val collidingKey = abs(exampleUrl.hashCode())
+            val fullMap = backUrlMapWithKeys(1 until MAX_STORED_BACK_URLS) + (collidingKey to "another url")
+            whenever(httpSession.getAttribute(BACK_URL_STORAGE_SESSION_ATTRIBUTE)).thenReturn(fullMap)
+            val urlMapCaptor = argumentCaptor<Map<Int, String>>()
+
+            val urlKey = backUrlStorageService.storeCurrentUrlReturningKey()
+            verify(httpSession).setAttribute(eq(BACK_URL_STORAGE_SESSION_ATTRIBUTE), urlMapCaptor.capture())
+
+            val storedMap = urlMapCaptor.firstValue
+            assertEquals(MAX_STORED_BACK_URLS, storedMap.size)
+            assertFalse(storedMap.containsKey(1))
+            assertEquals("another url", storedMap[collidingKey])
+            assertEquals(exampleUrl, storedMap[urlKey])
+        }
+
+        @Suppress("ktlint:standard:max-line-length")
+        @Test
+        fun `storeCurrentUrlReturningKey does not update the session when the URL is already stored and the limit is reached`() {
+            val fullMap = backUrlMapWithKeys(1 until MAX_STORED_BACK_URLS) + (abs(exampleUrl.hashCode()) to exampleUrl)
+            whenever(httpSession.getAttribute(BACK_URL_STORAGE_SESSION_ATTRIBUTE)).thenReturn(fullMap)
+
+            val urlKey = backUrlStorageService.storeCurrentUrlReturningKey()
+
+            verify(httpSession, never()).setAttribute(anyOrNull(), anyOrNull())
+            assertEquals(abs(exampleUrl.hashCode()), urlKey)
+        }
+
+        @Test
+        fun `storeCurrentUrlReturningKey trims a map that is already over the limit to the newest URLs`() {
+            val overfullMap = backUrlMapWithKeys(1..MAX_STORED_BACK_URLS + 10)
+            whenever(httpSession.getAttribute(BACK_URL_STORAGE_SESSION_ATTRIBUTE)).thenReturn(overfullMap)
+            val urlMapCaptor = argumentCaptor<Map<Int, String>>()
+
+            val urlKey = backUrlStorageService.storeCurrentUrlReturningKey()
+            verify(httpSession).setAttribute(eq(BACK_URL_STORAGE_SESSION_ATTRIBUTE), urlMapCaptor.capture())
+
+            val storedMap = urlMapCaptor.firstValue
+            assertEquals(MAX_STORED_BACK_URLS, storedMap.size)
+            assertFalse(storedMap.containsKey(11))
+            assertTrue(storedMap.containsKey(12))
+            assertEquals(exampleUrl, storedMap[urlKey])
+        }
     }
 
     @Test
@@ -152,4 +217,6 @@ class BackUrlStorageServiceTests {
 
         assertEquals(expectedUrl, url)
     }
+
+    private fun backUrlMapWithKeys(keys: IntRange): Map<Int, String> = keys.associateWith { "/url-$it" }
 }

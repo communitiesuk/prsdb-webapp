@@ -5,6 +5,7 @@ import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
+import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlordUser
 
 @PrsdbWebService
 class ActingAsLandlordService(
@@ -31,6 +32,9 @@ class ActingAsLandlordService(
     fun stopActing() = securityContextService.resetSession()
 
     fun canActAsLandlord(landlord: IndividualLandlord): Boolean = !systemOperatorService.isSystemOperator(landlord.baseUser.id)
+
+    fun canActAsOrganisationMember(member: OrganisationalLandlordUser): Boolean =
+        !systemOperatorService.isSystemOperator(member.baseUser.id)
 
     private fun getUserIdToActAs(
         landlordId: Long,
