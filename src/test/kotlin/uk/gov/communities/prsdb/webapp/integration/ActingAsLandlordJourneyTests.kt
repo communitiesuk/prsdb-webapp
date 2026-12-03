@@ -36,8 +36,6 @@ import java.nio.file.Path
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
-// TODO PDJB-1917: Add a test that a system operator acting as an organisation admin can update the organisation's
-//  details (e.g. phone number) once there is a way to act as an organisation member from the landlord details page
 class ActingAsLandlordJourneyTests : IntegrationTestWithMutableData("data-local.sql") {
     private val phoneNumberUtil = PhoneNumberUtil.getInstance()
 
