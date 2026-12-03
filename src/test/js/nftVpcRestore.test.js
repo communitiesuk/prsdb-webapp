@@ -741,6 +741,7 @@ test('workflow suppresses maintenance warning after safe abort and requires it a
   assert.match(cleanup, /id: recovery_status[\s\S]*nft-vpc-restore\.mjs report-recovery-status/);
   assert.match(warning, /needs\.stop-writers-for-reset\.outputs\.recovery-required == 'true'/);
   assert.match(warning, /needs\.restore-dataset\.outputs\.recovery-required == 'true'/);
+  assert.match(warning, /database may still be running db\.m8g\.2xlarge/i);
 });
 
 test('recovery status command reports safe aborts and flags missing or unresolved state', async t => {

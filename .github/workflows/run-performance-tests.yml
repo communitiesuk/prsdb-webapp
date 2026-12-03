@@ -98,6 +98,7 @@ jobs:
       NFT_RESET_COMPATIBLE_APP_SHA: ${{ vars.NFT_RESET_COMPATIBLE_APP_SHA }}
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
       - uses: actions/checkout@v7
@@ -120,6 +121,8 @@ jobs:
           aws-region: eu-west-2
           role-duration-seconds: 3600
       - name: Check for active NFT infrastructure workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: bash scripts/performance-tests/check-nft-infra-workflows.sh
       - name: Resolve and checkpoint the active managed restore task
         id: resolve_restore
@@ -981,7 +984,7 @@ jobs:
         if: always()
         continue-on-error: true
         run: node scripts/performance-tests/nft-rds-resize.mjs observe
-      - name: Summarize NFT storage optimisation status
+      - name: Summarise NFT storage optimisation status
         if: always()
         continue-on-error: true
         env:
@@ -1280,6 +1283,7 @@ jobs:
             echo '### NFT maintenance recovery required'
             echo 'Maintenance or writer recovery remains incomplete. Leave paused schedules disabled and do not restart writers until the current database and service state are verified.'
             echo "Use this run's private recovery checkpoint and the NFT recovery procedure before restoring schedules or writers."
+            echo 'The database may still be running db.m8g.2xlarge if resize-down did not complete. Verify the live instance class before restarting writers.'
             if [ "$NFT_RESTORE_OUTCOME" != 'success' ]; then
               echo 'The NFT seed restore job did not complete successfully. Check the private checkpoint to determine whether the restore task started, and verify database state before restarting writers.'
             elif [ "$NFT_RESET_OUTCOME" != 'success' ]; then

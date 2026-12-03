@@ -329,7 +329,7 @@ test('workflow observes RDS around Gatling without gating recovery', async () =>
   const last = job.indexOf('name: Summarise journey outcomes');
   const refresh = job.indexOf('name: Refresh credentials for private recovery checkpoint');
   const end = job.indexOf('name: Observe RDS storage optimisation after Gatling');
-  const summary = job.indexOf('name: Summarize NFT storage optimisation status');
+  const summary = job.indexOf('name: Summarise NFT storage optimisation status');
   assert.ok(start >= 0 && start < basic && basic < last && last < refresh && refresh < end && end < summary);
   assert.match(job.slice(start, basic), /continue-on-error: true/);
   assert.match(job.slice(start, basic), /nft-rds-resize\.mjs observe/);

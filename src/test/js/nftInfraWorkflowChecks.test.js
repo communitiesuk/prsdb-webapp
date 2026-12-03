@@ -26,7 +26,7 @@ echo '{"total_count":0,"workflow_runs":[]}'
   await chmod(curl, 0o755);
   const result = spawnSync('bash', [script], {
     encoding: 'utf8',
-    env: {...process.env, PATH: `${dir}:${process.env.PATH}`, CALLS: calls, ...extra},
+    env: {...process.env, PATH: `${dir}:${process.env.PATH}`, CALLS: calls, GH_TOKEN: 'test-token', ...extra},
   });
   return {result, calls: await readFile(calls, 'utf8').catch(error => {
     if (error.code === 'ENOENT') return '';
@@ -34,14 +34,21 @@ echo '{"total_count":0,"workflow_runs":[]}'
   })};
 }
 
-test('checks NFT infra apply and deploy using the public API', async t => {
+test('checks NFT infra apply and deploy using the authenticated API', async t => {
   const {result, calls} = await setup(t);
   assert.equal(result.status, 0);
+  assert.match(calls, /Authorization: Bearer test-token/);
   for (const workflow of ['apply-nft.yml', 'deploy-nft.yml']) assert.match(calls, new RegExp(workflow));
   for (const status of ['queued', 'in_progress', 'waiting', 'requested', 'pending']) {
     assert.ok(calls.includes(`status=${status}`));
   }
-  assert.doesNotMatch(calls, /authorization|token/i);
+});
+
+test('fails closed without a GitHub token', async t => {
+  const {result, calls} = await setup(t, {GH_TOKEN: ''});
+  assert.notEqual(result.status, 0);
+  assert.equal(calls, '');
+  assert.match(result.stderr, /GH_TOKEN is required/);
 });
 
 for (const extra of [
@@ -62,6 +69,9 @@ test('performance workflow checks infra before any NFT mutation', async () => {
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
   const check = workflow.indexOf('check-nft-infra-workflows.sh');
   const pause = workflow.indexOf('nft-vpc-restore.mjs pause-maintenance');
+  const restore = workflow.split('  restore-dataset:')[1].split('\n  performance-tests:')[0];
+  const checkStep = restore.split('- name: Check for active NFT infrastructure workflows\n')[1].split('\n      - name:')[0];
   assert.ok(check >= 0 && check < pause);
-  assert.doesNotMatch(workflow, /nft-rds-resize\.mjs (acquire|release)/);
+  assert.match(restore, /permissions:\n      contents: read\n      actions: read\n      id-token: write/);
+  assert.match(checkStep, /GH_TOKEN: \$\{\{ github\.token }}/);
 });
