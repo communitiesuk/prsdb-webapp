@@ -16,6 +16,26 @@ dependencies before starting the application.
 A running docker daemon is also required to run the integration tests, which make use
 of [testcontainers](https://testcontainers.com/).
 
+### Redis configuration
+
+The `default` profile configures standalone Redis using `ELASTICACHE_URL`, `ELASTICACHE_PORT`, optional
+`ELASTICACHE_USERNAME` and `ELASTICACHE_PASSWORD`, with TLS enabled. Local development uses its own standalone settings.
+
+To use cluster mode, retain `default` and the environment profile, add `redis-cluster` to `SPRING_PROFILES_ACTIVE`,
+and set `ELASTICACHE_CLUSTER_NODES` to one or more comma-separated `host:port` seed nodes, without a URI scheme.
+For example:
+
+```shell
+SPRING_PROFILES_ACTIVE=default,integration,redis-cluster
+ELASTICACHE_CLUSTER_NODES=cache.example.test:6379
+```
+
+Without the profile, this mapping does not use the variable. The native Spring `SPRING_DATA_REDIS_CLUSTER_NODES`
+variable remains a higher-precedence override for existing deployments; otherwise the cluster profile requires
+`ELASTICACHE_CLUSTER_NODES`. Avoid leaving conflicting values configured. Deploy an image containing this configuration
+before switching infrastructure to the new variable and profile; older images may otherwise connect to the standalone
+Redis endpoint.
+
 ### Running multiple worktrees in parallel
 
 The local build can be run from multiple git worktrees simultaneously. Each worktree
