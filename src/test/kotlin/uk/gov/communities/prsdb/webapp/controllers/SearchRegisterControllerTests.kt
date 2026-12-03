@@ -192,4 +192,20 @@ class SearchRegisterControllerTests(
             status { is3xxRedirection() }
         }
     }
+
+    @Test
+    @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+    fun `searchForLandlords returns 400 when the search term contains a NUL character`() {
+        mvc.get(SearchRegisterController.SEARCH_LANDLORD_URL) { param("searchTerm", "a\u0000b") }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+    fun `searchForProperties returns 400 when the search term contains a NUL character`() {
+        mvc.get(SearchRegisterController.SEARCH_PROPERTY_URL) { param("searchTerm", "a\u0000b") }.andExpect {
+            status { isBadRequest() }
+        }
+    }
 }

@@ -5,9 +5,12 @@ import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.whenever
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
+import uk.gov.communities.prsdb.webapp.controllers.SearchRegisterController
 import uk.gov.communities.prsdb.webapp.exceptions.RepositoryQueryTimeoutException
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilDashboardPage
@@ -253,6 +256,16 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
 
             assertTrue(searchLandlordRegisterPage.noResultErrorMessage.isVisible)
         }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["%FF", "%ZZ"])
+        fun `searching with an undecodable search term returns 400`(encodedCharacter: String) {
+            navigator.goToLandlordSearchPage()
+
+            val response = navigator.navigate("${SearchRegisterController.SEARCH_LANDLORD_URL}?searchTerm=a${encodedCharacter}b")
+
+            assertEquals(400, response?.status())
+        }
     }
 
     @Nested
@@ -471,6 +484,16 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
 
             assertPageIs(page, SearchPropertyRegisterPage::class)
             assertThat(resultTable.getCell(0, PROPERTY_COL_INDEX)).containsText("11 PRSDB Square, EG1 2AK")
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["%FF", "%ZZ"])
+        fun `searching with an undecodable search term returns 400`(encodedCharacter: String) {
+            navigator.goToPropertySearchPage()
+
+            val response = navigator.navigate("${SearchRegisterController.SEARCH_PROPERTY_URL}?searchTerm=a${encodedCharacter}b")
+
+            assertEquals(400, response?.status())
         }
     }
 }
