@@ -8,6 +8,7 @@
 <!--/*@thymesVar id="houseNameOrNumberLabel" type="java.lang.String"*/-->
 <!--/*@thymesVar id="houseNameOrNumberHint" type="java.lang.String"*/-->
 <!--/*@thymesVar id="houseNameOrNumberFieldWidth" type="java.lang.Integer"*/-->
+<!--/*@thymesVar id="useAddressAutocomplete" type="java.lang.Boolean"*/-->
 <!--/*@thymesVar id="submitButtonText" type="java.lang.String"*/-->
 <!--/*@thymesVar id="backUrl" type="java.lang.String"*/-->
 <!--/*@thymesVar id="alternativeActionUrl" type="java.lang.String"*/-->
@@ -18,10 +19,10 @@
     <th:block id="fieldset-content"
               th:replace="~{fragments/forms/fieldSet :: fieldSet(~{::#fieldset-content/content()}, 'lookupAddress',
                             #{${fieldSetHeading}(${fieldSetHeadingParam})}, ${fieldSetHint != null ? #messages.msg(fieldSetHint) : null})}">
-        <th:block th:if="${postcodeFieldWidth != null}">
+        <th:block th:if="${postcodeFieldWidth != null}" th:with="autocomplete=${useAddressAutocomplete == true ? 'postal-code' : null}">
             <div th:replace="~{fragments/forms/fixedWidthTextInput :: fixedWidthTextInput(#{${postcodeLabel}}, 'postcode', #{${postcodeHint}}, ${postcodeFieldWidth})}"></div>
         </th:block>
-        <th:block th:if="${postcodeFieldWidth == null}">
+        <th:block th:if="${postcodeFieldWidth == null}" th:with="autocomplete=${useAddressAutocomplete == true ? 'postal-code' : null}">
             <div th:replace="~{fragments/forms/basicTextInput :: textInput(#{${postcodeLabel}}, 'postcode', #{${postcodeHint}})}"></div>
         </th:block>
         <th:block th:if="${houseNameOrNumberFieldWidth != null}">

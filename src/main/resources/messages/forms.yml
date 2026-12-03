@@ -242,20 +242,25 @@ todayOrPastDate:
   error:
     invalidDate: The date must be today or in the past
 alreadyRegistered:
-  heading: This property is registered on the database
+  heading: There’s already a registration for this address
   paragraph:
-    one: '{0,,address} is already registered on the database.'
+    one: 'This address already has a rental property registration:'
     two:
-      beforeLink: 'If you think this is an error, check the property address and'
-      link:
-        text: search again.
-  details:
-    summary:
-      text: I haven’t registered this property
+      beforeLink: Check the address and
+      link: search again
+      afterLink: .
+  recentlyPurchased:
+    heading: If you’ve recently purchased this property
+    paragraph: The property may still be registered with the previous owner. Contact us for help.
+    phoneHours: Monday to Friday, 9am to 6pm (except public holidays)
+  multipleProperties:
+    heading: If there are multiple properties at the same address
     paragraph:
-      one: The previous owner of the property may need to remove their association with the property.
-      two:
-        beforeEmailLink: 'Contact the Ministry of Housing, Communities and Local Government by email:'
+      one: 'To continue, you’ll need to enter this address manually. To do this:'
+      two: If this property’s an HMO, you only need one registration for the whole property. Do not register each bedroom separately.
+    listItem:
+      one: Go back to <strong>Select your address</strong>
+      two: Select <strong>I want to manually enter my address</strong>
 propertyType:
   fieldSetHeading: What type of property are you registering?
   radios:
