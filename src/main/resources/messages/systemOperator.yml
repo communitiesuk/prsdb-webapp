@@ -1,6 +1,12 @@
 dashboard:
   banner:
     heading: System operator dashboard
+  searchAndView:
+    heading: Search and view a landlord or property record
+  searchForProperty:
+    button: Search for a property
+  searchForLandlord:
+    button: Search for a landlord
   manage:
     heading: Manage the service
   generatePassphrase:
