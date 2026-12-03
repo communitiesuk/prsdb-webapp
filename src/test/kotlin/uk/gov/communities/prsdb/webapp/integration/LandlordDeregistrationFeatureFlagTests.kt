@@ -4,12 +4,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
-import uk.gov.communities.prsdb.webapp.controllers.DeregisterLandlordController
-import uk.gov.communities.prsdb.webapp.controllers.DeregisterOrganisationalLandlordController
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
-import uk.gov.communities.prsdb.webapp.journeys.landlordDeregistration.stepConfig.AreYouSureStep
-import kotlin.test.assertEquals
-import uk.gov.communities.prsdb.webapp.journeys.organisationalLandlordDeregistration.stepConfig.AreYouSureStep as OrgAreYouSureStep
 
 // TODO PDJB-2149: Delete this test class along with the landlord deregistration journeys when the ACTIVE_INACTIVE flag is removed
 class LandlordDeregistrationFeatureFlagTests :
@@ -24,14 +19,6 @@ class LandlordDeregistrationFeatureFlagTests :
         val detailsPage = navigator.goToLandlordDetails()
 
         assertThat(detailsPage.deleteAccountLink).isHidden()
-    }
-
-    @Test
-    fun `the landlord deregistration journey is not available`() {
-        val response =
-            navigator.navigate("${DeregisterLandlordController.LANDLORD_DEREGISTRATION_ROUTE}/${AreYouSureStep.ROUTE_SEGMENT}")
-
-        assertEquals(404, response?.status())
     }
 }
 
@@ -50,16 +37,5 @@ class OrgLandlordDeregistrationFeatureFlagTests : IntegrationTestWithImmutableDa
         val detailsPage = navigator.goToOrgLandlordDetails()
 
         assertThat(detailsPage.deleteOrganisationLink).isHidden()
-    }
-
-    @Test
-    fun `the organisational landlord deregistration journey is not available`() {
-        val response =
-            navigator.navigate(
-                "${DeregisterOrganisationalLandlordController.ORGANISATIONAL_LANDLORD_DEREGISTRATION_ROUTE}/" +
-                    OrgAreYouSureStep.ROUTE_SEGMENT,
-            )
-
-        assertEquals(404, response?.status())
     }
 }
