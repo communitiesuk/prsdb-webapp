@@ -75,7 +75,8 @@ class ReactivatePropertyController(
         @RequestParam formData: FormData,
     ): ModelAndView {
         throwIfPropertyCannotBeReactivated(propertyOwnershipId)
-        return dispatchJourneyStep(stepPath, propertyOwnershipId) { postStepModelAndView(formData) }
+        val annotatedFormData = CertificateUploadHelper.annotateFormDataForMetadataOnlyFileUpload(formData)
+        return dispatchJourneyStep(stepPath, propertyOwnershipId) { postStepModelAndView(annotatedFormData) }
     }
 
     // TODO PDJB-2149: Remove this annotation when the ACTIVE_INACTIVE flag is removed

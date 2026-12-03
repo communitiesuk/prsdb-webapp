@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -30,6 +31,7 @@ import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController.
 import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController.Companion.getPropertyReactivationPath
 import uk.gov.communities.prsdb.webapp.exceptions.PropertyOwnershipMismatchException
 import uk.gov.communities.prsdb.webapp.helpers.CertificateUploadHelper
+import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.NoSuchJourneyException
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.PropertyReactivationJourneyFactory
@@ -40,6 +42,8 @@ import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService.Companio
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.PropertyReactivationService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
+import uk.gov.communities.prsdb.webapp.testHelpers.CertificateUploadTestHelper.Companion.FORGED_FILE_UPLOAD_ID_FORM_CONTENT
+import uk.gov.communities.prsdb.webapp.testHelpers.CertificateUploadTestHelper.Companion.assertFileUploadIdRemovedAndMetadataKept
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import kotlin.test.assertEquals
 
@@ -192,6 +196,27 @@ class ReactivatePropertyControllerTests(
             }.andExpect {
                 status { isOk() }
             }
+    }
+
+    @Test
+    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+    fun `postJourneyData removes any fileUploadId from the submitted form data before dispatching`() {
+        whenever(propertyReactivationJourneyFactory.createJourneySteps(propertyOwnershipId))
+            .thenReturn(mapOf(UploadGasCertStep.ROUTE_SEGMENT to mockStepLifecycleOrchestrator))
+        whenever(mockStepLifecycleOrchestrator.postStepModelAndView(any())).thenReturn(placeholderModelAndView)
+
+        mvc
+            .post("${getPropertyReactivationBasePath(propertyOwnershipId)}/${UploadGasCertStep.ROUTE_SEGMENT}") {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                content = FORGED_FILE_UPLOAD_ID_FORM_CONTENT
+                with(csrf())
+            }.andExpect {
+                status { isOk() }
+            }
+
+        val formDataCaptor = argumentCaptor<FormData>()
+        verify(mockStepLifecycleOrchestrator).postStepModelAndView(formDataCaptor.capture())
+        assertFileUploadIdRemovedAndMetadataKept(formDataCaptor.firstValue)
     }
 
     @Test
