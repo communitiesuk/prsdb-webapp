@@ -12,6 +12,8 @@ class CheckAnswersPageAssistedLandlordRegistration(
         page,
         "$ASSISTED_LANDLORD_REGISTRATION_ROUTE/${AbstractCheckYourAnswersStep.ROUTE_SEGMENT}",
     ) {
+    override val expectedTitleHeading = "Check your landlord registration answers"
+
     val summaryList = AssistedCheckAnswersLandlordRegistrationSummaryList(page)
 
     class AssistedCheckAnswersLandlordRegistrationSummaryList(

@@ -13,6 +13,9 @@ import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PrivacyNo
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import uk.gov.communities.prsdb.webapp.services.LandlordRegistrationService
 
+// This mirrors LandlordRegistrationCyaStepConfig and must be kept in sync with it. It is a separate class
+// because the assisted registration journey collects a smaller set of answers (no email/phone verification,
+// no organisation support) and registers the landlord via a system operator rather than self-registration.
 @JourneyFrameworkComponent
 class AssistedLandlordRegistrationCyaStepConfig(
     private val landlordRegistrationService: LandlordRegistrationService,
@@ -38,6 +41,14 @@ class AssistedLandlordRegistrationCyaStepConfig(
             hasAcceptedPrivacyNotice = state.privacyNoticeStep.formModel.notNullValue(PrivacyNoticeFormModel::agreesToPrivacyNotice),
         )
     }
+
+    // Overrides AbstractCheckYourAnswersStepConfig, which deletes the journey here.
+    // The journey must still exist when the following DeleteJourneyStep checks that the task is complete,
+    // so the deletion is deferred until that step instead.
+    override fun resolveNextDestination(
+        state: AssistedLandlordRegistrationState,
+        defaultDestination: Destination,
+    ): Destination = defaultDestination
 
     private fun getSummaryList(state: AssistedLandlordRegistrationState) =
         buildList {

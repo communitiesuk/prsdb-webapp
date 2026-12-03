@@ -13,6 +13,8 @@ class CheckAnswersPageLandlordRegistration(
         page,
         "${RegisterLandlordController.LANDLORD_REGISTRATION_ROUTE}/${AbstractCheckYourAnswersStep.ROUTE_SEGMENT}",
     ) {
+    override val expectedTitleHeading = "Check your landlord registration answers"
+
     val sectionHeader = SectionHeader(page.locator("main"))
 
     val summaryList = CheckAnswersLandlordRegistrationSummaryList(page)

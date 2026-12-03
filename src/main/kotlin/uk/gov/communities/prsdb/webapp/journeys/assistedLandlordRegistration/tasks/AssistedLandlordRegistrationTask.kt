@@ -3,25 +3,22 @@ package uk.gov.communities.prsdb.webapp.journeys.assistedLandlordRegistration.ta
 import kotlinx.datetime.Instant
 import org.springframework.beans.factory.ObjectFactory
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
-import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService
-import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.TaskWithoutDependencies
 import uk.gov.communities.prsdb.webapp.journeys.assistedLandlordRegistration.states.AssistedLandlordRegistrationState
 import uk.gov.communities.prsdb.webapp.journeys.assistedLandlordRegistration.stepConfig.AssistedLandlordRegistrationCyaStep
-import uk.gov.communities.prsdb.webapp.journeys.builders.JourneyBuilder.Companion.journey
 import uk.gov.communities.prsdb.webapp.journeys.isComplete
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.DateOfBirthStep
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.PhoneNumberStep
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.PrivacyNoticeStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FinishCyaJourneyStep
-import uk.gov.communities.prsdb.webapp.journeys.shared.states.CheckYourAnswersJourneyState.Companion.checkAnswerStep
-import uk.gov.communities.prsdb.webapp.journeys.shared.states.CheckYourAnswersJourneyState.Companion.checkAnswerTask
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AbstractCheckYourAnswersStep
-import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AddressInUkStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.NameStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.tasks.LandlordAddressTask
 
+// This mirrors LandlordRegistrationTask and must be kept in sync with it. It is a separate class, rather than
+// shared with the regular journey, because it is driven by a system operator acting on behalf of a landlord
+// (no email/phone verification, no organisation support) rather than a landlord self-registering.
 @JourneyFrameworkComponent
 class AssistedLandlordRegistrationTask(
     override val privacyNoticeStep: PrivacyNoticeStep,
@@ -77,36 +74,4 @@ class AssistedLandlordRegistrationTask(
                 parents { journey.cyaStep.isComplete() }
             }
         }
-
-    companion object {
-        fun <T : AssistedLandlordRegistrationState> checkYourAnswersJourneyMap(
-            state: T,
-            checkingAnswersFor: String,
-        ): Map<String, StepLifecycleOrchestrator> =
-            journey(state) {
-                unreachableStepDestination { journey.returnToCyaPageDestination }
-                configureFirst { backDestination { journey.returnToCyaPageDestination } }
-                when (checkingAnswersFor) {
-                    NameStep.ROUTE_SEGMENT -> {
-                        checkAnswerStep(journey.nameStep, NameStep.ROUTE_SEGMENT)
-                    }
-
-                    DateOfBirthStep.ROUTE_SEGMENT -> {
-                        checkAnswerStep(journey.dateOfBirthStep, DateOfBirthStep.ROUTE_SEGMENT)
-                    }
-
-                    PhoneNumberStep.ROUTE_SEGMENT -> {
-                        checkAnswerStep(journey.phoneNumberStep, PhoneNumberStep.ROUTE_SEGMENT)
-                    }
-
-                    AddressInUkStep.ROUTE_SEGMENT -> {
-                        checkAnswerTask(journey.addressTask, null)
-                    }
-                }
-                step(journey.finishCyaStep) {
-                    initialStep()
-                    nextDestination { Destination.Nowhere() }
-                }
-            }
-    }
 }

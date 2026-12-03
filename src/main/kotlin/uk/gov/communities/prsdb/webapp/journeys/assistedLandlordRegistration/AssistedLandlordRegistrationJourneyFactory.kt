@@ -9,10 +9,17 @@ import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyState
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
+import uk.gov.communities.prsdb.webapp.journeys.assistedLandlordRegistration.states.AssistedLandlordRegistrationState
 import uk.gov.communities.prsdb.webapp.journeys.assistedLandlordRegistration.tasks.AssistedLandlordRegistrationTask
 import uk.gov.communities.prsdb.webapp.journeys.builders.JourneyBuilder.Companion.journey
 import uk.gov.communities.prsdb.webapp.journeys.isComplete
+import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.DateOfBirthStep
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.DeleteJourneyStep
+import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.PhoneNumberStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.states.CheckYourAnswersJourneyState.Companion.checkAnswerStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.states.CheckYourAnswersJourneyState.Companion.checkAnswerTask
+import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AddressInUkStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.NameStep
 import java.security.Principal
 
 @JourneyFrameworkComponent("assistedLandlordRegistrationJourneyFactory")
@@ -26,7 +33,7 @@ class AssistedLandlordRegistrationJourneyFactory(
         return if (checkingAnswersFor == null) {
             mainJourneyMap(state)
         } else {
-            AssistedLandlordRegistrationTask.checkYourAnswersJourneyMap(state.assistedLandlordRegistrationTask, checkingAnswersFor)
+            checkYourAnswersJourneyMap(state.assistedLandlordRegistrationTask, checkingAnswersFor)
         }
     }
 
@@ -46,6 +53,36 @@ class AssistedLandlordRegistrationJourneyFactory(
             step(journey.deleteJourneyStep) {
                 parents { journey.assistedLandlordRegistrationTask.isComplete() }
                 nextUrl { ASSISTED_LANDLORD_REGISTRATION_CONFIRMATION_ROUTE }
+            }
+        }
+
+    private fun checkYourAnswersJourneyMap(
+        state: AssistedLandlordRegistrationState,
+        checkingAnswersFor: String,
+    ): Map<String, StepLifecycleOrchestrator> =
+        journey(state) {
+            unreachableStepDestination { journey.returnToCyaPageDestination }
+            configureFirst { backDestination { journey.returnToCyaPageDestination } }
+            when (checkingAnswersFor) {
+                NameStep.ROUTE_SEGMENT -> {
+                    checkAnswerStep(journey.nameStep, NameStep.ROUTE_SEGMENT)
+                }
+
+                DateOfBirthStep.ROUTE_SEGMENT -> {
+                    checkAnswerStep(journey.dateOfBirthStep, DateOfBirthStep.ROUTE_SEGMENT)
+                }
+
+                PhoneNumberStep.ROUTE_SEGMENT -> {
+                    checkAnswerStep(journey.phoneNumberStep, PhoneNumberStep.ROUTE_SEGMENT)
+                }
+
+                AddressInUkStep.ROUTE_SEGMENT -> {
+                    checkAnswerTask(journey.addressTask, null)
+                }
+            }
+            step(journey.finishCyaStep) {
+                initialStep()
+                nextDestination { Destination.Nowhere() }
             }
         }
 
@@ -73,6 +110,7 @@ class AssistedLandlordRegistrationJourney(
     }
 }
 
+// This mirrors LandlordRegistrationJourneyState and must be kept in sync with it.
 interface AssistedLandlordRegistrationJourneyState : JourneyState {
     val assistedLandlordRegistrationTask: AssistedLandlordRegistrationTask
     val deleteJourneyStep: DeleteJourneyStep

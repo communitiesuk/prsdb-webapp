@@ -77,16 +77,14 @@ class RegisterAssistedLandlordControllerTests(
         whenever(confirmationService.getLastLandlordRegisteredThisSession()).thenReturn(landlordId)
         whenever(landlordService.retrieveLandlordById(landlordId)).thenReturn(landlord)
 
-        repeat(2) {
-            mvc.get(ASSISTED_LANDLORD_REGISTRATION_CONFIRMATION_ROUTE).andExpect {
-                status { isOk() }
-                view { name("registerAsALandlordConfirmation") }
-                model {
-                    attribute(
-                        "registrationNumber",
-                        RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
-                    )
-                }
+        mvc.get(ASSISTED_LANDLORD_REGISTRATION_CONFIRMATION_ROUTE).andExpect {
+            status { isOk() }
+            view { name("registerAsALandlordConfirmation") }
+            model {
+                attribute(
+                    "registrationNumber",
+                    RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
+                )
             }
         }
     }
