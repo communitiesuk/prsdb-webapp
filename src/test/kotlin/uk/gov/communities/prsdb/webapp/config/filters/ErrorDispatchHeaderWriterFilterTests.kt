@@ -9,10 +9,12 @@ import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Com
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ErrorDispatchHeaderWriterFilterTests {
     private val filter = ErrorDispatchHeaderWriterFilter()
-    private val chain = FilterChain { _, _ -> }
+    private var chainInvoked = false
+    private val chain = FilterChain { _, _ -> chainInvoked = true }
 
     @Test
     fun `doFilter writes the security headers on an error dispatch`() {
@@ -24,6 +26,7 @@ class ErrorDispatchHeaderWriterFilterTests {
         filter.doFilter(request, response, chain)
 
         // Assert
+        assertTrue(chainInvoked)
         assertEquals(CONTENT_SECURITY_POLICY_DIRECTIVES, response.getHeader("Content-Security-Policy"))
         assertEquals(PERMISSIONS_POLICY_DIRECTIVES, response.getHeader("Permissions-Policy"))
         assertEquals("no-cache, no-store, max-age=0, must-revalidate", response.getHeader("Cache-Control"))
@@ -41,6 +44,7 @@ class ErrorDispatchHeaderWriterFilterTests {
         filter.doFilter(request, response, chain)
 
         // Assert
+        assertTrue(chainInvoked)
         assertNull(response.getHeader("Content-Security-Policy"))
         assertNull(response.getHeader("Permissions-Policy"))
         assertNull(response.getHeader("Cache-Control"))
