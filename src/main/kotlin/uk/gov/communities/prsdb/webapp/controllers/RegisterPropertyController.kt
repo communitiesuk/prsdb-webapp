@@ -23,6 +23,7 @@ import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.CONTEXT_ID_URL_PARAMETER
+import uk.gov.communities.prsdb.webapp.constants.JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.REGISTER_PROPERTY_JOURNEY_URL
@@ -44,9 +45,9 @@ import uk.gov.communities.prsdb.webapp.journeys.JourneyStepDispatcher
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.PropertyRegistrationJourneyFactory
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
-import uk.gov.communities.prsdb.webapp.models.viewModels.ProvideMissingDetailsViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PaymentSummaryViewModel
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService.Companion.FILE_UPLOAD_COOKIE_NAME
+import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationService
 import uk.gov.communities.prsdb.webapp.services.PaymentService
 import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
@@ -68,6 +69,7 @@ class RegisterPropertyController(
     private val userToLandlordService: UserToLandlordService,
     private val featureFlagManager: FeatureFlagManager,
     private val paymentService: PaymentService,
+    private val jointLandlordInvitationService: JointLandlordInvitationService,
 ) {
     @GetMapping
     fun index(): String = "redirect:$PROPERTY_REGISTRATION_ROUTE/$TASK_LIST_PATH_SEGMENT"
@@ -127,15 +129,12 @@ class RegisterPropertyController(
         val delegatedToLettingAgent = propertyOwnershipService.hasLettingAgent(propertyOwnership.id)
         model.addAttribute("delegatedToLettingAgent", delegatedToLettingAgent)
 
-        val provideMissingDetailsViewModel =
-            ProvideMissingDetailsViewModel.from(
-                isOccupied = isOccupied,
-                propertyOwnership = propertyOwnership,
-                propertyCompliance = propertyCompliance,
-                provideMissingDetails = provideMissingDetails,
-                delegatedToLettingAgent = delegatedToLettingAgent,
-            )
-        model.addAttribute("provideMissingDetailsViewModel", provideMissingDetailsViewModel)
+        model.addAttribute("showProvideMissingDetailsStep", provideMissingDetails && !delegatedToLettingAgent)
+        model.addAttribute(
+            "hasPendingJointLandlords",
+            jointLandlordInvitationService.getPendingInvitations(propertyOwnership).isNotEmpty(),
+        )
+        model.addAttribute("jointLandlordInvitationLifetimeInDays", JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS)
         model.addAttribute("actionRequiredForCompliance", actionRequiredForCompliance)
 
         if (delegatedToLettingAgent || actionRequiredForCompliance || provideMissingDetails) {
@@ -157,6 +156,7 @@ class RegisterPropertyController(
         val isOrganisationLandlord = landlord.landlordType == LandlordType.ORGANISATION
         model.addAttribute("landlordDashboardUrl", LANDLORD_DASHBOARD_URL)
         model.addAttribute("registerPropertyUrl", PROPERTY_REGISTRATION_ROUTE)
+        model.addAttribute("propertyDetailsUrl", PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
 
         // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
         val showLandlordReactivated =

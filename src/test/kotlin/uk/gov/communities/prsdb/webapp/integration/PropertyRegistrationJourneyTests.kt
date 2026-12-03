@@ -1243,10 +1243,12 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         assertEquals("alex.surname@example.com", propertyOwnershipCaptor.value.correspondenceEmail)
         // The looked-up correspondence address should reuse the existing "2 Fake Way" address row
         assertEquals(2L, propertyOwnershipCaptor.value.correspondenceAddress.id)
-        assertFalse(confirmationPage.whatYouNeedToDoNextHeading.isVisible)
-        assertFalse(confirmationPage.whatHappensNextHeading.isVisible)
-        assertFalse(confirmationPage.lettingAgentSubHeading.isVisible)
+        assertTrue(confirmationPage.stepsLeftHeading.isVisible)
+        assertFalse(confirmationPage.provideMissingDetailsStep.isVisible)
+        assertFalse(confirmationPage.lettingAgentStep.isVisible)
+        assertTrue(confirmationPage.jointLandlordStep.isVisible)
         assertTrue(confirmationPage.goToDashboardButton.locator.isVisible)
+        assertTrue(confirmationPage.registerAnotherPropertyButton.locator.isVisible)
 
         // Check confirmation email
         verifyConfirmationEmailSent(
@@ -1487,8 +1489,12 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         assertEquals(OwnershipType.SHARE_OF_JOINT_TENANTS, propertyOwnershipCaptor.value.ownershipType)
         assertEquals("Pat Manager", propertyOwnershipCaptor.value.propertyManager?.name)
         assertEquals("pat.manager@example.com", propertyOwnershipCaptor.value.propertyManager?.email)
-        assertFalse(confirmationPage.whatYouNeedToDoNextHeading.isVisible)
+        assertFalse(confirmationPage.stepsLeftHeading.isVisible)
+        assertFalse(confirmationPage.provideMissingDetailsStep.isVisible)
+        assertFalse(confirmationPage.lettingAgentStep.isVisible)
+        assertFalse(confirmationPage.jointLandlordStep.isVisible)
         assertTrue(confirmationPage.goToDashboardButton.locator.isVisible)
+        assertTrue(confirmationPage.registerAnotherPropertyButton.locator.isVisible)
 
         // Check confirmation email
         verifyConfirmationEmailSent(
@@ -1757,8 +1763,12 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
                 propertyOwnershipCaptor.value.registrationNumber,
             )
         assertEquals(expectedPropertyRegNum.toString(), confirmationPage.registrationNumberText)
-        assertTrue(confirmationPage.whatYouNeedToDoNextHeading.isHidden)
+        assertTrue(confirmationPage.stepsLeftHeading.isHidden)
+        assertFalse(confirmationPage.provideMissingDetailsStep.isVisible)
+        assertFalse(confirmationPage.lettingAgentStep.isVisible)
+        assertFalse(confirmationPage.jointLandlordStep.isVisible)
         assertTrue(confirmationPage.goToDashboardButton.locator.isVisible)
+        assertTrue(confirmationPage.registerAnotherPropertyButton.locator.isVisible)
     }
 
     @Test
@@ -2860,9 +2870,11 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         checkAnswersPage.confirm()
 
         val confirmationPage = completePropertyRegistrationPaymentSuccessfully(page)
-        assertFalse(confirmationPage.whatYouNeedToDoNextHeading.isVisible)
-        assertTrue(confirmationPage.whatHappensNextHeading.isVisible)
-        assertTrue(confirmationPage.lettingAgentSubHeading.isVisible)
+        assertTrue(confirmationPage.stepsLeftHeading.isVisible)
+        assertFalse(confirmationPage.provideMissingDetailsStep.isVisible)
+        assertTrue(confirmationPage.lettingAgentStep.isVisible)
+        assertFalse(confirmationPage.jointLandlordStep.isVisible)
+        assertTrue(confirmationPage.registerAnotherPropertyButton.locator.isVisible)
     }
 
     @Test
