@@ -819,6 +819,19 @@ class LandlordDetailsControllerTests(
 
         @Test
         @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator shows the name of the landlord who made the latest change`() {
+            whenever(landlordService.getLastModifiedBy(individualLandlord)).thenReturn(EntityLastModifiedBy.Landlord("Joint Landlord"))
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                model {
+                    attribute("lastModifiedByLandlordName", "Joint Landlord")
+                    attributeDoesNotExist("lastModifiedBySystemOperator")
+                }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
         fun `getLandlordDetailsAsSystemOperator requests property record links to the system operator view`() {
             mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
                 status { isOk() }
