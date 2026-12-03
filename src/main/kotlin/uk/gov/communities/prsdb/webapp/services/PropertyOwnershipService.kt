@@ -144,7 +144,6 @@ class PropertyOwnershipService(
                     tenancyProvideLater = tenancyProvideLater,
                     paidForUntil = paidForUntil,
                 ).apply {
-                    if (isOccupied) lastOccupiedDate = LocalDate.now(DateTimeHelper.UK_ZONE)
                     this.propertyManager = propertyManager
                 },
             )
@@ -552,10 +551,11 @@ class PropertyOwnershipService(
         throwErrorIfLastModifiedDatesConflict(propertyOwnership, initialLastModifiedDate)
         val wasOccupied = propertyOwnership.isOccupied
         propertyOwnership.isOccupied = isOccupied
+        if (wasOccupied != propertyOwnership.isOccupied) {
+            propertyOwnership.hasOccupancyBeenUpdated = true
+        }
         if (!wasOccupied && propertyOwnership.isOccupied) {
-            // Becoming occupied defaults to "provide tenancy details later": flag the property so the record shows
-            // the deadline prompt (lastOccupiedDate + 28 days) until the landlord provides the details.
-            propertyOwnership.lastOccupiedDate = LocalDate.now(DateTimeHelper.UK_ZONE)
+            // Becoming occupied defaults to "provide tenancy details later"
             propertyOwnership.tenancyProvideLater = true
         }
         if (!propertyOwnership.isOccupied) {

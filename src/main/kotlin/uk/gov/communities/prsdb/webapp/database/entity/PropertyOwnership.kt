@@ -164,7 +164,8 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
     @Column(nullable = false)
     var markedJointLandlord: Boolean = false
 
-    var lastOccupiedDate: LocalDate? = null
+    @Column(nullable = false)
+    var hasOccupancyBeenUpdated: Boolean = false
 
     var licenseProvideLater: Boolean? = null
 
@@ -210,7 +211,6 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
         customRentFrequency: String? = null,
         rentAmount: BigDecimal? = null,
         customPropertyType: String? = null,
-        lastOccupiedDate: LocalDate? = null,
         markedJointLandlord: Boolean = false,
         licenseProvideLater: Boolean? = null,
         tenancyProvideLater: Boolean? = null,
@@ -239,7 +239,6 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
         this.customRentFrequency = customRentFrequency
         this.rentAmount = rentAmount
         this.customPropertyType = customPropertyType
-        this.lastOccupiedDate = lastOccupiedDate
         this.markedJointLandlord = markedJointLandlord
         this.licenseProvideLater = licenseProvideLater
         this.tenancyProvideLater = tenancyProvideLater
@@ -259,7 +258,7 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
         get() = createdDate.atZone(DateTimeHelper.UK_ZONE).toLocalDate()
 
     val hasBeenOccupiedSinceRegistration: Boolean
-        get() = isOccupied && lastOccupiedDate?.isEqual(registrationDate) == true
+        get() = isOccupied && !hasOccupancyBeenUpdated
 
     val provideLaterDeadline: LocalDate?
         get() =

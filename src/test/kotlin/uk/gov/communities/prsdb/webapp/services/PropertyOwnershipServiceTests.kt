@@ -215,7 +215,6 @@ class PropertyOwnershipServiceTests {
                 rentFrequency = rentFrequency,
                 customRentFrequency = customRentFrequency,
                 rentAmount = rentAmount,
-                lastOccupiedDate = LocalDate.now(),
             )
 
         whenever(mockRegistrationNumberService.createRegistrationNumber(RegistrationNumberType.PROPERTY)).thenReturn(
@@ -307,7 +306,6 @@ class PropertyOwnershipServiceTests {
                 rentFrequency = rentFrequency,
                 customRentFrequency = customRentFrequency,
                 rentAmount = rentAmount,
-                lastOccupiedDate = LocalDate.now(),
             )
 
         whenever(mockRegistrationNumberService.createRegistrationNumber(RegistrationNumberType.PROPERTY)).thenReturn(
@@ -344,90 +342,6 @@ class PropertyOwnershipServiceTests {
             ReflectionEquals(expectedPropertyOwnership, "ownershipLinks").matches(propertyOwnershipCaptor.value),
         )
         assertEquals(setOf(landlord), propertyOwnershipCaptor.value.landlords)
-    }
-
-    @Test
-    fun `createPropertyOwnership sets lastOccupiedDate when property is occupied`() {
-        val registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, 1233456)
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val propertyBuildType = PropertyType.OTHER
-        val address = MockLandlordData.createAddress("11 Example Road, EG1 2AB")
-
-        whenever(mockRegistrationNumberService.createRegistrationNumber(RegistrationNumberType.PROPERTY)).thenReturn(
-            registrationNumber,
-        )
-        whenever(mockPropertyOwnershipRepository.save(any<PropertyOwnership>())).thenAnswer {
-            it.arguments[0] as PropertyOwnership
-        }
-        whenever(mockAddressService.findOrCreateAddress(MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL))
-            .thenReturn(MockPropertyRegistrationData.createDefaultCorrespondenceAddress())
-
-        propertyOwnershipService.createPropertyOwnership(
-            ownershipType = OwnershipType.SOLE_FREEHOLD,
-            isOccupied = true,
-            numberOfHouseholds = 1,
-            numberOfPeople = 2,
-            registeringLandlord = landlord,
-            anniversary = MonthDay.now(DateTimeHelper.UK_ZONE),
-            propertyBuildType = propertyBuildType,
-            customPropertyType = "End terrace",
-            address = address,
-            numBedrooms = 1,
-            billsIncludedList = "Electricity, Water",
-            customBillsIncluded = "Internet",
-            furnishedStatus = FurnishedStatus.FURNISHED,
-            rentFrequency = RentFrequency.OTHER,
-            customRentFrequency = "Fortnightly",
-            rentAmount = 123.toBigDecimal(),
-            correspondenceEmail = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_EMAIL,
-            correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
-        )
-
-        val propertyOwnershipCaptor = captor<PropertyOwnership>()
-        verify(mockPropertyOwnershipRepository).save(propertyOwnershipCaptor.capture())
-        assertEquals(LocalDate.now(), propertyOwnershipCaptor.value.lastOccupiedDate)
-    }
-
-    @Test
-    fun `createPropertyOwnership does not set lastOccupiedDate when property is unoccupied`() {
-        val registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, 1233456)
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val propertyBuildType = PropertyType.OTHER
-        val address = MockLandlordData.createAddress("11 Example Road, EG1 2AB")
-
-        whenever(mockRegistrationNumberService.createRegistrationNumber(RegistrationNumberType.PROPERTY)).thenReturn(
-            registrationNumber,
-        )
-        whenever(mockPropertyOwnershipRepository.save(any<PropertyOwnership>())).thenAnswer {
-            it.arguments[0] as PropertyOwnership
-        }
-        whenever(mockAddressService.findOrCreateAddress(MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL))
-            .thenReturn(MockPropertyRegistrationData.createDefaultCorrespondenceAddress())
-
-        propertyOwnershipService.createPropertyOwnership(
-            ownershipType = OwnershipType.SOLE_FREEHOLD,
-            isOccupied = false,
-            numberOfHouseholds = 0,
-            numberOfPeople = 0,
-            registeringLandlord = landlord,
-            anniversary = MonthDay.now(DateTimeHelper.UK_ZONE),
-            propertyBuildType = propertyBuildType,
-            customPropertyType = "End terrace",
-            address = address,
-            numBedrooms = null,
-            billsIncludedList = null,
-            customBillsIncluded = null,
-            furnishedStatus = null,
-            rentFrequency = null,
-            customRentFrequency = null,
-            rentAmount = null,
-            correspondenceEmail = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_EMAIL,
-            correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
-        )
-
-        val propertyOwnershipCaptor = captor<PropertyOwnership>()
-        verify(mockPropertyOwnershipRepository).save(propertyOwnershipCaptor.capture())
-        assertEquals(null, propertyOwnershipCaptor.value.lastOccupiedDate)
     }
 
     @ParameterizedTest
@@ -3460,11 +3374,10 @@ class PropertyOwnershipServiceTests {
         @Test
         fun `anchors the compliance provide-later deadline to the registration date when the property was occupied since registration`() {
             // Arrange
-            val registrationDate = LocalDate.of(2025, 3, 1)
+            val registrationInstant = LocalDate.of(2025, 3, 1).atStartOfDay(DateTimeHelper.UK_ZONE).toInstant()
             val propertyOwnership =
                 MockLandlordData.createOccupiedPropertyOwnership(
-                    createdDate = registrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant(),
-                    lastOccupiedDate = registrationDate,
+                    createdDate = registrationInstant,
                 )
             addGasSafetyCertProvideLaterCompliance(propertyOwnership)
             whenever(
@@ -3476,7 +3389,7 @@ class PropertyOwnershipServiceTests {
 
             // Assert
             assertEquals(
-                registrationDate.plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()),
+                registrationInstant.atZone(DateTimeHelper.UK_ZONE).toLocalDate().plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()),
                 outstandingActions.content
                     .single()
                     .complianceStatus!!
@@ -3487,12 +3400,7 @@ class PropertyOwnershipServiceTests {
         @Test
         fun `leaves the compliance provide-later deadline null when the property was occupied after registration`() {
             // Arrange
-            val registrationDate = LocalDate.of(2025, 3, 1)
-            val propertyOwnership =
-                MockLandlordData.createOccupiedPropertyOwnership(
-                    createdDate = registrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant(),
-                    lastOccupiedDate = registrationDate.plusDays(30),
-                )
+            val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(hasOccupancyBeenUpdated = true)
             addGasSafetyCertProvideLaterCompliance(propertyOwnership)
             whenever(
                 mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
