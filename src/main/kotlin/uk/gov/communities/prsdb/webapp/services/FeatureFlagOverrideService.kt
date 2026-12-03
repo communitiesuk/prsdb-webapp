@@ -27,10 +27,9 @@ class FeatureFlagOverrideService(
 
     fun hasActiveOverrides() = getOverrides().isNotEmpty()
 
-    // The session is a scoped proxy that throws outside a request, and feature flags are checked during startup
+    // The session is a scoped proxy that throws outside a request
     private fun isAvailable() = overridesEnabled && RequestContextHolder.getRequestAttributes() != null
 
-    // Unlike the session proxy, this doesn't create a session for a request without one, such as a cross-site entry
-    // request, and it's null outside a request
+    // Reads avoid the session proxy, which would create a session for a request without one, such as a cross-site entry request
     private fun existingSession() = (RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes)?.request?.getSession(false)
 }
