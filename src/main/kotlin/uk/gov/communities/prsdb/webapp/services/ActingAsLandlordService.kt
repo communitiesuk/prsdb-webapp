@@ -5,14 +5,13 @@ import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
-import uk.gov.communities.prsdb.webapp.database.repository.SystemOperatorRepository
 
 @PrsdbWebService
 class ActingAsLandlordService(
     private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
     private val landlordService: LandlordService,
     private val organisationalLandlordUserService: OrganisationalLandlordUserService,
-    private val systemOperatorRepository: SystemOperatorRepository,
+    private val systemOperatorService: SystemOperatorService,
     private val securityContextService: SecurityContextService,
 ) {
     // All checks happen before resetSession(), so a rejected request leaves the system operator's session unchanged
@@ -21,7 +20,7 @@ class ActingAsLandlordService(
         memberId: Long?,
     ) {
         val userId = getUserIdToActAs(landlordId, memberId)
-        if (systemOperatorRepository.findByBaseUser_Id(userId) != null) {
+        if (systemOperatorService.isSystemOperator(userId)) {
             throw ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot act as a user who is a system operator")
         }
 
@@ -30,6 +29,8 @@ class ActingAsLandlordService(
     }
 
     fun stopActing() = securityContextService.resetSession()
+
+    fun canActAsLandlord(landlord: IndividualLandlord): Boolean = !systemOperatorService.isSystemOperator(landlord.baseUser.id)
 
     private fun getUserIdToActAs(
         landlordId: Long,
