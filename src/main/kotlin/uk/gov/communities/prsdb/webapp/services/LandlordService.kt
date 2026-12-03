@@ -21,8 +21,8 @@ import uk.gov.communities.prsdb.webapp.exceptions.RepositoryQueryTimeoutExceptio
 import uk.gov.communities.prsdb.webapp.exceptions.UpdateConflictException
 import uk.gov.communities.prsdb.webapp.helpers.extensions.StringExtensions.Companion.toNormalizedEmail
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.EntityLastModifiedBy
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
-import uk.gov.communities.prsdb.webapp.models.dataModels.LandlordLastModifiedBy
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.updateModels.IndividualLandlordUpdateModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.updateModels.OrganisationLandlordUpdateModel
@@ -57,18 +57,18 @@ class LandlordService(
 
     fun getAnniversary(landlordId: Long): MonthDay? = retrieveLandlordById(landlordId)?.anniversary
 
-    fun getLastModifiedBy(landlord: IndividualLandlord): LandlordLastModifiedBy {
+    fun getLastModifiedBy(landlord: IndividualLandlord): EntityLastModifiedBy {
         val lastModifiedBy = landlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)
         // Checked before isSystemOperator because a system operator who is also this landlord changes their own record as the landlord
         if (lastModifiedBy == null || lastModifiedBy == landlord.baseUser.id) {
-            return LandlordLastModifiedBy.Landlord(landlord.name)
+            return EntityLastModifiedBy.Landlord(landlord.name)
         }
         if (systemOperatorService.isSystemOperator(lastModifiedBy)) {
-            return LandlordLastModifiedBy.SystemOperator
+            return EntityLastModifiedBy.SystemOperator
         }
         // Another landlord can change this record, e.g. reactivating a jointly owned property reactivates every landlord on it
         val otherLandlord = userToLandlordService.getLandlordForBaseUserIdOrNull(lastModifiedBy)
-        return LandlordLastModifiedBy.Landlord(otherLandlord?.name ?: landlord.name)
+        return EntityLastModifiedBy.Landlord(otherLandlord?.name ?: landlord.name)
     }
 
     @Transactional

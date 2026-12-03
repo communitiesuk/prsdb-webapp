@@ -9,7 +9,7 @@ import org.springframework.test.web.servlet.get
 import uk.gov.communities.prsdb.webapp.config.featureFlags.FeatureFlagTestCallingEndpoints
 import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.controllers.LandlordDetailsController.Companion.getLandlordDetailsForSystemOperatorPath
-import uk.gov.communities.prsdb.webapp.models.dataModels.LandlordLastModifiedBy
+import uk.gov.communities.prsdb.webapp.models.dataModels.EntityLastModifiedBy
 import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordService
 import uk.gov.communities.prsdb.webapp.services.LandlordService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
@@ -32,7 +32,7 @@ class LandlordDetailsControllerFeatureFlagTests : FeatureFlagTestCallingEndpoint
     fun setUp() {
         val landlord = MockLandlordData.createIndividualLandlord()
         whenever(landlordService.retrieveLandlordById(landlordId)).thenReturn(landlord)
-        whenever(landlordService.getLastModifiedBy(landlord)).thenReturn(LandlordLastModifiedBy.Landlord(landlord.name))
+        whenever(landlordService.getLastModifiedBy(landlord)).thenReturn(EntityLastModifiedBy.Landlord(landlord.name))
     }
 
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])

@@ -44,8 +44,8 @@ import uk.gov.communities.prsdb.webapp.database.repository.OrganisationLandlordR
 import uk.gov.communities.prsdb.webapp.exceptions.RepositoryQueryTimeoutException
 import uk.gov.communities.prsdb.webapp.exceptions.UpdateConflictException
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.EntityLastModifiedBy
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
-import uk.gov.communities.prsdb.webapp.models.dataModels.LandlordLastModifiedBy
 import uk.gov.communities.prsdb.webapp.models.dataModels.LandlordSearchResultDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.updateModels.IndividualLandlordUpdateModel
@@ -1303,7 +1303,7 @@ class LandlordServiceTests {
             whenever(mockLandlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)).thenReturn("system-operator-id")
             whenever(mockSystemOperatorService.isSystemOperator("system-operator-id")).thenReturn(true)
 
-            assertEquals(LandlordLastModifiedBy.SystemOperator, landlordService.getLastModifiedBy(landlord))
+            assertEquals(EntityLastModifiedBy.SystemOperator, landlordService.getLastModifiedBy(landlord))
         }
 
         @Test
@@ -1313,7 +1313,7 @@ class LandlordServiceTests {
             whenever(mockUserToLandlordService.getLandlordForBaseUserIdOrNull("joint-landlord-id"))
                 .thenReturn(createIndividualLandlord(name = "Joint Landlord"))
 
-            assertEquals(LandlordLastModifiedBy.Landlord("Joint Landlord"), landlordService.getLastModifiedBy(landlord))
+            assertEquals(EntityLastModifiedBy.Landlord("Joint Landlord"), landlordService.getLastModifiedBy(landlord))
         }
 
         @Test
@@ -1322,21 +1322,21 @@ class LandlordServiceTests {
             whenever(mockSystemOperatorService.isSystemOperator("other-user-id")).thenReturn(false)
             whenever(mockUserToLandlordService.getLandlordForBaseUserIdOrNull("other-user-id")).thenReturn(null)
 
-            assertEquals(LandlordLastModifiedBy.Landlord("Viewed Landlord"), landlordService.getLastModifiedBy(landlord))
+            assertEquals(EntityLastModifiedBy.Landlord("Viewed Landlord"), landlordService.getLastModifiedBy(landlord))
         }
 
         @Test
         fun `getLastModifiedBy returns the landlord's name when the landlord made the latest change`() {
             whenever(mockLandlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)).thenReturn("landlord-user-id")
 
-            assertEquals(LandlordLastModifiedBy.Landlord("Viewed Landlord"), landlordService.getLastModifiedBy(landlord))
+            assertEquals(EntityLastModifiedBy.Landlord("Viewed Landlord"), landlordService.getLastModifiedBy(landlord))
         }
 
         @Test
         fun `getLastModifiedBy returns the landlord's name when no user is recorded for the latest change`() {
             whenever(mockLandlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)).thenReturn(null)
 
-            assertEquals(LandlordLastModifiedBy.Landlord("Viewed Landlord"), landlordService.getLastModifiedBy(landlord))
+            assertEquals(EntityLastModifiedBy.Landlord("Viewed Landlord"), landlordService.getLastModifiedBy(landlord))
         }
     }
 
