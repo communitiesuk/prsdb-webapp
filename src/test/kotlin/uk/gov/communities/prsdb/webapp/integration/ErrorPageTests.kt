@@ -56,10 +56,10 @@ class ErrorPageTests : IntegrationTestWithImmutableData("data-local.sql") {
         val rejectedRequestResponse = navigator.navigate("/foo;bar")!!
 
         assertEquals(400, rejectedRequestResponse.status())
-        assertNotNull(rejectedRequestResponse.headerValue("Content-Security-Policy"))
         SECURITY_HEADERS.forEach { header ->
+            val normalPageHeader = assertNotNull(normalPageResponse.headerValue(header), "$header header missing from normal page")
             assertEquals(
-                normalPageResponse.headerValue(header)?.withoutNonce(),
+                normalPageHeader.withoutNonce(),
                 rejectedRequestResponse.headerValue(header)?.withoutNonce(),
                 "$header header differs",
             )
