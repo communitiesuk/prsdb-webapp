@@ -16,8 +16,10 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.http.HttpStatus
 import org.springframework.validation.BindingResult
 import org.springframework.validation.beanvalidation.SpringValidatorAdapter
+import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.exceptions.JourneyInitialisationException
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.FormModel
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysFalseValidator
@@ -194,6 +196,34 @@ class JourneyStepTests {
             assertFalse(numberError.isBindingFailure)
             assertEquals("value", (bindingResult.target as TestFormModel).field)
         }
+    }
+
+    @ParameterizedTest
+    @MethodSource("journeyStepProvider")
+    fun `validateSubmittedData throws a 400 when a field name is an unbindable property path`(
+        step: JourneyStep<TestEnum, TestFormModel, JourneyState>,
+        routeSegment: String?,
+    ) {
+        // Arrange
+        whenever(step.stepConfig.validator).thenReturn(AlwaysTrueValidator())
+        whenever(step.stepConfig.formModelClass).thenReturn(TestFormModel::class)
+        val formData = mapOf("field[0]" to "value")
+        step.initialize(
+            routeSegment,
+            mock(),
+            mock(),
+            { Destination.ExternalUrl("redirect") },
+            mock(),
+            { Destination.ExternalUrl("unreachable") },
+            false,
+        )
+
+        whenever(step.stepConfig.enrichSubmittedDataBeforeValidation(anyOrNull(), any())).thenCallRealMethod()
+        whenever(step.stepConfig.afterPrimaryValidation(anyOrNull(), any())).thenCallRealMethod()
+
+        // Act & Assert
+        val exception = assertThrows<ResponseStatusException> { step.validateSubmittedData(formData) }
+        assertEquals(HttpStatus.BAD_REQUEST, exception.statusCode)
     }
 
     @ParameterizedTest
