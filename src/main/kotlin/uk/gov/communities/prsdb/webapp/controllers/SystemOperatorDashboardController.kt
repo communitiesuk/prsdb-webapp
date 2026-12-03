@@ -14,6 +14,7 @@ import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.GeneratePassphraseController.Companion.GENERATE_PASSPHRASE_URL
 import uk.gov.communities.prsdb.webapp.controllers.ManageLocalCouncilAdminsController.Companion.INVITE_LOCAL_COUNCIL_ADMIN_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.MetricsController.Companion.METRICS_URL
+import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordController.Companion.ASSISTED_LANDLORD_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.SearchRegisterController.Companion.SYSTEM_OPERATOR_SEARCH_LANDLORD_URL
 import uk.gov.communities.prsdb.webapp.controllers.SearchRegisterController.Companion.SYSTEM_OPERATOR_SEARCH_PROPERTY_URL
 
@@ -38,8 +39,7 @@ class SystemOperatorDashboardController(
         if (featureFlagManager.checkFeature(ACT_AS_LANDLORD)) {
             model.addAttribute("searchPropertyUrl", SYSTEM_OPERATOR_SEARCH_PROPERTY_URL)
             model.addAttribute("searchLandlordUrl", SYSTEM_OPERATOR_SEARCH_LANDLORD_URL)
-            // TODO PDJB-1527: Link to RegisterAssistedLandlordController.ASSISTED_LANDLORD_REGISTRATION_ROUTE
-            model.addAttribute("registerLandlordUrl", "#")
+            model.addAttribute("registerLandlordUrl", ASSISTED_LANDLORD_REGISTRATION_ROUTE)
         }
         if (request.isUserInRole(ROLE_SYSTEM_OPERATOR_ADMIN)) {
             // TODO PDJB-1709: Remove the null check so the button always shows for admins

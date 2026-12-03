@@ -17,5 +17,6 @@ class SystemOperatorDashboardPage(
     val metricsButton = Button.byText(page, "View metrics")
     val searchForPropertyButton = Button.byText(page, "Search for a property")
     val searchForLandlordButton = Button.byText(page, "Search for a landlord")
+    val registerLandlordButton = Button.byText(page, "Register a landlord")
     val authenticatedHeader = AuthenticatedHeader(page)
 }

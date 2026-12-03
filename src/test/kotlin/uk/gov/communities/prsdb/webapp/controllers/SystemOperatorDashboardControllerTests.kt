@@ -17,6 +17,7 @@ import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.GeneratePassphraseController.Companion.GENERATE_PASSPHRASE_URL
 import uk.gov.communities.prsdb.webapp.controllers.ManageLocalCouncilAdminsController.Companion.INVITE_LOCAL_COUNCIL_ADMIN_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.MetricsController.Companion.METRICS_URL
+import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordController.Companion.ASSISTED_LANDLORD_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.SearchRegisterController.Companion.SYSTEM_OPERATOR_SEARCH_LANDLORD_URL
 import uk.gov.communities.prsdb.webapp.controllers.SearchRegisterController.Companion.SYSTEM_OPERATOR_SEARCH_PROPERTY_URL
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
@@ -122,7 +123,7 @@ class SystemOperatorDashboardControllerTests(
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `systemOperatorDashboard includes the search urls when the act as landlord flag is enabled`() {
+    fun `systemOperatorDashboard includes the search and register landlord urls when the act as landlord flag is enabled`() {
         whenever(featureFlagManager.checkFeature(ACT_AS_LANDLORD)).thenReturn(true)
 
         mvc.get(SYSTEM_OPERATOR_DASHBOARD_URL).andExpect {
@@ -130,18 +131,19 @@ class SystemOperatorDashboardControllerTests(
             model {
                 attribute("searchPropertyUrl", SYSTEM_OPERATOR_SEARCH_PROPERTY_URL)
                 attribute("searchLandlordUrl", SYSTEM_OPERATOR_SEARCH_LANDLORD_URL)
+                attribute("registerLandlordUrl", ASSISTED_LANDLORD_REGISTRATION_ROUTE)
             }
         }
     }
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `systemOperatorDashboard does not include the search urls when the act as landlord flag is disabled`() {
+    fun `systemOperatorDashboard does not include the search and register landlord urls when the act as landlord flag is disabled`() {
         whenever(featureFlagManager.checkFeature(ACT_AS_LANDLORD)).thenReturn(false)
 
         mvc.get(SYSTEM_OPERATOR_DASHBOARD_URL).andExpect {
             status { isOk() }
-            model { attributeDoesNotExist("searchPropertyUrl", "searchLandlordUrl") }
+            model { attributeDoesNotExist("searchPropertyUrl", "searchLandlordUrl", "registerLandlordUrl") }
         }
     }
 
