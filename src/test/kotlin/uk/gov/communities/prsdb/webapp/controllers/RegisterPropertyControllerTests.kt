@@ -26,8 +26,6 @@ import uk.gov.communities.prsdb.webapp.config.MessageSourceConfig
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL
-import uk.gov.communities.prsdb.webapp.constants.ORG_PROPERTY_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_NUMBER
 import uk.gov.communities.prsdb.webapp.constants.RESUME_PAGE_PATH_SEGMENT
@@ -449,62 +447,6 @@ class RegisterPropertyControllerTests(
                     .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
                     .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
             ).andExpect(MockMvcResultMatchers.status().isBadRequest)
-    }
-
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `getConfirmation includes individual survey URL in the model for individual landlord`() {
-        val propertyRegistrationNumber = 0L
-        val propertyOwnership =
-            createPropertyOwnership(
-                registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
-            )
-
-        whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
-        whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-        whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
-
-        mvc
-            .perform(
-                MockMvcRequestBuilders
-                    .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
-                    .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
-            ).andExpect(MockMvcResultMatchers.status().isOk)
-            .andExpect(
-                MockMvcResultMatchers.model().attribute(
-                    "propertyRegistrationSurveyUrl",
-                    INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL,
-                ),
-            )
-    }
-
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `getConfirmation includes org survey URL in the model for org landlord`() {
-        val propertyRegistrationNumber = 0L
-        val propertyOwnership =
-            createPropertyOwnership(
-                registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
-            )
-
-        whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
-        whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createOrgLandlord())
-        whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
-
-        mvc
-            .perform(
-                MockMvcRequestBuilders
-                    .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
-                    .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
-            ).andExpect(MockMvcResultMatchers.status().isOk)
-            .andExpect(
-                MockMvcResultMatchers.model().attribute(
-                    "propertyRegistrationSurveyUrl",
-                    ORG_PROPERTY_REGISTRATION_SURVEY_URL,
-                ),
-            )
     }
 
     @Test

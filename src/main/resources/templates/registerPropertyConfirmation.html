@@ -96,10 +96,6 @@
             </p>
         </th:block>
 
-        <div th:replace="~{fragments/content/feedbackSurveyPanel :: feedbackSurveyPanel(
-            #{common.confirmationPage.feedback.heading},
-            #{registerProperty.confirmation.feedback.body},
-            ${propertyRegistrationSurveyUrl})}">
         <div class="govuk-button-group">
             <a th:replace="~{fragments/buttons/primaryButtonLink :: primaryButtonLink(@{${landlordDashboardUrl}}, #{registerProperty.confirmation.goToDashboard})}"></a>
             <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(@{${registerPropertyUrl}}, #{registerProperty.confirmation.registerAnotherProperty})}"></a>

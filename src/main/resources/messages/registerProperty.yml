@@ -36,8 +36,6 @@ confirmation:
     heading: Your landlord account
     individual: Your landlord account is now active.
     organisation: Your organisation’s landlord account is now active.
-  feedback:
-    body: 'Answer a few short questions about <strong>property registration</strong>.'
 taskList:
   heading: Register a rental property
   subtitle: Your answers are saved as you go. You can return and finish this later.

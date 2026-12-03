@@ -23,9 +23,7 @@ import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.CONTEXT_ID_URL_PARAMETER
-import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.ORG_PROPERTY_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.REGISTER_PROPERTY_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.RESUME_PAGE_PATH_SEGMENT
@@ -157,14 +155,8 @@ class RegisterPropertyController(
             )
         }
         val isOrganisationLandlord = landlord.landlordType == LandlordType.ORGANISATION
-        val surveyUrl =
-            if (isOrganisationLandlord) {
-                ORG_PROPERTY_REGISTRATION_SURVEY_URL
-            } else {
-                INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL
-            }
-        model.addAttribute("propertyRegistrationSurveyUrl", surveyUrl)
         model.addAttribute("landlordDashboardUrl", LANDLORD_DASHBOARD_URL)
+        model.addAttribute("registerPropertyUrl", PROPERTY_REGISTRATION_ROUTE)
 
         // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
         val showLandlordReactivated =
