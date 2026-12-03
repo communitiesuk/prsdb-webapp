@@ -460,6 +460,7 @@ class LandlordService(
         restrictToLocalCouncil: Boolean = false,
         requestedPageIndex: Int = 0,
         pageSize: Int = MAX_ENTRIES_IN_LANDLORDS_SEARCH_PAGE,
+        isSystemOperatorView: Boolean = false,
     ): Page<LandlordSearchResultViewModel> {
         val lrn = RegistrationNumberDataModel.parseTypeOrNull(searchTerm, RegistrationNumberType.LANDLORD)
         val pageRequest = PageRequest.of(requestedPageIndex, pageSize)
@@ -489,6 +490,7 @@ class LandlordService(
             LandlordSearchResultViewModel.fromDataModel(
                 it,
                 backLinkService.storeCurrentUrlReturningKey(),
+                isSystemOperatorView,
             )
         }
     }

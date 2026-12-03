@@ -26,6 +26,11 @@
   padding-inline: govuk-spacing(2);
 }
 
+.prsd-dashboard__button-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 .prsd-dashboard__stretched-button-container {
   a {
     width: 100%;
