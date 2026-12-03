@@ -59,7 +59,7 @@ class LandlordService(
 
     fun getLastModifiedBy(landlord: IndividualLandlord): LandlordLastModifiedBy {
         val lastModifiedBy = landlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)
-        // A system operator changing their own landlord record does so as the landlord
+        // Checked before isSystemOperator because a system operator who is also this landlord changes their own record as the landlord
         if (lastModifiedBy == null || lastModifiedBy == landlord.baseUser.id) {
             return LandlordLastModifiedBy.Landlord(landlord.name)
         }
