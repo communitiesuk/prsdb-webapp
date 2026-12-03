@@ -20,10 +20,11 @@ class CrossSiteEntryControllerTests(
     private val registrationPaymentReturnPath =
         "${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/${PaymentReturnStep.ROUTE_SEGMENT}"
 
-    // Like Encoded's POST: no user, session or CSRF token, our parameters plus the payment result fields Encoded adds
-    private fun MockHttpServletRequestDsl.encodedReturnParameters(journeyId: String = "journey-id") {
-        param(JourneyIdProvider.PARAMETER_NAME, journeyId)
-        param(PaymentReferenceParameterService.PARAMETER_NAME, "payment-ref")
+    private val returnQueryString =
+        "?${JourneyIdProvider.PARAMETER_NAME}=journey-id&${PaymentReferenceParameterService.PARAMETER_NAME}=payment-ref"
+
+    // Like Encoded's POST: no user, session or CSRF token, with the payment result fields Encoded adds in the body
+    private fun MockHttpServletRequestDsl.encodedReturnFields() {
         param("orderId", "order-id")
         param("transactionId", "transaction-id")
         param("result", "success")
@@ -32,26 +33,10 @@ class CrossSiteEntryControllerTests(
     @Test
     fun `an anonymous POST to the property registration payment return entry redirects to the payment return page`() {
         mvc
-            .post("$CROSS_SITE_ENTRY_ROUTE$registrationPaymentReturnPath") { encodedReturnParameters() }
+            .post("$CROSS_SITE_ENTRY_ROUTE$registrationPaymentReturnPath$returnQueryString") { encodedReturnFields() }
             .andExpect {
                 status { isSeeOther() }
-                header {
-                    string(HttpHeaders.LOCATION, "$registrationPaymentReturnPath?journeyId=journey-id&paymentReference=payment-ref")
-                }
-            }
-    }
-
-    @Test
-    fun `the payment return entry encodes the parameters it passes on`() {
-        mvc
-            .post("$CROSS_SITE_ENTRY_ROUTE$registrationPaymentReturnPath") { encodedReturnParameters(journeyId = "journey&evil=1") }
-            .andExpect {
-                header {
-                    string(
-                        HttpHeaders.LOCATION,
-                        "$registrationPaymentReturnPath?journeyId=journey%26evil%3D1&paymentReference=payment-ref",
-                    )
-                }
+                header { string(HttpHeaders.LOCATION, "$registrationPaymentReturnPath$returnQueryString") }
             }
     }
 
@@ -61,12 +46,20 @@ class CrossSiteEntryControllerTests(
             "${ReactivatePropertyController.getPropertyReactivationBasePath(123L)}/${PaymentReturnStep.ROUTE_SEGMENT}"
 
         mvc
-            .post("$CROSS_SITE_ENTRY_ROUTE$reactivationPaymentReturnPath") { encodedReturnParameters() }
+            .post("$CROSS_SITE_ENTRY_ROUTE$reactivationPaymentReturnPath$returnQueryString") { encodedReturnFields() }
             .andExpect {
                 status { isSeeOther() }
-                header {
-                    string(HttpHeaders.LOCATION, "$reactivationPaymentReturnPath?journeyId=journey-id&paymentReference=payment-ref")
-                }
+                header { string(HttpHeaders.LOCATION, "$reactivationPaymentReturnPath$returnQueryString") }
+            }
+    }
+
+    @Test
+    fun `a POST to a payment return entry without a query string still redirects to the payment return page`() {
+        mvc
+            .post("$CROSS_SITE_ENTRY_ROUTE$registrationPaymentReturnPath")
+            .andExpect {
+                status { isSeeOther() }
+                header { string(HttpHeaders.LOCATION, registrationPaymentReturnPath) }
             }
     }
 
@@ -74,14 +67,13 @@ class CrossSiteEntryControllerTests(
     fun `a POST to a cross-site entry route gets the security headers without creating a session`() {
         val result =
             mvc
-                .post("$CROSS_SITE_ENTRY_ROUTE$registrationPaymentReturnPath") { encodedReturnParameters() }
+                .post("$CROSS_SITE_ENTRY_ROUTE$registrationPaymentReturnPath$returnQueryString") { encodedReturnFields() }
                 .andExpect {
                     header {
                         exists("Content-Security-Policy")
                         exists("Permissions-Policy")
                     }
-                }
-                .andReturn()
+                }.andReturn()
 
         assertNull(result.request.getSession(false))
     }

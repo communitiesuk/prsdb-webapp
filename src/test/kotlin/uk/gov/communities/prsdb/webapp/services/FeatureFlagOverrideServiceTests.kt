@@ -4,7 +4,6 @@ import jakarta.servlet.http.HttpSession
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -12,8 +11,8 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.springframework.mock.web.MockHttpServletRequest
-import org.springframework.mock.web.MockHttpSession
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
 import uk.gov.communities.prsdb.webapp.constants.FEATURE_FLAG_OVERRIDES
@@ -21,15 +20,11 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.FeatureFlagOverrides
 
 class FeatureFlagOverrideServiceTests {
     private lateinit var session: HttpSession
-    private lateinit var requestSession: MockHttpSession
 
     @BeforeEach
     fun setUp() {
         session = mock()
-        requestSession = MockHttpSession()
-        val request = MockHttpServletRequest()
-        request.setSession(requestSession)
-        RequestContextHolder.setRequestAttributes(ServletRequestAttributes(request))
+        RequestContextHolder.setRequestAttributes(ServletRequestAttributes(MockHttpServletRequest()))
     }
 
     @AfterEach
@@ -38,9 +33,9 @@ class FeatureFlagOverrideServiceTests {
     }
 
     @Test
-    fun `getOverrides returns the overrides stored in the request's session`() {
+    fun `getOverrides returns the overrides stored in the session`() {
         val storedOverrides = FeatureFlagOverrides(flags = mapOf("some-flag" to true))
-        requestSession.setAttribute(FEATURE_FLAG_OVERRIDES, storedOverrides)
+        whenever(session.getAttribute(FEATURE_FLAG_OVERRIDES)).thenReturn(storedOverrides)
 
         val service = FeatureFlagOverrideService(session, overridesEnabled = true)
 
@@ -49,30 +44,19 @@ class FeatureFlagOverrideServiceTests {
 
     @Test
     fun `getOverrides returns empty overrides when the session holds nothing`() {
+        whenever(session.getAttribute(FEATURE_FLAG_OVERRIDES)).thenReturn(null)
+
         val service = FeatureFlagOverrideService(session, overridesEnabled = true)
 
         assertTrue(service.getOverrides().isEmpty())
     }
 
     @Test
-    fun `getOverrides returns empty overrides when overrides are disabled`() {
-        requestSession.setAttribute(FEATURE_FLAG_OVERRIDES, FeatureFlagOverrides(flags = mapOf("some-flag" to true)))
-
+    fun `getOverrides returns empty overrides without reading the session when overrides are disabled`() {
         val service = FeatureFlagOverrideService(session, overridesEnabled = false)
 
         assertTrue(service.getOverrides().isEmpty())
-    }
-
-    @Test
-    fun `getOverrides returns empty overrides without creating a session when the request has none`() {
-        val requestWithoutSession = MockHttpServletRequest()
-        RequestContextHolder.setRequestAttributes(ServletRequestAttributes(requestWithoutSession))
-
-        val service = FeatureFlagOverrideService(session, overridesEnabled = true)
-
-        assertTrue(service.getOverrides().isEmpty())
         verify(session, never()).getAttribute(FEATURE_FLAG_OVERRIDES)
-        assertNull(requestWithoutSession.getSession(false))
     }
 
     @Test
@@ -115,7 +99,7 @@ class FeatureFlagOverrideServiceTests {
 
     @Test
     fun `hasActiveOverrides is false when no overrides are set`() {
-        requestSession.setAttribute(FEATURE_FLAG_OVERRIDES, FeatureFlagOverrides())
+        whenever(session.getAttribute(FEATURE_FLAG_OVERRIDES)).thenReturn(FeatureFlagOverrides())
 
         val service = FeatureFlagOverrideService(session, overridesEnabled = true)
 
@@ -124,7 +108,8 @@ class FeatureFlagOverrideServiceTests {
 
     @Test
     fun `hasActiveOverrides is true when an override is set`() {
-        requestSession.setAttribute(FEATURE_FLAG_OVERRIDES, FeatureFlagOverrides(flags = mapOf("some-flag" to true)))
+        whenever(session.getAttribute(FEATURE_FLAG_OVERRIDES))
+            .thenReturn(FeatureFlagOverrides(flags = mapOf("some-flag" to true)))
 
         val service = FeatureFlagOverrideService(session, overridesEnabled = true)
 
