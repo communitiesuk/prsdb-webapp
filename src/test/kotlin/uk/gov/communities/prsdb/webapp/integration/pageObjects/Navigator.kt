@@ -100,6 +100,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SelectAddre
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorLandlordNotesFormPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorPropertyNotesFormPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorTeamMembersPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorViewLandlordDetailsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.TeamMembersPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.acceptInvitationJourneyPages.CheckAnswersPage
@@ -1651,6 +1652,30 @@ class Navigator(
     fun startActingAsLandlord(id: Long): ActingAsLandlordDashboardPage {
         goToLandlordDetailsAsASystemOperator(id).actAsLandlordButton.clickAndWait()
         return createValidPage(page, ActingAsLandlordDashboardPage::class)
+    }
+
+    fun startActingAsOrganisationAdministrator(
+        organisationId: Long,
+        memberName: String,
+    ): ActingAsLandlordDashboardPage {
+        goToSystemOperatorTeamMembers(organisationId).actAsAdministratorButton(memberName).clickAndWait()
+        return createValidPage(page, ActingAsLandlordDashboardPage::class)
+    }
+
+    fun startActingAsOrganisationEditor(
+        organisationId: Long,
+        memberName: String,
+        editorCount: Int,
+    ): ActingAsLandlordDashboardPage {
+        val teamMembersPage = goToSystemOperatorTeamMembers(organisationId)
+        teamMembersPage.tabs.goToEditors(editorCount)
+        teamMembersPage.actAsEditorButton(memberName).clickAndWait()
+        return createValidPage(page, ActingAsLandlordDashboardPage::class)
+    }
+
+    private fun goToSystemOperatorTeamMembers(organisationId: Long): SystemOperatorTeamMembersPage {
+        goToLandlordDetailsAsASystemOperator(organisationId).viewTeamMembersLink.clickAndWait()
+        return createValidPage(page, SystemOperatorTeamMembersPage::class, mapOf("id" to organisationId.toString()))
     }
 
     fun goToSystemOperatorLandlordNotesForm(id: Long): SystemOperatorLandlordNotesFormPage {

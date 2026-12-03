@@ -21,9 +21,16 @@ class ActingAsLandlordSessionService(
 
     // Redirect straight to the acting route rather than relying on ActingAsLandlordRedirectFilter, as flash attributes
     // are only delivered to the exact path redirected to
-    fun getLandlordPathForCurrentUser(landlordPath: String): String =
-        if (isActingAsLandlord()) "/$SYSTEM_OPERATOR_PATH_SEGMENT$landlordPath" else landlordPath
+    fun getLandlordPathForCurrentUser(landlordPath: String): String = getLandlordPathForSession(session, landlordPath)
 
     fun getActingSystemOperatorId(): String? =
         (SecurityContextHolder.getContext().authentication as? ActingAsLandlordAuthenticationToken)?.systemOperatorId
+
+    companion object {
+        // For callers that aren't Spring beans, e.g. journey destinations
+        fun getLandlordPathForSession(
+            session: HttpSession?,
+            landlordPath: String,
+        ): String = if (session?.getAttribute(ACTING_AS_USER_ID) != null) "/$SYSTEM_OPERATOR_PATH_SEGMENT$landlordPath" else landlordPath
+    }
 }

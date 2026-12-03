@@ -17,6 +17,9 @@ import org.springframework.web.servlet.FlashMap
 import org.springframework.web.servlet.ModelAndView
 import org.springframework.web.servlet.support.RequestContextUtils
 import org.springframework.web.servlet.view.RedirectView
+import uk.gov.communities.prsdb.webapp.constants.ACTING_AS_USER_ID
+import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
@@ -205,6 +208,33 @@ class DestinationTests {
         assertEquals("redirect:http://example.com", modelAndView.viewName)
         assertEquals("value1", modelAndView.model["param1"])
         assertNull(modelAndView.model["bannerKey"])
+    }
+
+    @Test
+    fun `ExternalUrl Destination with flash attributes redirects a landlord url to the acting route when acting as a landlord`() {
+        // Arrange
+        setRequestContext()
+        mockRequest.session!!.setAttribute(ACTING_AS_USER_ID, "landlord-user-id")
+        val destination = Destination.ExternalUrl("/$LANDLORD_PATH_SEGMENT/team-members").withFlashAttribute("bannerKey", "bannerValue")
+
+        // Act
+        val modelAndView = destination.toModelAndView()
+
+        // Assert
+        assertEquals("redirect:/$SYSTEM_OPERATOR_PATH_SEGMENT/$LANDLORD_PATH_SEGMENT/team-members", modelAndView.viewName)
+    }
+
+    @Test
+    fun `ExternalUrl Destination with flash attributes redirects to the landlord url when not acting as a landlord`() {
+        // Arrange
+        setRequestContext()
+        val destination = Destination.ExternalUrl("/$LANDLORD_PATH_SEGMENT/team-members").withFlashAttribute("bannerKey", "bannerValue")
+
+        // Act
+        val modelAndView = destination.toModelAndView()
+
+        // Assert
+        assertEquals("redirect:/$LANDLORD_PATH_SEGMENT/team-members", modelAndView.viewName)
     }
 
     @Test
