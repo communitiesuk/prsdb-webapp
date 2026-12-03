@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManagerFactory
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -48,6 +49,8 @@ import java.sql.Date
 import java.time.LocalDate
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
@@ -265,6 +268,146 @@ class PropertyReactivationPaymentPersistenceTests : IntegrationTestWithMutableDa
         }
     }
 
+    @Test
+    fun `a landlord returning from GOV UK Pay after a joint landlord started a newer payment is not charged`() {
+        JourneyTestHelper.setMockUser(LANDLORD_1_USER_ID)
+        val supersededPaymentId = storePaymentMatchingTodaysQuote()
+        stubGovUkPayCreatePayment { "joint-landlord-payment-id" }
+        JourneyTestHelper.setMockUser(LANDLORD_2_USER_ID)
+        withOpenInViewEntityManager { paymentService.createPropertyReactivationPayment(JOINT_PROPERTY_ID, JOURNEY_ID, EMAIL, quote) }
+
+        JourneyTestHelper.setMockUser(LANDLORD_1_USER_ID)
+        val status = finaliseReactivationPayment(supersededPaymentId)
+
+        assertEquals(PaymentStatus.CANCELLED, status)
+        verify(mockGovUkPayClient, never()).capturePayment(any(), any())
+        assertFalse(isJointPropertyActive())
+        assertEquals(
+            "joint-landlord-payment-id",
+            paymentRepository.findByAssociatedProperty_IdAndStatus(JOINT_PROPERTY_ID, PaymentStatus.CREATED)?.paymentId,
+        )
+    }
+
+    @Test
+    fun `starting a payment while a joint landlord's payment is finalising waits for it, then throws without creating a payment`() {
+        JourneyTestHelper.setMockUser(LANDLORD_1_USER_ID)
+        val paymentId = storePaymentMatchingTodaysQuote()
+        val changesApplied = CountDownLatch(1)
+        val commitChanges = CountDownLatch(1)
+
+        withExecutor { executor ->
+            try {
+                val finalisation =
+                    executor.submit<PaymentStatus> {
+                        asLandlordInNewRequest(LANDLORD_1_USER_ID) {
+                            finaliseReactivationPayment(paymentId, afterChanges = pauseUntil(changesApplied, commitChanges))
+                        }
+                    }
+                assertTrue(changesApplied.await(TIMEOUT_SECONDS, TimeUnit.SECONDS), "The changes were not applied")
+
+                val paymentStart =
+                    executor.submit<PaymentCreationResult> {
+                        asLandlordInNewRequest(LANDLORD_2_USER_ID) {
+                            withOpenInViewEntityManager {
+                                paymentService.createPropertyReactivationPayment(JOINT_PROPERTY_ID, JOURNEY_ID, EMAIL, quote)
+                            }
+                        }
+                    }
+                assertThrows<TimeoutException>("Starting the payment did not wait") { paymentStart.get(500, TimeUnit.MILLISECONDS) }
+                commitChanges.countDown()
+
+                assertEquals(PaymentStatus.SUCCEEDED, finalisation.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                val exception = assertThrows<ExecutionException> { paymentStart.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) }
+                assertInstanceOf(PropertyAlreadyReactivatedException::class.java, exception.cause)
+                verify(mockGovUkPayClient, never()).createPayment(any())
+                verify(mockGovUkPayClient).capturePayment(paymentId)
+                assertTrue(isJointPropertyActive())
+            } finally {
+                commitChanges.countDown()
+            }
+        }
+    }
+
+    @Test
+    fun `reactivating without payment while a joint landlord's payment is finalising waits for it, then reactivates nothing`() {
+        JourneyTestHelper.setMockUser(LANDLORD_1_USER_ID)
+        val paymentId = storePaymentMatchingTodaysQuote()
+        val changesApplied = CountDownLatch(1)
+        val commitChanges = CountDownLatch(1)
+
+        withExecutor { executor ->
+            try {
+                val finalisation =
+                    executor.submit<PaymentStatus> {
+                        asLandlordInNewRequest(LANDLORD_1_USER_ID) {
+                            finaliseReactivationPayment(paymentId, afterChanges = pauseUntil(changesApplied, commitChanges))
+                        }
+                    }
+                assertTrue(changesApplied.await(TIMEOUT_SECONDS, TimeUnit.SECONDS), "The changes were not applied")
+
+                val freeReactivation =
+                    executor.submit<Unit> {
+                        asLandlordInNewRequest(LANDLORD_2_USER_ID) {
+                            propertyReactivationService.reactivatePropertyWithoutPayment(JOINT_PROPERTY_ID, PropertyReactivationDataModel())
+                        }
+                    }
+                assertThrows<TimeoutException>("The reactivation did not wait") { freeReactivation.get(500, TimeUnit.MILLISECONDS) }
+                commitChanges.countDown()
+
+                assertEquals(PaymentStatus.SUCCEEDED, finalisation.get(TIMEOUT_SECONDS, TimeUnit.SECONDS))
+                val exception = assertThrows<ExecutionException> { freeReactivation.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) }
+                assertInstanceOf(PropertyAlreadyReactivatedException::class.java, exception.cause)
+                verify(mockGovUkPayClient).capturePayment(paymentId)
+                assertEquals(
+                    paymentRepository.findById(paymentId).get().forPeriodEnding,
+                    propertyOwnershipRepository.findById(JOINT_PROPERTY_ID).get().renewalDate,
+                )
+            } finally {
+                commitChanges.countDown()
+            }
+        }
+    }
+
+    @Test
+    fun `finalising a payment while a joint landlord reactivates without payment cancels it without capturing it`() {
+        JourneyTestHelper.setMockUser(LANDLORD_1_USER_ID)
+        val paymentId = storePaymentMatchingTodaysQuote()
+        val paymentClaimed = CountDownLatch(1)
+        val applyChanges = CountDownLatch(1)
+
+        withExecutor { executor ->
+            try {
+                // Paused after claiming the payment but before claiming the property, so the free reactivation claims it first
+                val finalisation =
+                    executor.submit<PaymentStatus> {
+                        asLandlordInNewRequest(LANDLORD_1_USER_ID) {
+                            finaliseReactivationPayment(paymentId, beforeChanges = pauseUntil(paymentClaimed, applyChanges))
+                        }
+                    }
+                assertTrue(paymentClaimed.await(TIMEOUT_SECONDS, TimeUnit.SECONDS), "The payment was not claimed")
+
+                // This commits, then waits to cancel the payment until the finalisation releases it
+                val freeReactivation =
+                    executor.submit<Unit> {
+                        asLandlordInNewRequest(LANDLORD_2_USER_ID) {
+                            propertyReactivationService.reactivatePropertyWithoutPayment(JOINT_PROPERTY_ID, PropertyReactivationDataModel())
+                        }
+                    }
+                waitUntil("the free reactivation committed") { isJointPropertyActive() }
+                applyChanges.countDown()
+
+                val exception = assertThrows<ExecutionException> { finalisation.get(TIMEOUT_SECONDS, TimeUnit.SECONDS) }
+                assertInstanceOf(PropertyAlreadyReactivatedException::class.java, exception.cause)
+                freeReactivation.get(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                verify(mockGovUkPayClient, never()).capturePayment(any(), any())
+                verify(mockGovUkPayClient).cancelPayment(paymentId)
+                assertEquals(PaymentStatus.CANCELLED, paymentRepository.findStatusByPaymentId(paymentId))
+            } finally {
+                applyChanges.countDown()
+            }
+        }
+    }
+
     // createPropertyReactivationPayment isn't transactional, so it relies on the web request's open-in-view persistence context
     private fun <T> withOpenInViewEntityManager(action: () -> T): T {
         val entityManager = entityManagerFactory.createEntityManager()
@@ -317,10 +460,65 @@ class PropertyReactivationPaymentPersistenceTests : IntegrationTestWithMutableDa
             ).paymentId
     }
 
-    private fun finaliseReactivationPayment(paymentId: String) =
-        paymentService.finalisePayment(paymentId, PaymentStatus.CAPTURABLE) {
-            propertyReactivationService.reactivatePropertyWithPayment(it, PropertyReactivationDataModel())
+    private fun finaliseReactivationPayment(
+        paymentId: String,
+        beforeChanges: () -> Unit = {},
+        afterChanges: () -> Unit = {},
+    ) = paymentService.finalisePayment(paymentId, PaymentStatus.CAPTURABLE) {
+        beforeChanges()
+        propertyReactivationService.reactivatePropertyWithPayment(it, PropertyReactivationDataModel())
+        afterChanges()
+    }
+
+    private fun isJointPropertyActive() =
+        jdbcTemplate.queryForObject("SELECT is_active FROM property_ownership WHERE id = ?", Boolean::class.java, JOINT_PROPERTY_ID)!!
+
+    private fun pauseUntil(
+        reached: CountDownLatch,
+        resume: CountDownLatch,
+    ): () -> Unit =
+        {
+            reached.countDown()
+            check(resume.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)) { "Timed out waiting to resume" }
         }
+
+    private fun waitUntil(
+        description: String,
+        condition: () -> Boolean,
+    ) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS)
+        while (!condition()) {
+            check(System.nanoTime() < deadline) { "Timed out waiting until $description" }
+            Thread.sleep(50)
+        }
+    }
+
+    private fun withExecutor(action: (ExecutorService) -> Unit) {
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            action(executor)
+        } finally {
+            executor.shutdown()
+            executor.awaitTermination(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        }
+    }
+
+    // Each concurrent request has its own user and session, which Spring holds per thread
+    private fun <T> asLandlordInNewRequest(
+        userId: String,
+        action: () -> T,
+    ): T {
+        JourneyTestHelper.setMockUser(userId)
+        RequestContextHolder.setRequestAttributes(
+            ServletRequestAttributes(MockHttpServletRequest().also { it.setSession(MockHttpSession()) }),
+        )
+        try {
+            return action()
+        } finally {
+            SecurityContextHolder.clearContext()
+            RequestContextHolder.resetRequestAttributes()
+        }
+    }
 
     companion object {
         private const val JOINT_PROPERTY_ID = 2L

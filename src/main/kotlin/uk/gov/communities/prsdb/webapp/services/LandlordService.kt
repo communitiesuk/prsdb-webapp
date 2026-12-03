@@ -21,6 +21,7 @@ import uk.gov.communities.prsdb.webapp.exceptions.RepositoryQueryTimeoutExceptio
 import uk.gov.communities.prsdb.webapp.exceptions.UpdateConflictException
 import uk.gov.communities.prsdb.webapp.helpers.extensions.StringExtensions.Companion.toNormalizedEmail
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.EntityLastModifiedBy
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.updateModels.IndividualLandlordUpdateModel
@@ -50,10 +51,25 @@ class LandlordService(
     private val absoluteUrlProvider: AbsoluteUrlProvider,
     private val organisationGoverningBodyMemberService: OrganisationGoverningBodyMemberService,
     private val currentUserService: CurrentUserService,
+    private val systemOperatorService: SystemOperatorService,
 ) {
     fun retrieveLandlordById(id: Long): Landlord? = landlordRepository.findById(id).orElse(null)
 
     fun getAnniversary(landlordId: Long): MonthDay? = retrieveLandlordById(landlordId)?.anniversary
+
+    fun getLastModifiedBy(landlord: IndividualLandlord): EntityLastModifiedBy {
+        val lastModifiedBy = landlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)
+        // Checked before isSystemOperator because a system operator who is also this landlord changes their own record as the landlord
+        if (lastModifiedBy == null || lastModifiedBy == landlord.baseUser.id) {
+            return EntityLastModifiedBy.Landlord(landlord.name)
+        }
+        if (systemOperatorService.isSystemOperator(lastModifiedBy)) {
+            return EntityLastModifiedBy.SystemOperator
+        }
+        // Another landlord can change this record, e.g. reactivating a jointly owned property reactivates every landlord on it
+        val otherLandlord = userToLandlordService.getLandlordForBaseUserIdOrNull(lastModifiedBy)
+        return EntityLastModifiedBy.Landlord(otherLandlord?.name ?: landlord.name)
+    }
 
     @Transactional
     fun updateSystemOperatorNotes(
@@ -444,6 +460,7 @@ class LandlordService(
         restrictToLocalCouncil: Boolean = false,
         requestedPageIndex: Int = 0,
         pageSize: Int = MAX_ENTRIES_IN_LANDLORDS_SEARCH_PAGE,
+        isSystemOperatorView: Boolean = false,
     ): Page<LandlordSearchResultViewModel> {
         val lrn = RegistrationNumberDataModel.parseTypeOrNull(searchTerm, RegistrationNumberType.LANDLORD)
         val pageRequest = PageRequest.of(requestedPageIndex, pageSize)
@@ -473,6 +490,7 @@ class LandlordService(
             LandlordSearchResultViewModel.fromDataModel(
                 it,
                 backLinkService.storeCurrentUrlReturningKey(),
+                isSystemOperatorView,
             )
         }
     }

@@ -39,6 +39,12 @@ class AcceptOrganisationInvitationSinglePageTests : IntegrationTestWithImmutable
         }
 
         @Test
+        fun `the full name input has the name autocomplete attribute`() {
+            val fullNamePage = navigator.goToAcceptOrganisationalLandlordInvitationFullNamePage()
+            assertThat(fullNamePage.form.nameInput.locator).hasAttribute("autocomplete", "name")
+        }
+
+        @Test
         fun `submitting an empty full name returns an error`(page: Page) {
             // Arrange
             val fullNamePage = navigator.goToAcceptOrganisationalLandlordInvitationFullNamePage()

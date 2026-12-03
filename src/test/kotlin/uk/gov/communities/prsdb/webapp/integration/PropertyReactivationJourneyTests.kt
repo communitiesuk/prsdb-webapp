@@ -12,22 +12,33 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.bean.override.mockito.MockitoBean
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+import uk.gov.communities.prsdb.webapp.clients.EncodedClient
 import uk.gov.communities.prsdb.webapp.clients.EpcRegisterClient
+import uk.gov.communities.prsdb.webapp.clients.GovUkPayClient
+import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
+import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.EIC_VALIDITY_YEARS
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
+import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController
+import uk.gov.communities.prsdb.webapp.database.entity.Payment
+import uk.gov.communities.prsdb.webapp.database.repository.PaymentRepository
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
+import uk.gov.communities.prsdb.webapp.helpers.PaymentHelper
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Link
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.PostForm
@@ -69,6 +80,8 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRea
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.LicensingTypeFormPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.NumberOfHouseholdsFormPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.NumberOfPeopleFormPagePropertyReactivation
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.PaymentFailedFormPagePropertyReactivation
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.PaymentSummaryFormPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.RentAmountFormPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.RentFrequencyFormPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.RentIncludesBillsFormPagePropertyReactivation
@@ -76,14 +89,32 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRea
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.UploadEicFormPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.UploadEicrFormPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.UploadGasCertFormPagePropertyReactivation
+import uk.gov.communities.prsdb.webapp.journeys.JourneyIdProvider
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentFailedStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentReturnStep
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCreateOrderRequest
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedGovUkPayAttributes
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyReactivationConfirmationEmail
+import uk.gov.communities.prsdb.webapp.services.AbsoluteUrlProvider
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
+import uk.gov.communities.prsdb.webapp.services.PaymentReferenceParameterService
+import uk.gov.communities.prsdb.webapp.testHelpers.MotoPaymentTestHelper
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockEpcData
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockGovUkPayData
 import java.math.BigDecimal
+import java.net.URI
 import java.nio.file.Path
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import java.util.UUID
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-local.sql") {
     companion object {
@@ -91,6 +122,7 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
         const val INACTIVE_PROPERTY_WITH_NO_DETAILS_TO_PROVIDE_LATER = 6L
         const val INACTIVE_PROPERTY_OWNED_BY_ANOTHER_LANDLORD = 2L
         const val INACTIVE_PROPERTY_REGISTERED_AGAIN_BY_ANOTHER_LANDLORD = 53L
+        const val INACTIVE_PROPERTY_WITH_PAYMENT_DUE = 59L
         const val ACTIVE_PROPERTY = 1L
     }
 
@@ -102,9 +134,52 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
     @MockitoBean
     private lateinit var confirmationEmailSender: EmailNotificationService<PropertyReactivationConfirmationEmail>
 
+    @MockitoBean
+    private lateinit var govUkPayClient: GovUkPayClient
+
+    @MockitoBean
+    private lateinit var encodedClient: EncodedClient
+
+    @MockitoSpyBean
+    private lateinit var absoluteUrlProvider: AbsoluteUrlProvider
+
+    @Autowired
+    private lateinit var paymentRepository: PaymentRepository
+
+    // Read on server threads
+    @Volatile
+    private var govUkPayPaymentStatus = GovUkPayPaymentStatus.CAPTURABLE
+
     @BeforeEach
     fun stubEpcLookup() {
         whenever(epcRegisterClient.getByUprn(any())).thenReturn(MockEpcData.createEpcRegisterClientEpcFoundResponse())
+    }
+
+    @BeforeEach
+    fun stubGovUkPay() {
+        doAnswer { invocation ->
+            URI(
+                "http://localhost:$port" +
+                    ReactivatePropertyController.getPropertyReactivationBasePath(invocation.getArgument(0)) +
+                    "/${PaymentReturnStep.ROUTE_SEGMENT}" +
+                    "?${JourneyIdProvider.PARAMETER_NAME}=${invocation.getArgument<String>(1)}" +
+                    "&${PaymentReferenceParameterService.PARAMETER_NAME}=${invocation.getArgument<String>(2)}",
+            )
+        }.whenever(absoluteUrlProvider).buildPropertyReactivationPaymentReturnUri(any(), any(), any())
+        // The fake GOV.UK Pay sends the user straight back to the return URL, as if they had completed the card details pages
+        whenever(govUkPayClient.createPayment(any())).thenAnswer { invocation ->
+            val request = invocation.getArgument<GovUkPayCreatePaymentRequest>(0)
+            MockGovUkPayData.createGovUkPayCreatedPayment(
+                paymentId = "test-payment-${UUID.randomUUID()}",
+                amount = request.amount,
+                reference = request.reference,
+                nextUrl = request.returnUrl,
+            )
+        }
+        govUkPayPaymentStatus = GovUkPayPaymentStatus.CAPTURABLE
+        whenever(govUkPayClient.getPayment(any(), any())).thenAnswer { invocation ->
+            MockGovUkPayData.createGovUkPayPayment(paymentId = invocation.getArgument(0), status = govUkPayPaymentStatus)
+        }
     }
 
     @Test
@@ -155,7 +230,9 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
         assertThat(confirmMissingCompliancePage.electricalSectionHeading).isVisible()
         confirmMissingCompliancePage.submitYes()
 
-        assertPageIs(page, ConfirmationPagePropertyReactivation::class, urlArguments)
+        val confirmationPage = assertPageIs(page, ConfirmationPagePropertyReactivation::class, urlArguments)
+        assertThat(confirmationPage.paymentSummaryHeading).isHidden()
+        verify(govUkPayClient, never()).createPayment(any())
         assertEquals(true, isPropertyActive(jdbcTemplate, INACTIVE_PROPERTY_WITH_ALL_DETAILS_TO_PROVIDE_LATER))
 
         val savedPropertyOwnership =
@@ -347,6 +424,8 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
         val confirmationPage = assertPageIs(page, ConfirmationPagePropertyReactivation::class, noDetailsUrlArguments)
         assertThat(confirmationPage.jointLandlordsHeading).isHidden()
         assertThat(confirmationPage.landlordAccountHeading).isHidden()
+        assertThat(confirmationPage.paymentSummaryHeading).isHidden()
+        verify(govUkPayClient, never()).createPayment(any())
         assertEquals(true, isPropertyActive(jdbcTemplate, INACTIVE_PROPERTY_WITH_NO_DETAILS_TO_PROVIDE_LATER))
         verify(confirmationEmailSender).sendEmail(any(), argThat { !landlordReactivated && paymentDetails == null })
     }
@@ -636,6 +715,164 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
             assertThat(confirmationPage.reactivationDetailsHeading).isVisible()
             assertThat(confirmationPage.landlordAccountText).hasText("Your landlord account is now active.")
             assertThat(confirmationPage.jointLandlordsHeading).isHidden()
+            assertThat(confirmationPage.paymentSummaryHeading).isHidden()
+            verify(govUkPayClient, never()).createPayment(any())
+        }
+    }
+
+    @Nested
+    inner class WhenPaymentIsDue : NestedIntegrationTestWithMutableData("data-local.sql") {
+        private val paymentDueUrlArguments = mapOf("propertyOwnershipId" to INACTIVE_PROPERTY_WITH_PAYMENT_DUE.toString())
+
+        @Test
+        fun `a landlord pays to reactivate the property`(
+            page: Page,
+            @Autowired jdbcTemplate: JdbcTemplate,
+        ) {
+            navigator.goToPropertyReactivationInfoPage(INACTIVE_PROPERTY_WITH_PAYMENT_DUE).submit()
+
+            val paymentSummaryPage = assertPageIs(page, PaymentSummaryFormPagePropertyReactivation::class, paymentDueUrlArguments)
+            assertThat(paymentSummaryPage.insetText).containsText("Your property will be reactivated when you pay.")
+            submitPaymentSummaryAndWaitForRedirectTo(page, CONFIRMATION_PATH_SEGMENT)
+
+            assertPageIs(page, ConfirmationPagePropertyReactivation::class, paymentDueUrlArguments)
+            val payment = getCreatedPayment()
+            assertEquals(PaymentStatus.SUCCEEDED, payment.status)
+            verify(govUkPayClient).capturePayment(payment.paymentId)
+            assertEquals(true, isPropertyActive(jdbcTemplate, INACTIVE_PROPERTY_WITH_PAYMENT_DUE))
+        }
+
+        @Test
+        fun `the confirmation page shows the payment`(page: Page) {
+            val confirmationPage = payToReactivate(page)
+
+            val payment = getCreatedPayment()
+            val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)
+            assertThat(confirmationPage.paymentSummaryHeading).isVisible()
+            assertThat(confirmationPage.paymentSummaryList.paymentRow.value)
+                .containsText(PaymentHelper.formatPence(payment.amountInPence))
+            assertThat(confirmationPage.paymentSummaryList.paymentDateRow.value)
+                .containsText(payment.quoteDate.format(dateFormatter))
+            assertThat(confirmationPage.paymentSummaryList.renewalDateRow.value)
+                .containsText(payment.forPeriodEnding.format(dateFormatter))
+        }
+
+        @Test
+        fun `the confirmation email includes the payment`(page: Page) {
+            payToReactivate(page)
+
+            val payment = getCreatedPayment()
+            verify(confirmationEmailSender).sendEmail(
+                any(),
+                argThat {
+                    paymentDetails?.amountInPence == payment.amountInPence &&
+                        paymentDetails?.renewalDate == payment.forPeriodEnding
+                },
+            )
+        }
+
+        @Test
+        fun `a declined payment does not reactivate the property`(
+            page: Page,
+            @Autowired jdbcTemplate: JdbcTemplate,
+        ) {
+            val paymentFailedPage = submitDeclinedPayment(page)
+
+            assertThat(paymentFailedPage.heading).containsText("Your payment has been declined")
+            assertThat(paymentFailedPage.notReactivatedText)
+                .containsText("You must pay the property fee to complete your property reactivation.")
+            assertEquals(PaymentStatus.FAILED, getCreatedPayment().status)
+            assertEquals(false, isPropertyActive(jdbcTemplate, INACTIVE_PROPERTY_WITH_PAYMENT_DUE))
+            verify(confirmationEmailSender, never()).sendEmail(any(), any())
+        }
+
+        @Test
+        fun `a landlord can try paying again after a declined payment`(page: Page) {
+            val paymentFailedPage = submitDeclinedPayment(page)
+
+            paymentFailedPage.tryAgainLink.clickAndWait()
+
+            assertPageIs(page, PaymentSummaryFormPagePropertyReactivation::class, paymentDueUrlArguments)
+        }
+
+        private fun payToReactivate(page: Page): ConfirmationPagePropertyReactivation {
+            navigator.goToPropertyReactivationInfoPage(INACTIVE_PROPERTY_WITH_PAYMENT_DUE).submit()
+            submitPaymentSummaryAndWaitForRedirectTo(page, CONFIRMATION_PATH_SEGMENT)
+            return assertPageIs(page, ConfirmationPagePropertyReactivation::class, paymentDueUrlArguments)
+        }
+
+        private fun submitDeclinedPayment(page: Page): PaymentFailedFormPagePropertyReactivation {
+            govUkPayPaymentStatus = GovUkPayPaymentStatus.FAILED
+            navigator.goToPropertyReactivationInfoPage(INACTIVE_PROPERTY_WITH_PAYMENT_DUE).submit()
+            submitPaymentSummaryAndWaitForRedirectTo(page, PaymentFailedStep.ROUTE_SEGMENT)
+            return assertPageIs(page, PaymentFailedFormPagePropertyReactivation::class, paymentDueUrlArguments)
+        }
+
+        private fun submitPaymentSummaryAndWaitForRedirectTo(
+            page: Page,
+            routeSegment: String,
+        ) {
+            assertPageIs(page, PaymentSummaryFormPagePropertyReactivation::class, paymentDueUrlArguments).form.submit()
+            val basePath = ReactivatePropertyController.getPropertyReactivationBasePath(INACTIVE_PROPERTY_WITH_PAYMENT_DUE)
+            page.waitForURL { url -> url.contains("$basePath/$routeSegment") }
+        }
+
+        private fun getCreatedPayment(): Payment {
+            val requestCaptor = argumentCaptor<GovUkPayCreatePaymentRequest>()
+            verify(govUkPayClient).createPayment(requestCaptor.capture())
+            return paymentRepository.findAll().single { it.reference == requestCaptor.firstValue.reference }
+        }
+    }
+
+    @Nested
+    inner class WhenASystemOperatorIsActingAsTheLandlord :
+        NestedIntegrationTestWithMutableData(
+            listOf("data-local.sql", "data-overlay-payment-due-property-belongs-to-landlord-2.sql"),
+        ) {
+        @Test
+        fun `submitting the payment summary creates a MOTO payment and redirects to Encoded`(page: Page) {
+            featureFlagManager.enableFeature(ACT_AS_LANDLORD)
+            MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
+            val actedAsLandlordId = 2L
+            val actedAsLandlordUserId = "urn:fdc:gov.uk:2022:ABCDE"
+
+            navigator.startActingAsLandlord(actedAsLandlordId)
+            navigator.goToPropertyReactivationInfoPage(INACTIVE_PROPERTY_WITH_PAYMENT_DUE).submit()
+            val paymentSummaryPage =
+                assertPageIs(
+                    page,
+                    PaymentSummaryFormPagePropertyReactivation::class,
+                    mapOf("propertyOwnershipId" to INACTIVE_PROPERTY_WITH_PAYMENT_DUE.toString()),
+                )
+
+            // Playwright can't route redirected requests, so this checks the browser is sent to the PayNow page (which doesn't resolve)
+            page.waitForRequest(MotoPaymentTestHelper.PAY_NOW_URL) { paymentSummaryPage.form.submit() }
+
+            verify(govUkPayClient, never()).createPayment(any())
+            val motoRequestCaptor = argumentCaptor<GovUkPayCreateMotoPaymentRequest>()
+            verify(govUkPayClient).createMotoPayment(motoRequestCaptor.capture())
+            val motoRequest = motoRequestCaptor.firstValue
+            assertEquals("Reactivate your rental property", motoRequest.description)
+            assertEquals("alexandra.q.davies@example.com", motoRequest.email)
+            val orderRequestCaptor = argumentCaptor<EncodedCreateOrderRequest>()
+            verify(encodedClient).createOrder(orderRequestCaptor.capture())
+            val orderRequest = orderRequestCaptor.firstValue
+            assertEquals(motoRequest.reference, orderRequest.ref)
+            assertEquals(
+                EncodedGovUkPayAttributes(MotoPaymentTestHelper.MOTO_PAYMENT_ID, MotoPaymentTestHelper.MOTO_ONE_TIME_TOKEN),
+                orderRequest.attributes.govUkPay,
+            )
+            val basePath = ReactivatePropertyController.getPropertyReactivationBasePath(INACTIVE_PROPERTY_WITH_PAYMENT_DUE)
+            assertContains(orderRequest.paynow.returnUrl, "$basePath/${PaymentReturnStep.ROUTE_SEGMENT}?")
+            assertTrue(
+                orderRequest.paynow.returnUrl.endsWith("&${PaymentReferenceParameterService.PARAMETER_NAME}=${motoRequest.reference}"),
+            )
+            val payment = paymentRepository.findAll().single { it.reference == motoRequest.reference }
+            assertTrue(payment.isMoto)
+            assertEquals(PaymentStatus.CREATED, payment.status)
+            assertEquals(motoRequest.amount, payment.amountInPence)
+            assertEquals(INACTIVE_PROPERTY_WITH_PAYMENT_DUE, payment.associatedProperty?.id)
+            assertEquals(actedAsLandlordUserId, payment.payingUser?.id)
         }
     }
 

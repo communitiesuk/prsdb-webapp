@@ -28,6 +28,14 @@ class PropertyReactivationPaymentHandler(
             quote,
         )
 
+    override fun createMotoPayment(quote: PropertyPaymentQuote) =
+        paymentService.createPropertyReactivationMotoPayment(
+            state.propertyOwnershipId,
+            state.journeyId,
+            currentUserService.getCurrentEmail(),
+            quote,
+        )
+
     override fun getStoredPaymentStatus(paymentReference: String) =
         paymentService.getStoredPropertyReactivationPaymentStatus(state.propertyOwnershipId, paymentReference)
 

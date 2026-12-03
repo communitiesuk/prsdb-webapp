@@ -22,6 +22,7 @@ import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_DETAILS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.UPDATE_PATH_SEGMENT
@@ -31,6 +32,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
+import uk.gov.communities.prsdb.webapp.models.dataModels.EntityLastModifiedBy
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.InactiveLandlordNotificationBannerViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.LandlordViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.OrgLandlordViewModel
@@ -64,7 +66,7 @@ class LandlordDetailsController(
     private val actingAsLandlordService: ActingAsLandlordService,
 ) {
     @AllowIfLandlord
-    @GetMapping(LANDLORD_DETAILS_FOR_LANDLORD_ROUTE)
+    @GetMapping(LANDLORD_DETAILS_FOR_LANDLORD_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_DETAILS_FOR_LANDLORD_ROUTE")
     fun getUserLandlordDetails(model: Model): String {
         val landlord = userToLandlordService.getCurrentLandlordForUser()
 
@@ -93,6 +95,8 @@ class LandlordDetailsController(
         model.addAttribute("landlord", landlordViewModel)
 
         addUserLandlordDetailsSharedAttributes(landlord, model)
+        model.addDeleteLandlordUrlAttributes(DeregisterLandlordController.LANDLORD_DEREGISTRATION_PATH)
+
         if (isInactiveVariant) {
             addInactiveLandlordBannerDetails(landlord, model)
         }
@@ -121,17 +125,16 @@ class LandlordDetailsController(
             ),
         )
         model.addAttribute("isLandlordView", true)
-        // TODO PDJB-2030: Hide the delete link when the deregistration journey is removed
-        model.addAttribute("showDeleteLandlordRecordLink", canPerformOrgAdminActions)
 
         addUserLandlordDetailsSharedAttributes(orgLandlord, model)
+        model.addDeleteLandlordUrlAttributes(
+            DeregisterOrganisationalLandlordController.ORGANISATIONAL_LANDLORD_DEREGISTRATION_PATH,
+            canPerformOrgAdminActions,
+        )
+
         if (isInactiveVariant) {
             addInactiveLandlordBannerDetails(orgLandlord, model)
         }
-        model.addAttribute(
-            "deleteLandlordRecordUrl",
-            DeregisterOrganisationalLandlordController.ORGANISATIONAL_LANDLORD_DEREGISTRATION_PATH,
-        )
 
         return "orgLandlordDetailsView"
     }
@@ -192,8 +195,17 @@ class LandlordDetailsController(
             "registerPropertyUrl",
             RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE.overrideBackLinkForUrl(backUrlKey),
         )
-        model.addAttribute("deleteLandlordRecordUrl", DeregisterLandlordController.LANDLORD_DEREGISTRATION_PATH)
         model.addAttribute("backUrl", LANDLORD_DASHBOARD_URL)
+    }
+
+    // TODO PDJB-2149: Remove this function and all calls to it when the ACTIVE_INACTIVE feature flag is removed
+    private fun Model.addDeleteLandlordUrlAttributes(
+        url: String,
+        canEdit: Boolean = true,
+    ) {
+        if (!featureFlagManager.checkFeature(ACTIVE_INACTIVE) && canEdit) {
+            addAttribute("deleteLandlordRecordUrl", url)
+        }
     }
 
     @PreAuthorize("hasAnyRole('LOCAL_COUNCIL_USER', 'LOCAL_COUNCIL_ADMIN')")
@@ -244,6 +256,10 @@ class LandlordDetailsController(
         val lastModifiedDate = DateTimeHelper.getDateInUK(landlord.getMostRecentlyUpdated().toKotlinInstant())
 
         model.addAttribute("lastModifiedDate", lastModifiedDate)
+        when (val lastModifiedBy = landlordService.getLastModifiedBy(landlord)) {
+            is EntityLastModifiedBy.Landlord -> model.addAttribute("lastModifiedByLandlordName", lastModifiedBy.name)
+            EntityLastModifiedBy.SystemOperator -> model.addAttribute("lastModifiedBySystemOperator", true)
+        }
         model.addAttribute(
             "landlord",
             LandlordViewModel(
@@ -280,8 +296,11 @@ class LandlordDetailsController(
             OrganisationalLandlordContactsViewModel(orgLandlord, orgLandlord.governingBodyMembers, withChangeLinks = false),
         )
         model.addAttribute("isLandlordView", false)
-        model.addAttribute("showDeleteLandlordRecordLink", false)
         model.addAttribute("title", "landlordDetails.localCouncilView.pageTitle")
+        // TODO PDJB-1828: Remove the feature flag check when the MULTI_USER_ORGANISATIONS flag is removed
+        if (viewType == LandlordDetailsViewType.SystemOperatorView && featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)) {
+            model.addAttribute("teamMembersUrl", SystemOperatorTeamMembersController.getSystemOperatorTeamMembersPath(orgLandlord.id))
+        }
 
         addLocalCouncilLandlordDetailsSharedAttributes(orgLandlord.id, model, viewType)
 

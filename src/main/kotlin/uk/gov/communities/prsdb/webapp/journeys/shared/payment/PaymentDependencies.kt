@@ -1,5 +1,6 @@
 package uk.gov.communities.prsdb.webapp.journeys.shared.payment
 
+import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 
 interface PaymentDependencies {
@@ -9,6 +10,7 @@ interface PaymentDependencies {
     var isPropertyAlreadyRegistered: Boolean?
     val alreadyRegisteredStep: JourneyStep<*, *, *>
     val paymentContentKeys: PaymentContentKeys
+    val noPaymentDueDestination: Destination? get() = null
 }
 
 data class PaymentContentKeys(
