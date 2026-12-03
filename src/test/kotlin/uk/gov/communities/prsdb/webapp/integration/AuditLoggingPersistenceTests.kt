@@ -155,7 +155,7 @@ class AuditLoggingPersistenceTests : IntegrationTestWithMutableData("data-local.
 
     @Test
     fun `findLastModifiedBySubjectIdentifier returns null for a landlord with no recorded changes`() {
-        assertNull(landlordRepository.findLastModifiedBySubjectIdentifier(2L))
+        assertNull(landlordRepository.findLastModifiedBySubjectIdentifier(1L))
     }
 
     @Test
