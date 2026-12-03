@@ -25,6 +25,7 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.states.PaymentState
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.PaymentService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysTrueValidator
 import java.time.LocalDate
@@ -36,6 +37,9 @@ import kotlin.test.assertIs
 class PaymentSummaryStepConfigTests {
     @Mock
     private lateinit var mockPaymentService: PaymentService
+
+    @Mock
+    private lateinit var mockActingAsLandlordSessionService: ActingAsLandlordSessionService
 
     @Mock
     private lateinit var mockState: PaymentState
@@ -59,7 +63,7 @@ class PaymentSummaryStepConfigTests {
 
     @BeforeEach
     fun setUp() {
-        stepConfig = PaymentSummaryStepConfig(mockPaymentService)
+        stepConfig = PaymentSummaryStepConfig(mockPaymentService, mockActingAsLandlordSessionService)
         stepConfig.urlPath = PaymentSummaryStep.ROUTE_SEGMENT
         stepConfig.validator = AlwaysTrueValidator()
         lenient().`when`(mockState.dependencies).thenReturn(mockDependencies)
@@ -251,17 +255,37 @@ class PaymentSummaryStepConfigTests {
     }
 
     @Test
-    fun `resolveNextDestination creates a payment and redirects to GOV UK Pay when the property is not already registered`() {
+    fun `resolveNextDestination creates an online payment and redirects to GOV UK Pay when not acting as a landlord`() {
         // Arrange
         whenever(mockDependencies.isPropertyAlreadyRegistered).thenReturn(false)
-        stubPaymentCreation()
+        val quote = stubCurrentQuote()
+        whenever(mockActingAsLandlordSessionService.getActingSystemOperatorId()).thenReturn(null)
+        whenever(mockPaymentHandler.createPayment(quote)).thenReturn(PaymentCreationResult.NewPayment("https://pay.example.test/next"))
 
         // Act
         val result = stepConfig.resolveNextDestination(mockState, defaultDestination)
 
         // Assert
         assertEquals("https://pay.example.test/next", assertIs<Destination.ExternalUrl>(result).externalUrl)
-        verify(mockPaymentHandler).createPayment(createQuote(today))
+        verify(mockPaymentHandler, never()).createMotoPayment(any())
+        verify(mockPaymentHandler, never()).getQuote(any())
+        verify(mockState, never()).paymentQuote = anyOrNull()
+    }
+
+    @Test
+    fun `resolveNextDestination creates a MOTO payment and redirects to Encoded PayNow when acting as a landlord`() {
+        // Arrange
+        whenever(mockDependencies.isPropertyAlreadyRegistered).thenReturn(false)
+        val quote = stubCurrentQuote()
+        whenever(mockActingAsLandlordSessionService.getActingSystemOperatorId()).thenReturn(SYSTEM_OPERATOR_ID)
+        whenever(mockPaymentHandler.createMotoPayment(quote)).thenReturn(PaymentCreationResult.NewPayment("https://paynow.example.test"))
+
+        // Act
+        val result = stepConfig.resolveNextDestination(mockState, defaultDestination)
+
+        // Assert
+        assertEquals("https://paynow.example.test", assertIs<Destination.ExternalUrl>(result).externalUrl)
+        verify(mockPaymentHandler, never()).createPayment(any())
         verify(mockPaymentHandler, never()).getQuote(any())
         verify(mockState, never()).paymentQuote = anyOrNull()
     }
@@ -280,6 +304,7 @@ class PaymentSummaryStepConfigTests {
         // Assert
         assertSame(noPaymentDueDestination, result)
         verify(mockPaymentHandler, never()).createPayment(any())
+        verify(mockPaymentHandler, never()).createMotoPayment(any())
     }
 
     @Test
@@ -301,12 +326,18 @@ class PaymentSummaryStepConfigTests {
         verify(mockPaymentHandler).createPayment(zeroQuote)
     }
 
-    @Test
-    fun `resolveNextDestination returns to the payment summary when another payment was started at the same time`() {
+    @ParameterizedTest
+    @MethodSource("provideSystemOperatorIdsAndCreationCalls")
+    fun `resolveNextDestination returns to the payment summary when another payment was started at the same time`(
+        systemOperatorId: String?,
+        createPayment: (PaymentHandler, PropertyPaymentQuote) -> PaymentCreationResult,
+    ) {
         // Arrange
         stubSummaryDestination()
         whenever(mockDependencies.isPropertyAlreadyRegistered).thenReturn(false)
-        stubPaymentCreation(PaymentCreationResult.ConcurrentPaymentStarted)
+        val quote = stubCurrentQuote()
+        whenever(mockActingAsLandlordSessionService.getActingSystemOperatorId()).thenReturn(systemOperatorId)
+        whenever(createPayment(mockPaymentHandler, quote)).thenReturn(PaymentCreationResult.ConcurrentPaymentStarted)
 
         // Act
         val result = stepConfig.resolveNextDestination(mockState, defaultDestination)
@@ -394,14 +425,11 @@ class PaymentSummaryStepConfigTests {
         whenever(mockPaymentSummaryStep.currentJourneyId).thenReturn(journeyId)
     }
 
-    private fun stubPaymentCreation(
-        result: PaymentCreationResult =
-            PaymentCreationResult.NewPayment("https://pay.example.test/next"),
-    ) {
+    private fun stubCurrentQuote(): PropertyPaymentQuote {
         val quote = createQuote(today)
         whenever(mockState.paymentQuote).thenReturn(quote)
         stubSubmittedQuoteDate(today.toString())
-        whenever(mockPaymentHandler.createPayment(quote)).thenReturn(result)
+        return quote
     }
 
     private fun createQuote(
@@ -414,6 +442,7 @@ class PaymentSummaryStepConfigTests {
     )
 
     companion object {
+        private const val SYSTEM_OPERATOR_ID = "system-operator-id"
         private const val PAYMENT_SUMMARY_TEMPLATE = "forms/paymentSummary"
 
         @JvmStatic
@@ -422,6 +451,16 @@ class PaymentSummaryStepConfigTests {
                 Arguments.of(LocalDate.now(DateTimeHelper.UK_ZONE).minusDays(1).toString()),
                 Arguments.of("not-a-date"),
                 Arguments.of(null),
+            )
+
+        @JvmStatic
+        fun provideSystemOperatorIdsAndCreationCalls() =
+            listOf(
+                Arguments.of(null, { handler: PaymentHandler, quote: PropertyPaymentQuote -> handler.createPayment(quote) }),
+                Arguments.of(
+                    SYSTEM_OPERATOR_ID,
+                    { handler: PaymentHandler, quote: PropertyPaymentQuote -> handler.createMotoPayment(quote) },
+                ),
             )
     }
 }
