@@ -201,11 +201,8 @@ class LandlordDetailsController(
         url: String,
         canEdit: Boolean = true,
     ) {
-        if (featureFlagManager.checkFeature(ACTIVE_INACTIVE)) {
-            addAttribute("showDeleteLandlordRecordLink", false)
-        } else {
+        if (!featureFlagManager.checkFeature(ACTIVE_INACTIVE) && canEdit) {
             addAttribute("deleteLandlordRecordUrl", url)
-            addAttribute("showDeleteLandlordRecordLink", canEdit)
         }
     }
 
@@ -293,7 +290,6 @@ class LandlordDetailsController(
             OrganisationalLandlordContactsViewModel(orgLandlord, orgLandlord.governingBodyMembers, withChangeLinks = false),
         )
         model.addAttribute("isLandlordView", false)
-        model.addAttribute("showDeleteLandlordRecordLink", false)
         model.addAttribute("title", "landlordDetails.localCouncilView.pageTitle")
 
         addLocalCouncilLandlordDetailsSharedAttributes(orgLandlord.id, model, viewType)

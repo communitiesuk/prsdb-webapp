@@ -213,10 +213,7 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 view { name("orgLandlordDetailsView") }
                 model {
-                    attribute(
-                        "deleteLandlordRecordUrl",
-                        DeregisterOrganisationalLandlordController.ORGANISATIONAL_LANDLORD_DEREGISTRATION_PATH,
-                    )
+                    attributeDoesNotExist("deleteLandlordRecordUrl")
                     attribute("registeredPropertiesTabId", REGISTERED_PROPERTIES_FRAGMENT)
                     attribute("isLandlordView", true)
                     attributeExists(
@@ -225,7 +222,6 @@ class LandlordDetailsControllerTests(
                         "activePropertiesList",
                         "registerPropertyUrl",
                         "backUrl",
-                        "showDeleteLandlordRecordLink",
                     )
                 }
             }
@@ -249,7 +245,7 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 view { name("orgLandlordDetailsView") }
                 model {
-                    attribute("showDeleteLandlordRecordLink", true)
+                    attributeExists("deleteLandlordRecordUrl")
                     attribute(
                         "orgLandlord",
                         Matchers.hasProperty<OrgLandlordViewModel>(
@@ -288,7 +284,7 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 view { name("orgLandlordDetailsView") }
                 model {
-                    attribute("showDeleteLandlordRecordLink", false)
+                    attributeDoesNotExist("deleteLandlordRecordUrl")
                     attribute(
                         "orgLandlord",
                         Matchers.hasProperty<OrgLandlordViewModel>(
@@ -342,7 +338,6 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 model {
                     attributeDoesNotExist("deleteLandlordRecordUrl")
-                    attribute("showDeleteLandlordRecordLink", false)
                 }
             }
         }
@@ -375,7 +370,6 @@ class LandlordDetailsControllerTests(
                 view { name("orgLandlordDetailsView") }
                 model {
                     attributeDoesNotExist("deleteLandlordRecordUrl")
-                    attribute("showDeleteLandlordRecordLink", false)
                 }
             }
         }
@@ -731,7 +725,6 @@ class LandlordDetailsControllerTests(
                 model {
                     attribute("registeredPropertiesTabId", REGISTERED_PROPERTIES_FRAGMENT)
                     attribute("isLandlordView", false)
-                    attribute("showDeleteLandlordRecordLink", false)
                     attributeExists("orgLandlord", "orgLandlordContacts", "registeredPropertiesList", "backUrl")
                     attributeDoesNotExist("deleteLandlordRecordUrl", "lastModifiedDate")
                 }
@@ -826,7 +819,7 @@ class LandlordDetailsControllerTests(
                 view { name("orgLandlordDetailsView") }
                 model {
                     attribute("isLandlordView", false)
-                    attribute("showDeleteLandlordRecordLink", false)
+                    attributeDoesNotExist("deleteLandlordRecordUrl")
                     attribute("backUrl", SYSTEM_OPERATOR_DASHBOARD_URL)
                 }
             }
