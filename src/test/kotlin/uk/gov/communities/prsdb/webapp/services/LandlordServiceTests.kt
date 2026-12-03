@@ -1326,10 +1326,11 @@ class LandlordServiceTests {
         }
 
         @Test
-        fun `getLastModifiedBy returns the landlord's name when the landlord made the latest change`() {
+        fun `getLastModifiedBy returns the landlord's name without checking for a system operator when the landlord made the change`() {
             whenever(mockLandlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)).thenReturn("landlord-user-id")
 
             assertEquals(EntityLastModifiedBy.Landlord("Viewed Landlord"), landlordService.getLastModifiedBy(landlord))
+            verify(mockSystemOperatorService, never()).isSystemOperator(any())
         }
 
         @Test
