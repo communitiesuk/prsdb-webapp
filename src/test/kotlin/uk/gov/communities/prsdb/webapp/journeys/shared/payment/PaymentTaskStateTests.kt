@@ -63,7 +63,6 @@ class PaymentTaskStateTests {
         PaymentTask(
             journeyStateService = service,
             paymentSummaryStep = mock(),
-            startPaymentStep = mock(),
             paymentReturnStep = mock(),
             paymentStatusCheckStep = mock(),
             paymentFailedStep = mock(),

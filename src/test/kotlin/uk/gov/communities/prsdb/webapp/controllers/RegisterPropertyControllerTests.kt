@@ -131,7 +131,7 @@ class RegisterPropertyControllerTests(
     }
 
     @Test
-    fun `index redirects a system operator acting as a landlord to the task list`() {
+    fun `visiting the acting-as-landlord property registration route as a system operator redirects to the task list`() {
         // Arrange
         val session =
             createSession(

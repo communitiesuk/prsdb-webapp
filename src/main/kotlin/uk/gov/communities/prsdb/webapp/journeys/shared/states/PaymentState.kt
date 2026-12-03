@@ -7,14 +7,12 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentOutcome
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentReturnStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentStatusCheckStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentSummaryStep
-import uk.gov.communities.prsdb.webapp.journeys.shared.payment.StartPaymentStep
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 
 interface PaymentState : JourneyState {
     val dependencies: PaymentDependencies
 
     val paymentSummaryStep: PaymentSummaryStep
-    val startPaymentStep: StartPaymentStep
     val paymentReturnStep: PaymentReturnStep
     val paymentStatusCheckStep: PaymentStatusCheckStep
     val paymentFailedStep: PaymentFailedStep

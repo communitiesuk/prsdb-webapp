@@ -158,9 +158,9 @@ class PaymentService(
                     createdMotoPayment.oneTimeToken,
                     returnUrl,
                 )
-            } catch (orderFailure: Exception) {
-                markForCancellationAfterOrderFailure(payment.paymentId, orderFailure)
-                throw orderFailure
+            } catch (orderCreationFailure: Exception) {
+                markPaymentForCancellationAfterFailedOrderCreation(payment.paymentId, orderCreationFailure)
+                throw orderCreationFailure
             }
         return PaymentCreationResult.NewPayment(payNowOrder.payNowUrl)
     }
@@ -191,14 +191,14 @@ class PaymentService(
         return payment.takeIf { saveUnlessAnotherPaymentStarted(it, ONE_CREATED_PAYMENT_PER_DRAFT_CONSTRAINT, "journey $journeyId") }
     }
 
-    private fun markForCancellationAfterOrderFailure(
+    private fun markPaymentForCancellationAfterFailedOrderCreation(
         paymentId: String,
-        orderFailure: Exception,
+        orderCreationFailure: Exception,
     ) {
         try {
             paymentReconciliationService.markForCancellation(paymentId)
         } catch (markFailure: Exception) {
-            orderFailure.addSuppressed(markFailure)
+            orderCreationFailure.addSuppressed(markFailure)
         }
     }
 
