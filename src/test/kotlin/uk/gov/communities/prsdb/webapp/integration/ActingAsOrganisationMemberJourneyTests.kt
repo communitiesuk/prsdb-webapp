@@ -9,6 +9,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
+import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
@@ -81,8 +82,10 @@ class ActingAsOrganisationMemberJourneyTests : IntegrationTestWithMutableData("d
         )
     }
 
+    // TODO PDJB-2149: Delete this test along with the organisational landlord deregistration journey when the ACTIVE_INACTIVE flag is removed
     @Test
     fun `a system operator acting as an organisation admin can deregister the organisation`(page: Page) {
+        featureFlagManager.disableFeature(ACTIVE_INACTIVE)
         navigator.startActingAsOrganisationAdministrator(ORGANISATION_ID, ADMIN_NAME)
 
         val orgLandlordDetailsPage = navigator.goToOrgLandlordDetails()
