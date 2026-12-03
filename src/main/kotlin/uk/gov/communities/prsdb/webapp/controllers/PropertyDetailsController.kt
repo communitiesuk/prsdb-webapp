@@ -24,6 +24,7 @@ import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_DETAILS_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.REMOVE_EXPIRED_INVITE_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.enums.PageViewRecordType
 import uk.gov.communities.prsdb.webapp.controllers.DelegateToLettingAgentController.Companion.getDelegateToLettingAgentPath
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.LocalCouncilDashboardController.Companion.LOCAL_COUNCIL_DASHBOARD_URL
@@ -45,6 +46,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.propertyC
 import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationService
+import uk.gov.communities.prsdb.webapp.services.PageViewAuditService
 import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
@@ -81,6 +83,7 @@ class PropertyDetailsController(
     private val jointLandlordInvitationService: JointLandlordInvitationService,
     private val userToLandlordService: UserToLandlordService,
     private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
+    private val pageViewAuditService: PageViewAuditService,
     // TODO PDJB-2016 and PDJB-2149: remove this once the ASSOCIATED_PARTIES and ACTIVE_INACTIVE flags are removed
     private val featureFlagManager: FeatureFlagManager,
 ) {
@@ -97,6 +100,7 @@ class PropertyDetailsController(
         }
 
         val propertyOwnership = propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(propertyOwnershipId)
+        pageViewAuditService.recordLandlordView(PageViewRecordType.PROPERTY, propertyOwnership.id)
         val modelAndView = buildLandlordPropertyDetailsModelAndView(propertyOwnership, PropertyDetailsViewType.LANDLORD)
 
         // TODO PDJB-2149: Remove the deregisterPropertyLink and flag attribute when the ACTIVE_INACTIVE flag is removed
@@ -161,6 +165,7 @@ class PropertyDetailsController(
 
     private fun getDeactivatedPropertyDetails(propertyOwnershipId: Long): ModelAndView {
         val propertyOwnership = propertyOwnershipService.getInactivePropertyOwnershipForCurrentLandlord(propertyOwnershipId)
+        pageViewAuditService.recordLandlordView(PageViewRecordType.PROPERTY, propertyOwnership.id)
         val modelAndView = buildLandlordPropertyDetailsModelAndView(propertyOwnership, PropertyDetailsViewType.DEACTIVATED_LANDLORD)
 
         modelAndView.addObject(
@@ -249,6 +254,7 @@ class PropertyDetailsController(
     ): String {
         val propertyOwnership =
             propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(propertyOwnershipId)
+        pageViewAuditService.recordLocalCouncilUserView(PageViewRecordType.PROPERTY, propertyOwnership.id)
 
         return buildLocalCouncilOrSystemOperatorViewOfPropertyDetails(
             propertyOwnership,
@@ -266,6 +272,7 @@ class PropertyDetailsController(
         model: Model,
     ): String {
         val propertyOwnership = propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(propertyOwnershipId)
+        pageViewAuditService.recordSystemOperatorView(PageViewRecordType.PROPERTY, propertyOwnership.id)
 
         return buildLocalCouncilOrSystemOperatorViewOfPropertyDetails(
             propertyOwnership,

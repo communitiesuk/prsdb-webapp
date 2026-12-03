@@ -141,6 +141,14 @@ Entities opt in to auditing, but every property of an audited entity is audited 
 - Envers only sees changes made through Hibernate. Bulk JPQL updates, native SQL and DB `ON DELETE CASCADE` are not
   audited, so delete audited child rows through JPA (e.g. `orphanRemoval`).
 
+### Page View Audit
+
+Views of landlord and property record details pages are recorded in `page_view_audit` (record type, record id,
+viewer role, viewer subject id or letting agent access id, time) by calling `PageViewAuditService` from the
+controller after the record is loaded and authorised. Envers only records changes, so a new page that shows a
+landlord or property record should call `PageViewAuditService` too. The table has no foreign keys so rows survive
+deletion of users and records.
+
 ## Search with Trigrams
 - Use `pg_trgm` extension for fuzzy text search
 - See existing search implementations for patterns
