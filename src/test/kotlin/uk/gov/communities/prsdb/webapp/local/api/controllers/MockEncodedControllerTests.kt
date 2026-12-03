@@ -1,10 +1,12 @@
 package uk.gov.communities.prsdb.webapp.local.api.controllers
 
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.matchesPattern
 import org.hamcrest.Matchers.not
 import org.hamcrest.Matchers.startsWith
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Named
 import org.junit.jupiter.api.Named.named
 import org.junit.jupiter.api.Test
@@ -13,12 +15,19 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.NullSource
 import org.junit.jupiter.params.provider.ValueSource
-import org.mockito.kotlin.mock
 import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpMethod
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.security.oauth2.client.registration.ClientRegistration
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository
 import org.springframework.security.oauth2.core.AuthorizationGrantType
+import org.springframework.test.web.client.MockRestServiceServer
+import org.springframework.test.web.client.match.MockRestRequestMatchers
+import org.springframework.test.web.client.match.MockRestRequestMatchers.method
+import org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo
+import org.springframework.test.web.client.response.MockRestResponseCreators.withNoContent
+import org.springframework.test.web.client.response.MockRestResponseCreators.withStatus
 import org.springframework.test.web.servlet.client.MockMvcClientHttpRequestFactory
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
@@ -40,20 +49,18 @@ import kotlin.test.assertFalse
 
 class MockEncodedControllerTests {
     private val clientRegistrationRepository = InMemoryClientRegistrationRepository(CLIENT_REGISTRATION)
-    private val govUkPayMvc =
-        MockMvcBuilders
-            .standaloneSetup(MockGovUkPayController(GOV_UK_PAY_BASE_URL, 0, 0, true, ObjectMapper(), mock()))
-            .build()
-    private val govUkPayClient =
-        RestClient
-            .builder()
-            .baseUrl(GOV_UK_PAY_BASE_URL)
-            .requestFactory(MockMvcClientHttpRequestFactory(govUkPayMvc))
-            .build()
+    private val govUkPayClientBuilder = RestClient.builder().baseUrl(GOV_UK_PAY_BASE_URL)
+    private val govUkPayServer = MockRestServiceServer.bindTo(govUkPayClientBuilder).build()
     private val mvc =
         MockMvcBuilders
-            .standaloneSetup(MockEncodedController(BASE_URL, clientRegistrationRepository, ObjectMapper(), govUkPayClient))
-            .build()
+            .standaloneSetup(
+                MockEncodedController(BASE_URL, clientRegistrationRepository, ObjectMapper(), govUkPayClientBuilder.build()),
+            ).build()
+
+    @AfterEach
+    fun verifyGovUkPayRequests() {
+        govUkPayServer.verify()
+    }
 
     @Test
     fun `token endpoint returns a bearer token for the configured client credentials`() {
@@ -149,19 +156,20 @@ class MockEncodedControllerTests {
     }
 
     @Test
-    fun `PayNow page lets the agent choose each payment result`() {
+    fun `PayNow page lets the agent choose each card or have the payment blocked`() {
         val createdOrder = createOrders(order()).getJSONObject(0)
 
-        mvc
-            .perform(get(createdOrder.payNowLink()))
-            .andExpect(status().isOk)
-            .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
-            .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
-            .andExpect(header().string("Content-Security-Policy", "sandbox allow-forms"))
-            .andExpect(content().string(containsString("<form method=\"get\" action=\"${createdOrder.transactionLink()}\">")))
-            .andExpect(content().string(containsString("<button type=\"submit\" name=\"result\" value=\"accepted\">")))
-            .andExpect(content().string(containsString("<button type=\"submit\" name=\"result\" value=\"declined\">")))
-            .andExpect(content().string(containsString("<button type=\"submit\" name=\"result\" value=\"error\">")))
+        val payNowPage =
+            mvc
+                .perform(get(createdOrder.payNowLink()))
+                .andExpect(status().isOk)
+                .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(header().string("Content-Security-Policy", "sandbox allow-forms"))
+                .andExpect(content().string(containsString("<form method=\"get\" action=\"${createdOrder.transactionLink()}\">")))
+        listOf("SUCCESSFUL_CARD", "DECLINED_CARD", "ERROR_CARD", "TIMEOUT_CARD", "BLOCKED").forEach { scenario ->
+            payNowPage.andExpect(content().string(containsString("<button type=\"submit\" name=\"scenario\" value=\"$scenario\">")))
+        }
     }
 
     @Test
@@ -170,33 +178,42 @@ class MockEncodedControllerTests {
     }
 
     @ParameterizedTest
-    @CsvSource("accepted, 204, capturable", "declined, 402, failed", "error, 500, error")
-    fun `processing a transaction authorises the GOV UK Pay payment with a card for the result`(
-        result: String,
-        govUkPayResponseStatus: Int,
-        expectedGovUkPayStatus: String,
+    @CsvSource(
+        "SUCCESSFUL_CARD, ${MockGovUkPayController.SUCCESSFUL_CARD_NUMBER}",
+        "DECLINED_CARD, ${MockGovUkPayController.DECLINED_CARD_NUMBER}",
+        "ERROR_CARD, ${MockGovUkPayController.ERROR_CARD_NUMBER}",
+        "TIMEOUT_CARD, ${MockGovUkPayController.TIMEOUT_CARD_NUMBER}",
+    )
+    fun `a transaction sends the chosen card's details to GOV UK Pay to authorise the order's payment`(
+        scenario: String,
+        cardNumber: String,
     ) {
-        val (paymentId, oneTimeToken) = createGovUkPayMotoPayment()
-        val createdOrder = createOrders(order(oneTimeToken = oneTimeToken)).getJSONObject(0)
+        val createdOrder = createOrders(order()).getJSONObject(0)
+        expectGovUkPayAuthorisation()
+            .andExpect(MockRestRequestMatchers.headerDoesNotExist(HttpHeaders.AUTHORIZATION))
+            .andExpect(MockRestRequestMatchers.content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(MockRestRequestMatchers.jsonPath("$.one_time_token").value(ONE_TIME_TOKEN))
+            .andExpect(MockRestRequestMatchers.jsonPath("$.card_number").value(cardNumber))
+            .andExpect(MockRestRequestMatchers.jsonPath("$.cvc").isNotEmpty)
+            .andExpect(MockRestRequestMatchers.jsonPath("$.expiry_date", matchesPattern("(0[1-9]|1[0-2])/\\d{2}")))
+            .andExpect(MockRestRequestMatchers.jsonPath("$.cardholder_name").isNotEmpty)
+            .andRespond(withNoContent())
 
-        mvc
-            .perform(get(createdOrder.transactionLink()).param("result", result))
-            .andExpect(status().isOk)
-            .andExpect(content().string(containsString("GOV.UK Pay responded to the authorisation with HTTP $govUkPayResponseStatus")))
-
-        assertEquals(expectedGovUkPayStatus, getGovUkPayStatus(paymentId))
+        mvc.perform(get(createdOrder.transactionLink()).param("scenario", scenario)).andExpect(status().isOk)
     }
 
     @Test
-    fun `an accepted transaction returns the agent to the return URL automatically`() {
+    fun `a payment GOV UK Pay authorises is accepted and returns the agent to the return URL automatically`() {
         val createdOrder = createOrders(order()).getJSONObject(0)
+        expectGovUkPayAuthorisation().andRespond(withNoContent())
 
         mvc
-            .perform(get(createdOrder.transactionLink()).param("result", "accepted"))
+            .perform(get(createdOrder.transactionLink()).param("scenario", "SUCCESSFUL_CARD"))
             .andExpect(status().isOk)
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
             .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
             .andExpect(header().string("Content-Security-Policy", "sandbox allow-forms allow-scripts"))
+            .andExpect(content().string(containsString("GOV.UK Pay responded to the authorisation with HTTP 204")))
             .andExpect(content().string(containsString("<form id=\"return-form\" method=\"post\" action=\"$ESCAPED_RETURN_URL\">")))
             .andExpect(
                 content().string(
@@ -207,17 +224,45 @@ class MockEncodedControllerTests {
             .andExpect(content().string(containsString("<script>document.getElementById('return-form').submit()</script>")))
     }
 
+    // The chosen card doesn't matter: the result comes from GOV.UK Pay's response
     @ParameterizedTest
-    @ValueSource(strings = ["declined", "error"])
-    fun `an unsuccessful transaction leaves the agent to return to the merchant`(result: String) {
+    @CsvSource("402, P0010, declined", "500, P0050, error", "400, P1212, error")
+    fun `a payment GOV UK Pay doesn't authorise leaves the agent to return to the merchant with a result for its response`(
+        govUkPayStatus: Int,
+        govUkPayErrorCode: String,
+        expectedResult: String,
+    ) {
+        val createdOrder = createOrders(order()).getJSONObject(0)
+        expectGovUkPayAuthorisation().andRespond(
+            withStatus(HttpStatus.valueOf(govUkPayStatus))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""{"code":"$govUkPayErrorCode","description":"Authorisation failed"}"""),
+        )
+
+        mvc
+            .perform(get(createdOrder.transactionLink()).param("scenario", "SUCCESSFUL_CARD"))
+            .andExpect(status().isOk)
+            .andExpect(header().string("Content-Security-Policy", "sandbox allow-forms"))
+            .andExpect(
+                content().string(
+                    containsString("GOV.UK Pay responded to the authorisation with HTTP $govUkPayStatus ($govUkPayErrorCode)"),
+                ),
+            ).andExpect(content().string(containsString("<form id=\"return-form\" method=\"post\" action=\"$ESCAPED_RETURN_URL\">")))
+            .andExpect(content().string(containsString("<input type=\"hidden\" name=\"result\" value=\"$expectedResult\">")))
+            .andExpect(content().string(containsString("<button type=\"submit\">Return to merchant</button>")))
+            .andExpect(content().string(not(containsString("<script"))))
+    }
+
+    @Test
+    fun `a blocked payment isn't sent to GOV UK Pay and leaves the agent to return to the merchant`() {
         val createdOrder = createOrders(order()).getJSONObject(0)
 
         mvc
-            .perform(get(createdOrder.transactionLink()).param("result", result))
+            .perform(get(createdOrder.transactionLink()).param("scenario", "BLOCKED"))
             .andExpect(status().isOk)
             .andExpect(header().string("Content-Security-Policy", "sandbox allow-forms"))
-            .andExpect(content().string(containsString("<form id=\"return-form\" method=\"post\" action=\"$ESCAPED_RETURN_URL\">")))
-            .andExpect(content().string(containsString("<input type=\"hidden\" name=\"result\" value=\"$result\">")))
+            .andExpect(content().string(containsString("Encoded blocked the payment")))
+            .andExpect(content().string(containsString("<input type=\"hidden\" name=\"result\" value=\"blocked\">")))
             .andExpect(content().string(containsString("<button type=\"submit\">Return to merchant</button>")))
             .andExpect(content().string(not(containsString("<script"))))
     }
@@ -225,9 +270,10 @@ class MockEncodedControllerTests {
     @Test
     fun `a transaction for an order without a return URL doesn't return the agent`() {
         val createdOrder = createOrders(order(payNowOptions = JSONObject())).getJSONObject(0)
+        expectGovUkPayAuthorisation().andRespond(withNoContent())
 
         mvc
-            .perform(get(createdOrder.transactionLink()).param("result", "accepted"))
+            .perform(get(createdOrder.transactionLink()).param("scenario", "SUCCESSFUL_CARD"))
             .andExpect(status().isOk)
             .andExpect(content().string(not(containsString("<form"))))
             .andExpect(content().string(not(containsString("<script"))))
@@ -235,14 +281,16 @@ class MockEncodedControllerTests {
 
     @Test
     fun `a transaction is not found for an unknown order`() {
-        mvc.perform(get("$ROUTE/paynow/unknown-order-id/transaction").param("result", "accepted")).andExpect(status().isNotFound)
+        mvc
+            .perform(get("$ROUTE/paynow/unknown-order-id/transaction").param("scenario", "SUCCESSFUL_CARD"))
+            .andExpect(status().isNotFound)
     }
 
     @Test
-    fun `a transaction with an unknown result is rejected`() {
+    fun `a transaction with an unknown scenario is rejected`() {
         val createdOrder = createOrders(order()).getJSONObject(0)
 
-        mvc.perform(get(createdOrder.transactionLink()).param("result", "unknown")).andExpect(status().isBadRequest)
+        mvc.perform(get(createdOrder.transactionLink()).param("scenario", "UNKNOWN")).andExpect(status().isBadRequest)
     }
 
     @Test
@@ -321,42 +369,10 @@ class MockEncodedControllerTests {
 
     private fun JSONObject.transactionLink() = "${payNowLink()}/transaction"
 
-    private fun createGovUkPayMotoPayment(): Pair<String, String> {
-        val response =
-            govUkPayMvc
-                .perform(
-                    post("/local/gov-uk-pay/v1/payments")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(
-                            JSONObject()
-                                .put("amount", 6500)
-                                .put("reference", REFERENCE)
-                                .put("description", "Registration fee")
-                                .put("authorisation_mode", "moto_api")
-                                .put("delayed_capture", true)
-                                .toString(),
-                        ),
-                ).andExpect(status().isCreated)
-                .andReturn()
-                .response.contentAsString
-        val payment = JSONObject(response)
-        val oneTimeToken =
-            payment
-                .getJSONObject("_links")
-                .getJSONObject("auth_url_post")
-                .getJSONObject("params")
-                .getString("one_time_token")
-        return payment.getString("payment_id") to oneTimeToken
-    }
-
-    private fun getGovUkPayStatus(paymentId: String): String {
-        val response =
-            govUkPayMvc
-                .perform(get("/local/gov-uk-pay/v1/payments/$paymentId"))
-                .andReturn()
-                .response.contentAsString
-        return JSONObject(response).getJSONObject("state").getString("status")
-    }
+    private fun expectGovUkPayAuthorisation() =
+        govUkPayServer
+            .expect(requestTo("$GOV_UK_PAY_BASE_URL/v1/auth"))
+            .andExpect(method(HttpMethod.POST))
 
     companion object {
         private const val ROUTE = "/local/encoded"
@@ -365,6 +381,7 @@ class MockEncodedControllerTests {
         private const val CLIENT_ID = "mock-encoded-client-id"
         private const val CLIENT_SECRET = "mock-encoded-client-secret" // pragma: allowlist secret
         private const val REFERENCE = "GOV-UK-PAY-REFERENCE"
+        private const val ONE_TIME_TOKEN = "one-time-token"
         private const val RETURN_URL = "https://prsdb.example/payment/return?state=x&y=1"
         private const val ESCAPED_RETURN_URL = "https://prsdb.example/payment/return?state=x&amp;y=1"
 
@@ -404,7 +421,7 @@ class MockEncodedControllerTests {
             ref: String = REFERENCE,
             currency: String = "GBP",
             totalAmount: Any = 65.00,
-            oneTimeToken: String? = "one-time-token",
+            oneTimeToken: String? = ONE_TIME_TOKEN,
             payNowOptions: JSONObject? = JSONObject().put("returnUrl", RETURN_URL),
         ): JSONObject =
             JSONObject()

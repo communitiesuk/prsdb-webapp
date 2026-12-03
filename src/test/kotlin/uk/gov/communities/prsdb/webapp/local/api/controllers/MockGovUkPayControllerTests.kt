@@ -279,6 +279,32 @@ class MockGovUkPayControllerTests {
     }
 
     @Test
+    fun `authorising with the timeout card number returns 500 with P0050 and leaves the payment in progress`() {
+        mvc = createMvc(cardEntryDelaySeconds = 3600)
+        val (paymentId, oneTimeToken) = createMotoPaymentAndGetIdAndToken()
+
+        authorise(authBody(oneTimeToken, cardNumber = MockGovUkPayController.TIMEOUT_CARD_NUMBER))
+            .andExpect(status().isInternalServerError)
+            .andExpect(jsonPath("$.code").value("P0050"))
+
+        mvc
+            .perform(get("/local/gov-uk-pay/v1/payments/$paymentId"))
+            .andExpect(jsonPath("$.state.status").value("created"))
+    }
+
+    @Test
+    fun `a payment authorised with the timeout card number moves to capturable once the card entry delay has passed`() {
+        val (paymentId, oneTimeToken) = createMotoPaymentAndGetIdAndToken()
+
+        authorise(authBody(oneTimeToken, cardNumber = MockGovUkPayController.TIMEOUT_CARD_NUMBER))
+            .andExpect(status().isInternalServerError)
+
+        mvc
+            .perform(get("/local/gov-uk-pay/v1/payments/$paymentId"))
+            .andExpect(jsonPath("$.state.status").value("capturable"))
+    }
+
+    @Test
     fun `authorising with a one-time token that has already been used returns 400 with P1212`() {
         val (_, oneTimeToken) = createMotoPaymentAndGetIdAndToken()
         authorise(authBody(oneTimeToken)).andExpect(status().isNoContent)

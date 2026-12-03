@@ -42,11 +42,16 @@ import java.util.concurrent.ConcurrentHashMap
  * mirror Encoded's own, under `/local/encoded`.
  *
  * API reference: https://docs.encoded.services/api-reference/v1
+ * PayNow guide: https://docs.encoded.services/payment-flows/v1/paynow
  *
- * The mock PayNow page skips signing in and card entry: it lets you choose the payment result, then authorises the
- * order's GOV.UK Pay payment with a test card for that result, as Encoded does with the card details it collects. As
- * Encoded does, it then posts the result back to the order's return URL: automatically if the payment was accepted,
- * otherwise when you choose to return to the merchant.
+ * The mock PayNow page skips signing in and card entry: you choose which test card the agent enters, and it authorises
+ * the order's GOV.UK Pay payment with that card, as Encoded does with the card details it collects. The payment result
+ * comes from GOV.UK Pay's response. As Encoded does, it then posts the result back to the order's return URL:
+ * automatically if the payment was accepted, otherwise when you choose to return to the merchant. You can also have
+ * Encoded block the payment, so GOV.UK Pay isn't asked to authorise it.
+ *
+ * Encoded doesn't return the agent if they cancel or leave PayNow, or if the result is uncertain. To mock that, leave the
+ * page without returning to the merchant.
  */
 @Profile("local")
 @PrsdbRestController
@@ -131,16 +136,19 @@ class MockEncodedController(
     @GetMapping("/paynow/{orderId}/transaction")
     fun transactionPage(
         @PathVariable orderId: String,
-        @RequestParam result: String,
+        @RequestParam scenario: String,
     ): ResponseEntity<String> {
         val order = orders[orderId] ?: return ResponseEntity.status(HttpStatus.NOT_FOUND).build()
-        val cardNumber = CARD_NUMBERS_BY_RESULT[result] ?: return ResponseEntity.status(HttpStatus.BAD_REQUEST).build()
+        val payNowScenario =
+            PayNowScenario.entries.firstOrNull { it.name == scenario }
+                ?: return ResponseEntity.status(HttpStatus.BAD_REQUEST).build()
 
-        val authorisationStatus = authoriseGovUkPayPayment(order.oneTimeToken, cardNumber)
+        val authorisation = payNowScenario.cardNumber?.let { authoriseGovUkPayPayment(order.oneTimeToken, it) }
+        val result = authorisation?.result ?: BLOCKED_RESULT
         // Encoded only returns the agent automatically when the payment is accepted
         val returnsAutomatically = result == ACCEPTED_RESULT && order.returnUrl != null
         return htmlResponse(
-            order.transactionPage(result, authorisationStatus, returnsAutomatically),
+            order.transactionPage(result, authorisation, returnsAutomatically),
             if (returnsAutomatically) "$PAGE_SANDBOX allow-scripts" else PAGE_SANDBOX,
         )
     }
@@ -148,7 +156,7 @@ class MockEncodedController(
     private fun authoriseGovUkPayPayment(
         oneTimeToken: String,
         cardNumber: String,
-    ): Int {
+    ): GovUkPayAuthorisation {
         val authorisation =
             JSONObject()
                 .put("one_time_token", oneTimeToken)
@@ -156,18 +164,25 @@ class MockEncodedController(
                 .put("cvc", "123")
                 .put("expiry_date", YearMonth.now().plusYears(1).format(EXPIRY_DATE_FORMAT))
                 .put("cardholder_name", "Mock Encoded cardholder")
-        return govUkPayClient
-            .post()
-            .uri("/v1/auth")
-            .contentType(MediaType.APPLICATION_JSON)
-            .body(authorisation.toString())
-            .retrieve()
-            // The page reports the response status, so error statuses aren't thrown
-            .onStatus({ it.isError }) { _, _ -> }
-            .toBodilessEntity()
-            .statusCode
-            .value()
+        val response =
+            govUkPayClient
+                .post()
+                .uri("/v1/auth")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(authorisation.toString())
+                .retrieve()
+                // Error responses decide the payment result, so aren't thrown
+                .onStatus({ it.isError }) { _, _ -> }
+                .toEntity(String::class.java)
+        return GovUkPayAuthorisation(response.statusCode.value(), response.body?.let(::findErrorCode))
     }
+
+    private fun findErrorCode(responseBody: String): String? =
+        try {
+            JSONObject(responseBody).optStringOrNull("code")
+        } catch (_: JSONException) {
+            null
+        }
 
     private fun htmlResponse(
         body: String,
@@ -257,10 +272,10 @@ class MockEncodedController(
     }
 
     private fun StoredOrder.payNowPage(): String {
-        val resultForm =
+        val scenarioForm =
             """<form method="get" action="$baseUrl/paynow/$id/transaction">""" +
-                PAYMENT_RESULTS.joinToString("") { (result, label) ->
-                    """<button type="submit" name="result" value="$result">$label</button>"""
+                PayNowScenario.entries.joinToString("") {
+                    """<button type="submit" name="scenario" value="${it.name}">${it.label}</button>"""
                 } +
                 "</form>"
         return htmlPage(
@@ -268,14 +283,15 @@ class MockEncodedController(
             <p>Reference: ${HtmlUtils.htmlEscape(ref)}</p>
             <p>Description: ${HtmlUtils.htmlEscape(description.orEmpty())}</p>
             <p>Amount: ${HtmlUtils.htmlEscape(currency)} ${totalAmount.setScale(2, RoundingMode.HALF_UP).toPlainString()}</p>
-            $resultForm
+            $scenarioForm
+            <p>To cancel, leave this page. Encoded doesn't return you to the merchant if you cancel.</p>
             """.trimIndent(),
         )
     }
 
     private fun StoredOrder.transactionPage(
         result: String,
-        authorisationStatus: Int,
+        authorisation: GovUkPayAuthorisation?,
         returnsAutomatically: Boolean,
     ): String {
         fun hidden(
@@ -293,10 +309,17 @@ class MockEncodedController(
                     "</form>"
             } ?: "<p>This order has no return URL, so you can't be returned to the merchant.</p>"
         val autoReturnScript = if (returnsAutomatically) "<script>document.getElementById('return-form').submit()</script>" else ""
+        val authorisationOutcome =
+            if (authorisation == null) {
+                "Encoded blocked the payment, so didn't send it to GOV.UK Pay to authorise"
+            } else {
+                "GOV.UK Pay responded to the authorisation with HTTP ${authorisation.status}" +
+                    (authorisation.errorCode?.let { " (${HtmlUtils.htmlEscape(it)})" } ?: "")
+            }
         return htmlPage(
             """
             <p>Payment result: ${HtmlUtils.htmlEscape(result)}</p>
-            <p>GOV.UK Pay responded to the authorisation with HTTP $authorisationStatus</p>
+            <p>$authorisationOutcome</p>
             $returnForm
             $autoReturnScript
             """.trimIndent(),
@@ -356,18 +379,42 @@ class MockEncodedController(
         val problem: String,
     )
 
+    private class GovUkPayAuthorisation(
+        val status: Int,
+        val errorCode: String?,
+    ) {
+        // GOV.UK Pay responds with a 204 once it authorises the payment, and a 402 if the card is declined. Any other
+        // response, such as a 500 when authorisation fails with an error or times out, is an error
+        val result: String
+            get() =
+                when (status) {
+                    HttpStatus.NO_CONTENT.value() -> ACCEPTED_RESULT
+                    HttpStatus.PAYMENT_REQUIRED.value() -> DECLINED_RESULT
+                    else -> ERROR_RESULT
+                }
+    }
+
+    private enum class PayNowScenario(
+        val label: String,
+        val cardNumber: String?,
+    ) {
+        SUCCESSFUL_CARD("Pay with a card that's accepted", MockGovUkPayController.SUCCESSFUL_CARD_NUMBER),
+        DECLINED_CARD("Pay with a card that's declined", MockGovUkPayController.DECLINED_CARD_NUMBER),
+        ERROR_CARD("Pay with a card that fails with an error", MockGovUkPayController.ERROR_CARD_NUMBER),
+        TIMEOUT_CARD("Pay with a card that times out, then is accepted", MockGovUkPayController.TIMEOUT_CARD_NUMBER),
+        BLOCKED("Have Encoded block the payment", null),
+    }
+
     private companion object {
         const val ACCESS_TOKEN = "local-encoded-access-token"
         const val TOKEN_LIFETIME_SECONDS = 3600
         const val MAX_RETURN_URL_LENGTH = 2048
         const val PAGE_SANDBOX = "sandbox allow-forms"
         const val ACCEPTED_RESULT = "accepted"
+        const val DECLINED_RESULT = "declined"
+        const val ERROR_RESULT = "error"
+        const val BLOCKED_RESULT = "blocked"
         val CURRENCY_CODE = Regex("[A-Z]{3}")
         val EXPIRY_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/yy")
-        val PAYMENT_RESULTS = listOf(ACCEPTED_RESULT to "Accept payment", "declined" to "Decline payment", "error" to "Fail with an error")
-
-        // GOV.UK Pay's test card numbers for each result
-        val CARD_NUMBERS_BY_RESULT =
-            mapOf(ACCEPTED_RESULT to "4444333322221111", "declined" to "4000000000000002", "error" to "4000000000000119")
     }
 }
