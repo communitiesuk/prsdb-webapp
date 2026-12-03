@@ -856,7 +856,7 @@ class PropertyOwnershipServiceTests {
         @Test
         fun `Returns landlords properties with record links to the system operator view when isSystemOperatorView is true`() {
             whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(currentLandlord.id),
+                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_Id(currentLandlord.id),
             ).thenReturn(landlordsProperties)
 
             whenever(mockBackUrlStorageService.storeCurrentUrlReturningKey(REGISTERED_PROPERTIES_FRAGMENT))
@@ -877,6 +877,57 @@ class PropertyOwnershipServiceTests {
                 },
                 result.map { it.recordLink },
             )
+        }
+
+        @Test
+        fun `Includes the landlord's deactivated properties when isSystemOperatorView is true`() {
+            val deactivatedPropertyOwnership =
+                MockLandlordData.createPropertyOwnership(
+                    id = 3,
+                    landlords = registeredLandlords,
+                    address = MockLandlordData.createAddress("6 Mythical Place, FA1 1AK", localCouncil),
+                    registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, 7654321),
+                    isActive = false,
+                )
+            val allProperties = landlordsProperties + deactivatedPropertyOwnership
+            whenever(mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_Id(currentLandlord.id))
+                .thenReturn(allProperties)
+            whenever(mockBackUrlStorageService.storeCurrentUrlReturningKey(REGISTERED_PROPERTIES_FRAGMENT))
+                .thenReturn(expectedCurrentUrlKey)
+
+            val result =
+                propertyOwnershipService.getRegisteredPropertiesForLandlord(
+                    currentLandlord.id,
+                    currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
+                    isSystemOperatorView = true,
+                )
+
+            assertEquals(
+                allProperties.map {
+                    PropertyDetailsController
+                        .getPropertyDetailsForSystemOperatorPath(it.id)
+                        .overrideBackLinkForUrl(expectedCurrentUrlKey)
+                },
+                result.map { it.recordLink },
+            )
+            verify(mockPropertyOwnershipRepository, never()).findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(any())
+        }
+
+        @Test
+        fun `Only returns the landlord's active properties when isSystemOperatorView is false`() {
+            whenever(mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(currentLandlord.id))
+                .thenReturn(landlordsProperties)
+            whenever(mockBackUrlStorageService.storeCurrentUrlReturningKey(REGISTERED_PROPERTIES_FRAGMENT))
+                .thenReturn(expectedCurrentUrlKey)
+
+            val result =
+                propertyOwnershipService.getRegisteredPropertiesForLandlord(
+                    currentLandlord.id,
+                    currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
+                )
+
+            assertEquals(landlordsProperties.size, result.size)
+            verify(mockPropertyOwnershipRepository, never()).findAllByOwnershipLinks_Landlord_Id(any())
         }
     }
 
@@ -1311,6 +1362,36 @@ class PropertyOwnershipServiceTests {
                 }
             assertEquals(HttpStatus.NOT_FOUND, errorThrown.statusCode)
         }
+    }
+
+    @Test
+    fun `searchForProperties returns results linking to the system operator view when isSystemOperatorView is true`() {
+        val searchTerm = "Fake Way"
+        val systemOperatorBaseUserId = "id"
+        val pageRequest = PageRequest.of(0, 10)
+        val matchingPropertyOwnerships = listOf(MockLandlordData.createPropertyOwnership())
+        val currentUrlKey = 13
+
+        whenever(
+            mockPropertyOwnershipRepository.searchMatching(searchTerm, systemOperatorBaseUserId, pageable = pageRequest),
+        ).thenReturn(PageImpl(matchingPropertyOwnerships))
+        whenever(mockBackUrlStorageService.storeCurrentUrlReturningKey()).thenReturn(currentUrlKey)
+
+        val searchResults =
+            propertyOwnershipService.searchForProperties(
+                searchTerm,
+                systemOperatorBaseUserId,
+                requestedPageIndex = pageRequest.pageNumber,
+                pageSize = pageRequest.pageSize,
+                isSystemOperatorView = true,
+            )
+
+        assertEquals(
+            matchingPropertyOwnerships.map {
+                PropertySearchResultViewModel.fromPropertyOwnership(it, currentUrlKey, isSystemOperatorView = true)
+            },
+            searchResults.content,
+        )
     }
 
     @Test
@@ -2576,7 +2657,7 @@ class PropertyOwnershipServiceTests {
             val propertyCompliance =
                 PropertyCompliance(
                     propertyOwnership = propertyOwnership,
-                    epcUrl = "https://example.test/epc",
+                    epcNumber = "0000-0000-0000-0961-0832",
                     gasSafetyCertProvideLater = true,
                     electricalSafetyCertProvideLater = true,
                     epcProvideLater = true,
@@ -2597,7 +2678,7 @@ class PropertyOwnershipServiceTests {
             assertNull(propertyCompliance.gasSafetyCertProvideLater)
             assertNull(propertyCompliance.electricalSafetyCertProvideLater)
             assertNull(propertyCompliance.epcProvideLater)
-            assertEquals("https://example.test/epc", propertyCompliance.epcUrl)
+            assertEquals("0000-0000-0000-0961-0832", propertyCompliance.epcNumber)
         }
 
         @Test

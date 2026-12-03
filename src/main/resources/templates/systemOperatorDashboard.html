@@ -5,9 +5,24 @@
         <div id="dashboard-banner"
              th:replace="~{fragments/banners/dashboardBanner :: dashboardBanner(#{systemOperator.dashboard.banner.heading}, ~{::#dashboard-banner/content()})}">
         </div>
+        <section class="prsd-dashboard__section" th:if="${searchPropertyUrl}">
+            <h2 class="govuk-heading-l" th:text="#{systemOperator.dashboard.searchAndView.heading}">systemOperator.dashboard.searchAndView.heading</h2>
+            <div class="govuk-grid-row">
+                <div class="govuk-grid-column-one-third-from-desktop govuk-grid-column-one-half prsd-dashboard__stretched-button-container">
+                    <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(${searchPropertyUrl}, #{systemOperator.dashboard.searchForProperty.button})}">
+                        systemOperator.dashboard.searchForProperty.button
+                    </a>
+                </div>
+                <div class="govuk-grid-column-one-third-from-desktop govuk-grid-column-one-half prsd-dashboard__stretched-button-container">
+                    <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(${searchLandlordUrl}, #{systemOperator.dashboard.searchForLandlord.button})}">
+                        systemOperator.dashboard.searchForLandlord.button
+                    </a>
+                </div>
+            </div>
+        </section>
         <section class="prsd-dashboard__section">
             <h2 class="govuk-heading-l" th:text="#{systemOperator.dashboard.manage.heading}">systemOperator.dashboard.manage.heading</h2>
-            <div class="govuk-grid-row">
+            <div class="govuk-grid-row prsd-dashboard__button-row">
                 <div class="govuk-grid-column-one-quarter prsd-dashboard__stretched-button-container">
                     <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(${generatePassphraseUrl}, #{systemOperator.dashboard.generatePassphrase.button})}">
                         systemOperator.dashboard.generatePassphrase.button
@@ -21,6 +36,16 @@
                 <div class="govuk-grid-column-one-quarter prsd-dashboard__stretched-button-container">
                     <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(${metricsUrl}, #{systemOperator.dashboard.metrics.button})}">
                         systemOperator.dashboard.metrics.button
+                    </a>
+                </div>
+                <div th:if="${registerLandlordUrl}" class="govuk-grid-column-one-quarter prsd-dashboard__stretched-button-container">
+                    <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(${registerLandlordUrl}, #{systemOperator.dashboard.registerLandlord.button})}">
+                        systemOperator.dashboard.registerLandlord.button
+                    </a>
+                </div>
+                <div th:if="${manageSystemOperatorsUrl}" class="govuk-grid-column-one-quarter prsd-dashboard__stretched-button-container">
+                    <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(${manageSystemOperatorsUrl}, #{systemOperator.dashboard.manageSystemOperators.button})}">
+                        systemOperator.dashboard.manageSystemOperators.button
                     </a>
                 </div>
             </div>

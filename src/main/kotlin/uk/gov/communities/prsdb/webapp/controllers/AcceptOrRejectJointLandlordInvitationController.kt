@@ -16,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.JOINT_LANDLORD_INVITATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.TOKEN
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrRejectJointLandlordInvitationController.Companion.ACCEPT_OR_REJECT_JOINT_LANDLORD_INVITATION_ROUTE
@@ -33,7 +34,12 @@ import uk.gov.communities.prsdb.webapp.services.UserRolesService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 
 @PrsdbController
-@RequestMapping(ACCEPT_OR_REJECT_JOINT_LANDLORD_INVITATION_ROUTE)
+// Unlike accepting an organisation invitation, this works when acting as a landlord: the acted-as user is already a
+// landlord, so the registration and ID verification branch is skipped and accepting links the property to them
+@RequestMapping(
+    ACCEPT_OR_REJECT_JOINT_LANDLORD_INVITATION_ROUTE,
+    "/$SYSTEM_OPERATOR_PATH_SEGMENT$ACCEPT_OR_REJECT_JOINT_LANDLORD_INVITATION_ROUTE",
+)
 class AcceptOrRejectJointLandlordInvitationController(
     private val journeyFactory: AcceptOrRejectJointLandlordInvitationJourneyFactory,
     private val invitationService: JointLandlordInvitationService,

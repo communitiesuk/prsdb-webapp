@@ -10,6 +10,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.LookupAddressFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.ManualAddressFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.NoAddressFoundFormPagePropertyRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SelectAddressFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 
 class PropertyRegistrationAddressSinglePageTests : IntegrationTestWithImmutableData("data-local.sql") {
@@ -74,6 +75,21 @@ class PropertyRegistrationAddressSinglePageTests : IntegrationTestWithImmutableD
             val selectAddressPage = navigator.skipToPropertyRegistrationSelectAddressPage(listOf(alreadyRegisteredAddress))
             selectAddressPage.selectAddressAndSubmit(alreadyRegisteredAddress.singleLineAddress)
             assertPageIs(page, AlreadyRegisteredFormPagePropertyRegistration::class)
+        }
+
+        @Test
+        fun `The AlreadyRegistered step shows the address on separate lines and links back to the earlier address steps`(page: Page) {
+            val alreadyRegisteredAddress = AddressDataModel("1 Example Road, London, EC1A 1BB", uprn = 1123456)
+            val selectAddressPage = navigator.skipToPropertyRegistrationSelectAddressPage(listOf(alreadyRegisteredAddress))
+            selectAddressPage.selectAddressAndSubmit(alreadyRegisteredAddress.singleLineAddress)
+            val alreadyRegisteredPage = assertPageIs(page, AlreadyRegisteredFormPagePropertyRegistration::class)
+
+            BaseComponent.assertThat(alreadyRegisteredPage.heading).containsText("There’s already a registration for this address")
+            assertThat(alreadyRegisteredPage.addressLines.locator("span").first()).hasText("1 Example Road")
+            assertThat(alreadyRegisteredPage.addressLines.locator("span").nth(2)).hasText("EC1A 1BB")
+
+            alreadyRegisteredPage.selectAddressLink.clickAndWait()
+            assertPageIs(page, SelectAddressFormPagePropertyRegistration::class)
         }
     }
 

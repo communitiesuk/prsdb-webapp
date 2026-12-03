@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.ui.Model
 import org.springframework.validation.BindingResult
+import org.springframework.validation.Validator
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PostMapping
@@ -15,6 +16,8 @@ import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.FEEDBACK_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.helpers.extensions.replaceBindingFailuresWithValidationErrors
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.BetaFeedbackModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.BetaFeedbackEmail
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
@@ -23,17 +26,18 @@ import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 @RequestMapping
 class BetaFeedbackController(
     private val emailService: EmailNotificationService<BetaFeedbackEmail>,
+    private val validator: Validator,
 ) {
     @Value("\${beta-feedback.team-email-address}")
     private lateinit var feedbackTeamEmailAddress: String
 
-    @GetMapping(LANDLORD_FEEDBACK_URL, FEEDBACK_URL)
+    @GetMapping(LANDLORD_FEEDBACK_URL, FEEDBACK_URL, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_FEEDBACK_URL")
     fun landlordFeedback(
         model: Model,
         request: HttpServletRequest,
     ): String = renderFeedback(model, request)
 
-    @GetMapping(LANDLORD_FEEDBACK_SUCCESS_URL)
+    @GetMapping(LANDLORD_FEEDBACK_SUCCESS_URL, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_FEEDBACK_SUCCESS_URL")
     fun landlordFeedbackSuccess(
         model: Model,
         request: HttpServletRequest,
@@ -53,7 +57,7 @@ class BetaFeedbackController(
         request: HttpServletRequest,
     ): String = renderFeedbackSuccess(model, request)
 
-    @PostMapping(LANDLORD_FEEDBACK_URL, FEEDBACK_URL)
+    @PostMapping(LANDLORD_FEEDBACK_URL, FEEDBACK_URL, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_FEEDBACK_URL")
     fun submitLandlordFeedback(
         @Valid @ModelAttribute("formModel") betaFeedbackModel: BetaFeedbackModel,
         bindingResult: BindingResult,
@@ -114,6 +118,10 @@ class BetaFeedbackController(
             val referrer = request.getHeader("referer")
             model.addAttribute("referrerHeader", referrer)
             model.addAttribute("formModel", betaFeedbackModel)
+            model.addAttribute(
+                BindingResult.MODEL_KEY_PREFIX + "formModel",
+                bindingResult.replaceBindingFailuresWithValidationErrors(validator),
+            )
             return "betaBannerFeedback"
         }
 

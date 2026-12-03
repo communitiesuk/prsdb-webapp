@@ -133,6 +133,53 @@ class AuditLoggingPersistenceTests : IntegrationTestWithMutableData("data-local.
     }
 
     @Test
+    fun `findLastModifiedBySubjectIdentifier returns the user who made the landlord's latest change`() {
+        SecurityContextHolder.getContext().authentication =
+            TestingAuthenticationToken("urn:fdc:gov.uk:2022:UVWXY", null, "ROLE_LANDLORD")
+        transactionTemplate.executeWithoutResult {
+            (landlordRepository.findById(1L).get() as IndividualLandlord).phoneNumber = "07700900777"
+        }
+
+        SecurityContextHolder.getContext().authentication =
+            ActingAsLandlordAuthenticationToken(
+                actingAsUserId = "urn:fdc:gov.uk:2022:UVWXY",
+                landlordRoles = listOf("ROLE_LANDLORD"),
+                systemOperatorId = "urn:fdc:gov.uk:2022:SYSTEM_OPERATOR",
+            )
+        transactionTemplate.executeWithoutResult {
+            (landlordRepository.findById(1L).get() as IndividualLandlord).phoneNumber = "07700900666"
+        }
+
+        assertEquals("urn:fdc:gov.uk:2022:SYSTEM_OPERATOR", landlordRepository.findLastModifiedBySubjectIdentifier(1L))
+    }
+
+    @Test
+    fun `findLastModifiedBySubjectIdentifier returns null for a landlord with no recorded changes`() {
+        assertNull(landlordRepository.findLastModifiedBySubjectIdentifier(1L))
+    }
+
+    @Test
+    fun `removing a landlord from a property does not change who last modified the landlord`() {
+        SecurityContextHolder.getContext().authentication =
+            ActingAsLandlordAuthenticationToken(
+                actingAsUserId = "urn:fdc:gov.uk:2022:ABCDE",
+                landlordRoles = listOf("ROLE_LANDLORD"),
+                systemOperatorId = "urn:fdc:gov.uk:2022:SYSTEM_OPERATOR",
+            )
+        transactionTemplate.executeWithoutResult {
+            (landlordRepository.findById(2L).get() as IndividualLandlord).phoneNumber = "07700900555"
+        }
+
+        SecurityContextHolder.getContext().authentication =
+            TestingAuthenticationToken("urn:fdc:gov.uk:2022:UVWXY", null, "ROLE_LANDLORD")
+        transactionTemplate.executeWithoutResult {
+            propertyOwnershipRepository.findById(8L).get().removeLandlord(landlordRepository.findById(2L).get())
+        }
+
+        assertEquals("urn:fdc:gov.uk:2022:SYSTEM_OPERATOR", landlordRepository.findLastModifiedBySubjectIdentifier(2L))
+    }
+
+    @Test
     fun `a change made by a letting agent records the letting agent access`() {
         val request = MockHttpServletRequest()
         request.setAttribute(LettingAgentAccessInterceptor.LETTING_AGENT_ACCESS_ID_ATTRIBUTE, 1L)

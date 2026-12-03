@@ -18,8 +18,11 @@ import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
 import uk.gov.communities.prsdb.webapp.config.MessageSourceConfig
 import uk.gov.communities.prsdb.webapp.constants.ORGANISATIONAL_LANDLORD_INVITATION_LIFETIME_IN_DAYS
+import uk.gov.communities.prsdb.webapp.constants.ROLE_ORG_ADMIN
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole.ADMIN
 import uk.gov.communities.prsdb.webapp.controllers.InviteOrganisationalLandlordUserController.Companion.INVITE_ORGANISATIONAL_LANDLORD_USER_PATH
+import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController.Companion.ACTING_AS_LANDLORD_TEAM_MEMBERS_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController.Companion.INVITATIONS_FRAGMENT
 import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController.Companion.TEAM_MEMBERS_ROUTE
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlordUser
@@ -28,6 +31,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.TeamMembe
 import uk.gov.communities.prsdb.webapp.services.OrganisationalLandlordInvitationService
 import uk.gov.communities.prsdb.webapp.services.OrganisationalLandlordUserService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
+import uk.gov.communities.prsdb.webapp.testHelpers.ActingAsLandlordTestHelper.Companion.createActingSession
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createIndividualLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOrgLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOrganisationalLandlordInvitation
@@ -203,6 +207,23 @@ class TeamMembersControllerTests(
     }
 
     @Test
+    fun `resendInvitation redirects a system operator acting as an organisation admin to the acting invitations tab`() {
+        val organisation = createOrgLandlord()
+        whenever(userRolesService.getLandlordRolesForSubjectId(LANDLORD_USER_ID)).thenReturn(listOf(ROLE_ORG_ADMIN))
+        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(organisation)
+        whenever(organisationalLandlordInvitationService.resendInvitation(eq(123L), eq(organisation)))
+            .thenReturn("invitee@example.com")
+
+        mvc
+            .get("/$SYSTEM_OPERATOR_PATH_SEGMENT$resendRoute") {
+                session = createActingSession(SYSTEM_OPERATOR_USER_ID, LANDLORD_USER_ID)
+            }.andExpect {
+                redirectedUrl("$ACTING_AS_LANDLORD_TEAM_MEMBERS_ROUTE#$INVITATIONS_FRAGMENT")
+                flash { attribute("resendInvitationEmail", "invitee@example.com") }
+            }
+    }
+
+    @Test
     fun `removeExpiredInvitation returns a redirect for unauthenticated user`() {
         mvc
             .get(removeExpiredInvitationRoute)
@@ -264,5 +285,10 @@ class TeamMembersControllerTests(
             }
 
         verify(organisationalLandlordInvitationService).hideExpiredInvitation(1, organisation)
+    }
+
+    companion object {
+        private const val SYSTEM_OPERATOR_USER_ID = "system-operator-user-id"
+        private const val LANDLORD_USER_ID = "landlord-user-id"
     }
 }

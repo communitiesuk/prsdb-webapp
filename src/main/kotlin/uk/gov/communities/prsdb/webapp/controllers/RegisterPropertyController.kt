@@ -29,9 +29,11 @@ import uk.gov.communities.prsdb.webapp.constants.ORG_PROPERTY_REGISTRATION_SURVE
 import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.REGISTER_PROPERTY_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.RESUME_PAGE_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.TASK_LIST_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
+import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController.Companion.ACTING_AS_LANDLORD_PROPERTY_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController.Companion.PROPERTY_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyCompliance
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
@@ -60,7 +62,7 @@ import java.util.Locale
 
 @AllowIfLandlord
 @PrsdbController
-@RequestMapping(PROPERTY_REGISTRATION_ROUTE)
+@RequestMapping(PROPERTY_REGISTRATION_ROUTE, ACTING_AS_LANDLORD_PROPERTY_REGISTRATION_ROUTE)
 class RegisterPropertyController(
     private val propertyRegistrationJourneyFactory: PropertyRegistrationJourneyFactory,
     private val propertyOwnershipService: PropertyOwnershipService,
@@ -255,6 +257,7 @@ class RegisterPropertyController(
 
     companion object {
         const val PROPERTY_REGISTRATION_ROUTE = "/$LANDLORD_PATH_SEGMENT/$REGISTER_PROPERTY_JOURNEY_URL"
+        const val ACTING_AS_LANDLORD_PROPERTY_REGISTRATION_ROUTE = "/$SYSTEM_OPERATOR_PATH_SEGMENT$PROPERTY_REGISTRATION_ROUTE"
         const val RESUME_PROPERTY_REGISTRATION_JOURNEY_ROUTE =
             "$PROPERTY_REGISTRATION_ROUTE/$RESUME_PAGE_PATH_SEGMENT" +
                 "?$CONTEXT_ID_URL_PARAMETER={contextId}"

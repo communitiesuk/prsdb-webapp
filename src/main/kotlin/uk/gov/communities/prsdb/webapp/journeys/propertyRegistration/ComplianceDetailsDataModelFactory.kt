@@ -12,12 +12,9 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasGa
 import uk.gov.communities.prsdb.webapp.models.dataModels.ElectricalSafetyDetailsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.EpcDetailsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.GasSafetyDetailsDataModel
-import uk.gov.communities.prsdb.webapp.services.EpcCertificateUrlProvider
 
 @PrsdbWebComponent
-class ComplianceDetailsDataModelFactory(
-    private val epcCertificateUrlProvider: EpcCertificateUrlProvider,
-) {
+class ComplianceDetailsDataModelFactory {
     fun fromGasSafetyDetailState(state: GasSafetyDetailState): GasSafetyDetailsDataModel {
         val hasGasSupply =
             when (state.hasGasSupplyStep.outcome) {
@@ -52,7 +49,7 @@ class ComplianceDetailsDataModelFactory(
         check(state.hasEpcStep.outcome != HasEpcMode.PROVIDE_LATER) { "The EPC can only be provided later when registering a property" }
         val acceptedEpc = state.acceptedEpcIfStillAccepted
         return EpcDetailsDataModel(
-            certificateUrl = acceptedEpc?.let { epcCertificateUrlProvider.getEpcCertificateUrl(it.certificateNumber) },
+            certificateNumber = acceptedEpc?.certificateNumber,
             expiryDate = acceptedEpc?.expiryDateAsJavaLocalDate,
             energyRating = acceptedEpc?.energyRating,
             tenancyStartedBeforeExpiry = state.epcInDateAtStartOfTenancyCheckStep.formModelIfReachableOrNull?.tenancyStartedBeforeExpiry,

@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbControlle
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LEAVE_PROPERTY_JOURNEY_URL
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.LeavePropertyController.Companion.LEAVE_PROPERTY_ROUTE
 import uk.gov.communities.prsdb.webapp.exceptions.PropertyOwnershipMismatchException
@@ -27,7 +28,7 @@ import uk.gov.communities.prsdb.webapp.services.LeavePropertyService
 
 @AllowIfLandlord
 @PrsdbController
-@RequestMapping(LEAVE_PROPERTY_ROUTE)
+@RequestMapping(LEAVE_PROPERTY_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LEAVE_PROPERTY_ROUTE")
 class LeavePropertyController(
     private val leavePropertyJourneyFactory: LeavePropertyJourneyFactory,
     private val leavePropertyService: LeavePropertyService,

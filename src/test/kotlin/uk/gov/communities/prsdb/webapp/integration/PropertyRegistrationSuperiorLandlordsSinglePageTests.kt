@@ -428,7 +428,7 @@ class PropertyRegistrationSuperiorLandlordsSinglePageTests : IntegrationTestWith
         @Test
         fun `The heading includes the superior landlord name`() {
             val addressInUkPage = navigator.skipToPropertyRegistrationSuperiorLandlordAddressInUkPage()
-            assertThat(addressInUkPage.form.fieldsetHeading).containsText("Is Test Superior Landlord’s contact address in the UK?")
+            assertThat(addressInUkPage.form.fieldsetHeading).containsText("Does Test Superior Landlord have a contact address in the UK?")
         }
 
         @Test
@@ -497,7 +497,7 @@ class PropertyRegistrationSuperiorLandlordsSinglePageTests : IntegrationTestWith
         @Test
         fun `The heading includes the superior landlord name`() {
             val selectAddressPage = navigator.skipToPropertyRegistrationSuperiorLandlordSelectAddressPage()
-            assertThat(selectAddressPage.heading).containsText("Select Test Superior Landlord’s address")
+            assertThat(selectAddressPage.heading).containsText("Select Test Superior Landlord’s contact address")
         }
     }
 
