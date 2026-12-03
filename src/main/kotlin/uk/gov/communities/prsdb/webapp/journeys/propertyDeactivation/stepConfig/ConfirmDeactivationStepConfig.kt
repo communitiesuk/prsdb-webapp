@@ -50,17 +50,20 @@ class ConfirmDeactivationStepConfig(
         NotificationHelper.sendNotificationAndLogFailures(
             "the property deactivation confirmation email for property ownership ${propertyOwnership.id}",
         ) {
-            confirmationEmailSender.sendEmail(
-                currentUser.email,
-                PropertyDeactivationConfirmationEmail(
-                    recipientName = currentUser.name,
-                    multiLineAddress = propertyOwnership.address.toMultiLineAddress(),
-                    registrationNumber =
-                        RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
-                    landlordDeactivated = landlordWillBeDeactivated,
-                    propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(state.propertyOwnershipId).toString(),
-                ),
-            )
+            // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+            currentUser.email?.let { email ->
+                confirmationEmailSender.sendEmail(
+                    email,
+                    PropertyDeactivationConfirmationEmail(
+                        recipientName = currentUser.name,
+                        multiLineAddress = propertyOwnership.address.toMultiLineAddress(),
+                        registrationNumber =
+                            RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+                        landlordDeactivated = landlordWillBeDeactivated,
+                        propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(state.propertyOwnershipId).toString(),
+                    ),
+                )
+            }
         }
     }
 

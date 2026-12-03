@@ -17,6 +17,7 @@ import uk.gov.communities.prsdb.webapp.services.SecurityContextService
 import uk.gov.communities.prsdb.webapp.services.SwapToIndividualNudgeEmailService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 
+// TODO PDJB-2149: Remove this file when the ACTIVE_INACTIVE flag is removed
 @JourneyFrameworkComponent
 class DeregisterStepConfig(
     private val landlordDeregistrationService: LandlordDeregistrationService,
@@ -42,17 +43,20 @@ class DeregisterStepConfig(
         landlordDeregistrationService.deregisterIndividualLandlord(baseUserId)
         landlordDeregistrationService.addLandlordHadActivePropertiesToSession(landlordHadActiveSoloProperties)
 
-        if (landlordHadActiveSoloProperties) {
-            val propertySectionList = PropertyDetailsEmailSectionList.fromPropertyOwnerships(soleLandlordProperties)
-            confirmationWithPropertiesEmailSender.sendEmail(
-                currentUser.email,
-                LandlordWithPropertiesDeregistrationConfirmationEmail(currentUser.name, propertySectionList),
-            )
-        } else {
-            confirmationWithNoPropertiesEmailSender.sendEmail(
-                currentUser.email,
-                LandlordNoPropertiesDeregistrationConfirmationEmail(currentUser.name),
-            )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUser.email?.let { email ->
+            if (landlordHadActiveSoloProperties) {
+                val propertySectionList = PropertyDetailsEmailSectionList.fromPropertyOwnerships(soleLandlordProperties)
+                confirmationWithPropertiesEmailSender.sendEmail(
+                    email,
+                    LandlordWithPropertiesDeregistrationConfirmationEmail(currentUser.name, propertySectionList),
+                )
+            } else {
+                confirmationWithNoPropertiesEmailSender.sendEmail(
+                    email,
+                    LandlordNoPropertiesDeregistrationConfirmationEmail(currentUser.name),
+                )
+            }
         }
         // TODO: PDJB-1274: Update emails to account for other users in the org
 

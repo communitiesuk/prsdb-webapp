@@ -7,6 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -221,7 +222,7 @@ class LandlordRegistrationServiceTests {
                 mockLandlordService.createIndividualLandlord(
                     any(),
                     any(),
-                    any(),
+                    anyOrNull(),
                     any(),
                     any(),
                     any(),
@@ -231,7 +232,7 @@ class LandlordRegistrationServiceTests {
                     anyOrNull(),
                 ),
             ).thenReturn(individualLandlord)
-            whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(dashboardUri)
+            lenient().`when`(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(dashboardUri)
         }
 
         @Test
@@ -379,7 +380,7 @@ class LandlordRegistrationServiceTests {
                     any(),
                 ),
             ).thenReturn(organisationalLandlord)
-            whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(orgDashboardUri)
+            lenient().`when`(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(orgDashboardUri)
             whenever(mockCurrentUserService.getRegisteredUserDetails())
                 .thenReturn(CurrentUserService.RegisteredUserDetails("Org Admin", "admin@example.com"))
         }

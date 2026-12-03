@@ -106,6 +106,22 @@ class JointLandlordInvitationServiceTests {
         }
 
         @Test
+        fun `getInUseEmailsForProperty ignores individual landlords without an email address`() {
+            val propertyOwnership =
+                MockLandlordData.createPropertyOwnership(
+                    landlords =
+                        mutableSetOf(
+                            MockLandlordData.createIndividualLandlord(email = "one@example.com"),
+                            MockLandlordData.createIndividualLandlord(email = null),
+                        ),
+                )
+
+            val result = invitationService.getInUseEmailsForProperty(propertyOwnership)
+
+            assertEquals(listOf("one@example.com"), result)
+        }
+
+        @Test
         fun `getInUseEmailsForProperty excludes organisational landlords`() {
             val propertyOwnership =
                 MockLandlordData.createPropertyOwnership(

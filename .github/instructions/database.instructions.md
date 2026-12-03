@@ -132,6 +132,10 @@ Entities opt in to auditing, but every property of an audited entity is audited 
     updatable = false`, like `PropertyOwnership.singleLineAddress`) or other `insertable = false` columns (like
     `ModifiableAuditableEntity.lastModifiedDate`). Envers writes each audit row as an insert, so would only store null
   - it is a collection of a non-audited entity, e.g. `PropertyOwnership.payments`
+  - it is the inverse (`mappedBy`) side of a join between two audited entities whose join rows are audited in their own
+    table, e.g. `Landlord.ownershipLinks` and `PropertyOwnership.ownershipLinks` (audited in `ownership_link_aud`).
+    Otherwise Envers writes a revision of the entity whenever a join row is added or removed, even though none of the
+    entity's own columns changed, so its latest revision no longer matches its `lastModifiedDate`
 - Relations from an audited entity to a non-audited entity need
   `@Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)`, which stores just the id.
 - Envers only sees changes made through Hibernate. Bulk JPQL updates, native SQL and DB `ON DELETE CASCADE` are not

@@ -17,6 +17,7 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasGa
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.StartEpcStep
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyDetailsViewType
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryCardActionViewModel
+import uk.gov.communities.prsdb.webapp.services.EpcCertificateUrlProvider
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockFeatureFlagConfig
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData.Companion.statusDerivingService
@@ -46,6 +47,7 @@ class PropertyComplianceViewModelFactoryTests {
             gasSafetyViewModelFactory,
             electricalSafetyViewModelFactory,
             EpcViewModelFactory(mockMessageSource),
+            EpcCertificateUrlProvider(TEST_EPC_BASE_URL),
         )
     private val propertyComplianceViewModelFactory =
         object {
@@ -117,7 +119,7 @@ class PropertyComplianceViewModelFactoryTests {
                 listOf(
                     SummaryCardActionViewModel(
                         "propertyCompliance.epcTask.checkEpcAnswers.epc.viewFullEpc",
-                        "${PropertyComplianceBuilder.TEST_EPC_BASE_URL}/0000-0000-0000-0000-0000",
+                        "$TEST_EPC_BASE_URL/${propertyCompliance.epcNumber}",
                         opensInNewTab = true,
                     ),
                     SummaryCardActionViewModel(
@@ -229,7 +231,7 @@ class PropertyComplianceViewModelFactoryTests {
                 listOf(
                     SummaryCardActionViewModel(
                         "propertyCompliance.epcTask.checkEpcAnswers.epc.viewFullEpc",
-                        requireNotNull(propertyCompliance.epcUrl),
+                        "$TEST_EPC_BASE_URL/${propertyCompliance.epcNumber}",
                         opensInNewTab = true,
                     ),
                     SummaryCardActionViewModel(
@@ -256,7 +258,7 @@ class PropertyComplianceViewModelFactoryTests {
                 listOf(
                     SummaryCardActionViewModel(
                         "propertyCompliance.epcTask.checkEpcAnswers.epc.viewFullEpc",
-                        requireNotNull(propertyCompliance.epcUrl),
+                        "$TEST_EPC_BASE_URL/${propertyCompliance.epcNumber}",
                         opensInNewTab = true,
                     ),
                 ),
@@ -302,7 +304,7 @@ class PropertyComplianceViewModelFactoryTests {
                 listOf(
                     SummaryCardActionViewModel(
                         "propertyCompliance.epcTask.checkEpcAnswers.epc.viewFullEpc",
-                        "${PropertyComplianceBuilder.TEST_EPC_BASE_URL}/0000-0000-0000-0000-0000",
+                        "$TEST_EPC_BASE_URL/${propertyCompliance.epcNumber}",
                         opensInNewTab = true,
                     ),
                 ),
@@ -327,12 +329,16 @@ class PropertyComplianceViewModelFactoryTests {
                 listOf(
                     SummaryCardActionViewModel(
                         "propertyCompliance.epcTask.checkEpcAnswers.epc.viewFullEpc",
-                        "${PropertyComplianceBuilder.TEST_EPC_BASE_URL}/0000-0000-0000-0000-0000",
+                        "$TEST_EPC_BASE_URL/${propertyCompliance.epcNumber}",
                         opensInNewTab = true,
                     ),
                 ),
                 result.epcSummaryCard.actions,
             )
         }
+    }
+
+    companion object {
+        private const val TEST_EPC_BASE_URL = "https://example.com/energy-certificate"
     }
 }

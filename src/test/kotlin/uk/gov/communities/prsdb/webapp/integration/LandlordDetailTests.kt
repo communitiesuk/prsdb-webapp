@@ -79,6 +79,18 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
         }
 
         @Nested
+        inner class LandlordWithoutEmail :
+            NestedIntegrationTestWithImmutableData(listOf("data-local.sql", "data-overlay-mockuser-landlord-no-email.sql")) {
+            @Test
+            fun `the landlord record shows not provided when email is missing`() {
+                val detailsPage = navigator.goToLandlordDetails()
+                val emailRow = detailsPage.personalDetailsSummaryList.emailRow
+
+                assertThat(emailRow.value).hasText("Not provided")
+            }
+        }
+
+        @Nested
         inner class LandlordWithoutProperties : NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-no-properties.sql") {
             // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
             @Test
@@ -117,7 +129,7 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
         fun `the deactivated properties tab links to deactivated property records and back returns to it`(page: Page) {
             val detailsPage = navigator.goToLandlordDetails()
 
-            assertThat(detailsPage.tabs.deactivatedPropertiesTab).containsText("Deactivated properties (3)")
+            assertThat(detailsPage.tabs.deactivatedPropertiesTab).containsText("Deactivated properties (4)")
             detailsPage.tabs.goToDeactivatedProperties()
 
             assertEquals(DEACTIVATED_PROPERTIES_FRAGMENT, detailsPage.tabs.activeTabPanelId)
@@ -126,7 +138,8 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
             assertThat(detailsPage.deactivatedPropertiesTable).containsText("6 Mythical Place")
             assertThat(detailsPage.deactivatedPropertiesTable).containsText("Inactive House, PRSDB Road, IN1 1AA")
             assertThat(detailsPage.deactivatedPropertiesTable).containsText("3 Fake Way")
-            assertThat(detailsPage.deactivatedPropertiesLinks).hasCount(3)
+            assertThat(detailsPage.deactivatedPropertiesTable).containsText("Expired House, Renewal Road, EX1 1AA")
+            assertThat(detailsPage.deactivatedPropertiesLinks).hasCount(4)
             assertThat(detailsPage.noDeactivatedPropertiesMessage).isHidden()
 
             detailsPage.getPropertyAddressLink("Inactive House, PRSDB Road, IN1 1AA").clickAndWait()
@@ -306,9 +319,10 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
     }
 
     @Nested
-    inner class OrgLandlordDetailsLocalCouncilViewForTrust : NestedIntegrationTestWithImmutableData(
-        listOf("data-mockuser-org-landlord-trust.sql", "data-mockuser-local-council-user-not-admin.sql"),
-    ) {
+    inner class OrgLandlordDetailsLocalCouncilViewForTrust :
+        NestedIntegrationTestWithImmutableData(
+            listOf("data-mockuser-org-landlord-trust.sql", "data-mockuser-local-council-user-not-admin.sql"),
+        ) {
         private val trustOrgLandlordId = 1L
 
         @Test

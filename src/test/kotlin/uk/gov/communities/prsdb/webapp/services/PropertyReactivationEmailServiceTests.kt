@@ -12,13 +12,17 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.test.util.ReflectionTestUtils
+import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordPropertyReactivatedNotification
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyReactivationConfirmationEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyRegistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPaymentData
 import java.net.URI
+import java.time.LocalDate
 
 @ExtendWith(MockitoExtension::class)
 class PropertyReactivationEmailServiceTests {
@@ -35,6 +39,9 @@ class PropertyReactivationEmailServiceTests {
     private lateinit var mockAbsoluteUrlProvider: AbsoluteUrlProvider
 
     @Mock
+    private lateinit var mockPaymentService: PaymentService
+
+    @Mock
     private lateinit var mockConfirmationEmailSender: EmailNotificationService<PropertyReactivationConfirmationEmail>
 
     @Mock
@@ -48,6 +55,7 @@ class PropertyReactivationEmailServiceTests {
             mockCurrentUserService,
             mockUserToLandlordService,
             mockAbsoluteUrlProvider,
+            mockPaymentService,
             mockConfirmationEmailSender,
             mockJointLandlordEmailSender,
         )
@@ -64,7 +72,7 @@ class PropertyReactivationEmailServiceTests {
         arrangeConfirmationEmail()
 
         // Act
-        propertyReactivationEmailService.sendConfirmationEmail(propertyOwnershipId, landlordReactivated = false)
+        propertyReactivationEmailService.sendConfirmationEmail(propertyOwnershipId, landlordReactivated = false, paymentMade = false)
 
         // Assert
         verify(mockConfirmationEmailSender).sendEmail(
@@ -81,6 +89,37 @@ class PropertyReactivationEmailServiceTests {
                 ),
             ),
         )
+        verifyNoInteractions(mockPaymentService)
+    }
+
+    @Test
+    fun `sendConfirmationEmail includes the latest successful payment and the renewal date when a payment was made`() {
+        // Arrange
+        arrangeConfirmationEmail()
+        val payment =
+            MockPaymentData.createReactivationPayment(
+                amountInPence = 1234,
+                quoteDate = LocalDate.of(2026, 5, 1),
+                status = PaymentStatus.SUCCEEDED,
+                propertyOwnership = propertyOwnership,
+            )
+        whenever(mockPaymentService.getLatestSucceededPaymentForProperty(propertyOwnership)).thenReturn(payment)
+
+        // Act
+        propertyReactivationEmailService.sendConfirmationEmail(propertyOwnershipId, landlordReactivated = false, paymentMade = true)
+
+        // Assert
+        verify(mockConfirmationEmailSender).sendEmail(
+            eq("james@example.com"),
+            argThat<PropertyReactivationConfirmationEmail> {
+                paymentDetails ==
+                    PropertyRegistrationConfirmationEmail.PaymentDetails(
+                        amountInPence = 1234,
+                        paymentDate = LocalDate.of(2026, 5, 1),
+                        renewalDate = propertyOwnership.renewalDate,
+                    )
+            },
+        )
     }
 
     @Test
@@ -94,7 +133,7 @@ class PropertyReactivationEmailServiceTests {
         arrangeConfirmationEmail(propertyOwnershipWithJointLandlord)
 
         // Act
-        propertyReactivationEmailService.sendConfirmationEmail(propertyOwnershipId, landlordReactivated = false)
+        propertyReactivationEmailService.sendConfirmationEmail(propertyOwnershipId, landlordReactivated = false, paymentMade = false)
 
         // Assert
         verify(mockConfirmationEmailSender).sendEmail(
@@ -109,7 +148,7 @@ class PropertyReactivationEmailServiceTests {
         arrangeConfirmationEmail()
 
         // Act
-        propertyReactivationEmailService.sendConfirmationEmail(propertyOwnershipId, landlordReactivated = true)
+        propertyReactivationEmailService.sendConfirmationEmail(propertyOwnershipId, landlordReactivated = true, paymentMade = false)
 
         // Assert
         verify(mockConfirmationEmailSender).sendEmail(

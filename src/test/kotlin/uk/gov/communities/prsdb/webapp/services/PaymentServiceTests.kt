@@ -48,6 +48,7 @@ import uk.gov.communities.prsdb.webapp.config.YamlMessageSource
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentFailureType
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentManualInterventionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
+import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.LandlordIncompleteProperty
 import uk.gov.communities.prsdb.webapp.database.entity.Payment
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
@@ -63,6 +64,7 @@ import uk.gov.communities.prsdb.webapp.helpers.RenewalDateHelper
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentStatusCheckDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
@@ -725,6 +727,57 @@ class PaymentServiceTests {
             assertTrue(quote.amountInPence > 0)
             verifyNoInteractions(mockPropertyOwnershipService, mockUserToLandlordService)
         }
+
+        @Test
+        fun `calculatePropertyReactivationPaymentQuote aligns to an earlier joint landlord anniversary without charging`() {
+            // Arrange
+            val reactivatingLandlord = createLandlordWithAnniversary(MonthDay.of(Month.FEBRUARY, 1))
+            val paidForUntil = LocalDate.of(2028, 1, 1)
+            val propertyOwnership = createJointlyOwnedPropertyPaidUntilRenewal(reactivatingLandlord, paidForUntil)
+
+            // Act
+            val quote =
+                paymentService.calculatePropertyReactivationPaymentQuote(propertyOwnership, reactivatingLandlord, LocalDate.of(2027, 1, 30))
+
+            // Assert
+            assertEquals(0, quote.amountInPence)
+            assertEquals(LocalDate.of(2027, 2, 1), quote.renewalDate)
+            assertEquals(paidForUntil, quote.chargeablePeriodStartDate)
+        }
+
+        @Test
+        fun `calculatePropertyReactivationPaymentQuote charges from paidForUntil when aligning to a later joint landlord anniversary`() {
+            // Arrange
+            val reactivatingLandlord = createLandlordWithAnniversary(MonthDay.of(Month.JANUARY, 28))
+            val paidForUntil = LocalDate.of(2028, 1, 1)
+            val propertyOwnership = createJointlyOwnedPropertyPaidUntilRenewal(reactivatingLandlord, paidForUntil)
+
+            // Act
+            val quote =
+                paymentService.calculatePropertyReactivationPaymentQuote(propertyOwnership, reactivatingLandlord, LocalDate.of(2027, 1, 30))
+
+            // Assert
+            // chargeable days = 27, gratis days = 0, days in year = 365 -> 147.95
+            assertEquals(147, quote.amountInPence)
+            assertEquals(LocalDate.of(2028, 1, 28), quote.renewalDate)
+            assertEquals(paidForUntil, quote.chargeablePeriodStartDate)
+        }
+
+        private fun createLandlordWithAnniversary(anniversary: MonthDay) =
+            MockLandlordData.createIndividualLandlord().apply { setAnniversaryIfAbsent(anniversary) }
+
+        private fun createJointlyOwnedPropertyPaidUntilRenewal(
+            reactivatingLandlord: Landlord,
+            paidForUntil: LocalDate,
+        ): PropertyOwnership {
+            val registeringLandlord = createLandlordWithAnniversary(MonthDay.of(Month.JANUARY, 1))
+            return MockLandlordData.createPropertyOwnership(
+                isActive = true,
+                landlords = mutableSetOf(registeringLandlord, reactivatingLandlord),
+                renewalDate = paidForUntil,
+                paidForUntil = paidForUntil,
+            )
+        }
     }
 
     @Nested
@@ -1248,6 +1301,30 @@ class PaymentServiceTests {
             // Assert
             assertSame(govUkPayException, thrownException)
         }
+
+        @Test
+        fun `getGovUkPayPaymentStatus reads a MOTO payment from the MOTO account`() {
+            // Arrange
+            whenever(mockPaymentRepository.findIsMotoByPaymentId(PAYMENT_ID)).thenReturn(true)
+            whenever(mockGovUkPayClient.getPayment(PAYMENT_ID, GovUkPayAccount.MOTO))
+                .thenReturn(createGovUkPayPayment(PAYMENT_ID, GovUkPayPaymentStatus.CAPTURABLE))
+
+            // Act
+            val paymentStatusCheck = paymentService.getGovUkPayPaymentStatus(PAYMENT_ID)
+
+            // Assert
+            assertEquals(PaymentStatus.CAPTURABLE, paymentStatusCheck.status)
+        }
+
+        @Test
+        fun `getGovUkPayPaymentStatus throws without calling GOV UK Pay when the payment does not exist`() {
+            // Arrange
+            whenever(mockPaymentRepository.findIsMotoByPaymentId(PAYMENT_ID)).thenReturn(null)
+
+            // Act, Assert
+            assertThrows<IllegalStateException> { paymentService.getGovUkPayPaymentStatus(PAYMENT_ID) }
+            verifyNoInteractions(mockGovUkPayClient)
+        }
     }
 
     @Nested
@@ -1401,6 +1478,22 @@ class PaymentServiceTests {
         }
 
         @Test
+        fun `finalisePayment captures a MOTO payment through the MOTO account`() {
+            // Arrange
+            stubConditionalUpdate(PaymentStatus.CREATED, PaymentStatus.SUCCEEDED)
+            stubTransaction()
+            whenever(mockPropertyRegistrationService.registerProperty(any())).thenReturn(MockLandlordData.createPropertyOwnership())
+            stubStoredPayment(createPayment(paymentId = PAYMENT_ID, isMoto = true))
+
+            // Act
+            val status = paymentService.finalisePayment(PAYMENT_ID, PaymentStatus.CAPTURABLE, registrationData)
+
+            // Assert
+            assertEquals(PaymentStatus.SUCCEEDED, status)
+            verify(mockGovUkPayClient).capturePayment(PAYMENT_ID, GovUkPayAccount.MOTO)
+        }
+
+        @Test
         fun `finalisePayment rolls back, then marks the payment for cancellation and returns its status when registration fails`() {
             // Arrange
             stubConditionalUpdate(PaymentStatus.CREATED, PaymentStatus.SUCCEEDED)
@@ -1463,6 +1556,20 @@ class PaymentServiceTests {
             verify(mockTransactionManager).commit(any())
             verify(mockPaymentReconciliationService, never()).recordManualIntervention(any(), any(), any())
             verify(mockPaymentReconciliationService, never()).markForCancellation(any())
+        }
+
+        @Test
+        fun `finalisePayment reads a MOTO payment's status from the MOTO account when its capture fails`() {
+            // Arrange
+            stubCaptureFailure(payment = createPayment(paymentId = PAYMENT_ID, isMoto = true))
+            stubGovUkPayStatusAfterCaptureFailure(GovUkPayPaymentStatus.SUCCESS, GovUkPayAccount.MOTO)
+
+            // Act
+            val status = paymentService.finalisePayment(PAYMENT_ID, PaymentStatus.CAPTURABLE, registrationData)
+
+            // Assert
+            assertEquals(PaymentStatus.SUCCEEDED, status)
+            verify(mockTransactionManager).commit(any())
         }
 
         @ParameterizedTest
@@ -1911,16 +2018,22 @@ class PaymentServiceTests {
         whenever(mockPaymentRepository.findById(PAYMENT_ID)).thenReturn(Optional.of(payment))
     }
 
-    private fun stubCaptureFailure(captureFailure: GovUkPayException = createGovUkPayUnavailableException()) {
+    private fun stubCaptureFailure(
+        captureFailure: GovUkPayException = createGovUkPayUnavailableException(),
+        payment: Payment = createPayment(paymentId = PAYMENT_ID),
+    ) {
         stubConditionalUpdate(PaymentStatus.CREATED, PaymentStatus.SUCCEEDED)
         stubTransaction()
         whenever(mockPropertyRegistrationService.registerProperty(any())).thenReturn(MockLandlordData.createPropertyOwnership())
-        stubStoredPayment()
-        doThrow(captureFailure).whenever(mockGovUkPayClient).capturePayment(PAYMENT_ID)
+        stubStoredPayment(payment)
+        doThrow(captureFailure).whenever(mockGovUkPayClient).capturePayment(PAYMENT_ID, payment.govUkPayAccount)
     }
 
-    private fun stubGovUkPayStatusAfterCaptureFailure(govUkPayStatus: GovUkPayPaymentStatus) {
-        whenever(mockGovUkPayClient.getPaymentWithRetry(PAYMENT_ID)).thenReturn(createGovUkPayPayment(PAYMENT_ID, govUkPayStatus))
+    private fun stubGovUkPayStatusAfterCaptureFailure(
+        govUkPayStatus: GovUkPayPaymentStatus,
+        account: GovUkPayAccount = GovUkPayAccount.ONLINE,
+    ) {
+        whenever(mockGovUkPayClient.getPaymentWithRetry(PAYMENT_ID, account)).thenReturn(createGovUkPayPayment(PAYMENT_ID, govUkPayStatus))
     }
 
     private fun stubCaptureOutcomeUnknownManualIntervention() {

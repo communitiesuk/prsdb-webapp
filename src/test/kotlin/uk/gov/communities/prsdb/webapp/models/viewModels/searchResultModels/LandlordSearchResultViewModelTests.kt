@@ -60,4 +60,20 @@ class LandlordSearchResultViewModelTests {
             viewModel.recordLink,
         )
     }
+
+    @Test
+    fun `fromDataModel preserves a missing email as null`() {
+        val dataModel =
+            LandlordSearchResultDataModel(
+                id = 1,
+                name = "landlord name",
+                email = null,
+                phoneNumber = "01234567890",
+                registrationNumber = 123456,
+                singleLineAddress = "123 Test Street, Test Town, TE1 1ST",
+                propertyCount = 5,
+            )
+
+        assertEquals(null, LandlordSearchResultViewModel.fromDataModel(dataModel).email)
+    }
 }

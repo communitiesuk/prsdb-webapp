@@ -84,6 +84,14 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
         }
 
         @Test
+        fun `landlord search shows a blank for a missing email`() {
+            val searchLandlordRegisterPage = navigator.goToLandlordSearchPage()
+            searchLandlordRegisterPage.searchBar.search("Landlord Without Email")
+
+            assertEquals("7111111111", searchLandlordRegisterPage.resultTable.getCell(0, CONTACT_INFO_COL_INDEX).text.trim())
+        }
+
+        @Test
         fun `fuzzy search functionality produces table of matching results in expected order`() {
             val searchLandlordRegisterPage = navigator.goToLandlordSearchPage()
             searchLandlordRegisterPage.searchBar.search("Alex")

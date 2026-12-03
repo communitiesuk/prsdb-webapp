@@ -1,6 +1,7 @@
 package uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages
 
 import com.microsoft.playwright.Page
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.ActingAsLandlordBanner
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.AuthenticatedHeader
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BetaBanner
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Button
@@ -18,6 +19,7 @@ abstract class LandlordDashboardBasePage(
     val authenticatedHeader = AuthenticatedHeader(page)
     val betaBanner = BetaBanner(page)
     val featureFlagOverrideBanner = FeatureFlagOverrideBanner(page)
+    val actingAsLandlordBanner = ActingAsLandlordBanner(page)
     val dashboardBannerHeading = Heading(page.locator("div.prsd-dashboard-panel h1.govuk-heading-xl"))
     val dashboardBannerSubHeading = Heading(page.locator("div.prsd-dashboard-panel div.govuk-body-l"))
     val registerPropertyButton = Button.byText(page, "Register a property")

@@ -61,4 +61,7 @@ interface PaymentRepository : JpaRepository<Payment, String> {
 
     @Query("SELECT p.status FROM Payment p WHERE p.paymentId = :paymentId")
     fun findStatusByPaymentId(paymentId: String): PaymentStatus?
+
+    @Query("SELECT p.isMoto FROM Payment p WHERE p.paymentId = :paymentId")
+    fun findIsMotoByPaymentId(paymentId: String): Boolean?
 }

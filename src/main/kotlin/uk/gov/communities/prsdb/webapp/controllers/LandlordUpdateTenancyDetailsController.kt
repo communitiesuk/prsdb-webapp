@@ -10,6 +10,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfLandlor
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_DETAILS_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.LandlordUpdateTenancyDetailsController.Companion.UPDATE_TENANCY_DETAILS_ROUTE
 import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStepDispatcher
@@ -19,7 +20,7 @@ import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import java.security.Principal
 
 @PrsdbController
-@RequestMapping(UPDATE_TENANCY_DETAILS_ROUTE)
+@RequestMapping(UPDATE_TENANCY_DETAILS_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$UPDATE_TENANCY_DETAILS_ROUTE")
 @AllowIfLandlord
 class LandlordUpdateTenancyDetailsController(
     private val journeyFactory: UpdateTenancyDetailsJourneyFactory,

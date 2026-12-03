@@ -1042,6 +1042,8 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         assertThat(hasEpcPage.form.sectionHeader).containsText(epcSectionHeader)
         hasEpcPage.submitHasEpc()
         val findYourEpcPage = assertPageIs(page, FindYourEpcFormPagePropertyRegistration::class)
+        assertThat(findYourEpcPage.form.epcCertificateNumberInput)
+            .hasAccessibleName("What is your EPC’s certificate number?")
 
         // EPC Search - render page
         assertThat(findYourEpcPage.form.sectionHeader).containsText(epcSectionHeader)
@@ -2738,6 +2740,8 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         whoProvidesRentalDetailsPage.submitLettingAgentProvidesDetails()
 
         val lettingAgentEmailPage = assertPageIs(page, LettingAgentEmailPagePropertyRegistration::class)
+        assertThat(lettingAgentEmailPage.form.emailInput)
+            .hasAccessibleName("What is your letting agent or property manager’s email address?")
         lettingAgentEmailPage.submitEmail("agent@example.com")
 
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
@@ -3019,7 +3023,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
                     propertyCompliance.id,
                 )
 
-            assertNull(propertyCompliance.epcUrl)
+            assertNull(propertyCompliance.epcNumber)
             assertNull(propertyCompliance.epcEnergyRating)
             assertNull(propertyCompliance.epcExpiryDate)
             assertNull(propertyCompliance.tenancyStartedBeforeEpcExpiry)

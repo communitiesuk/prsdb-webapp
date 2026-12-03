@@ -36,7 +36,7 @@ class LandlordRegistrationService(
     fun registerIndividualLandlord(
         baseUserId: String,
         name: String,
-        email: String,
+        email: String?,
         phoneNumber: String,
         address: AddressDataModel,
         dateOfBirth: LocalDate,
@@ -143,30 +143,36 @@ class LandlordRegistrationService(
     }
 
     private fun sendRegistrationConfirmationEmail(landlord: IndividualLandlord) {
-        registrationConfirmationSender.sendEmail(
-            landlord.email,
-            LandlordRegistrationConfirmationEmail(
-                RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
-                absoluteUrlProvider.buildLandlordDashboardUri().toString(),
-                scheduledDeactivationDate = getScheduledDeactivationDateIfActiveInactiveEnabled(landlord),
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        landlord.email?.let {
+            registrationConfirmationSender.sendEmail(
+                it,
+                LandlordRegistrationConfirmationEmail(
+                    RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
+                    absoluteUrlProvider.buildLandlordDashboardUri().toString(),
+                    scheduledDeactivationDate = getScheduledDeactivationDateIfActiveInactiveEnabled(landlord),
+                ),
+            )
+        }
     }
 
     private fun sendOrganisationalRegistrationConfirmationEmail(landlord: OrganisationalLandlord) {
         val currentUser = currentUserService.getRegisteredUserDetails()
-        organisationalRegistrationConfirmationSender.sendEmail(
-            currentUser.email,
-            OrganisationalLandlordRegistrationConfirmationEmail(
-                registrantName = currentUser.name,
-                organisationName = landlord.name,
-                lrn = RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
-                prsdURL = absoluteUrlProvider.buildLandlordDashboardUri().toString(),
-                // TODO: PDJB-1828: Remove check when the MULTI_USER_ORGANISATIONS flag is removed
-                isMultiUserOrganisationsEnabled = featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS),
-                scheduledDeactivationDate = getScheduledDeactivationDateIfActiveInactiveEnabled(landlord),
-            ),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUser.email?.let { email ->
+            organisationalRegistrationConfirmationSender.sendEmail(
+                email,
+                OrganisationalLandlordRegistrationConfirmationEmail(
+                    registrantName = currentUser.name,
+                    organisationName = landlord.name,
+                    lrn = RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
+                    prsdURL = absoluteUrlProvider.buildLandlordDashboardUri().toString(),
+                    // TODO: PDJB-1828: Remove check when the MULTI_USER_ORGANISATIONS flag is removed
+                    isMultiUserOrganisationsEnabled = featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS),
+                    scheduledDeactivationDate = getScheduledDeactivationDateIfActiveInactiveEnabled(landlord),
+                ),
+            )
+        }
     }
 
     // TODO PDJB-2149: Remove the ACTIVE_INACTIVE feature flag check and always return the scheduled deactivation date
