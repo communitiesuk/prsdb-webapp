@@ -28,6 +28,8 @@ import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
 import uk.gov.communities.prsdb.webapp.controllers.ActingAsLandlordController.Companion.getActAsLandlordPath
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
+import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
+import uk.gov.communities.prsdb.webapp.models.dataModels.EntityLastModifiedBy
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.DeactivatedPropertyLandlordViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.InactiveLandlordNotificationBannerViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.LandlordViewModel
@@ -76,6 +78,13 @@ class LandlordDetailsControllerTests(
 
     @MockitoBean
     private lateinit var actingAsLandlordService: ActingAsLandlordService
+
+    @BeforeEach
+    fun stubLastModifiedBy() {
+        whenever(landlordService.getLastModifiedBy(any())).thenAnswer {
+            EntityLastModifiedBy.Landlord(it.getArgument<IndividualLandlord>(0).name)
+        }
+    }
 
     @Nested
     inner class GetUserLandlordDetailsTests {
@@ -214,10 +223,7 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 view { name("orgLandlordDetailsView") }
                 model {
-                    attribute(
-                        "deleteLandlordRecordUrl",
-                        DeregisterOrganisationalLandlordController.ORGANISATIONAL_LANDLORD_DEREGISTRATION_PATH,
-                    )
+                    attributeDoesNotExist("deleteLandlordRecordUrl")
                     attribute("registeredPropertiesTabId", REGISTERED_PROPERTIES_FRAGMENT)
                     attribute("isLandlordView", true)
                     attributeExists(
@@ -226,7 +232,6 @@ class LandlordDetailsControllerTests(
                         "activePropertiesList",
                         "registerPropertyUrl",
                         "backUrl",
-                        "showDeleteLandlordRecordLink",
                     )
                 }
             }
@@ -250,7 +255,7 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 view { name("orgLandlordDetailsView") }
                 model {
-                    attribute("showDeleteLandlordRecordLink", true)
+                    attributeExists("deleteLandlordRecordUrl")
                     attribute(
                         "orgLandlord",
                         Matchers.hasProperty<OrgLandlordViewModel>(
@@ -289,7 +294,7 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 view { name("orgLandlordDetailsView") }
                 model {
-                    attribute("showDeleteLandlordRecordLink", false)
+                    attributeDoesNotExist("deleteLandlordRecordUrl")
                     attribute(
                         "orgLandlord",
                         Matchers.hasProperty<OrgLandlordViewModel>(
@@ -313,6 +318,68 @@ class LandlordDetailsControllerTests(
                             Matchers.`is`(false),
                         ),
                     )
+                }
+            }
+        }
+
+        // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
+        @Test
+        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+        fun `getUserLandlordDetails does not add a delete record url for an individual landlord when ACTIVE_INACTIVE is enabled`() {
+            // Arrange
+            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
+            val landlord = MockLandlordData.createIndividualLandlord()
+            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
+            whenever(
+                propertyOwnershipService.getActivePropertiesForLandlordUser(
+                    landlord,
+                    currentUrlFragment = ACTIVE_PROPERTIES_FRAGMENT,
+                ),
+            ).thenReturn(emptyList())
+            whenever(
+                propertyOwnershipService.getDeactivatedPropertiesForLandlordUser(
+                    landlord,
+                    currentUrlFragment = DEACTIVATED_PROPERTIES_FRAGMENT,
+                ),
+            ).thenReturn(emptyList())
+
+            // Act, Assert
+            mvc.get(LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE).andExpect {
+                status { isOk() }
+                model {
+                    attributeDoesNotExist("deleteLandlordRecordUrl")
+                }
+            }
+        }
+
+        // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
+        @Test
+        @WithMockUser(roles = ["ORG_ADMIN"])
+        fun `getUserLandlordDetails hides the delete link for an org admin when ACTIVE_INACTIVE is enabled`() {
+            // Arrange
+            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
+            val orgLandlord = MockLandlordData.createOrgLandlord(registrantRole = OrganisationalLandlordUserRole.ADMIN)
+            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(orgLandlord)
+            whenever(
+                propertyOwnershipService.getActivePropertiesForLandlordUser(
+                    orgLandlord,
+                    currentUrlFragment = ACTIVE_PROPERTIES_FRAGMENT,
+                ),
+            ).thenReturn(emptyList())
+            whenever(
+                propertyOwnershipService.getDeactivatedPropertiesForLandlordUser(
+                    orgLandlord,
+                    currentUrlFragment = DEACTIVATED_PROPERTIES_FRAGMENT,
+                ),
+            ).thenReturn(emptyList())
+            whenever(organisationPermissionsProvider.canCurrentUserPerformOrgAdminActions()).thenReturn(true)
+
+            // Act, Assert
+            mvc.get(LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE).andExpect {
+                status { isOk() }
+                view { name("orgLandlordDetailsView") }
+                model {
+                    attributeDoesNotExist("deleteLandlordRecordUrl")
                 }
             }
         }
@@ -634,6 +701,32 @@ class LandlordDetailsControllerTests(
 
         @Test
         @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getLandlordDetails shows the system operator wording when a system operator made the latest change`() {
+            whenever(landlordService.getLastModifiedBy(landlord)).thenReturn(EntityLastModifiedBy.SystemOperator)
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(landlord.id)).andExpect {
+                model {
+                    attribute("lastModifiedBySystemOperator", true)
+                    attributeDoesNotExist("lastModifiedByLandlordName")
+                }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getLandlordDetails shows the name of the landlord who made the latest change`() {
+            whenever(landlordService.getLastModifiedBy(landlord)).thenReturn(EntityLastModifiedBy.Landlord("Joint Landlord"))
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(landlord.id)).andExpect {
+                model {
+                    attribute("lastModifiedByLandlordName", "Joint Landlord")
+                    attributeDoesNotExist("lastModifiedBySystemOperator")
+                }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
         fun `getLandlordDetails does not show the system operator notes row to local council users`() {
             landlord.updateSystemOperatorNotes("Some notes")
 
@@ -657,6 +750,8 @@ class LandlordDetailsControllerTests(
                     currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
                 ),
             ).thenReturn(emptyList())
+            // TODO PDJB-1828: Remove this stub when the MULTI_USER_ORGANISATIONS feature flag is removed
+            whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(true)
         }
 
         @Test
@@ -668,7 +763,6 @@ class LandlordDetailsControllerTests(
                 model {
                     attribute("registeredPropertiesTabId", REGISTERED_PROPERTIES_FRAGMENT)
                     attribute("isLandlordView", false)
-                    attribute("showDeleteLandlordRecordLink", false)
                     attributeExists("orgLandlord", "orgLandlordContacts", "registeredPropertiesList", "backUrl")
                     attributeDoesNotExist("deleteLandlordRecordUrl", "lastModifiedDate")
                 }
@@ -687,8 +781,6 @@ class LandlordDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
         fun `getLandlordDetails does not add the team members URL for local council users`() {
-            whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(true)
-
             mvc.get(LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(orgLandlord.id)).andExpect {
                 model { attributeDoesNotExist("teamMembersUrl") }
             }
@@ -719,6 +811,8 @@ class LandlordDetailsControllerTests(
             whenever(landlordService.retrieveLandlordById(orgLandlordId)).thenReturn(MockLandlordData.createOrgLandlord())
             whenever(landlordService.retrieveLandlordById(unknownLandlordId)).thenReturn(null)
             whenever(propertyOwnershipService.getRegisteredPropertiesForLandlord(any(), anyOrNull(), any())).thenReturn(emptyList())
+            // TODO PDJB-1828: Remove this stub when the MULTI_USER_ORGANISATIONS feature flag is removed
+            whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(true)
         }
 
         @Test
@@ -773,7 +867,7 @@ class LandlordDetailsControllerTests(
                 view { name("orgLandlordDetailsView") }
                 model {
                     attribute("isLandlordView", false)
-                    attribute("showDeleteLandlordRecordLink", false)
+                    attributeDoesNotExist("deleteLandlordRecordUrl")
                     attribute("backUrl", SYSTEM_OPERATOR_DASHBOARD_URL)
                 }
             }
@@ -809,10 +903,9 @@ class LandlordDetailsControllerTests(
 
         @Test
         @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-        fun `getLandlordDetailsAsSystemOperator adds the team members URL for an org landlord when multi-user organisations is enabled`() {
+        fun `getLandlordDetailsAsSystemOperator adds the team members URL for an org landlord`() {
             val orgLandlord = MockLandlordData.createOrgLandlord()
             whenever(landlordService.retrieveLandlordById(orgLandlordId)).thenReturn(orgLandlord)
-            whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(true)
 
             mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(orgLandlordId)).andExpect {
                 model {
@@ -821,14 +914,26 @@ class LandlordDetailsControllerTests(
             }
         }
 
-        // TODO PDJB-1828: Delete this test when the MULTI_USER_ORGANISATIONS flag is removed
         @Test
         @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-        fun `getLandlordDetailsAsSystemOperator does not add the team members URL when multi-user organisations is disabled`() {
-            whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(false)
+        fun `getLandlordDetailsAsSystemOperator shows the system operator wording when a system operator made the latest change`() {
+            whenever(landlordService.getLastModifiedBy(individualLandlord)).thenReturn(EntityLastModifiedBy.SystemOperator)
 
-            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(orgLandlordId)).andExpect {
-                model { attributeDoesNotExist("teamMembersUrl") }
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                model { attribute("lastModifiedBySystemOperator", true) }
+            }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getLandlordDetailsAsSystemOperator shows the name of the landlord who made the latest change`() {
+            whenever(landlordService.getLastModifiedBy(individualLandlord)).thenReturn(EntityLastModifiedBy.Landlord("Joint Landlord"))
+
+            mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(individualLandlordId)).andExpect {
+                model {
+                    attribute("lastModifiedByLandlordName", "Joint Landlord")
+                    attributeDoesNotExist("lastModifiedBySystemOperator")
+                }
             }
         }
 
@@ -928,6 +1033,23 @@ class LandlordDetailsControllerTests(
             val notesRow = getOrgLandlordNotesRow()
 
             assertIsNotesRowWithChangeLink(notesRow, listOf("Some notes"), orgLandlord.id)
+        }
+
+        // TODO PDJB-1828: Remove this nested class when the MULTI_USER_ORGANISATIONS feature flag is removed
+        @Nested
+        inner class BeforePdjb1210MultiUserOrganisations {
+            @BeforeEach
+            fun disableMultiUserOrganisations() {
+                whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(false)
+            }
+
+            @Test
+            @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+            fun `getLandlordDetailsAsSystemOperator does not add the team members URL`() {
+                mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(orgLandlordId)).andExpect {
+                    model { attributeDoesNotExist("teamMembersUrl") }
+                }
+            }
         }
 
         private fun getIndividualLandlordNotesRow(): SummaryListRowViewModel {

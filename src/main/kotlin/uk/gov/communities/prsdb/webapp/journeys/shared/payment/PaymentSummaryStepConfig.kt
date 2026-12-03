@@ -57,6 +57,16 @@ class PaymentSummaryStepConfig(
 
     override fun chooseTemplate(state: PaymentState) = "forms/paymentSummary"
 
+    override fun resolveChosenTemplate(
+        state: PaymentState,
+        templateName: String,
+    ): Destination = getNoPaymentDueDestinationOrNull(state, state.paymentQuote) ?: super.resolveChosenTemplate(state, templateName)
+
+    private fun getNoPaymentDueDestinationOrNull(
+        state: PaymentState,
+        quote: PropertyPaymentQuote?,
+    ): Destination? = if (quote?.amountInPence == 0) state.dependencies.noPaymentDueDestination else null
+
     override fun mode(state: PaymentState) = getFormModelFromStateOrNull(state)?.let { Complete.COMPLETE }
 
     override fun afterStepIsReached(state: PaymentState) {
@@ -93,6 +103,8 @@ class PaymentSummaryStepConfig(
             //  page. For now, we will just redirect them back to the payment summary page with the updated total and no info text.
             return Destination(state.paymentSummaryStep)
         }
+
+        getNoPaymentDueDestinationOrNull(state, quote)?.let { return it }
 
         return when (val creationResult = dependencies.paymentHandler.createPayment(quote)) {
             is PaymentCreationResult.NewPayment -> Destination.ExternalUrl(creationResult.nextUrl)

@@ -48,6 +48,7 @@ import uk.gov.communities.prsdb.webapp.config.YamlMessageSource
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentFailureType
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentManualInterventionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
+import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.LandlordIncompleteProperty
 import uk.gov.communities.prsdb.webapp.database.entity.Payment
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
@@ -725,6 +726,57 @@ class PaymentServiceTests {
             assertEquals(LocalDate.of(2028, 3, 1), quote.chargeablePeriodStartDate)
             assertTrue(quote.amountInPence > 0)
             verifyNoInteractions(mockPropertyOwnershipService, mockUserToLandlordService)
+        }
+
+        @Test
+        fun `calculatePropertyReactivationPaymentQuote aligns to an earlier joint landlord anniversary without charging`() {
+            // Arrange
+            val reactivatingLandlord = createLandlordWithAnniversary(MonthDay.of(Month.FEBRUARY, 1))
+            val paidForUntil = LocalDate.of(2028, 1, 1)
+            val propertyOwnership = createJointlyOwnedPropertyPaidUntilRenewal(reactivatingLandlord, paidForUntil)
+
+            // Act
+            val quote =
+                paymentService.calculatePropertyReactivationPaymentQuote(propertyOwnership, reactivatingLandlord, LocalDate.of(2027, 1, 30))
+
+            // Assert
+            assertEquals(0, quote.amountInPence)
+            assertEquals(LocalDate.of(2027, 2, 1), quote.renewalDate)
+            assertEquals(paidForUntil, quote.chargeablePeriodStartDate)
+        }
+
+        @Test
+        fun `calculatePropertyReactivationPaymentQuote charges from paidForUntil when aligning to a later joint landlord anniversary`() {
+            // Arrange
+            val reactivatingLandlord = createLandlordWithAnniversary(MonthDay.of(Month.JANUARY, 28))
+            val paidForUntil = LocalDate.of(2028, 1, 1)
+            val propertyOwnership = createJointlyOwnedPropertyPaidUntilRenewal(reactivatingLandlord, paidForUntil)
+
+            // Act
+            val quote =
+                paymentService.calculatePropertyReactivationPaymentQuote(propertyOwnership, reactivatingLandlord, LocalDate.of(2027, 1, 30))
+
+            // Assert
+            // chargeable days = 27, gratis days = 0, days in year = 365 -> 147.95
+            assertEquals(147, quote.amountInPence)
+            assertEquals(LocalDate.of(2028, 1, 28), quote.renewalDate)
+            assertEquals(paidForUntil, quote.chargeablePeriodStartDate)
+        }
+
+        private fun createLandlordWithAnniversary(anniversary: MonthDay) =
+            MockLandlordData.createIndividualLandlord().apply { setAnniversaryIfAbsent(anniversary) }
+
+        private fun createJointlyOwnedPropertyPaidUntilRenewal(
+            reactivatingLandlord: Landlord,
+            paidForUntil: LocalDate,
+        ): PropertyOwnership {
+            val registeringLandlord = createLandlordWithAnniversary(MonthDay.of(Month.JANUARY, 1))
+            return MockLandlordData.createPropertyOwnership(
+                isActive = true,
+                landlords = mutableSetOf(registeringLandlord, reactivatingLandlord),
+                renewalDate = paidForUntil,
+                paidForUntil = paidForUntil,
+            )
         }
     }
 
