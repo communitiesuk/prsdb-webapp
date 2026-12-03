@@ -1213,7 +1213,7 @@ class PaymentServiceTests {
         }
 
         @Test
-        fun `createPropertyRegistrationMotoPayment marks the payment for cancellation and rethrows when the Encoded order fails`() {
+        fun `createPropertyRegistrationMotoPayment rethrows an Encoded order failure after marking the payment for cancellation`() {
             // Arrange
             setUpIncompleteProperty()
             stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
@@ -1537,7 +1537,7 @@ class PaymentServiceTests {
         }
 
         @Test
-        fun `createPropertyReactivationMotoPayment marks the payment for cancellation and rethrows when the Encoded order fails`() {
+        fun `createPropertyReactivationMotoPayment rethrows an Encoded order failure after marking the payment for cancellation`() {
             // Arrange
             setUpInactivePropertyForCurrentLandlord()
             stubPayingUser()

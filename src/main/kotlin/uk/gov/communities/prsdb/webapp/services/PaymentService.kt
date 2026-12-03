@@ -130,7 +130,7 @@ class PaymentService(
 
     fun createPropertyRegistrationMotoPayment(
         journeyId: String,
-        email: String,
+        email: String?,
         quote: PropertyPaymentQuote,
     ): PaymentCreationResult {
         val incompleteProperty = prepareForPropertyRegistrationPayment(journeyId, quote)

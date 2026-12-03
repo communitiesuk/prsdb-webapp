@@ -94,8 +94,6 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentFailedStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentReturnStep
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCreateOrderRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedGovUkPayAttributes
-import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrder
-import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrderLinks
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
@@ -103,6 +101,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyRea
 import uk.gov.communities.prsdb.webapp.services.AbsoluteUrlProvider
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 import uk.gov.communities.prsdb.webapp.services.PaymentReferenceParameterService
+import uk.gov.communities.prsdb.webapp.testHelpers.MotoPaymentTestHelper
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockEpcData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockGovUkPayData
 import java.math.BigDecimal
@@ -833,17 +832,7 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
         @Test
         fun `submitting the payment summary creates a MOTO payment and redirects to Encoded`(page: Page) {
             featureFlagManager.enableFeature(ACT_AS_LANDLORD)
-            whenever(govUkPayClient.createMotoPayment(any())).thenAnswer { invocation ->
-                val request = invocation.getArgument<GovUkPayCreateMotoPaymentRequest>(0)
-                MockGovUkPayData.createGovUkPayCreatedMotoPayment(
-                    paymentId = "test-moto-payment",
-                    amount = request.amount,
-                    reference = request.reference,
-                    oneTimeToken = "test-one-time-token",
-                )
-            }
-            val payNowUrl = "https://paynow.encoded.test/orders/test-order"
-            whenever(encodedClient.createOrder(any())).thenReturn(EncodedOrder("test-order", EncodedOrderLinks(paynow = payNowUrl)))
+            MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
             val actedAsLandlordId = 2L
             val actedAsLandlordUserId = "urn:fdc:gov.uk:2022:ABCDE"
 
@@ -857,7 +846,7 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
                 )
 
             // Playwright can't route redirected requests, so this checks the browser is sent to the PayNow page (which doesn't resolve)
-            page.waitForRequest(payNowUrl) { paymentSummaryPage.form.submit() }
+            page.waitForRequest(MotoPaymentTestHelper.PAY_NOW_URL) { paymentSummaryPage.form.submit() }
 
             verify(govUkPayClient, never()).createPayment(any())
             val motoRequestCaptor = argumentCaptor<GovUkPayCreateMotoPaymentRequest>()
@@ -869,7 +858,10 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
             verify(encodedClient).createOrder(orderRequestCaptor.capture())
             val orderRequest = orderRequestCaptor.firstValue
             assertEquals(motoRequest.reference, orderRequest.ref)
-            assertEquals(EncodedGovUkPayAttributes("test-moto-payment", "test-one-time-token"), orderRequest.attributes.govUkPay)
+            assertEquals(
+                EncodedGovUkPayAttributes(MotoPaymentTestHelper.MOTO_PAYMENT_ID, MotoPaymentTestHelper.MOTO_ONE_TIME_TOKEN),
+                orderRequest.attributes.govUkPay,
+            )
             val basePath = ReactivatePropertyController.getPropertyReactivationBasePath(INACTIVE_PROPERTY_WITH_PAYMENT_DUE)
             assertContains(orderRequest.paynow.returnUrl, "$basePath/${PaymentReturnStep.ROUTE_SEGMENT}?")
             assertTrue(
