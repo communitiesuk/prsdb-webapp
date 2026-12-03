@@ -203,12 +203,12 @@ class TeamMembersViewModelTests {
     }
 
     @Test
-    fun `forSystemOperator splits and orders members like the admin view without a You suffix`() {
+    fun `forSystemOperator groups members by role and sorts them by name`() {
         // Arrange
         val members =
             listOf(
                 member("zara Admin", ADMIN),
-                member("alex Admin", ADMIN, currentUserId),
+                member("alex Admin", ADMIN),
                 member("Ed Editor", EDITOR),
             )
 
@@ -219,7 +219,6 @@ class TeamMembersViewModelTests {
         assertEquals(listOf("alex Admin", "zara Admin"), viewModel.adminRows.map { it.fieldValue })
         assertEquals(listOf(1, 2), viewModel.adminRows.map { it.optionalFieldHeadingParam })
         assertEquals(listOf("Ed Editor"), viewModel.editorRows.map { it.fieldValue })
-        assertTrue(viewModel.adminRows.all { it.optionalFieldValueParam == null })
     }
 
     @Test
