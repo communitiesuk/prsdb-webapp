@@ -12,6 +12,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfLandlor
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_DETAILS_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipTypeController.Companion.UPDATE_OWNERSHIP_TYPE_ROUTE
 import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStepDispatcher
@@ -22,7 +23,7 @@ import java.security.Principal
 
 // TODO PDJB-2016: delete with the ASSOCIATED_PARTIES flag; UpdateOwnershipController replaces it.
 @PrsdbController
-@RequestMapping(UPDATE_OWNERSHIP_TYPE_ROUTE)
+@RequestMapping(UPDATE_OWNERSHIP_TYPE_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$UPDATE_OWNERSHIP_TYPE_ROUTE")
 @AllowIfLandlord
 class UpdateOwnershipTypeController(
     private val journeyFactory: UpdateOwnershipTypeJourneyFactory,

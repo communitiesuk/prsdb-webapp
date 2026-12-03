@@ -37,8 +37,10 @@ class LandlordDeregistrationJourneyTests : IntegrationTest() {
             areYouSurePage.submitYesDelete()
 
             val reasonPage = assertPageIs(page, ReasonFormPageLandlordDeregistration::class)
-            assertThat(reasonPage.form.fieldsetHeading)
+            assertThat(reasonPage.form.fieldsetLegend)
                 .containsText("Why are you deleting your account? (optional)")
+            assertThat(reasonPage.form.textAreaInput)
+                .hasAccessibleName("Why are you deleting your account? (optional)")
             reasonPage.form.submit()
 
             val confirmationPage = assertPageIs(page, ConfirmationPageLandlordDeregistration::class)

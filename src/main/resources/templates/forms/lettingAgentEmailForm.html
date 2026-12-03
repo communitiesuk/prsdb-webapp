@@ -34,7 +34,7 @@
         registerProperty.lettingAgentEmail.insetText
     </div>
 
-    <div th:replace="~{fragments/forms/minorFieldSet :: minorFieldSet(content=~{::#email-input/content()}, fieldName='emailAddress', fieldSetHeading=#{registerProperty.lettingAgentEmail.emailLabel}, fieldSetHint=#{registerProperty.lettingAgentEmail.emailHint})}">
+    <div th:replace="~{fragments/forms/minorFieldSet :: minorFieldSet(content=~{::#email-input/content()}, fieldName='emailAddress', fieldSetHeading=#{registerProperty.lettingAgentEmail.emailLabel}, fieldSetHint=#{registerProperty.lettingAgentEmail.emailHint}, fieldSetHeadingLabelTo='emailAddress')}">
         <th:block id="email-input">
             <div th:replace="~{fragments/forms/emailInput :: emailInput(null, 'emailAddress', null)}"></div>
         </th:block>

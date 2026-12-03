@@ -21,7 +21,7 @@ import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Co
 class LandlordRoutesActingAsLandlordMappingTests {
     @Test
     fun `every landlord route is also mapped under the system operator acting area`() {
-        val unmappedRoutes = findLandlordRoutesWithoutActingMapping().filterNot { it.controller in NOT_YET_MAPPED }
+        val unmappedRoutes = findLandlordRoutesWithoutActingMapping()
 
         assertTrue(
             unmappedRoutes.isEmpty(),
@@ -89,44 +89,6 @@ class LandlordRoutesActingAsLandlordMappingTests {
                 ERROR_502_URL_ROUTE to "Failover test endpoint, not a landlord page",
                 ERROR_503_URL_ROUTE to "Failover test endpoint, not a landlord page",
                 ERROR_504_URL_ROUTE to "Failover test endpoint, not a landlord page",
-            )
-
-        // TODO PDJB-1915: Remove each controller as it is mapped, then delete this list
-        private val NOT_YET_MAPPED: Set<Class<*>> =
-            setOf(
-                AcceptOrRejectJointLandlordInvitationController::class.java,
-                BetaFeedbackController::class.java,
-                CancelJointLandlordInvitationController::class.java,
-                CancelLettingAgentDelegationController::class.java,
-                DeactivatePropertyController::class.java,
-                DelegateToLettingAgentController::class.java,
-                DeregisterLandlordController::class.java,
-                DeregisterOrganisationalLandlordController::class.java,
-                DeregisterPropertyController::class.java,
-                InviteJointLandlordController::class.java,
-                LandlordPrivacyNoticeController::class.java,
-                LandlordUpdateCorrespondenceAddressController::class.java,
-                LandlordUpdateCorrespondenceEmailController::class.java,
-                LandlordUpdateElectricalSafetyController::class.java,
-                LandlordUpdateEpcController::class.java,
-                LandlordUpdateFurnishedStatusController::class.java,
-                LandlordUpdateGasSafetyController::class.java,
-                LandlordUpdateHouseholdsAndTenantsController::class.java,
-                LandlordUpdateLicensingController::class.java,
-                LandlordUpdateRentFrequencyAndAmountController::class.java,
-                LandlordUpdateRentIncludesBillsController::class.java,
-                LandlordUpdateTenancyDetailsController::class.java,
-                LeavePropertyController::class.java,
-                ReactivatePropertyController::class.java,
-                RegisterPropertyController::class.java,
-                SwitchToIndividualController::class.java,
-                UpdateBedroomsController::class.java,
-                UpdateFreeholdersController::class.java,
-                UpdateOccupancyController::class.java,
-                UpdateOwnershipController::class.java,
-                UpdateOwnershipTypeController::class.java,
-                UpdatePropertyManagerController::class.java,
-                UpdateSuperiorLandlordsController::class.java,
             )
     }
 }

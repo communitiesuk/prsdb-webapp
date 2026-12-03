@@ -14,14 +14,14 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataM
 class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql") {
     @Test
     fun `clicking act as this landlord shows that landlord's dashboard in the acting area`(page: Page) {
-        val dashboard = startActingAsLandlord(page)
+        val dashboard = navigator.startActingAsLandlord(ACTED_AS_LANDLORD_ID)
 
         assertThat(dashboard.dashboardBannerHeading).containsText(ACTED_AS_LANDLORD_NAME)
     }
 
     @Test
     fun `the acting as a landlord banner shows the landlord's name and registration number`(page: Page) {
-        val dashboard = startActingAsLandlord(page)
+        val dashboard = navigator.startActingAsLandlord(ACTED_AS_LANDLORD_ID)
 
         assertThat(dashboard.actingAsLandlordBanner).containsText("Acting as")
         assertThat(dashboard.actingAsLandlordBanner).containsText("$ACTED_AS_LANDLORD_NAME $ACTED_AS_LANDLORD_REGISTRATION_NUMBER.")
@@ -43,7 +43,7 @@ class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql")
 
     @Test
     fun `following a landlord link while acting stays in the acting area`(page: Page) {
-        val dashboard = startActingAsLandlord(page)
+        val dashboard = navigator.startActingAsLandlord(ACTED_AS_LANDLORD_ID)
 
         dashboard.outstandingActionsButton.clickAndWait()
 
@@ -53,7 +53,7 @@ class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql")
 
     @Test
     fun `the acting as a landlord banner is shown on system operator pages while acting`(page: Page) {
-        startActingAsLandlord(page)
+        navigator.startActingAsLandlord(ACTED_AS_LANDLORD_ID)
 
         val systemOperatorDashboard = navigator.goToSystemOperatorDashboard()
 
@@ -69,7 +69,7 @@ class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql")
 
     @Test
     fun `clicking stop acting returns to the system operator dashboard without the banner`(page: Page) {
-        val dashboard = startActingAsLandlord(page)
+        val dashboard = navigator.startActingAsLandlord(ACTED_AS_LANDLORD_ID)
 
         dashboard.actingAsLandlordBanner.stopActingButton.clickAndWait()
 
@@ -78,8 +78,46 @@ class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql")
     }
 
     @Test
+    fun `clicking stop acting on a property page in the acting area returns to the system operator dashboard`(page: Page) {
+        navigator.startActingAsLandlord(ACTED_AS_LANDLORD_ID)
+        val propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(JOINTLY_OWNED_PROPERTY_OWNERSHIP_ID)
+        assertThat(propertyDetailsPage.actingAsLandlordBanner).containsText(ACTED_AS_LANDLORD_NAME)
+
+        propertyDetailsPage.actingAsLandlordBanner.stopActingButton.clickAndWait()
+
+        val systemOperatorDashboard = assertPageIs(page, SystemOperatorDashboardPage::class)
+        assertThat(systemOperatorDashboard.actingAsLandlordBanner).hasCount(0)
+    }
+
+    @Test
+    fun `after stopping acting, landlord pages are the signed in user's own`(page: Page) {
+        val actingDashboard = navigator.startActingAsLandlord(ACTED_AS_LANDLORD_ID)
+        actingDashboard.actingAsLandlordBanner.stopActingButton.clickAndWait()
+        assertPageIs(page, SystemOperatorDashboardPage::class)
+
+        val dashboard = navigator.goToLandlordDashboard()
+
+        assertThat(dashboard.actingAsLandlordBanner).hasCount(0)
+        assertThat(dashboard.dashboardBannerHeading).containsText(SIGNED_IN_LANDLORD_NAME)
+    }
+
+    @Test
+    fun `following the system operator dashboard nav link while acting keeps acting as the landlord`(page: Page) {
+        val dashboard = navigator.startActingAsLandlord(ACTED_AS_LANDLORD_ID)
+        assertThat(dashboard.authenticatedHeader.landlordDashboardNavLink).isVisible()
+        assertThat(dashboard.authenticatedHeader.systemOperatorDashboardNavLink).isVisible()
+
+        dashboard.authenticatedHeader.systemOperatorDashboardNavLink.clickAndWait()
+        val systemOperatorDashboard = assertPageIs(page, SystemOperatorDashboardPage::class)
+
+        systemOperatorDashboard.authenticatedHeader.landlordDashboardNavLink.clickAndWait()
+        val actingDashboard = assertPageIs(page, ActingAsLandlordDashboardPage::class)
+        assertThat(actingDashboard.dashboardBannerHeading).containsText(ACTED_AS_LANDLORD_NAME)
+    }
+
+    @Test
     fun `signing in again stops acting as the landlord`(page: Page) {
-        startActingAsLandlord(page)
+        navigator.startActingAsLandlord(ACTED_AS_LANDLORD_ID)
 
         navigator.navigate("/oauth2/authorization/one-login")
         val dashboard = navigator.goToLandlordDashboard()
@@ -88,15 +126,13 @@ class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql")
         assertThat(dashboard.dashboardBannerHeading).containsText(SIGNED_IN_LANDLORD_NAME)
     }
 
-    private fun startActingAsLandlord(page: Page): ActingAsLandlordDashboardPage {
-        navigator.goToLandlordDetailsAsASystemOperator(ACTED_AS_LANDLORD_ID).actAsLandlordButton.clickAndWait()
-        return assertPageIs(page, ActingAsLandlordDashboardPage::class)
-    }
-
     companion object {
         private const val ACTED_AS_LANDLORD_ID = 2L
         private const val ACTED_AS_LANDLORD_NAME = "Alexandra Davies"
         private const val SIGNED_IN_LANDLORD_NAME = "Alexander Smith"
+
+        // Owned jointly by the acted as landlord and the signed in user
+        private const val JOINTLY_OWNED_PROPERTY_OWNERSHIP_ID = 8L
         private val ACTED_AS_LANDLORD_REGISTRATION_NUMBER =
             RegistrationNumberDataModel(RegistrationNumberType.LANDLORD, 3002001002).toString()
         private const val ORGANISATION_ID = 36L

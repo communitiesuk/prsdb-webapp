@@ -1,8 +1,11 @@
-<div th:fragment="minorFieldSet(content, fieldName, fieldSetHeading, fieldSetHint)" th:with="suppressGroupError=${suppressGroupError ?: false}, hasFieldSetErrors=${!suppressGroupError and #fields.hasErrors(fieldName)}" class="govuk-form-group"
+<div th:fragment="minorFieldSet(content, fieldName, fieldSetHeading, fieldSetHint)" th:with="suppressGroupError=${suppressGroupError ?: false}, fieldSetHeadingLabelTo=${fieldSetHeadingLabelTo ?: null}, hasFieldSetErrors=${!suppressGroupError and #fields.hasErrors(fieldName)}" class="govuk-form-group"
      th:classappend="${hasFieldSetErrors} ? 'govuk-form-group--error'">
     <fieldset class="govuk-fieldset" th:attr="aria-describedby=|${fieldSetHint != null ? fieldName + '-hint ' : ''}${hasFieldSetErrors ? fieldName + '-error' : ''}|">
-        <legend th:if="${fieldSetHeading != null}" class="govuk-fieldset__legend govuk-fieldset__legend--m"  th:text="${fieldSetHeading}">
+        <legend th:if="${fieldSetHeading != null and fieldSetHeadingLabelTo == null}" class="govuk-fieldset__legend govuk-fieldset__legend--m"  th:text="${fieldSetHeading}">
             fieldSetHeading
+        </legend>
+        <legend th:if="${fieldSetHeading != null and fieldSetHeadingLabelTo != null}" class="govuk-fieldset__legend govuk-fieldset__legend--m">
+            <label class="govuk-label govuk-label--m" th:for="${fieldSetHeadingLabelTo}" th:text="${fieldSetHeading}">fieldSetHeading</label>
         </legend>
         <div id="field-hint" th:if="${fieldSetHint != null}" th:id="${fieldName}+'-hint'" class="govuk-hint" th:text="${fieldSetHint}">fieldSetHint</div>
         <div th:replace="${content}"></div>
