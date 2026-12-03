@@ -15,7 +15,7 @@ class MotoPaymentTestHelper {
 
         const val MOTO_ONE_TIME_TOKEN = "test-one-time-token"
 
-        const val PAY_NOW_URL = "https://paynow.encoded.test/orders/test-order"
+        const val PAY_NOW_URL = "https://merchants.encoded.services/pay-now/test-order"
 
         fun stubMotoPaymentAndEncodedOrder(
             govUkPayClient: GovUkPayClient,
