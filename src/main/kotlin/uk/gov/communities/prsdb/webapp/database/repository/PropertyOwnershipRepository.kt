@@ -19,6 +19,8 @@ interface PropertyOwnershipRepository :
         id: Long,
     ): Boolean
 
+    fun findAllByOwnershipLinks_Landlord_Id(landlordId: Long): List<PropertyOwnership>
+
     fun findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlordId: Long): List<PropertyOwnership>
 
     fun findAllByOwnershipLinks_Landlord_IdAndIsActiveFalse(landlordId: Long): List<PropertyOwnership>

@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.controllers
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
@@ -14,6 +15,8 @@ import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
 import uk.gov.communities.prsdb.webapp.config.MessageSourceConfig
+import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
+import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.ORGANISATIONAL_LANDLORD_INVITATION_LIFETIME_IN_DAYS
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole.ADMIN
 import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController.Companion.ADMINISTRATORS_FRAGMENT
@@ -45,6 +48,10 @@ class SystemOperatorTeamMembersControllerTests(
     @MockitoBean
     private lateinit var actingAsLandlordService: ActingAsLandlordService
 
+    // TODO PDJB-2288: Remove this mock when the ACT_AS_LANDLORD flag is removed
+    @MockitoBean
+    private lateinit var featureFlagManager: FeatureFlagManager
+
     private val orgLandlordId = 2L
     private val individualLandlordId = 3L
     private val unknownLandlordId = 4L
@@ -63,6 +70,8 @@ class SystemOperatorTeamMembersControllerTests(
         whenever(organisationalLandlordUserService.getOrganisationalLandlordUsers(orgLandlord)).thenReturn(listOf(member))
         whenever(organisationalLandlordInvitationService.getInvitationsForOrganisation(orgLandlord)).thenReturn(emptyList())
         whenever(actingAsLandlordService.canActAsOrganisationMember(member)).thenReturn(true)
+        // TODO PDJB-2288: Remove this stub when the ACT_AS_LANDLORD flag is removed
+        whenever(featureFlagManager.checkFeature(ACT_AS_LANDLORD)).thenReturn(true)
     }
 
     @Test
@@ -128,6 +137,23 @@ class SystemOperatorTeamMembersControllerTests(
     fun `getTeamMembers returns 404 for an unknown landlord`() {
         mvc.get(SystemOperatorTeamMembersController.getSystemOperatorTeamMembersPath(unknownLandlordId)).andExpect {
             status { isNotFound() }
+        }
+    }
+
+    // TODO PDJB-2288: Remove this nested class when the ACT_AS_LANDLORD flag is removed
+    @Nested
+    inner class BeforePdjb1899ActAsLandlord {
+        @BeforeEach
+        fun disableActAsLandlord() {
+            whenever(featureFlagManager.checkFeature(ACT_AS_LANDLORD)).thenReturn(false)
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getTeamMembers returns 404`() {
+            mvc.get(teamMembersPath).andExpect {
+                status { isNotFound() }
+            }
         }
     }
 }

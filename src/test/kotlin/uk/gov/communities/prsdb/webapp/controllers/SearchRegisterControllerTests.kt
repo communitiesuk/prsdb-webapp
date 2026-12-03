@@ -1,8 +1,15 @@
 package uk.gov.communities.prsdb.webapp.controllers
 
+import org.hamcrest.Matchers.contains
+import org.hamcrest.Matchers.empty
+import org.hamcrest.Matchers.equalTo
+import org.hamcrest.Matchers.hasProperty
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
+import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import org.springframework.security.test.context.support.WithMockUser
@@ -11,7 +18,11 @@ import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
 import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_LANDLORDS_SEARCH_PAGE
 import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_PROPERTIES_SEARCH_PAGE
+import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
+import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.exceptions.RepositoryQueryTimeoutException
+import uk.gov.communities.prsdb.webapp.models.viewModels.filterPanelModels.FilterPanelViewModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.filterPanelModels.FilterViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.searchResultModels.LandlordSearchResultViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.searchResultModels.PropertySearchResultViewModel
 import uk.gov.communities.prsdb.webapp.services.LandlordService
@@ -191,5 +202,147 @@ class SearchRegisterControllerTests(
         mvc.get("${SearchRegisterController.SEARCH_PROPERTY_URL}?searchTerm=PRSDB&page=3").andExpect {
             status { is3xxRedirection() }
         }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `system operator landlord search returns 200 for a system operator`() {
+        mvc.get(SearchRegisterController.SYSTEM_OPERATOR_SEARCH_LANDLORD_URL).andExpect {
+            status { isOk() }
+            view { name("searchLandlord") }
+            model {
+                attribute("backURL", SYSTEM_OPERATOR_DASHBOARD_URL)
+                attribute("filterPanelViewModel", hasProperty<FilterPanelViewModel>("filters", empty<Any>()))
+            }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["LOCAL_COUNCIL_USER", "LOCAL_COUNCIL_ADMIN"])
+    fun `system operator landlord search returns 403 for a local council user`() {
+        mvc.get(SearchRegisterController.SYSTEM_OPERATOR_SEARCH_LANDLORD_URL).andExpect {
+            status { isForbidden() }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `local council landlord search returns 403 for a system operator`() {
+        mvc.get(SearchRegisterController.SEARCH_LANDLORD_URL).andExpect {
+            status { isForbidden() }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"], username = "user")
+    fun `system operator landlord search searches all councils with system operator links even if restrictToLocalCouncil is requested`() {
+        whenever(
+            landlordService.searchForLandlords(
+                "PRSDB",
+                "user",
+                restrictToLocalCouncil = false,
+                requestedPageIndex = 0,
+                isSystemOperatorView = true,
+            ),
+        ).thenReturn(Page.empty())
+
+        mvc
+            .get("${SearchRegisterController.SYSTEM_OPERATOR_SEARCH_LANDLORD_URL}?searchTerm=PRSDB&restrictToLocalCouncil=true")
+            .andExpect {
+                status { isOk() }
+                model { attribute("propertySearchURL", SearchRegisterController.SYSTEM_OPERATOR_SEARCH_PROPERTY_URL) }
+            }
+
+        verify(landlordService).searchForLandlords(
+            eq("PRSDB"),
+            eq("user"),
+            eq(false),
+            eq(0),
+            eq(MAX_ENTRIES_IN_LANDLORDS_SEARCH_PAGE),
+            eq(true),
+        )
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `system operator landlord search redirects to the same route when the search term is blank`() {
+        mvc.get("${SearchRegisterController.SYSTEM_OPERATOR_SEARCH_LANDLORD_URL}?searchTerm=").andExpect {
+            status { is3xxRedirection() }
+            redirectedUrl("landlord")
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"], username = "user")
+    fun `system operator landlord search returns 404 for a page index less than 1`() {
+        mvc.get("${SearchRegisterController.SYSTEM_OPERATOR_SEARCH_LANDLORD_URL}?searchTerm=PRSDB&page=0").andExpect {
+            status { isNotFound() }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `system operator property search returns 200 for a system operator without the council filter`() {
+        mvc.get(SearchRegisterController.SYSTEM_OPERATOR_SEARCH_PROPERTY_URL).andExpect {
+            status { isOk() }
+            view { name("searchProperty") }
+            model {
+                attribute("backURL", SYSTEM_OPERATOR_DASHBOARD_URL)
+                attribute(
+                    "filterPanelViewModel",
+                    hasProperty<FilterPanelViewModel>(
+                        "filters",
+                        contains(hasProperty<FilterViewModel>("searchRequestProperty", equalTo("restrictToLicenses"))),
+                    ),
+                )
+            }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["LOCAL_COUNCIL_USER", "LOCAL_COUNCIL_ADMIN"])
+    fun `system operator property search returns 403 for a local council user`() {
+        mvc.get(SearchRegisterController.SYSTEM_OPERATOR_SEARCH_PROPERTY_URL).andExpect {
+            status { isForbidden() }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `local council property search returns 403 for a system operator`() {
+        mvc.get(SearchRegisterController.SEARCH_PROPERTY_URL).andExpect {
+            status { isForbidden() }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"], username = "user")
+    fun `system operator property search searches all councils with system operator links even if restrictToLocalCouncil is requested`() {
+        whenever(
+            propertyOwnershipService.searchForProperties(
+                "PRSDB",
+                "user",
+                restrictToLocalCouncil = false,
+                requestedPageIndex = 0,
+                isSystemOperatorView = true,
+            ),
+        ).thenReturn(Page.empty())
+
+        mvc
+            .get("${SearchRegisterController.SYSTEM_OPERATOR_SEARCH_PROPERTY_URL}?searchTerm=PRSDB&restrictToLocalCouncil=true")
+            .andExpect {
+                status { isOk() }
+                model { attribute("landlordSearchURL", SearchRegisterController.SYSTEM_OPERATOR_SEARCH_LANDLORD_URL) }
+            }
+
+        verify(propertyOwnershipService).searchForProperties(
+            eq("PRSDB"),
+            eq("user"),
+            eq(false),
+            eq(LicensingType.entries),
+            eq(0),
+            eq(MAX_ENTRIES_IN_PROPERTIES_SEARCH_PAGE),
+            eq(true),
+        )
     }
 }

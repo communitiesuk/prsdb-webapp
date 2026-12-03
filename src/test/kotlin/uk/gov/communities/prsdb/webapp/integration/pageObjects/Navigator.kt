@@ -100,6 +100,8 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SelectAddre
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorLandlordNotesFormPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorPropertyNotesFormPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorSearchLandlordRegisterPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorSearchPropertyRegisterPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorTeamMembersPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorViewLandlordDetailsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.TeamMembersPage
@@ -424,6 +426,16 @@ class Navigator(
     fun goToPropertySearchPage(): SearchPropertyRegisterPage {
         navigate(SearchRegisterController.SEARCH_PROPERTY_URL)
         return createValidPage(page, SearchPropertyRegisterPage::class)
+    }
+
+    fun goToSystemOperatorLandlordSearchPage(): SystemOperatorSearchLandlordRegisterPage {
+        navigate(SearchRegisterController.SYSTEM_OPERATOR_SEARCH_LANDLORD_URL)
+        return createValidPage(page, SystemOperatorSearchLandlordRegisterPage::class)
+    }
+
+    fun goToSystemOperatorPropertySearchPage(): SystemOperatorSearchPropertyRegisterPage {
+        navigate(SearchRegisterController.SYSTEM_OPERATOR_SEARCH_PROPERTY_URL)
+        return createValidPage(page, SystemOperatorSearchPropertyRegisterPage::class)
     }
 
     fun navigateToLandlordRegistrationStartPage() {
