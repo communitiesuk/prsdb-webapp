@@ -34,7 +34,7 @@ class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql")
             assertPageIs(page, SystemOperatorTeamMembersPage::class, mapOf("id" to ORGANISATION_ID.toString()))
         assertThat(teamMembersPage.heading).containsText("Team members for $ORGANISATION_NAME")
 
-        teamMembersPage.actAsMemberButton(ORGANISATION_MEMBER_NAME).clickAndWait()
+        teamMembersPage.actAsAdministratorButton(ORGANISATION_MEMBER_NAME).clickAndWait()
 
         val dashboard = assertPageIs(page, ActingAsLandlordDashboardPage::class)
         assertThat(dashboard.actingAsLandlordBanner)
