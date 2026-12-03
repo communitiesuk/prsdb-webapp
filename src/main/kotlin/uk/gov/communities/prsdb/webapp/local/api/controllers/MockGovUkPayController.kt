@@ -44,9 +44,9 @@ import kotlin.random.Random
  * the status we last recorded for it.
  *
  * A `moto_api` payment is authorised by POSTing its card details and one-time token to `/v1/auth`. The payment moves
- * straight to capturable (delayed capture) or success, or to failed if using the declined card number. Only payments
- * created through this mock since the app started can be authorised, because one-time tokens aren't stored in our
- * payment table.
+ * straight to capturable (delayed capture) or success, to failed if using the declined card number, or to error if
+ * using the processing error card number. Only payments created through this mock since the app started can be
+ * authorised, because one-time tokens aren't stored in our payment table.
  *
  * After the mock card page, a payment stays in progress for `gov-uk-pay.mock-card-entry-delay-seconds`, as a real
  * payment can while GOV.UK Pay finishes processing it, so that our payment processing page can be seen locally.
@@ -132,6 +132,10 @@ class MockGovUkPayController(
         if (cardNumber == DECLINED_CARD_NUMBER) {
             payment.markFailed()
             return jsonResponse(HttpStatus.PAYMENT_REQUIRED, errorJson("P0010", "The payment was rejected"))
+        }
+        if (cardNumber == ERROR_CARD_NUMBER) {
+            payment.markErrored()
+            return jsonResponse(HttpStatus.INTERNAL_SERVER_ERROR, errorJson("P0050", "Downstream system error"))
         }
         payment.authorise()
         return ResponseEntity.noContent().build()
@@ -480,6 +484,10 @@ class MockGovUkPayController(
             status = GovUkPayPaymentStatus.FAILED
         }
 
+        fun markErrored() {
+            status = GovUkPayPaymentStatus.ERROR
+        }
+
         fun markCancelled() {
             status = GovUkPayPaymentStatus.CANCELLED
         }
@@ -491,5 +499,7 @@ class MockGovUkPayController(
         private val MOTO_AUTH_REQUIRED_FIELDS = listOf("one_time_token", "card_number", "cvc", "expiry_date", "cardholder_name")
 
         private const val DECLINED_CARD_NUMBER = "4000000000000002"
+
+        private const val ERROR_CARD_NUMBER = "4000000000000119"
     }
 }

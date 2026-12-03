@@ -266,6 +266,19 @@ class MockGovUkPayControllerTests {
     }
 
     @Test
+    fun `authorising with the error card number returns 500 with P0050 and moves the payment to error`() {
+        val (paymentId, oneTimeToken) = createMotoPaymentAndGetIdAndToken()
+
+        authorise(authBody(oneTimeToken, cardNumber = "4000000000000119"))
+            .andExpect(status().isInternalServerError)
+            .andExpect(jsonPath("$.code").value("P0050"))
+
+        mvc
+            .perform(get("/local/gov-uk-pay/v1/payments/$paymentId"))
+            .andExpect(jsonPath("$.state.status").value("error"))
+    }
+
+    @Test
     fun `authorising with a one-time token that has already been used returns 400 with P1212`() {
         val (_, oneTimeToken) = createMotoPaymentAndGetIdAndToken()
         authorise(authBody(oneTimeToken)).andExpect(status().isNoContent)

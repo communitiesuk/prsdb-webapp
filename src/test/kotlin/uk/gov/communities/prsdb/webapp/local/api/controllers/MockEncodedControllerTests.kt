@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.NullSource
 import org.junit.jupiter.params.provider.ValueSource
+import org.mockito.kotlin.mock
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.security.oauth2.client.registration.ClientRegistration
@@ -39,8 +40,20 @@ import kotlin.test.assertFalse
 
 class MockEncodedControllerTests {
     private val clientRegistrationRepository = InMemoryClientRegistrationRepository(CLIENT_REGISTRATION)
+    private val govUkPayMvc =
+        MockMvcBuilders
+            .standaloneSetup(MockGovUkPayController(GOV_UK_PAY_BASE_URL, 0, 0, true, ObjectMapper(), mock()))
+            .build()
+    private val govUkPayClient =
+        RestClient
+            .builder()
+            .baseUrl(GOV_UK_PAY_BASE_URL)
+            .requestFactory(MockMvcClientHttpRequestFactory(govUkPayMvc))
+            .build()
     private val mvc =
-        MockMvcBuilders.standaloneSetup(MockEncodedController(BASE_URL, clientRegistrationRepository, ObjectMapper())).build()
+        MockMvcBuilders
+            .standaloneSetup(MockEncodedController(BASE_URL, clientRegistrationRepository, ObjectMapper(), govUkPayClient))
+            .build()
 
     @Test
     fun `token endpoint returns a bearer token for the configured client credentials`() {
@@ -136,7 +149,7 @@ class MockEncodedControllerTests {
     }
 
     @Test
-    fun `PayNow page lets the agent send each payment result to the return URL`() {
+    fun `PayNow page lets the agent choose each payment result`() {
         val createdOrder = createOrders(order()).getJSONObject(0)
 
         mvc
@@ -145,30 +158,91 @@ class MockEncodedControllerTests {
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
             .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
             .andExpect(header().string("Content-Security-Policy", "sandbox allow-forms"))
-            .andExpect(content().string(containsString("<form method=\"post\" action=\"$ESCAPED_RETURN_URL\">")))
-            .andExpect(
-                content().string(
-                    containsString("<input type=\"hidden\" name=\"orderId\" value=\"${createdOrder.getString("id")}\">"),
-                ),
-            ).andExpect(content().string(containsString("<input type=\"hidden\" name=\"transactionId\" value=\"")))
+            .andExpect(content().string(containsString("<form method=\"get\" action=\"${createdOrder.transactionLink()}\">")))
             .andExpect(content().string(containsString("<button type=\"submit\" name=\"result\" value=\"accepted\">")))
             .andExpect(content().string(containsString("<button type=\"submit\" name=\"result\" value=\"declined\">")))
             .andExpect(content().string(containsString("<button type=\"submit\" name=\"result\" value=\"error\">")))
     }
 
     @Test
-    fun `PayNow page has no return form when the order has no return URL`() {
-        val createdOrder = createOrders(order(payNowOptions = JSONObject())).getJSONObject(0)
+    fun `PayNow page is not found for an unknown order`() {
+        mvc.perform(get("$ROUTE/paynow/unknown-order-id")).andExpect(status().isNotFound)
+    }
+
+    @ParameterizedTest
+    @CsvSource("accepted, 204, capturable", "declined, 402, failed", "error, 500, error")
+    fun `processing a transaction authorises the GOV UK Pay payment with a card for the result`(
+        result: String,
+        govUkPayResponseStatus: Int,
+        expectedGovUkPayStatus: String,
+    ) {
+        val (paymentId, oneTimeToken) = createGovUkPayMotoPayment()
+        val createdOrder = createOrders(order(oneTimeToken = oneTimeToken)).getJSONObject(0)
 
         mvc
-            .perform(get(createdOrder.payNowLink()))
+            .perform(get(createdOrder.transactionLink()).param("result", result))
             .andExpect(status().isOk)
-            .andExpect(content().string(not(containsString("<form"))))
+            .andExpect(content().string(containsString("GOV.UK Pay responded to the authorisation with HTTP $govUkPayResponseStatus")))
+
+        assertEquals(expectedGovUkPayStatus, getGovUkPayStatus(paymentId))
     }
 
     @Test
-    fun `PayNow page is not found for an unknown order`() {
-        mvc.perform(get("$ROUTE/paynow/unknown-order-id")).andExpect(status().isNotFound)
+    fun `an accepted transaction returns the agent to the return URL automatically`() {
+        val createdOrder = createOrders(order()).getJSONObject(0)
+
+        mvc
+            .perform(get(createdOrder.transactionLink()).param("result", "accepted"))
+            .andExpect(status().isOk)
+            .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
+            .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+            .andExpect(header().string("Content-Security-Policy", "sandbox allow-forms allow-scripts"))
+            .andExpect(content().string(containsString("<form id=\"return-form\" method=\"post\" action=\"$ESCAPED_RETURN_URL\">")))
+            .andExpect(
+                content().string(
+                    containsString("<input type=\"hidden\" name=\"orderId\" value=\"${createdOrder.getString("id")}\">"),
+                ),
+            ).andExpect(content().string(containsString("<input type=\"hidden\" name=\"transactionId\" value=\"")))
+            .andExpect(content().string(containsString("<input type=\"hidden\" name=\"result\" value=\"accepted\">")))
+            .andExpect(content().string(containsString("<script>document.getElementById('return-form').submit()</script>")))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["declined", "error"])
+    fun `an unsuccessful transaction leaves the agent to return to the merchant`(result: String) {
+        val createdOrder = createOrders(order()).getJSONObject(0)
+
+        mvc
+            .perform(get(createdOrder.transactionLink()).param("result", result))
+            .andExpect(status().isOk)
+            .andExpect(header().string("Content-Security-Policy", "sandbox allow-forms"))
+            .andExpect(content().string(containsString("<form id=\"return-form\" method=\"post\" action=\"$ESCAPED_RETURN_URL\">")))
+            .andExpect(content().string(containsString("<input type=\"hidden\" name=\"result\" value=\"$result\">")))
+            .andExpect(content().string(containsString("<button type=\"submit\">Return to merchant</button>")))
+            .andExpect(content().string(not(containsString("<script"))))
+    }
+
+    @Test
+    fun `a transaction for an order without a return URL doesn't return the agent`() {
+        val createdOrder = createOrders(order(payNowOptions = JSONObject())).getJSONObject(0)
+
+        mvc
+            .perform(get(createdOrder.transactionLink()).param("result", "accepted"))
+            .andExpect(status().isOk)
+            .andExpect(content().string(not(containsString("<form"))))
+            .andExpect(content().string(not(containsString("<script"))))
+    }
+
+    @Test
+    fun `a transaction is not found for an unknown order`() {
+        mvc.perform(get("$ROUTE/paynow/unknown-order-id/transaction").param("result", "accepted")).andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun `a transaction with an unknown result is rejected`() {
+        val createdOrder = createOrders(order()).getJSONObject(0)
+
+        mvc.perform(get(createdOrder.transactionLink()).param("result", "unknown")).andExpect(status().isBadRequest)
     }
 
     @Test
@@ -190,7 +264,7 @@ class MockEncodedControllerTests {
             .andExpect(status().isOk)
             .andExpect(content().string(containsString("Reference: $REFERENCE")))
             .andExpect(content().string(containsString("Amount: GBP 65.00")))
-            .andExpect(content().string(containsString("action=\"$ESCAPED_RETURN_URL\"")))
+            .andExpect(content().string(containsString("action=\"$BASE_URL/paynow/${payNowOrder.orderId}/transaction\"")))
     }
 
     private fun tokenRequest(
@@ -245,9 +319,49 @@ class MockEncodedControllerTests {
 
     private fun JSONObject.payNowLink() = getJSONObject("links").getString("paynow")
 
+    private fun JSONObject.transactionLink() = "${payNowLink()}/transaction"
+
+    private fun createGovUkPayMotoPayment(): Pair<String, String> {
+        val response =
+            govUkPayMvc
+                .perform(
+                    post("/local/gov-uk-pay/v1/payments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                            JSONObject()
+                                .put("amount", 6500)
+                                .put("reference", REFERENCE)
+                                .put("description", "Registration fee")
+                                .put("authorisation_mode", "moto_api")
+                                .put("delayed_capture", true)
+                                .toString(),
+                        ),
+                ).andExpect(status().isCreated)
+                .andReturn()
+                .response.contentAsString
+        val payment = JSONObject(response)
+        val oneTimeToken =
+            payment
+                .getJSONObject("_links")
+                .getJSONObject("auth_url_post")
+                .getJSONObject("params")
+                .getString("one_time_token")
+        return payment.getString("payment_id") to oneTimeToken
+    }
+
+    private fun getGovUkPayStatus(paymentId: String): String {
+        val response =
+            govUkPayMvc
+                .perform(get("/local/gov-uk-pay/v1/payments/$paymentId"))
+                .andReturn()
+                .response.contentAsString
+        return JSONObject(response).getJSONObject("state").getString("status")
+    }
+
     companion object {
         private const val ROUTE = "/local/encoded"
         private const val BASE_URL = "http://localhost$ROUTE"
+        private const val GOV_UK_PAY_BASE_URL = "http://localhost/local/gov-uk-pay"
         private const val CLIENT_ID = "mock-encoded-client-id"
         private const val CLIENT_SECRET = "mock-encoded-client-secret" // pragma: allowlist secret
         private const val REFERENCE = "GOV-UK-PAY-REFERENCE"

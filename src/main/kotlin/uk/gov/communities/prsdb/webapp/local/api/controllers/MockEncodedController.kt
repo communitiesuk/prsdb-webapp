@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.local.api.controllers
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Profile
 import org.springframework.http.HttpHeaders
@@ -18,16 +19,20 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.client.RestClient
 import org.springframework.web.util.HtmlUtils
 import tools.jackson.databind.ObjectMapper
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbRestController
 import uk.gov.communities.prsdb.webapp.config.EncodedConfig
+import uk.gov.communities.prsdb.webapp.config.MockEncodedConfig
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedErrorResponse
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.net.URI
 import java.net.URISyntaxException
 import java.time.Instant
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -38,8 +43,10 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * API reference: https://docs.encoded.services/api-reference/v1
  *
- * The mock PayNow page skips signing in and card entry: it lets you choose the payment result, which it posts back to
- * the order's return URL, as Encoded does.
+ * The mock PayNow page skips signing in and card entry: it lets you choose the payment result, then authorises the
+ * order's GOV.UK Pay payment with a test card for that result, as Encoded does with the card details it collects. As
+ * Encoded does, it then posts the result back to the order's return URL: automatically if the payment was accepted,
+ * otherwise when you choose to return to the merchant.
  */
 @Profile("local")
 @PrsdbRestController
@@ -49,6 +56,7 @@ class MockEncodedController(
     // Not read with @Value, as the Encoded registration is only configured with the local-no-auth and local-auth profiles
     private val clientRegistrationRepository: ClientRegistrationRepository,
     private val objectMapper: ObjectMapper,
+    @Qualifier(MockEncodedConfig.GOV_UK_PAY_CLIENT) private val govUkPayClient: RestClient,
 ) {
     private val orders = ConcurrentHashMap<String, StoredOrder>()
 
@@ -115,14 +123,63 @@ class MockEncodedController(
         @PathVariable orderId: String,
     ): ResponseEntity<String> {
         val order = orders[orderId] ?: return ResponseEntity.status(HttpStatus.NOT_FOUND).build()
-        return ResponseEntity
+        return htmlResponse(order.payNowPage(), PAGE_SANDBOX)
+    }
+
+    // A GET, as Encoded's pages are cross-site to us and browsers only send our session cookie cross-site with GET
+    // navigations. A POST would arrive without it, and a session created for it would replace the user's.
+    @GetMapping("/paynow/{orderId}/transaction")
+    fun transactionPage(
+        @PathVariable orderId: String,
+        @RequestParam result: String,
+    ): ResponseEntity<String> {
+        val order = orders[orderId] ?: return ResponseEntity.status(HttpStatus.NOT_FOUND).build()
+        val cardNumber = CARD_NUMBERS_BY_RESULT[result] ?: return ResponseEntity.status(HttpStatus.BAD_REQUEST).build()
+
+        val authorisationStatus = authoriseGovUkPayPayment(order.oneTimeToken, cardNumber)
+        // Encoded only returns the agent automatically when the payment is accepted
+        val returnsAutomatically = result == ACCEPTED_RESULT && order.returnUrl != null
+        return htmlResponse(
+            order.transactionPage(result, authorisationStatus, returnsAutomatically),
+            if (returnsAutomatically) "$PAGE_SANDBOX allow-scripts" else PAGE_SANDBOX,
+        )
+    }
+
+    private fun authoriseGovUkPayPayment(
+        oneTimeToken: String,
+        cardNumber: String,
+    ): Int {
+        val authorisation =
+            JSONObject()
+                .put("one_time_token", oneTimeToken)
+                .put("card_number", cardNumber)
+                .put("cvc", "123")
+                .put("expiry_date", YearMonth.now().plusYears(1).format(EXPIRY_DATE_FORMAT))
+                .put("cardholder_name", "Mock Encoded cardholder")
+        return govUkPayClient
+            .post()
+            .uri("/v1/auth")
+            .contentType(MediaType.APPLICATION_JSON)
+            .body(authorisation.toString())
+            .retrieve()
+            // The page reports the response status, so error statuses aren't thrown
+            .onStatus({ it.isError }) { _, _ -> }
+            .toBodilessEntity()
+            .statusCode
+            .value()
+    }
+
+    private fun htmlResponse(
+        body: String,
+        sandbox: String,
+    ): ResponseEntity<String> =
+        ResponseEntity
             .ok()
             .contentType(MediaType.TEXT_HTML)
             .header(HttpHeaders.CACHE_CONTROL, "no-store")
-            // Makes the return POST cross-site, like Encoded's, so browsers don't send our session cookie with it
-            .header("Content-Security-Policy", "sandbox allow-forms")
-            .body(order.payNowPage())
-    }
+            // Gives the page an opaque origin, so its form submissions are cross-site to us, like those from Encoded's pages
+            .header("Content-Security-Policy", sandbox)
+            .body(body)
 
     private fun findInvalidField(order: JSONObject): InvalidField? {
         val totalAmount = order.opt("totalAmount") as? Number
@@ -163,6 +220,8 @@ class MockEncodedController(
     }
 
     private fun storeOrder(order: JSONObject): StoredOrder {
+        val attributes = order.getJSONObject("attributes")
+        val payNowOptions = order.optJSONObject("paynow")
         val storedOrder =
             StoredOrder(
                 id = UUID.randomUUID().toString(),
@@ -171,8 +230,10 @@ class MockEncodedController(
                 description = order.optStringOrNull("description"),
                 currency = order.getString("currency"),
                 totalAmount = (order.get("totalAmount") as Number).asBigDecimal(),
-                attributes = order.optJSONObject("attributes"),
-                payNowOptions = order.optJSONObject("paynow"),
+                attributes = attributes,
+                payNowOptions = payNowOptions,
+                oneTimeToken = attributes.getJSONObject("govUkPay").getString("oneTimeToken"),
+                returnUrl = payNowOptions?.optStringOrNull("returnUrl"),
             )
         orders[storedOrder.id] = storedOrder
         return storedOrder
@@ -196,32 +257,60 @@ class MockEncodedController(
     }
 
     private fun StoredOrder.payNowPage(): String {
+        val resultForm =
+            """<form method="get" action="$baseUrl/paynow/$id/transaction">""" +
+                PAYMENT_RESULTS.joinToString("") { (result, label) ->
+                    """<button type="submit" name="result" value="$result">$label</button>"""
+                } +
+                "</form>"
+        return htmlPage(
+            """
+            <p>Reference: ${HtmlUtils.htmlEscape(ref)}</p>
+            <p>Description: ${HtmlUtils.htmlEscape(description.orEmpty())}</p>
+            <p>Amount: ${HtmlUtils.htmlEscape(currency)} ${totalAmount.setScale(2, RoundingMode.HALF_UP).toPlainString()}</p>
+            $resultForm
+            """.trimIndent(),
+        )
+    }
+
+    private fun StoredOrder.transactionPage(
+        result: String,
+        authorisationStatus: Int,
+        returnsAutomatically: Boolean,
+    ): String {
         fun hidden(
             name: String,
             value: String,
         ) = """<input type="hidden" name="$name" value="${HtmlUtils.htmlEscape(value)}">"""
 
-        val resultForm =
-            payNowOptions?.optStringOrNull("returnUrl")?.let { url ->
-                """<form method="post" action="${HtmlUtils.htmlEscape(url)}">""" +
+        val returnForm =
+            returnUrl?.let { url ->
+                """<form id="return-form" method="post" action="${HtmlUtils.htmlEscape(url)}">""" +
                     hidden("orderId", id) +
                     hidden("transactionId", UUID.randomUUID().toString()) +
-                    PAYMENT_RESULTS.joinToString("") { (result, label) ->
-                        """<button type="submit" name="result" value="$result">$label</button>"""
-                    } +
+                    hidden("result", result) +
+                    """<button type="submit">Return to merchant</button>""" +
                     "</form>"
-            } ?: "<p>This order has no return URL, so the payment result can't be sent back.</p>"
-        return """
-            <!DOCTYPE html>
-            <html lang="en"><head><title>Mock Encoded PayNow</title></head><body>
-            <h1>Mock Encoded PayNow</h1>
-            <p>Reference: ${HtmlUtils.htmlEscape(ref)}</p>
-            <p>Description: ${HtmlUtils.htmlEscape(description.orEmpty())}</p>
-            <p>Amount: ${HtmlUtils.htmlEscape(currency)} ${totalAmount.setScale(2, RoundingMode.HALF_UP).toPlainString()}</p>
-            $resultForm
-            </body></html>
-            """.trimIndent()
+            } ?: "<p>This order has no return URL, so you can't be returned to the merchant.</p>"
+        val autoReturnScript = if (returnsAutomatically) "<script>document.getElementById('return-form').submit()</script>" else ""
+        return htmlPage(
+            """
+            <p>Payment result: ${HtmlUtils.htmlEscape(result)}</p>
+            <p>GOV.UK Pay responded to the authorisation with HTTP $authorisationStatus</p>
+            $returnForm
+            $autoReturnScript
+            """.trimIndent(),
+        )
     }
+
+    private fun htmlPage(content: String): String =
+        """
+        |<!DOCTYPE html>
+        |<html lang="en"><head><title>Mock Encoded PayNow</title></head><body>
+        |<h1>Mock Encoded PayNow</h1>
+        |$content
+        |</body></html>
+        """.trimMargin()
 
     private fun oAuthErrorResponse(
         status: HttpStatus,
@@ -256,8 +345,10 @@ class MockEncodedController(
         val description: String?,
         val currency: String,
         val totalAmount: BigDecimal,
-        val attributes: JSONObject?,
+        val attributes: JSONObject,
         val payNowOptions: JSONObject?,
+        val oneTimeToken: String,
+        val returnUrl: String?,
     )
 
     private class InvalidField(
@@ -269,7 +360,14 @@ class MockEncodedController(
         const val ACCESS_TOKEN = "local-encoded-access-token"
         const val TOKEN_LIFETIME_SECONDS = 3600
         const val MAX_RETURN_URL_LENGTH = 2048
+        const val PAGE_SANDBOX = "sandbox allow-forms"
+        const val ACCEPTED_RESULT = "accepted"
         val CURRENCY_CODE = Regex("[A-Z]{3}")
-        val PAYMENT_RESULTS = listOf("accepted" to "Accept payment", "declined" to "Decline payment", "error" to "Fail with an error")
+        val EXPIRY_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/yy")
+        val PAYMENT_RESULTS = listOf(ACCEPTED_RESULT to "Accept payment", "declined" to "Decline payment", "error" to "Fail with an error")
+
+        // GOV.UK Pay's test card numbers for each result
+        val CARD_NUMBERS_BY_RESULT =
+            mapOf(ACCEPTED_RESULT to "4444333322221111", "declined" to "4000000000000002", "error" to "4000000000000119")
     }
 }
