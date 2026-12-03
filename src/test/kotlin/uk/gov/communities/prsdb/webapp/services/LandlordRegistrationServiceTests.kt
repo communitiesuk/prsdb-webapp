@@ -367,7 +367,6 @@ class LandlordRegistrationServiceTests {
                         landlord.dateOfBirth!!,
                         landlord.countryOfResidence,
                         landlord.hasAcceptedPrivacyNotice,
-                        landlord.nonEnglandOrWalesAddress,
                     ),
                 )
             }
