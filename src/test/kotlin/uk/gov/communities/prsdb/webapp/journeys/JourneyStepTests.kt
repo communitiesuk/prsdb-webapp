@@ -10,6 +10,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
@@ -33,6 +34,10 @@ class JourneyStepTests {
 
         @NotNull(message = "missing")
         var number: Int? = null
+    }
+
+    class TestListFormModel : FormModel {
+        var items: MutableList<String?> = mutableListOf()
     }
 
     companion object {
@@ -224,6 +229,48 @@ class JourneyStepTests {
         // Act & Assert
         val exception = assertThrows<ResponseStatusException> { step.validateSubmittedData(formData) }
         assertEquals(HttpStatus.BAD_REQUEST, exception.statusCode)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["items[256]", "items[-1]", "items[abc]", "items[0][0]"])
+    fun `validateSubmittedData throws a 400 when a list field has an invalid index`(fieldName: String) {
+        // Arrange
+        val step = initialisedListFormModelStep()
+
+        // Act & Assert
+        val exception = assertThrows<ResponseStatusException> { step.validateSubmittedData(mapOf(fieldName to "value")) }
+        assertEquals(HttpStatus.BAD_REQUEST, exception.statusCode)
+    }
+
+    @Test
+    fun `validateSubmittedData binds a list field at the highest allowed index`() {
+        // Arrange
+        val step = initialisedListFormModelStep()
+
+        // Act
+        val bindingResult = step.validateSubmittedData(mapOf("items[255]" to "value"))
+
+        // Assert
+        assertEquals("value", (bindingResult.target as TestListFormModel).items[255])
+    }
+
+    private fun initialisedListFormModelStep(): JourneyStep.RequestableStep<TestEnum, TestListFormModel, JourneyState> {
+        val stepConfig: AbstractRequestableStepConfig<TestEnum, TestListFormModel, JourneyState> = mock()
+        whenever(stepConfig.validator).thenReturn(AlwaysTrueValidator())
+        whenever(stepConfig.formModelClass).thenReturn(TestListFormModel::class)
+        whenever(stepConfig.enrichSubmittedDataBeforeValidation(anyOrNull(), any())).thenCallRealMethod()
+        whenever(stepConfig.afterPrimaryValidation(anyOrNull(), any())).thenCallRealMethod()
+        val step = JourneyStep.RequestableStep(stepConfig)
+        step.initialize(
+            "stepId",
+            mock(),
+            mock(),
+            { Destination.ExternalUrl("redirect") },
+            mock(),
+            { Destination.ExternalUrl("unreachable") },
+            false,
+        )
+        return step
     }
 
     @ParameterizedTest
