@@ -86,7 +86,13 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
             val searchLandlordRegisterPage = navigator.goToLandlordSearchPage()
             searchLandlordRegisterPage.searchBar.search("Landlord Without Email")
 
-            assertEquals("7111111111", searchLandlordRegisterPage.resultTable.getCell(0, CONTACT_INFO_COL_INDEX).text.trim())
+            assertEquals(
+                "7111111111",
+                searchLandlordRegisterPage.resultTable
+                    .getCell(0, CONTACT_INFO_COL_INDEX)
+                    .text
+                    .trim(),
+            )
         }
 
         @Test
@@ -257,8 +263,11 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
             assertTrue(searchLandlordRegisterPage.noResultErrorMessage.isVisible)
         }
 
+        // %FF: cannot appear by itself in a valid UTF-8 string
+        // %ZZ: not valid hex so not a valid decoding
+        // %00: NUL character which postgres will reject
         @ParameterizedTest
-        @ValueSource(strings = ["%FF", "%ZZ"])
+        @ValueSource(strings = ["%FF", "%ZZ", "%00"])
         fun `searching with an undecodable search term returns 400`(encodedCharacter: String) {
             navigator.goToLandlordSearchPage()
 
