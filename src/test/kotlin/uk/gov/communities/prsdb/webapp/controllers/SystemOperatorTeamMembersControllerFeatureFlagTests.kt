@@ -6,6 +6,7 @@ import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.get
 import uk.gov.communities.prsdb.webapp.config.featureFlags.FeatureFlagTestCallingEndpoints
+import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordService
 import uk.gov.communities.prsdb.webapp.services.LandlordService
@@ -43,6 +44,7 @@ class SystemOperatorTeamMembersControllerFeatureFlagTests : FeatureFlagTestCalli
     @Test
     fun `system operator team members page is available if the multi-user organisations feature flag is enabled`() {
         featureFlagManager.enableFeature(MULTI_USER_ORGANISATIONS)
+        featureFlagManager.enableFeature(ACT_AS_LANDLORD)
         whenever(landlordService.retrieveLandlordById(1L)).thenReturn(createOrgLandlord())
 
         mvc

@@ -10,6 +10,8 @@ import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.util.UriTemplate
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
+import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
+import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.ORGANISATIONAL_LANDLORD_INVITATION_LIFETIME_IN_DAYS
 import uk.gov.communities.prsdb.webapp.controllers.LandlordDetailsController.Companion.LANDLORD_DETAILS_FOR_SYSTEM_OPERATOR_ROUTE
@@ -33,6 +35,7 @@ class SystemOperatorTeamMembersController(
     private val organisationalLandlordUserService: OrganisationalLandlordUserService,
     private val organisationalLandlordInvitationService: OrganisationalLandlordInvitationService,
     private val actingAsLandlordService: ActingAsLandlordService,
+    private val featureFlagManager: FeatureFlagManager,
 ) {
     @GetMapping
     // TODO PDJB-1828: Remove this annotation when the MULTI_USER_ORGANISATIONS flag is removed
@@ -41,6 +44,11 @@ class SystemOperatorTeamMembersController(
         @PathVariable id: Long,
         model: Model,
     ): String {
+        // TODO PDJB-2288: Remove this check when the ACT_AS_LANDLORD flag is removed
+        if (!featureFlagManager.checkFeature(ACT_AS_LANDLORD)) {
+            throw ResponseStatusException(HttpStatus.NOT_FOUND, "Acting as a landlord is not enabled")
+        }
+
         val organisation =
             landlordService.retrieveLandlordById(id) as? OrganisationalLandlord
                 ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Organisation landlord $id not found")
