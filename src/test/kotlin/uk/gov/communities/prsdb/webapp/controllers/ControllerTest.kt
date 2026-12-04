@@ -17,6 +17,7 @@ import uk.gov.communities.prsdb.webapp.config.CustomErrorConfig
 import uk.gov.communities.prsdb.webapp.config.RobotsTagInterceptorConfig
 import uk.gov.communities.prsdb.webapp.config.filters.TrailingSlashFilterConfiguration
 import uk.gov.communities.prsdb.webapp.config.security.ActingAsLandlordSecurityConfig
+import uk.gov.communities.prsdb.webapp.config.security.CrossSiteEntrySecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.LandlordSecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.LettingAgentSecurityConfig
@@ -38,6 +39,7 @@ import uk.gov.communities.prsdb.webapp.services.UserRolesService
     LettingAgentSecurityConfig::class,
     LocalCouncilSecurityConfig::class,
     ActingAsLandlordSecurityConfig::class,
+    CrossSiteEntrySecurityConfig::class,
     ActingAsLandlordSessionService::class,
     CustomErrorConfig::class,
     TrailingSlashFilterConfiguration::class,

@@ -34,6 +34,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
+import uk.gov.communities.prsdb.webapp.controllers.CrossSiteEntryController.Companion.CROSS_SITE_ENTRY_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController
 import uk.gov.communities.prsdb.webapp.database.entity.Payment
 import uk.gov.communities.prsdb.webapp.database.repository.PaymentRepository
@@ -863,7 +864,7 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
                 orderRequest.attributes.govUkPay,
             )
             val basePath = ReactivatePropertyController.getPropertyReactivationBasePath(INACTIVE_PROPERTY_WITH_PAYMENT_DUE)
-            assertContains(orderRequest.paynow.returnUrl, "$basePath/${PaymentReturnStep.ROUTE_SEGMENT}?")
+            assertContains(orderRequest.paynow.returnUrl, "$CROSS_SITE_ENTRY_ROUTE$basePath/${PaymentReturnStep.ROUTE_SEGMENT}?")
             assertTrue(
                 orderRequest.paynow.returnUrl.endsWith("&${PaymentReferenceParameterService.PARAMETER_NAME}=${motoRequest.reference}"),
             )

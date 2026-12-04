@@ -11,6 +11,7 @@ import org.springframework.web.context.request.ServletRequestAttributes
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbControllerAdvice
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter.Companion.CSP_NONCE_ATTRIBUTE
 import uk.gov.communities.prsdb.webapp.config.interceptors.BackLinkInterceptor.Companion.overrideBackLinkForUrl
+import uk.gov.communities.prsdb.webapp.config.security.CrossSiteEntrySecurityConfig.Companion.CROSS_SITE_ENTRY_ROUTES_PREFIX
 import uk.gov.communities.prsdb.webapp.config.security.LettingAgentSecurityConfig.Companion.LETTING_AGENT_ROUTES_PREFIX
 import uk.gov.communities.prsdb.webapp.constants.ACCESSIBILITY_STATEMENT_URL
 import uk.gov.communities.prsdb.webapp.constants.CONFIRM_SIGN_OUT_PATH_SEGMENT
@@ -52,6 +53,11 @@ class GlobalModelAttributes(
         request: HttpServletRequest,
     ) {
         if (request.requestURI == HEALTHCHECK_ROUTE) {
+            return
+        }
+
+        // Cross-site entry requests mustn't use the session, and only redirect, so need none of this. See CrossSiteEntryController.
+        if (request.requestURI.startsWith(CROSS_SITE_ENTRY_ROUTES_PREFIX)) {
             return
         }
 
