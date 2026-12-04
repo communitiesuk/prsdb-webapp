@@ -1,5 +1,6 @@
 package uk.gov.communities.prsdb.webapp.services
 
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpSession
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -29,6 +30,9 @@ import java.util.UUID
 class LettingAgentSessionServiceTests {
     @Mock
     private lateinit var session: HttpSession
+
+    @Mock
+    private lateinit var request: HttpServletRequest
 
     @InjectMocks
     private lateinit var lettingAgentSessionService: LettingAgentSessionService
@@ -215,6 +219,15 @@ class LettingAgentSessionServiceTests {
         }
 
         @Test
+        fun `addAuthorisedTokenToSession changes the session ID`() {
+            whenever(session.getAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS)).thenReturn(null)
+
+            lettingAgentSessionService.addAuthorisedTokenToSession(UUID.randomUUID().toString())
+
+            verify(request).changeSessionId()
+        }
+
+        @Test
         fun `isTokenAuthorisedInSession returns true when the token is present`() {
             val token = UUID.randomUUID().toString()
             whenever(session.getAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS)).thenReturn(mutableSetOf(token))
@@ -247,6 +260,13 @@ class LettingAgentSessionServiceTests {
             lettingAgentSessionService.removeAuthorisedTokenFromSession(UUID.randomUUID().toString())
 
             verify(session, never()).setAttribute(eq(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS), any())
+        }
+
+        @Test
+        fun `clearAuthorisedTokens removes all authorised tokens from the session`() {
+            lettingAgentSessionService.clearAuthorisedTokens()
+
+            verify(session).removeAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS)
         }
     }
 }

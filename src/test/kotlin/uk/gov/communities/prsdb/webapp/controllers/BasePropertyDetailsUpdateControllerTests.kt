@@ -28,6 +28,11 @@ abstract class BasePropertyDetailsUpdateControllerTests(
 
     protected abstract fun stubCreateJourneySteps()
 
+    protected open fun mockCurrentUserNotAuthorisedForProperty() {
+        doThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
+            .whenever(propertyOwnershipService).throwIfCurrentUserNotAuthorizedToEdit(eq(propertyOwnershipId))
+    }
+
     @Test
     fun `getUpdateStep returns a redirect for unauthenticated user`() {
         mvc.get(updateStepRoute).andExpect {
@@ -46,8 +51,10 @@ abstract class BasePropertyDetailsUpdateControllerTests(
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = LANDLORD_USER)
     fun `getUpdateStep returns 404 for a landlord user not authorised to edit the property`() {
-        doThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
-            .whenever(propertyOwnershipService).throwIfCurrentUserNotAuthorizedToEdit(eq(propertyOwnershipId))
+        mockCurrentUserNotAuthorisedForProperty()
+        stubCreateJourneySteps()
+        whenever(stepLifecycleOrchestrator.getStepModelAndView())
+            .thenReturn(ModelAndView("placeholder", mapOf("title" to "placeholder")))
 
         mvc.get(updateStepRoute).andExpect {
             status { isNotFound() }
@@ -94,8 +101,10 @@ abstract class BasePropertyDetailsUpdateControllerTests(
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = LANDLORD_USER)
     fun `postUpdateStep returns 404 for a landlord user not authorised to edit the property`() {
-        doThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
-            .whenever(propertyOwnershipService).throwIfCurrentUserNotAuthorizedToEdit(eq(propertyOwnershipId))
+        mockCurrentUserNotAuthorisedForProperty()
+        stubCreateJourneySteps()
+        whenever(stepLifecycleOrchestrator.postStepModelAndView(any()))
+            .thenReturn(ModelAndView("placeholder", mapOf("title" to "placeholder")))
 
         mvc
             .post(updateStepRoute) {
