@@ -22,20 +22,20 @@ class SubmittedFormDataBinder(
     override fun applyPropertyValues(mpvs: MutablePropertyValues) = rejectingUnbindableRequestData { super.applyPropertyValues(mpvs) }
 }
 
-// Spring throws, rather than recording a binding error, when a submitted name is a property path that can't be
-// applied to the target, e.g. "feedback[0]" when feedback is a String. Only crafted requests can do this.
-// A list index that is negative or not a number (e.g. "billsIncluded[-1]" or "billsIncluded[abc]") is a special case:
-// Spring's property accessor doesn't wrap the IndexOutOfBoundsException or NumberFormatException it gets when applying
-// the index. Exceptions from our own setters can't reach here, because Spring wraps those as PropertyAccessExceptions and
-// records them as binding errors.
+// Catch a variety of errors when turning the form data into variables in the program (binding)
+// In most cases this will be an issue with malicious input data where there's a mismatch between the submitted form data and what our models try to bind.
+// Although errors here could also indicate that our page is configured incorrectly and is submitting values that can't be bound to the model.
 private fun rejectingUnbindableRequestData(applyPropertyValues: () -> Unit) {
     try {
         applyPropertyValues()
     } catch (ex: InvalidPropertyException) {
+        // e.g. "feedback[0]" when feedback is a String
         throw badRequest(ex)
     } catch (ex: IndexOutOfBoundsException) {
+        // e.g. "billsIncluded[-1]"
         throw badRequest(ex)
     } catch (ex: NumberFormatException) {
+        // e.g. "billsIncluded[abc]"
         throw badRequest(ex)
     }
 }
