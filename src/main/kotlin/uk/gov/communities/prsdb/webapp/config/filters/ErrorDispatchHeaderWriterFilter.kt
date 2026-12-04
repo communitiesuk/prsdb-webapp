@@ -19,7 +19,8 @@ import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Com
 
 // Spring Security's HeaderWriterFilter skips error dispatches, so a request rejected before it ran (e.g. by the
 // HttpFirewall) would otherwise render the error page without our security headers. These writers match the
-// default chain's header config and never overwrite headers that are already set.
+// default chain's header config. Like Spring's own HeaderWriterFilter, they skip headers already set, so error
+// dispatches after a normal request don't get duplicates.
 class ErrorDispatchHeaderWriterFilter :
     HeaderWriterFilter(
         listOf(
