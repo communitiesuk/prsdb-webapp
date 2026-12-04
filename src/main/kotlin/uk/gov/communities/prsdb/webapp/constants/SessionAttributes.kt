@@ -68,3 +68,5 @@ const val ORGANISATIONAL_LANDLORD_INVITATION_TOKEN_WITH_JOURNEY_IDS =
 const val ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION = "acceptedOrganisationalLandlordInvitation"
 
 const val ACTING_AS_USER_ID = "actingAsUserId"
+
+const val ASSISTED_LANDLORD_ID = "assistedLandlordId"

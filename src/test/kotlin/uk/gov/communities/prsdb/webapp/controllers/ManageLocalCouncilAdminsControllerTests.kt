@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Nested
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
@@ -125,6 +126,28 @@ class ManageLocalCouncilAdminsControllerTests(
             }
 
         verify(emailNotificationService).sendEmail(testEmail, LocalCouncilAdminInvitationEmail(localCouncil, invitationUri))
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `sendInvitation returns the form with the missing local council error when the local council id cannot be converted`() {
+        // Arrange
+        val encodedTestEmail = URLEncoder.encode("new-user@example.com", "UTF-8")
+        val urlEncodedModel = "email=$encodedTestEmail&confirmEmail=$encodedTestEmail&localCouncilId=abc"
+
+        // Act, Assert
+        mvc
+            .post(INVITE_LOCAL_COUNCIL_ADMIN_ROUTE) {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                content = urlEncodedModel
+                with(csrf())
+            }.andExpect {
+                status { isOk() }
+                view { name("inviteLocalCouncilAdminUser") }
+                model { attributeHasFieldErrorCode("inviteLocalCouncilAdminModel", "localCouncilId", "NotNull") }
+            }
+
+        verify(emailNotificationService, never()).sendEmail(any(), any())
     }
 
     @Test

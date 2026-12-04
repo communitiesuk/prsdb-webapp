@@ -22,9 +22,11 @@ import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_DETAILS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.UPDATE_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.enums.PageViewRecordType
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
@@ -41,6 +43,7 @@ import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 import uk.gov.communities.prsdb.webapp.services.LandlordActiveStatusService
 import uk.gov.communities.prsdb.webapp.services.LandlordService
 import uk.gov.communities.prsdb.webapp.services.OrganisationPermissionsProvider
+import uk.gov.communities.prsdb.webapp.services.PageViewAuditService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 import uk.gov.communities.prsdb.webapp.services.UsersIncompletePropertyService
@@ -63,11 +66,13 @@ class LandlordDetailsController(
     private val usersIncompletePropertyService: UsersIncompletePropertyService,
     private val landlordActiveStatusService: LandlordActiveStatusService,
     private val actingAsLandlordService: ActingAsLandlordService,
+    private val pageViewAuditService: PageViewAuditService,
 ) {
     @AllowIfLandlord
     @GetMapping(LANDLORD_DETAILS_FOR_LANDLORD_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_DETAILS_FOR_LANDLORD_ROUTE")
     fun getUserLandlordDetails(model: Model): String {
         val landlord = userToLandlordService.getCurrentLandlordForUser()
+        pageViewAuditService.recordLandlordView(PageViewRecordType.LANDLORD, landlord.id)
 
         return when (landlord) {
             is OrganisationalLandlord -> {
@@ -232,6 +237,16 @@ class LandlordDetailsController(
             landlordService.retrieveLandlordById(id)
                 ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Landlord $id not found")
 
+        when (viewType) {
+            LandlordDetailsViewType.LocalCouncilView -> {
+                pageViewAuditService.recordLocalCouncilUserView(PageViewRecordType.LANDLORD, landlord.id)
+            }
+
+            LandlordDetailsViewType.SystemOperatorView -> {
+                pageViewAuditService.recordSystemOperatorView(PageViewRecordType.LANDLORD, landlord.id)
+            }
+        }
+
         return when (landlord) {
             is OrganisationalLandlord -> {
                 getLocalCouncilOrgLandlordDetails(landlord, model, viewType)
@@ -296,6 +311,10 @@ class LandlordDetailsController(
         )
         model.addAttribute("isLandlordView", false)
         model.addAttribute("title", "landlordDetails.localCouncilView.pageTitle")
+        // TODO PDJB-1828: Remove the feature flag check when the MULTI_USER_ORGANISATIONS flag is removed
+        if (viewType == LandlordDetailsViewType.SystemOperatorView && featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)) {
+            model.addAttribute("teamMembersUrl", SystemOperatorTeamMembersController.getSystemOperatorTeamMembersPath(orgLandlord.id))
+        }
 
         addLocalCouncilLandlordDetailsSharedAttributes(orgLandlord.id, model, viewType)
 

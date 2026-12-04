@@ -89,6 +89,7 @@ class Payment() : ModifiableAuditableEntity() {
         status: PaymentStatus,
         propertyOwnership: PropertyOwnership,
         payingUser: PrsdbUser,
+        isMoto: Boolean = false,
     ) : this() {
         this.paymentId = paymentId
         this.amountInPence = amountInPence
@@ -97,6 +98,7 @@ class Payment() : ModifiableAuditableEntity() {
         this.quoteDate = quoteDate
         this.forPeriodEnding = forPeriodEnding
         this.status = status
+        this.isMoto = isMoto
         associatedProperty = propertyOwnership
         this.payingUser = payingUser
     }
@@ -127,6 +129,7 @@ class Payment() : ModifiableAuditableEntity() {
             periodEnding: LocalDate,
             propertyOwnership: PropertyOwnership,
             payingUser: PrsdbUser,
+            isMoto: Boolean = false,
         ): Payment =
             Payment(
                 payment.paymentId,
@@ -138,6 +141,7 @@ class Payment() : ModifiableAuditableEntity() {
                 PaymentStatus.fromGovUKPayStatus(payment.state.status),
                 propertyOwnership,
                 payingUser,
+                isMoto = isMoto,
             )
     }
 }

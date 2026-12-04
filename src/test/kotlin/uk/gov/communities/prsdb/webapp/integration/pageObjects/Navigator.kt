@@ -49,6 +49,7 @@ import uk.gov.communities.prsdb.webapp.controllers.ManageUsersViewType
 import uk.gov.communities.prsdb.webapp.controllers.MetricsController.Companion.METRICS_URL
 import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController
 import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController
+import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordController.Companion.ASSISTED_LANDLORD_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_START_PAGE_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLocalCouncilUserController
@@ -100,6 +101,9 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SelectAddre
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorLandlordNotesFormPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorPropertyNotesFormPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorSearchLandlordRegisterPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorSearchPropertyRegisterPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorTeamMembersPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorViewLandlordDetailsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.TeamMembersPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.acceptInvitationJourneyPages.CheckAnswersPage
@@ -425,8 +429,22 @@ class Navigator(
         return createValidPage(page, SearchPropertyRegisterPage::class)
     }
 
+    fun goToSystemOperatorLandlordSearchPage(): SystemOperatorSearchLandlordRegisterPage {
+        navigate(SearchRegisterController.SYSTEM_OPERATOR_SEARCH_LANDLORD_URL)
+        return createValidPage(page, SystemOperatorSearchLandlordRegisterPage::class)
+    }
+
+    fun goToSystemOperatorPropertySearchPage(): SystemOperatorSearchPropertyRegisterPage {
+        navigate(SearchRegisterController.SYSTEM_OPERATOR_SEARCH_PROPERTY_URL)
+        return createValidPage(page, SystemOperatorSearchPropertyRegisterPage::class)
+    }
+
     fun navigateToLandlordRegistrationStartPage() {
         navigate(LANDLORD_REGISTRATION_START_PAGE_ROUTE)
+    }
+
+    fun navigateToAssistedLandlordRegistration() {
+        navigate(ASSISTED_LANDLORD_REGISTRATION_ROUTE)
     }
 
     fun goToLandlordRegistrationServiceInformationStartPage(): ServiceInformationStartPageLandlordRegistration {
@@ -1154,10 +1172,11 @@ class Navigator(
         jointFreeholders: Boolean = true,
     ): FreeholderAddressInUkFormPagePropertyRegistration {
         setJourneyStateInSession(
-            PropertyStateSessionBuilder.beforePropertyRegistrationFreeholderAddressInUk(
-                freeholderName = freeholderName,
-                jointFreeholders = jointFreeholders,
-            ).build(),
+            PropertyStateSessionBuilder
+                .beforePropertyRegistrationFreeholderAddressInUk(
+                    freeholderName = freeholderName,
+                    jointFreeholders = jointFreeholders,
+                ).build(),
         )
         navigateToPropertyRegistrationJourneyStep("${FreeholderAddressTask.ROUTE_SEGMENT}/${AddressInUkStep.ROUTE_SEGMENT}")
         return createValidPage(page, FreeholderAddressInUkFormPagePropertyRegistration::class)
@@ -1168,10 +1187,11 @@ class Navigator(
         jointFreeholders: Boolean = true,
     ): FreeholderNonUkAddressFormPagePropertyRegistration {
         setJourneyStateInSession(
-            PropertyStateSessionBuilder.beforePropertyRegistrationFreeholderNonUkAddress(
-                freeholderName = freeholderName,
-                jointFreeholders = jointFreeholders,
-            ).build(),
+            PropertyStateSessionBuilder
+                .beforePropertyRegistrationFreeholderNonUkAddress(
+                    freeholderName = freeholderName,
+                    jointFreeholders = jointFreeholders,
+                ).build(),
         )
         navigateToPropertyRegistrationJourneyStep(
             "${FreeholderAddressTask.ROUTE_SEGMENT}/${InternationalAddressTask.INTERNATIONAL_MANUAL_ADDRESS_ROUTE_SEGMENT}",
@@ -1651,6 +1671,30 @@ class Navigator(
     fun startActingAsLandlord(id: Long): ActingAsLandlordDashboardPage {
         goToLandlordDetailsAsASystemOperator(id).actAsLandlordButton.clickAndWait()
         return createValidPage(page, ActingAsLandlordDashboardPage::class)
+    }
+
+    fun startActingAsOrganisationAdministrator(
+        organisationId: Long,
+        memberName: String,
+    ): ActingAsLandlordDashboardPage {
+        goToSystemOperatorTeamMembers(organisationId).actAsAdministratorButton(memberName).clickAndWait()
+        return createValidPage(page, ActingAsLandlordDashboardPage::class)
+    }
+
+    fun startActingAsOrganisationEditor(
+        organisationId: Long,
+        memberName: String,
+        editorCount: Int,
+    ): ActingAsLandlordDashboardPage {
+        val teamMembersPage = goToSystemOperatorTeamMembers(organisationId)
+        teamMembersPage.tabs.goToEditors(editorCount)
+        teamMembersPage.actAsEditorButton(memberName).clickAndWait()
+        return createValidPage(page, ActingAsLandlordDashboardPage::class)
+    }
+
+    private fun goToSystemOperatorTeamMembers(organisationId: Long): SystemOperatorTeamMembersPage {
+        goToLandlordDetailsAsASystemOperator(organisationId).viewTeamMembersLink.clickAndWait()
+        return createValidPage(page, SystemOperatorTeamMembersPage::class, mapOf("id" to organisationId.toString()))
     }
 
     fun goToSystemOperatorLandlordNotesForm(id: Long): SystemOperatorLandlordNotesFormPage {

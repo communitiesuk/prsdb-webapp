@@ -295,16 +295,21 @@ class PropertyOwnershipService(
         landlordId: Long,
         currentUrlFragment: String? = null,
         isSystemOperatorView: Boolean = false,
-    ): List<RegisteredPropertyLocalCouncilViewModel> =
-        propertyOwnershipRepository
-            .findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlordId)
-            .map { propertyOwnership ->
-                RegisteredPropertyLocalCouncilViewModel.fromPropertyOwnership(
-                    propertyOwnership,
-                    currentUrlKey = backLinkService.storeCurrentUrlReturningKey(currentUrlFragment),
-                    isSystemOperatorView = isSystemOperatorView,
-                )
+    ): List<RegisteredPropertyLocalCouncilViewModel> {
+        val propertyOwnerships =
+            if (isSystemOperatorView) {
+                propertyOwnershipRepository.findAllByOwnershipLinks_Landlord_Id(landlordId)
+            } else {
+                propertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlordId)
             }
+        return propertyOwnerships.map { propertyOwnership ->
+            RegisteredPropertyLocalCouncilViewModel.fromPropertyOwnership(
+                propertyOwnership,
+                currentUrlKey = backLinkService.storeCurrentUrlReturningKey(currentUrlFragment),
+                isSystemOperatorView = isSystemOperatorView,
+            )
+        }
+    }
 
     fun retrievePropertyOwnership(registrationNumber: Long): PropertyOwnership? =
         propertyOwnershipRepository
@@ -325,6 +330,7 @@ class PropertyOwnershipService(
         restrictToLicenses: List<LicensingType> = LicensingType.entries,
         requestedPageIndex: Int = 0,
         pageSize: Int = MAX_ENTRIES_IN_PROPERTIES_SEARCH_PAGE,
+        isSystemOperatorView: Boolean = false,
     ): Page<PropertySearchResultViewModel> {
         val prn = RegistrationNumberDataModel.parseTypeOrNull(searchTerm, RegistrationNumberType.PROPERTY)
         val uprn = AddressHelper.parseUprnOrNull(searchTerm)
@@ -365,6 +371,7 @@ class PropertyOwnershipService(
             PropertySearchResultViewModel.fromPropertyOwnership(
                 it,
                 backLinkService.storeCurrentUrlReturningKey(),
+                isSystemOperatorView,
             )
         }
     }

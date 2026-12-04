@@ -10,6 +10,7 @@ import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.PERSONAL_DETAILS_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
+import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordDetailsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordIncompletePropertiesPage
@@ -360,6 +361,19 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
             propertyDetailsView.backLink.clickAndWait()
             val detailsPageAfterBack = assertPageIs(page, SystemOperatorViewLandlordDetailsPage::class, mapOf("id" to "1"))
             assertEquals(REGISTERED_PROPERTIES_FRAGMENT, detailsPageAfterBack.tabs.activeTabPanelId)
+        }
+
+        @Test
+        fun `the registered properties table includes deactivated properties linking to the system operator property view`(page: Page) {
+            val deactivatedPropertyOwnershipId = 6L
+            val detailsPage = navigator.goToLandlordDetailsAsASystemOperator(1)
+            detailsPage.tabs.goToRegisteredProperties()
+
+            val deactivatedPropertyLink =
+                page.locator(
+                    "a[href^='${PropertyDetailsController.getPropertyDetailsForSystemOperatorPath(deactivatedPropertyOwnershipId)}?']",
+                )
+            assertThat(deactivatedPropertyLink).hasCount(1)
         }
 
         @Test

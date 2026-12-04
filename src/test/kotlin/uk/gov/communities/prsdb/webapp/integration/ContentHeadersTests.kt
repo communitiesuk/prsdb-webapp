@@ -1,0 +1,82 @@
+package uk.gov.communities.prsdb.webapp.integration
+
+import com.microsoft.playwright.Page
+import com.microsoft.playwright.Response
+import com.microsoft.playwright.options.RequestOptions
+import org.junit.jupiter.api.Test
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_OPENER_POLICY
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_RESOURCE_POLICY
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
+import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
+import uk.gov.communities.prsdb.webapp.controllers.LettingAgentPropertyDetailsController
+import uk.gov.communities.prsdb.webapp.controllers.LocalCouncilDashboardController.Companion.LOCAL_COUNCIL_DASHBOARD_URL
+import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
+import java.util.UUID
+import kotlin.test.assertEquals
+
+class ContentHeadersTests : IntegrationTestWithImmutableData("data-local.sql") {
+    @Test
+    fun `the landlord dashboard has the expected content headers`(page: Page) {
+        val response = page.responseFor(LANDLORD_DASHBOARD_URL) { navigator.goToLandlordDashboard() }
+
+        assertExpectedContentHeaders(response.allHeaders())
+    }
+
+    @Test
+    fun `the local council dashboard has the expected content headers`(page: Page) {
+        val response = page.responseFor(LOCAL_COUNCIL_DASHBOARD_URL) { navigator.goToLocalCouncilDashboard() }
+
+        assertExpectedContentHeaders(response.allHeaders())
+    }
+
+    @Test
+    fun `the system operator dashboard has the expected content headers`(page: Page) {
+        val response = page.responseFor(SYSTEM_OPERATOR_DASHBOARD_URL) { navigator.goToSystemOperatorDashboard() }
+
+        assertExpectedContentHeaders(response.allHeaders())
+    }
+
+    @Test
+    fun `the letting agent view of a property record has the expected content headers`(page: Page) {
+        val path = LettingAgentPropertyDetailsController.getLettingAgentPropertyDetailsPath(LETTING_AGENT_ACCESS_TOKEN)
+
+        val response = page.responseFor(path) { navigator.goToPropertyDetailsLettingAgentView(LETTING_AGENT_ACCESS_TOKEN) }
+
+        assertExpectedContentHeaders(response.allHeaders())
+    }
+
+    @Test
+    fun `the identity verification endpoint has the expected content headers`(page: Page) {
+        // The endpoint redirects to One Login, so the redirect response itself is checked rather than following it
+        val response =
+            page.request().get(
+                "http://localhost:$port$ID_VERIFICATION_AUTHORIZATION_ROUTE",
+                RequestOptions.create().setMaxRedirects(0),
+            )
+
+        assertExpectedContentHeaders(response.headers())
+        response.dispose()
+    }
+
+    private fun Page.responseFor(
+        path: String,
+        navigate: () -> Unit,
+    ): Response = waitForResponse({ it.url().endsWith(path) }) { navigate() }
+
+    private fun assertExpectedContentHeaders(headers: Map<String, String>) {
+        val contentSecurityPolicy = headers["content-security-policy"]?.replace(NONCE_REGEX, "'nonce-'")
+        assertEquals(CONTENT_SECURITY_POLICY_DIRECTIVES, contentSecurityPolicy)
+        assertEquals(PERMISSIONS_POLICY_DIRECTIVES, headers["permissions-policy"])
+        assertEquals(CROSS_ORIGIN_OPENER_POLICY.policy, headers["cross-origin-opener-policy"])
+        assertEquals(CROSS_ORIGIN_RESOURCE_POLICY.policy, headers["cross-origin-resource-policy"])
+    }
+
+    companion object {
+        private val LETTING_AGENT_ACCESS_TOKEN = UUID.fromString("3334abcd-5678-abcd-1234-567abcd2222a")
+
+        private const val ID_VERIFICATION_AUTHORIZATION_ROUTE = "/id-verification/oauth2/authorize/one-login"
+
+        private val NONCE_REGEX = Regex("'nonce-[^']+'")
+    }
+}

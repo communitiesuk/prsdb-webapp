@@ -33,22 +33,36 @@ class LettingAgentInvitationSinglePageTests : IntegrationTestWithMutableData("da
         }
 
         @Test
-        fun `submitting a weak password shows strength error`(page: Page) {
+        fun `submitting a weak common password shows only the strength error`(page: Page) {
             val setPasswordPage = navigator.skipToLettingAgentInvitationSetPasswordPage(validToken)
 
+            // "short" is also in the common password list
             setPasswordPage.submitPasswords("short", "short")
+
+            assertPageIs(page, SetPasswordPage::class)
+            assertThat(setPasswordPage.errorSummary.allErrorLinks).hasCount(1)
+            assertThat(
+                setPasswordPage.errorSummary.errorLinks("Your password must be at least 8 characters and include letters and numbers"),
+            ).hasCount(1)
+        }
+
+        @Test
+        fun `submitting a common password shows too common error`(page: Page) {
+            val setPasswordPage = navigator.skipToLettingAgentInvitationSetPasswordPage(validToken)
+
+            setPasswordPage.submitPasswords("password1", "password1")
 
             assertPageIs(page, SetPasswordPage::class)
             BaseComponent
                 .assertThat(setPasswordPage.errorSummary)
-                .containsText("Your password must be at least 8 characters and include letters and numbers")
+                .containsText("Your password is too common. Enter a password that is harder to guess")
         }
 
         @Test
         fun `submitting mismatched passwords shows mismatch error`(page: Page) {
             val setPasswordPage = navigator.skipToLettingAgentInvitationSetPasswordPage(validToken)
 
-            setPasswordPage.submitPasswords("password1", "password2")
+            setPasswordPage.submitPasswords("Rx7vLq2mWpZ4", "Rx7vLq2mWpZ5")
 
             assertPageIs(page, SetPasswordPage::class)
             assertThat(setPasswordPage.errorSummary.errorLinks("Enter the same password in both fields")).hasCount(1)
@@ -58,7 +72,7 @@ class LettingAgentInvitationSinglePageTests : IntegrationTestWithMutableData("da
         fun `submitting matching valid passwords proceeds to confirmation`(page: Page) {
             val setPasswordPage = navigator.skipToLettingAgentInvitationSetPasswordPage(validToken)
 
-            setPasswordPage.submitPasswords("password1", "password1")
+            setPasswordPage.submitPasswords("Rx7vLq2mWpZ4", "Rx7vLq2mWpZ4")
 
             assertPageIs(page, PasswordCreationConfirmationPage::class)
         }
