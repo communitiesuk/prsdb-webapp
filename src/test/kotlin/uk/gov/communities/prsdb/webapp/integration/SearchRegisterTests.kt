@@ -509,6 +509,24 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
 
             assertEquals(400, response?.status())
         }
+
+        @ParameterizedTest
+        @ValueSource(
+            strings = [
+                "restrictToLicenses%5B256%5D",
+                "restrictToLicenses%5B-1%5D",
+                "restrictToLicenses%5Babc%5D",
+                "restrictToLicenses%5B0%5D%5B0%5D",
+            ],
+        )
+        fun `searching with an invalid list index returns 400`(encodedParamName: String) {
+            navigator.goToPropertySearchPage()
+
+            val response =
+                navigator.navigate("${SearchRegisterController.SEARCH_PROPERTY_URL}?searchTerm=PRSDB&$encodedParamName=SELECTIVE_LICENCE")
+
+            assertEquals(400, response?.status())
+        }
     }
 
     @Nested

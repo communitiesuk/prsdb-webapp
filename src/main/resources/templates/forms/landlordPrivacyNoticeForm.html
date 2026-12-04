@@ -9,22 +9,13 @@
     <h1 class="govuk-heading-l" th:text="#{registerAsALandlord.privacyNotice.heading}">
         registerAsALandlord.privacyNotice.heading
     </h1>
-    <p class="govuk-body">
-        <span th:remove="tag" th:text="#{registerAsALandlord.privacyNotice.paragraph.one.beforeLink}">registerAsALandlord.privacyNotice.paragraph.one.beforeLink</span>
-        <a class="govuk-link" th:text="#{registerAsALandlord.privacyNotice.paragraph.one.linkText}" th:href="${landlordPrivacyNoticeUrl}" rel="noreferrer noopener" target="_blank">
-            registerAsALandlord.privacyNotice.paragraph.one.linkText
-        </a>
-        <span th:remove="tag" th:text="#{registerAsALandlord.privacyNotice.paragraph.one.afterLink}">
-            registerAsALandlord.privacyNotice.paragraph.one.afterLink
-        </span>
-    </p>
+    <p class="govuk-body" th:text="#{registerAsALandlord.privacyNotice.paragraph.one}">registerAsALandlord.privacyNotice.paragraph.one</p>
     <p class="govuk-body" th:text="#{registerAsALandlord.privacyNotice.paragraph.two}">registerAsALandlord.privacyNotice.paragraph.two</p>
-
-    <h2 class="govuk-heading-m" th:text="#{registerAsALandlord.privacyNotice.providingDetails.heading}">registerAsALandlord.privacyNotice.providingDetails.heading</h2>
-    <p class="govuk-body" th:text="#{registerAsALandlord.privacyNotice.providingDetails.paragraph.one}">registerAsALandlord.privacyNotice.providingDetails.paragraph.one</p>
-    <p class="govuk-body" th:text="#{registerAsALandlord.privacyNotice.providingDetails.paragraph.two}">registerAsALandlord.privacyNotice.providingDetails.paragraph.two</p>
-    <p class="govuk-body" th:text="#{registerAsALandlord.privacyNotice.providingDetails.paragraph.three}">registerAsALandlord.privacyNotice.providingDetails.paragraph.three</p>
-    <p class="govuk-body" th:text="#{registerAsALandlord.privacyNotice.providingDetails.paragraph.four}">registerAsALandlord.privacyNotice.providingDetails.paragraph.four</p>
+    <p class="govuk-body">
+        <span th:remove="tag" th:text="#{registerAsALandlord.privacyNotice.paragraph.three.beforeLink}">registerAsALandlord.privacyNotice.paragraph.three.beforeLink</span>
+        <a class="govuk-link" th:text="#{registerAsALandlord.privacyNotice.paragraph.three.linkText}" th:href="${landlordPrivacyNoticeUrl}" rel="noreferrer noopener" target="_blank">registerAsALandlord.privacyNotice.paragraph.three.linkText
+        </a><span th:remove="tag" th:text="#{registerAsALandlord.privacyNotice.paragraph.three.afterLink}">registerAsALandlord.privacyNotice.paragraph.three.afterLink</span>
+    </p>
 </th:block>
 <th:block id="form-content">
     <th:block id="fieldset-content" th:replace="~{fragments/forms/minorFieldSet :: minorFieldSet(~{::#fieldset-content/content()}, 'agreesToPrivacyNotice', #{registerAsALandlord.privacyNotice.checkBox.heading}, null)}">
