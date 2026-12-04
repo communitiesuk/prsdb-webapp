@@ -17,6 +17,7 @@ import org.springframework.security.web.context.SecurityContextRepository
 import org.springframework.security.web.csrf.CsrfTokenRepository
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
+import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
 import uk.gov.communities.prsdb.webapp.config.filters.ActingAsLandlordRedirectFilter
 import uk.gov.communities.prsdb.webapp.config.filters.InvalidCoreIdentityFilter
 import uk.gov.communities.prsdb.webapp.config.filters.OauthTokenSecondaryValidatingFilter
@@ -45,6 +46,7 @@ class LandlordSecurityConfig(
     val securityContextRepository: SecurityContextRepository,
     val userRolesService: UserRolesService,
     private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
+    private val externalHttpClientConfig: ExternalHttpClientConfig,
 ) {
     @Bean
     @Order(3)
@@ -190,7 +192,7 @@ class LandlordSecurityConfig(
     }
 
     fun landlordOidcUserService(): OAuth2UserService<OidcUserRequest, OidcUser> =
-        UserServiceFactory.create(userRolesService::getLandlordRolesForSubjectId)
+        UserServiceFactory.create(userRolesService::getLandlordRolesForSubjectId, externalHttpClientConfig)
 
     @Bean
     fun csrfTokenRepository(): CsrfTokenRepository = HttpSessionCsrfTokenRepository()

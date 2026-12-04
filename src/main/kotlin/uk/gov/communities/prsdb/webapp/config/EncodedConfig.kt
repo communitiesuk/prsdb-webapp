@@ -4,8 +4,6 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.http.HttpStatus
 import org.springframework.http.client.ClientHttpRequestFactory
-import org.springframework.http.client.JdkClientHttpRequestFactory
-import org.springframework.http.converter.FormHttpMessageConverter
 import org.springframework.security.oauth2.client.AuthorizedClientServiceOAuth2AuthorizedClientManager
 import org.springframework.security.oauth2.client.ClientCredentialsOAuth2AuthorizedClientProvider
 import org.springframework.security.oauth2.client.InMemoryOAuth2AuthorizedClientService
@@ -13,31 +11,22 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizeRequest
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientManager
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService
 import org.springframework.security.oauth2.client.endpoint.RestClientClientCredentialsTokenResponseClient
-import org.springframework.security.oauth2.client.http.OAuth2ErrorResponseErrorHandler
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException
-import org.springframework.security.oauth2.core.http.converter.OAuth2AccessTokenResponseHttpMessageConverter
 import org.springframework.web.client.RestClient
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import uk.gov.communities.prsdb.webapp.exceptions.EncodedException
-import java.net.http.HttpClient
-import java.time.Duration
 
 @PrsdbWebConfiguration
 class EncodedConfig(
     private val clientRegistrationRepository: ClientRegistrationRepository,
+    private val externalHttpClientConfig: ExternalHttpClientConfig,
 ) {
     @Value("\${encoded.api-url}")
     lateinit var apiUrl: String
 
-    @Value("\${encoded.connect-timeout}")
-    lateinit var connectTimeout: Duration
-
-    @Value("\${encoded.read-timeout}")
-    lateinit var readTimeout: Duration
-
     @Bean("encoded-client")
-    fun encodedRestClient(): RestClient = createRestClient(createRequestFactory())
+    fun encodedRestClient(): RestClient = createRestClient(externalHttpClientConfig.createRequestFactory())
 
     // RestClient only treats 4xx and 5xx responses as errors, so we also reject other non-2xx responses (e.g. redirects)
     internal fun createRestClient(requestFactory: ClientHttpRequestFactory): RestClient {
@@ -66,16 +55,7 @@ class EncodedConfig(
     ): OAuth2AuthorizedClientManager {
         val tokenResponseClient =
             RestClientClientCredentialsTokenResponseClient().apply {
-                setRestClient(
-                    RestClient
-                        .builder()
-                        .requestFactory(requestFactory)
-                        .configureMessageConverters { converters ->
-                            converters.addCustomConverter(FormHttpMessageConverter())
-                            converters.addCustomConverter(OAuth2AccessTokenResponseHttpMessageConverter())
-                        }.defaultStatusHandler(OAuth2ErrorResponseErrorHandler())
-                        .build(),
-                )
+                setRestClient(externalHttpClientConfig.createOAuth2TokenRestClient(requestFactory))
             }
 
         return AuthorizedClientServiceOAuth2AuthorizedClientManager(clientRegistrationRepository, authorizedClientService).apply {
@@ -100,11 +80,6 @@ class EncodedConfig(
         return authorizedClient?.accessToken?.tokenValue
             ?: throw EncodedException("Failed to get an Encoded access token: no authorised client was returned")
     }
-
-    private fun createRequestFactory() =
-        JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(connectTimeout).build()).apply {
-            setReadTimeout(readTimeout)
-        }
 
     companion object {
         const val CLIENT_REGISTRATION_ID = "encoded"

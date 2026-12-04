@@ -290,8 +290,8 @@ class PaymentService(
 
         val payment = save(createdMotoPayment.payment) ?: return PaymentCreationResult.ConcurrentPaymentStarted
 
-        // TODO PDJB-1865: Return to the cross-site entry endpoint, which Encoded can POST to
-        val returnUrl = buildReturnUri(reference).toString()
+        // Encoded returns the user with a POST from its site, which only the cross-site entry routes accept
+        val returnUrl = absoluteUrlProvider.buildCrossSiteEntryUri(buildReturnUri(reference)).toString()
         val payNowOrder =
             try {
                 encodedOrderService.createPayNowOrder(
