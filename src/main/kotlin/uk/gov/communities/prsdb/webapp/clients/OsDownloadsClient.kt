@@ -60,6 +60,8 @@ class OsDownloadsClient(
         }
     }
 
+    // Uses HttpURLConnection because its read timeout applies to each read, so large files can take longer than the timeout
+    // to download as long as data keeps arriving. HttpClient's timeout either doesn't cover the body or covers all of it.
     private fun getFileDownloadStream(uri: URI): InputStream {
         val connection =
             (uri.toURL().openConnection() as HttpURLConnection).apply {
