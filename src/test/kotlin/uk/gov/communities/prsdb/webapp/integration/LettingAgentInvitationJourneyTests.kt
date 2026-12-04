@@ -36,7 +36,7 @@ class LettingAgentInvitationJourneyTests : IntegrationTestWithMutableData("data-
     fun `user who does not have a password can walk the set password journey`(page: Page) {
         val setPasswordPage = navigator.goToLettingAgentInvitationSetPasswordJourney(tokenWithoutPassword)
 
-        val rawPassword = "password1" // pragma: allowlist secret
+        val rawPassword = "Rx7vLq2mWpZ4" // pragma: allowlist secret
         assertPageIs(page, SetPasswordPage::class)
         setPasswordPage.submitPasswords(rawPassword, rawPassword)
 
