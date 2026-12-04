@@ -25,6 +25,7 @@ class LettingAgentEmailStepConfig(
         state: WhoProvidesDetailsState,
         formData: FormData,
     ): FormData =
+        // TODO PDJB-1952: Decide how to validate the letting agent's email when the current user has no email.
         super.enrichSubmittedDataBeforeValidation(state, formData) +
             (AllowLettingAgentEmailFormModel::currentUserEmail.name to currentUserService.getCurrentEmail())
 }
