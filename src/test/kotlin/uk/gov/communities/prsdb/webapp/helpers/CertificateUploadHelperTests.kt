@@ -20,11 +20,10 @@ import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.database.entity.FileUpload
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
 import uk.gov.communities.prsdb.webapp.services.UploadService
+import uk.gov.communities.prsdb.webapp.services.UploadedFileIdService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockFileItemInput
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockFileItemInputIterator
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 @ExtendWith(MockitoExtension::class)
 class CertificateUploadHelperTests {
@@ -39,6 +38,9 @@ class CertificateUploadHelperTests {
 
     @Mock
     private lateinit var mockRequest: HttpServletRequest
+
+    @Mock
+    private lateinit var mockUploadedFileIdService: UploadedFileIdService
 
     @InjectMocks
     private lateinit var certificateUploadHelper: CertificateUploadHelper
@@ -110,7 +112,7 @@ class CertificateUploadHelperTests {
         }
 
         @Test
-        fun `returns form data with fileUploadId when upload succeeds`() {
+        fun `returns form data marking the upload as successful when upload succeeds`() {
             val fileUpload = FileUpload()
             val fileInputIterator = MockFileItemInputIterator(listOf(validFileItemInput))
             whenever(mockRequest.contentLengthLong).thenReturn(100L)
@@ -120,11 +122,24 @@ class CertificateUploadHelperTests {
             val formData =
                 certificateUploadHelper.uploadFileAndReturnFormModel(uploadFileName, fileInputIterator, token, mockRequest)
 
-            assertNotNull(formData["fileUploadId"])
+            assertEquals(false, formData["hasUploadFailed"])
         }
 
         @Test
-        fun `returns form data without fileUploadId when upload returns null`() {
+        fun `records the id of the uploaded file for the current request`() {
+            val fileUpload = FileUpload()
+            val fileInputIterator = MockFileItemInputIterator(listOf(validFileItemInput))
+            whenever(mockRequest.contentLengthLong).thenReturn(100L)
+            whenever(mockValidator.validateObject(any())).thenReturn(noValidationErrors)
+            whenever(mockUploadService.uploadFile(any(), any(), any(), any())).thenReturn(fileUpload)
+
+            certificateUploadHelper.uploadFileAndReturnFormModel(uploadFileName, fileInputIterator, token, mockRequest)
+
+            verify(mockUploadedFileIdService).recordUploadedFileId(fileUpload.id)
+        }
+
+        @Test
+        fun `returns form data marking the upload as failed when upload returns null`() {
             val fileInputIterator = MockFileItemInputIterator(listOf(validFileItemInput))
             whenever(mockRequest.contentLengthLong).thenReturn(100L)
             whenever(mockValidator.validateObject(any())).thenReturn(noValidationErrors)
@@ -133,11 +148,11 @@ class CertificateUploadHelperTests {
             val formData =
                 certificateUploadHelper.uploadFileAndReturnFormModel(uploadFileName, fileInputIterator, token, mockRequest)
 
-            assertNull(formData["fileUploadId"])
+            assertEquals(true, formData["hasUploadFailed"])
         }
 
         @Test
-        fun `returns form data without fileUploadId when validation fails`() {
+        fun `returns form data marking the upload as failed when validation fails`() {
             val fileInputIterator = MockFileItemInputIterator(listOf(validFileItemInput))
             whenever(mockRequest.contentLengthLong).thenReturn(100L)
             whenever(mockValidator.validateObject(any())).thenReturn(validationErrors)
@@ -145,7 +160,7 @@ class CertificateUploadHelperTests {
             val formData =
                 certificateUploadHelper.uploadFileAndReturnFormModel(uploadFileName, fileInputIterator, token, mockRequest)
 
-            assertNull(formData["fileUploadId"])
+            assertEquals(true, formData["hasUploadFailed"])
         }
     }
 }

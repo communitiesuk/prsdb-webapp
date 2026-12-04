@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.Elec
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
+import uk.gov.communities.prsdb.webapp.services.UploadedFileIdService
 import uk.gov.communities.prsdb.webapp.services.VirusScanCallbackService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysTrueValidator
 
@@ -63,10 +64,8 @@ class UploadEicStepConfigTests {
 
     @Test
     fun `afterStepDataIsAdded saves an EIC virus scan email and adds the upload to the EIC upload map`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadEicStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "cert.pdf", "fileUploadId" to "42"),
-        )
+        val stepConfig = setupStepConfig(uploadedFileId = 42L)
+        whenever(mockState.getStepData(UploadEicStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "cert.pdf"))
         whenever(mockState.eicUploadMap).thenReturn(mapOf())
         whenever(mockState.getNextEicUploadMemberId()).thenReturn(1)
         whenever(memberIdService.getParameterOrNull()).thenReturn(null)
@@ -91,10 +90,8 @@ class UploadEicStepConfigTests {
 
     @Test
     fun `afterStepDataIsAdded updates existing entry when memberIdService returns a key`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadEicStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "updated.pdf", "fileUploadId" to "55"),
-        )
+        val stepConfig = setupStepConfig(uploadedFileId = 55L)
+        whenever(mockState.getStepData(UploadEicStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "updated.pdf"))
         whenever(mockState.eicUploadMap).thenReturn(mapOf(3 to CertificateUpload(10L, "old.pdf")))
         whenever(memberIdService.getParameterOrNull()).thenReturn(3)
         whenever(mockState.journeyId).thenReturn("test-journey-id")
@@ -109,12 +106,13 @@ class UploadEicStepConfigTests {
         verify(mockState).highestAssignedEicMemberId = 3
     }
 
-    private fun setupStepConfig(): UploadEicStepConfig {
+    private fun setupStepConfig(uploadedFileId: Long? = null): UploadEicStepConfig {
         val stepConfig =
             UploadEicStepConfig(
                 virusScanCallbackService,
                 fileUploadCookieService,
                 memberIdService,
+                UploadedFileIdService().apply { recordUploadedFileId(uploadedFileId) },
             )
         stepConfig.urlPath = UploadEicStep.ROUTE_SEGMENT
         stepConfig.validator = AlwaysTrueValidator()

@@ -12,7 +12,6 @@ import org.mockito.internal.matchers.apachecommons.ReflectionEquals
 import org.springframework.beans.MutablePropertyValues
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.web.bind.WebDataBinder
-import uk.gov.communities.prsdb.webapp.database.entity.FileUpload
 import uk.gov.communities.prsdb.webapp.journeys.objectToStringKeyedMap
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockFileItemInput
 import java.io.File
@@ -100,7 +99,6 @@ class UploadCertificateFormModelTests {
         val fileName = "fileName"
         val contentType = "fileType"
         val contentLength = 20L
-        val fileUpload = FileUpload()
         val fileItemInput = MockFileItemInput(name = fileName, contentType = contentType)
 
         val expectedModel =
@@ -110,14 +108,13 @@ class UploadCertificateFormModelTests {
                 this.contentLength = contentLength
                 this.hasUploadFailed = false
                 this.isUserSubmittedMetadataOnly = false
-                this.fileUploadId = fileUpload.id
             }
 
         val returnedModel =
             UploadCertificateFormModel.fromUploadedFile(
                 fileItemInput,
                 contentLength,
-                fileUpload.id,
+                false,
             )
 
         assertTrue(ReflectionEquals(returnedModel).matches(expectedModel))
@@ -131,7 +128,6 @@ class UploadCertificateFormModelTests {
         val fileName = "fileName"
         val contentType = "fileType"
         val contentLength = 20L
-        val fileUpload = FileUpload()
         val fileItemInput = MockFileItemInput(name = fileName, contentType = contentType)
 
         val expectedModel =
@@ -141,14 +137,13 @@ class UploadCertificateFormModelTests {
                 this.contentLength = contentLength
                 this.hasUploadFailed = false
                 this.isUserSubmittedMetadataOnly = false
-                this.fileUploadId = fileUpload.id
             }
 
         val baseModel =
             UploadCertificateFormModel.fromUploadedFile(
                 fileItemInput,
                 contentLength,
-                fileUpload.id,
+                false,
             )
 
         val session = MockHttpSession()

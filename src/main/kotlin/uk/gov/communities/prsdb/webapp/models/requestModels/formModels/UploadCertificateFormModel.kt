@@ -39,8 +39,6 @@ open class UploadCertificateFormModel : FormModel {
 
     var name: String = ""
 
-    var fileUploadId: Long? = null
-
     var contentType: String = ""
 
     var contentLength: Long = 0
@@ -88,7 +86,7 @@ open class UploadCertificateFormModel : FormModel {
         fun fromUploadedFile(
             fileItemInput: FileItemInput,
             fileLength: Long,
-            fileUploadId: Long?,
+            hasUploadFailed: Boolean,
         ): UploadCertificateFormModel {
             val uploadCertificateFormModel = UploadCertificateFormModel()
 
@@ -96,9 +94,8 @@ open class UploadCertificateFormModel : FormModel {
                 this.name = fileItemInput.name
                 this.contentType = fileItemInput.contentType
                 this.contentLength = fileLength
-                this.hasUploadFailed = fileUploadId == null
+                this.hasUploadFailed = hasUploadFailed
                 this.isUserSubmittedMetadataOnly = false
-                this.fileUploadId = fileUploadId
             }
         }
     }
