@@ -181,8 +181,6 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataM
 import uk.gov.communities.prsdb.webapp.models.dataModels.SuperiorLandlordDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCreateOrderRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedGovUkPayAttributes
-import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrder
-import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrderLinks
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
@@ -674,10 +672,6 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         // Stops the poller redirecting away from the payment return page
         stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
         MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
-        // Another site, so the browser doesn't send the SameSite=Lax session cookie with its POST. It's http so the browser
-        // doesn't warn about a secure page's form posting to the (http) app.
-        val payNowUrl = "http://paynow.encoded.test/orders/test-order"
-        whenever(encodedClient.createOrder(any())).thenReturn(EncodedOrder("test-order", EncodedOrderLinks(paynow = payNowUrl)))
 
         navigator.startActingAsLandlord(2L)
         val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
@@ -685,12 +679,15 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
         ensureIncompletePropertyExistsForCurrentJourney(page, "urn:fdc:gov.uk:2022:ABCDE")
         val sessionCookie = page.context().cookies().single { it.name == "SESSION" }.value
-        // Playwright can't route redirected requests, so the PayNow page is routed and visited separately below
-        page.waitForRequest(payNowUrl) { paymentSummaryPage.form.submit() }
+        // Playwright can't route redirected requests, so a stand-in PayNow page is routed and visited separately below
+        page.waitForRequest(MotoPaymentTestHelper.PAY_NOW_URL) { paymentSummaryPage.form.submit() }
         val orderRequestCaptor = argumentCaptor<EncodedCreateOrderRequest>()
         verify(encodedClient).createOrder(orderRequestCaptor.capture())
         val returnUrl = orderRequestCaptor.firstValue.paynow.returnUrl
 
+        // Another site, so the browser doesn't send the SameSite=Lax session cookie with its POST. It's http so the browser
+        // doesn't warn about a secure page's form posting to the (http) app.
+        val payNowUrl = "http://paynow.encoded.test/orders/test-order"
         page.route(payNowUrl) { route ->
             route.fulfill(
                 Route
