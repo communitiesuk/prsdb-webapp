@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.assertTimeoutPreemptively
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.net.ServerSocket
 import java.net.SocketTimeoutException
 import java.time.Duration
@@ -29,6 +31,14 @@ class TimeoutNotificationClientTests {
 
             // Assert
             assertInstanceOf(SocketTimeoutException::class.java, exception.cause)
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = [0, 2147483648])
+    fun `rejects timeouts that HttpURLConnection can't apply`(timeoutMillis: Long) {
+        assertThrows<IllegalArgumentException> {
+            TimeoutNotificationClient(API_KEY, Duration.ofSeconds(1), Duration.ofMillis(timeoutMillis))
         }
     }
 

@@ -4,6 +4,7 @@ import org.apache.http.HttpException
 import org.json.JSONException
 import org.json.JSONObject
 import uk.gov.communities.prsdb.webapp.exceptions.RateLimitExceededException
+import uk.gov.communities.prsdb.webapp.helpers.extensions.DurationExtensions.Companion.toTimeoutMillis
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -63,8 +64,8 @@ class OsDownloadsClient(
         val connection =
             (uri.toURL().openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
-                connectTimeout = timeoutMillis(this@OsDownloadsClient.connectTimeout)
-                readTimeout = timeoutMillis(this@OsDownloadsClient.readTimeout)
+                connectTimeout = this@OsDownloadsClient.connectTimeout.toTimeoutMillis()
+                readTimeout = this@OsDownloadsClient.readTimeout.toTimeoutMillis()
             }
         try {
             val statusCode = connection.responseCode
@@ -77,12 +78,6 @@ class OsDownloadsClient(
             connection.disconnect()
             throw exception
         }
-    }
-
-    private fun timeoutMillis(timeout: Duration): Int {
-        val millis = timeout.toMillis()
-        require(millis in 1..Int.MAX_VALUE) { "HTTP timeout must be between 1ms and ${Int.MAX_VALUE}ms" }
-        return millis.toInt()
     }
 
     // HttpRequest.timeout's coverage differs between JDK versions, so we enforce a deadline for metadata responses.
