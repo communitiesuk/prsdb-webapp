@@ -8,12 +8,13 @@
 //   3. Paste this entire script and press Enter
 //      (if prompted to, type "allow pasting" and press Enter first)
 //   4. Enter the file content string when prompted
-//   5. Click "Continue" on the page as normal to submit the upload
+//   5. Enter the file name when prompted (defaults to TEST_FILE_NAME)
+//   6. Click "Continue" on the page as normal to submit the upload
 
 const TEST_FILE_NAME = "test-certificate.pdf";
 const TEST_FILE_MIME_TYPE = "application/pdf";
 
-function uploadTestCertificateFile(content) {
+function uploadTestCertificateFile(content, fileName) {
     const fileInput = document.querySelector(
         'form#single-file-upload-form input.govuk-file-upload'
     );
@@ -26,7 +27,7 @@ function uploadTestCertificateFile(content) {
         return;
     }
 
-    const file = new File([content], TEST_FILE_NAME, {
+    const file = new File([content], fileName, {
         type: TEST_FILE_MIME_TYPE,
     });
 
@@ -36,7 +37,7 @@ function uploadTestCertificateFile(content) {
 
     fileInput.dispatchEvent(new Event("change", { bubbles: true }));
 
-    console.log(`Attached "${TEST_FILE_NAME}" (${TEST_FILE_MIME_TYPE}, ${content.length} bytes).`);
+    console.log(`Attached "${fileName}" (${fileName.length} chars, ${TEST_FILE_MIME_TYPE}, ${content.length} bytes).`);
 }
 
 (function () {
@@ -48,5 +49,10 @@ function uploadTestCertificateFile(content) {
         console.log("Cancelled");
         return;
     }
-    uploadTestCertificateFile(content);
+    const fileName = prompt("Enter the file name for the test file:", TEST_FILE_NAME);
+    if (fileName === null) {
+        console.log("Cancelled");
+        return;
+    }
+    uploadTestCertificateFile(content, fileName);
 })();
