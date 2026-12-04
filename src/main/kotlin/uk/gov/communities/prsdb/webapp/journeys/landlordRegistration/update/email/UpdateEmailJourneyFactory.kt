@@ -11,8 +11,6 @@ import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.builders.JourneyBuilder.Companion.journey
 import uk.gov.communities.prsdb.webapp.journeys.isComplete
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.EmailStep
-import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.EmailStepConfig
-import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import java.security.Principal
 
 @PrsdbWebService
@@ -24,13 +22,18 @@ class UpdateEmailJourneyFactory(
 
         return journey(state) {
             unreachableStepUrl { LANDLORD_DETAILS_FOR_LANDLORD_ROUTE }
-            step<Complete, EmailStepConfig>(journey.emailStep) {
+            step(journey.emailStep) {
                 routeSegment(EmailStep.ROUTE_SEGMENT)
                 backUrl { LANDLORD_DETAILS_FOR_LANDLORD_ROUTE }
                 nextStep { journey.completeEmailUpdateStep }
                 initialStep()
-                stepSpecificInitialisation {
-                    withCorrespondenceTemplate()
+                withAdditionalContentProperties {
+                    mapOf(
+                        "insetText" to "forms.update.email.insetText",
+                        "submitButtonText" to "forms.buttons.confirmAndSubmitUpdate",
+                        "submitButton" to "transactionSubmitButton",
+                        "showWarning" to true,
+                    )
                 }
             }
             step(journey.completeEmailUpdateStep) {
