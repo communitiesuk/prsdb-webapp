@@ -37,6 +37,8 @@ class JourneyStepTests {
     }
 
     class TestListFormModel : FormModel {
+        var field: String = ""
+
         var items: MutableList<String?> = mutableListOf()
 
         var readOnlyItems: List<String> = emptyList()
@@ -205,28 +207,12 @@ class JourneyStepTests {
         }
     }
 
-    @ParameterizedTest
-    @MethodSource("journeyStepProvider")
-    fun `validateSubmittedData throws a 400 when a field name is an unbindable property path`(
-        step: JourneyStep<TestEnum, TestFormModel, JourneyState>,
-        routeSegment: String?,
-    ) {
+    @Test
+    fun `validateSubmittedData throws a 400 when a field name is an unbindable property path`() {
         // Arrange
-        whenever(step.stepConfig.validator).thenReturn(AlwaysTrueValidator())
-        whenever(step.stepConfig.formModelClass).thenReturn(TestFormModel::class)
-        val formData = mapOf("field[0]" to "value")
-        step.initialize(
-            routeSegment,
-            mock(),
-            mock(),
-            { Destination.ExternalUrl("redirect") },
-            mock(),
-            { Destination.ExternalUrl("unreachable") },
-            false,
-        )
+        val step = initialisedListFormModelStep()
 
-        whenever(step.stepConfig.enrichSubmittedDataBeforeValidation(anyOrNull(), any())).thenCallRealMethod()
-        whenever(step.stepConfig.afterPrimaryValidation(anyOrNull(), any())).thenCallRealMethod()
+        val formData = mapOf("field[0]" to "value")
 
         // Act & Assert
         val exception = assertThrows<ResponseStatusException> { step.validateSubmittedData(formData) }
