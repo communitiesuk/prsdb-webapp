@@ -122,7 +122,10 @@ class OsDownloadsClientTests {
             whenever(mockHttpClient.sendAsync(any(), any<HttpResponse.BodyHandler<String>>()))
                 .thenReturn(
                     completedFuture(
-                        MockHttpResponse(statusCode = 307, headers = mapOf("location" to listOf("http://127.0.0.1:${server.address.port}/file"))),
+                        MockHttpResponse(
+                            statusCode = 307,
+                            headers = mapOf("location" to listOf("http://127.0.0.1:${server.address.port}/file")),
+                        ),
                     ),
                 )
 
@@ -148,7 +151,10 @@ class OsDownloadsClientTests {
             whenever(mockHttpClient.sendAsync(any(), any<HttpResponse.BodyHandler<String>>()))
                 .thenReturn(
                     completedFuture(
-                        MockHttpResponse(statusCode = 307, headers = mapOf("location" to listOf("http://127.0.0.1:${server.address.port}/file"))),
+                        MockHttpResponse(
+                            statusCode = 307,
+                            headers = mapOf("location" to listOf("http://127.0.0.1:${server.address.port}/file")),
+                        ),
                     ),
                 )
 
