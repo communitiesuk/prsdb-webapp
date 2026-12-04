@@ -299,6 +299,18 @@ spring:
 spring:
   config:
     activate:
+      on-profile: redis-cluster
+
+  data:
+    redis:
+      cluster:
+        nodes: ${ELASTICACHE_CLUSTER_NODES}
+
+---
+
+spring:
+  config:
+    activate:
       on-profile: web-server-deactivated
 
   main:
