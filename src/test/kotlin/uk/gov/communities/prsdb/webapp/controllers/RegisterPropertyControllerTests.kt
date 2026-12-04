@@ -6,6 +6,8 @@ import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -26,6 +28,7 @@ import uk.gov.communities.prsdb.webapp.config.MessageSourceConfig
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS
 import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_NUMBER
 import uk.gov.communities.prsdb.webapp.constants.RESUME_PAGE_PATH_SEGMENT
@@ -193,19 +196,28 @@ class RegisterPropertyControllerTests(
             .andExpect(MockMvcResultMatchers.model().attribute("landlordDashboardUrl", LandlordController.LANDLORD_DASHBOARD_URL))
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(strings = ["licensing", "tenancy", "gasSafety", "electricalSafety", "epc"])
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `getConfirmation shows missing tenancy details when compliance record is absent`() {
+    fun `getConfirmation shows the provide missing details step when a detail is marked as provide later`(provideLaterDetail: String) {
         val propertyRegistrationNumber = 0L
         val propertyOwnership =
             createPropertyOwnership(
                 registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
                 isOccupied = true,
-                tenancyProvideLater = true,
+                licenseProvideLater = provideLaterDetail == "licensing",
+                tenancyProvideLater = provideLaterDetail == "tenancy",
             )
+        val compliance =
+            mock<PropertyCompliance> {
+                on { gasSafetyCertProvideLater } doReturn (provideLaterDetail == "gasSafety")
+                on { electricalSafetyCertProvideLater } doReturn (provideLaterDetail == "electricalSafety")
+                on { epcProvideLater } doReturn (provideLaterDetail == "epc")
+            }
 
         whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
         whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
+        whenever(propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnership.id)).thenReturn(compliance)
         whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
         val expectedCompleteByDate =
             CompleteByDateHelper
@@ -221,7 +233,7 @@ class RegisterPropertyControllerTests(
                     .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
             ).andExpect(MockMvcResultMatchers.status().isOk)
             .andExpect(MockMvcResultMatchers.view().name("registerPropertyConfirmation"))
-            .andExpect(MockMvcResultMatchers.model().attribute("showProvideMissingDetailsStep", true))
+            .andExpect(MockMvcResultMatchers.model().attribute("hasMissingDetails", true))
             .andExpect(MockMvcResultMatchers.model().attribute("completeByDate", expectedCompleteByDate))
             .andExpect(MockMvcResultMatchers.content().string(containsString("Steps left for this property")))
             .andExpect(MockMvcResultMatchers.content().string(containsString("Provide any missing details")))
@@ -264,7 +276,7 @@ class RegisterPropertyControllerTests(
                     .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
                     .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
             ).andExpect(MockMvcResultMatchers.status().isOk)
-            .andExpect(MockMvcResultMatchers.model().attribute("showProvideMissingDetailsStep", false))
+            .andExpect(MockMvcResultMatchers.model().attribute("hasMissingDetails", true))
             .andExpect(MockMvcResultMatchers.model().attribute("delegatedToLettingAgent", true))
             .andExpect(MockMvcResultMatchers.content().string(not(containsString("Provide any missing details"))))
     }
@@ -575,7 +587,7 @@ class RegisterPropertyControllerTests(
             .andExpect(MockMvcResultMatchers.model().attribute("hasPendingJointLandlords", true))
             .andExpect(MockMvcResultMatchers.content().string(containsString("Steps left for this property")))
             .andExpect(MockMvcResultMatchers.content().string(containsString("Joint landlords must add themselves to this registration")))
-            .andExpect(MockMvcResultMatchers.content().string(containsString("within <strong>28 days</strong>")))
+            .andExpect(MockMvcResultMatchers.content().string(containsString("within $JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS days")))
     }
 
     @Test
