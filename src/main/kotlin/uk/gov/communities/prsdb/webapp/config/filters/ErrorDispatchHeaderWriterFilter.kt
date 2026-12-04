@@ -18,9 +18,10 @@ import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Com
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
 
 // Spring Security's HeaderWriterFilter skips error dispatches, so a request rejected before it ran (e.g. by the
-// HttpFirewall) would otherwise render the error page without our security headers. These writers match the
-// default chain's header config. Like Spring's own HeaderWriterFilter, they skip headers already set, so error
-// dispatches after a normal request don't get duplicates.
+// HttpFirewall) would otherwise render the error page without our security headers. These writers must match the
+// header config in DefaultSecurityConfig's applySecurityHeaders (plus Spring Security's default headers), so update
+// both together. Like Spring's own HeaderWriterFilter, they skip headers already set, so error dispatches after a
+// normal request don't get duplicates.
 class ErrorDispatchHeaderWriterFilter :
     HeaderWriterFilter(
         listOf(

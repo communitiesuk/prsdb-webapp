@@ -52,8 +52,8 @@ class ErrorPageTests : IntegrationTestWithImmutableData("data-local.sql") {
         BaseComponent.assertThat(errorPage.heading).containsText("There is a problem sending emails")
     }
 
-    // If this fails after changing the security headers in DefaultSecurityConfig, make the same change in
-    // ErrorDispatchHeaderWriterFilter (or vice versa).
+    // If this fails after changing the security headers in DefaultSecurityConfig's applySecurityHeaders, make the
+    // same change in ErrorDispatchHeaderWriterFilter (or vice versa).
     @Test
     fun `error page for a request rejected by the firewall has the same security headers as a normal page`(page: Page) {
         val normalPageResponse = navigator.navigate(COOKIES_ROUTE)!!

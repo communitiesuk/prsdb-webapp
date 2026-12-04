@@ -156,6 +156,7 @@ class DefaultSecurityConfig(
     }
 }
 
+// ErrorDispatchHeaderWriterFilter writes these headers on error dispatches, so update it when changing them.
 fun HttpSecurity.applySecurityHeaders(): HttpSecurity =
     this
         .headers { headers ->
