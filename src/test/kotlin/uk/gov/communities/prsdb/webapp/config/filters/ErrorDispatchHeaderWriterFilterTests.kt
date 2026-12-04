@@ -32,6 +32,8 @@ class ErrorDispatchHeaderWriterFilterTests {
         assertEquals("no-cache, no-store, max-age=0, must-revalidate", response.getHeader("Cache-Control"))
         assertEquals("DENY", response.getHeader("X-Frame-Options"))
         assertEquals("nosniff", response.getHeader("X-Content-Type-Options"))
+        assertEquals("same-origin", response.getHeader("Cross-Origin-Opener-Policy"))
+        assertEquals("same-origin", response.getHeader("Cross-Origin-Resource-Policy"))
     }
 
     @Test

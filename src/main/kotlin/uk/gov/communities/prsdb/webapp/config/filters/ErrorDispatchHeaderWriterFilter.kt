@@ -5,12 +5,16 @@ import jakarta.servlet.http.HttpServletRequest
 import org.springframework.security.web.header.HeaderWriterFilter
 import org.springframework.security.web.header.writers.CacheControlHeadersWriter
 import org.springframework.security.web.header.writers.ContentSecurityPolicyHeaderWriter
+import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter
+import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter
 import org.springframework.security.web.header.writers.HstsHeaderWriter
 import org.springframework.security.web.header.writers.PermissionsPolicyHeaderWriter
 import org.springframework.security.web.header.writers.XContentTypeOptionsHeaderWriter
 import org.springframework.security.web.header.writers.XXssProtectionHeaderWriter
 import org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_OPENER_POLICY
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_RESOURCE_POLICY
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
 
 // Spring Security's HeaderWriterFilter skips error dispatches, so a request rejected before it ran (e.g. by the
@@ -26,6 +30,8 @@ class ErrorDispatchHeaderWriterFilter :
             XFrameOptionsHeaderWriter(XFrameOptionsHeaderWriter.XFrameOptionsMode.DENY),
             ContentSecurityPolicyHeaderWriter(CONTENT_SECURITY_POLICY_DIRECTIVES),
             PermissionsPolicyHeaderWriter(PERMISSIONS_POLICY_DIRECTIVES),
+            CrossOriginOpenerPolicyHeaderWriter().apply { setPolicy(CROSS_ORIGIN_OPENER_POLICY) },
+            CrossOriginResourcePolicyHeaderWriter().apply { setPolicy(CROSS_ORIGIN_RESOURCE_POLICY) },
         ),
     ) {
     override fun shouldNotFilterErrorDispatch(): Boolean = false
