@@ -16,7 +16,7 @@ data class PaymentSummaryViewModel(
         ): PaymentSummaryViewModel =
             PaymentSummaryViewModel(
                 mutableListOf<SummaryListRowViewModel>().apply {
-                    addRow("registerProperty.confirmation.paymentSummary.payment", PaymentHelper.formatPence(payment.amountInPence))
+                    addRow("registerProperty.confirmation.paymentSummary.amount", PaymentHelper.formatPence(payment.amountInPence))
                     addRow("registerProperty.confirmation.paymentSummary.paymentDate", payment.quoteDate.toKotlinLocalDate())
                     addRow("registerProperty.confirmation.paymentSummary.renewalDate", renewalDate)
                 },
