@@ -12,11 +12,14 @@ class HealthCheckControllerTests(
     @Autowired val webContext: WebApplicationContext,
 ) : ControllerTest(webContext) {
     @Test
-    fun `HealthCheckController returns 200 unauthenticated user`() {
+    fun `HealthCheckController returns 200 with healthcheck header for unauthenticated user`() {
         mvc
             .get(HealthCheckController.HEALTHCHECK_ROUTE)
             .andExpect {
                 status { isOk() }
+                header {
+                    string(HealthCheckController.HEALTHCHECK_HEADER_NAME, HealthCheckController.HEALTHCHECK_HEADER_VALUE)
+                }
             }
     }
 
@@ -36,11 +39,12 @@ class HealthCheckControllerInMaintenanceModeTests(
     @Autowired val webContext: WebApplicationContext,
 ) : ControllerTest(webContext) {
     @Test
-    fun `HealthCheckController returns 200 in maintenance mode`() {
+    fun `HealthCheckController returns 200 without healthcheck header in maintenance mode`() {
         mvc
             .get(HealthCheckController.HEALTHCHECK_ROUTE)
             .andExpect {
                 status { isOk() }
+                header { doesNotExist(HealthCheckController.HEALTHCHECK_HEADER_NAME) }
             }
     }
 }
