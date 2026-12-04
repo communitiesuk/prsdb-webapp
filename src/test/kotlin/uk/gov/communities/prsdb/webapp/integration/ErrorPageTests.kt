@@ -52,6 +52,7 @@ class ErrorPageTests : IntegrationTestWithImmutableData("data-local.sql") {
         BaseComponent.assertThat(errorPage.heading).containsText("There is a problem sending emails")
     }
 
+    // Keep both filter chains in sync when changing security headers.
     @Test
     fun `error page for a request rejected by the firewall has the same security headers as a normal page`(page: Page) {
         val normalPageResponse = navigator.navigate(COOKIES_ROUTE)!!
