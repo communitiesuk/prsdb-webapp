@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.Mockito.mock
@@ -13,18 +15,23 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.beans.MutablePropertyValues
 import org.springframework.http.HttpStatus
 import org.springframework.validation.SimpleErrors
 import org.springframework.validation.Validator
+import org.springframework.web.bind.WebDataBinder
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.database.entity.FileUpload
+import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.GasSafetyUploadCertificateFormModel
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
 import uk.gov.communities.prsdb.webapp.services.UploadService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockFileItemInput
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockFileItemInputIterator
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @ExtendWith(MockitoExtension::class)
 class CertificateUploadHelperTests {
@@ -146,6 +153,57 @@ class CertificateUploadHelperTests {
                 certificateUploadHelper.uploadFileAndReturnFormModel(uploadFileName, fileInputIterator, token, mockRequest)
 
             assertNull(formData["fileUploadId"])
+        }
+    }
+
+    @Nested
+    inner class AnnotateFormDataForMetadataOnlyFileUpload {
+        private val metadata =
+            mapOf(
+                "name" to "cert.pdf",
+                "contentType" to "application/pdf",
+                "contentLength" to "100",
+                "hasUploadFailed" to "false",
+            )
+
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(strings = ["fileUploadId", "!fileUploadId", "_fileUploadId"])
+        fun `removes keys that would bind to fileUploadId`(key: String) {
+            val formData = metadata + (key to "42")
+
+            val annotatedFormData = CertificateUploadHelper.annotateFormDataForMetadataOnlyFileUpload(formData)
+
+            assertFalse(annotatedFormData.containsKey(key))
+        }
+
+        @Test
+        fun `keeps the submitted metadata and marks the submission as metadata only`() {
+            val formData = metadata + ("isUserSubmittedMetadataOnly" to "false")
+
+            val annotatedFormData = CertificateUploadHelper.annotateFormDataForMetadataOnlyFileUpload(formData)
+
+            assertEquals(metadata + ("isUserSubmittedMetadataOnly" to true), annotatedFormData)
+        }
+
+        @Test
+        fun `annotated form data binds to an upload form model without a fileUploadId`() {
+            val formData =
+                metadata +
+                    mapOf(
+                        "isUserSubmittedMetadataOnly" to "false",
+                        "fileUploadId" to "42",
+                        "!fileUploadId" to "43",
+                        "_fileUploadId" to "44",
+                    )
+
+            val annotatedFormData = CertificateUploadHelper.annotateFormDataForMetadataOnlyFileUpload(formData)
+            val binder = WebDataBinder(GasSafetyUploadCertificateFormModel())
+            binder.bind(MutablePropertyValues(annotatedFormData))
+            val boundFormModel = binder.bindingResult.target as GasSafetyUploadCertificateFormModel
+
+            assertNull(boundFormModel.fileUploadId)
+            assertEquals("cert.pdf", boundFormModel.name)
+            assertTrue(boundFormModel.isUserSubmittedMetadataOnly)
         }
     }
 }

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
@@ -23,12 +24,15 @@ import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
 import uk.gov.communities.prsdb.webapp.helpers.CertificateUploadHelper
+import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasGasSupplyStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.UploadGasCertStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.gasSafety.UpdateGasSafetyJourneyFactory
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService.Companion.FILE_UPLOAD_COOKIE_NAME
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
+import uk.gov.communities.prsdb.webapp.testHelpers.CertificateUploadTestHelper.Companion.FORGED_FILE_UPLOAD_ID_FORM_CONTENT
+import uk.gov.communities.prsdb.webapp.testHelpers.CertificateUploadTestHelper.Companion.assertFileUploadIdRemovedAndMetadataKept
 
 @WebMvcTest(LandlordUpdateGasSafetyController::class)
 class LandlordUpdateGasSafetyControllerTests(
@@ -67,6 +71,28 @@ class LandlordUpdateGasSafetyControllerTests(
             "/${UploadGasCertStep.ROUTE_SEGMENT}?journeyId=$journeyId"
 
     private val validFileUploadCookie = Cookie(FILE_UPLOAD_COOKIE_NAME, "valid-token")
+
+    @Test
+    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = LANDLORD_USER)
+    fun `postUpdateStep removes any fileUploadId from the submitted form data before dispatching`() {
+        whenever(journeyFactory.createJourneySteps(eq(propertyOwnershipId), any()))
+            .thenReturn(mapOf(UploadGasCertStep.ROUTE_SEGMENT to stepLifecycleOrchestrator))
+        whenever(stepLifecycleOrchestrator.postStepModelAndView(any()))
+            .thenReturn(ModelAndView("redirect:$redirectUrl"))
+
+        mvc
+            .post(validFileUploadUrl) {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                content = FORGED_FILE_UPLOAD_ID_FORM_CONTENT
+                with(csrf())
+            }.andExpect {
+                status { is3xxRedirection() }
+            }
+
+        val formDataCaptor = argumentCaptor<FormData>()
+        verify(stepLifecycleOrchestrator).postStepModelAndView(formDataCaptor.capture())
+        assertFileUploadIdRemovedAndMetadataKept(formDataCaptor.firstValue)
+    }
 
     @Nested
     inner class PostFileUploadStep {
