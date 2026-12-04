@@ -36,9 +36,11 @@
             }
         })
     </script>
-    <script th:nonce="${serverGeneratedNonce}" th:inline="javascript">
-        const plausibleEventReferrer = [[${plausibleEventReferrer}]]
-        const plausibleEventCurrentUrl = [[${plausibleEventCurrentUrl}]]
+    <meta name="plausible-flow-referrer" th:content="${plausibleEventReferrer}">
+    <meta name="plausible-flow-current-url" th:content="${plausibleEventCurrentUrl}">
+    <script th:nonce="${serverGeneratedNonce}">
+        const plausibleEventReferrer = document.querySelector('meta[name="plausible-flow-referrer"]').content
+        const plausibleEventCurrentUrl = document.querySelector('meta[name="plausible-flow-current-url"]').content
         if (plausibleEventReferrer && plausibleEventCurrentUrl) {
             plausible('Flow', {
                 props: {
