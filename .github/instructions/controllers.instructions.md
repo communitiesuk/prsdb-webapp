@@ -29,6 +29,13 @@ class ExampleController {
 - Common roles: `LANDLORD`, `LOCAL_COUNCIL_USER`, `LOCAL_COUNCIL_ADMIN`
 - Check ownership/access in service layer, not controller
 
+## Page View Audit
+- Pages that show a landlord or property record must record each view with `PageViewAuditService`, so when adding or
+  changing a controller, check whether its pages need to call it
+- Record the view once nothing else can stop the page rendering (the record is found, access is checked and any data
+  the page needs, e.g. the compliance record, has loaded), so failed requests aren't recorded
+- See "Page View Audit" in `database.instructions.md`
+
 ## Journey Controllers
 - Delegate to `Journey.getModelAndViewForStep()` for GET requests
 - Delegate to `Journey.completeStep()` for POST requests
