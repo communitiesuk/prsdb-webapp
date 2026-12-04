@@ -5,7 +5,6 @@ import org.json.JSONException
 import org.json.JSONObject
 import uk.gov.communities.prsdb.webapp.exceptions.RateLimitExceededException
 import uk.gov.communities.prsdb.webapp.helpers.extensions.DurationExtensions.Companion.toTimeoutMillis
-import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
@@ -72,11 +71,10 @@ class OsDownloadsClient(
         try {
             val statusCode = connection.responseCode
             if (statusCode != HttpURLConnection.HTTP_OK) {
-                connection.disconnect()
                 throw HttpException("Error $statusCode: Unable to download file from OS Downloads")
             }
             return connection.inputStream
-        } catch (exception: IOException) {
+        } catch (exception: Exception) {
             connection.disconnect()
             throw exception
         }
