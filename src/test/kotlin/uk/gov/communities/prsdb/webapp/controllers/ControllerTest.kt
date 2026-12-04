@@ -14,6 +14,7 @@ import org.springframework.web.filter.UrlHandlerFilter
 import uk.gov.communities.prsdb.webapp.PrsdbWebMvcRegistration
 import uk.gov.communities.prsdb.webapp.config.BackLinkInterceptorConfig
 import uk.gov.communities.prsdb.webapp.config.CustomErrorConfig
+import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
 import uk.gov.communities.prsdb.webapp.config.RobotsTagInterceptorConfig
 import uk.gov.communities.prsdb.webapp.config.filters.TrailingSlashFilterConfiguration
 import uk.gov.communities.prsdb.webapp.config.security.ActingAsLandlordSecurityConfig
@@ -45,6 +46,7 @@ import uk.gov.communities.prsdb.webapp.services.UserRolesService
     TrailingSlashFilterConfiguration::class,
     BackLinkInterceptorConfig::class,
     RobotsTagInterceptorConfig::class,
+    ExternalHttpClientConfig::class,
 )
 abstract class ControllerTest(
     private val context: WebApplicationContext,

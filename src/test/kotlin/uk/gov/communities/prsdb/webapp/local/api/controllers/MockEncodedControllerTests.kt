@@ -41,8 +41,8 @@ import org.springframework.web.client.RestClient
 import tools.jackson.databind.ObjectMapper
 import uk.gov.communities.prsdb.webapp.clients.EncodedClient
 import uk.gov.communities.prsdb.webapp.config.EncodedConfig
+import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
 import uk.gov.communities.prsdb.webapp.services.EncodedOrderService
-import java.time.Duration
 import java.util.Base64
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -173,7 +173,7 @@ class MockEncodedControllerTests {
     }
 
     @Test
-    fun `PayNow page is not found for an unknown order`() {
+    fun `payNow page is not found for an unknown order`() {
         mvc.perform(get("$ROUTE/paynow/unknown-order-id")).andExpect(status().isNotFound)
     }
 
@@ -316,7 +316,7 @@ class MockEncodedControllerTests {
     }
 
     @Test
-    fun `EncodedOrderService creates a PayNow order through the mock`() {
+    fun `encodedOrderService creates a payNow order through the mock`() {
         val encodedOrderService = EncodedOrderService(EncodedClient(createEncodedRestClient()))
         val payNowOrder =
             encodedOrderService.createPayNowOrder(
@@ -357,12 +357,9 @@ class MockEncodedControllerTests {
         .withAuthorization(authorization)
 
     private fun createEncodedRestClient(): RestClient =
-        EncodedConfig(clientRegistrationRepository)
-            .apply {
-                apiUrl = "$BASE_URL/api/v1"
-                connectTimeout = Duration.ofSeconds(1)
-                readTimeout = Duration.ofSeconds(1)
-            }.createRestClient(MockMvcClientHttpRequestFactory(mvc))
+        EncodedConfig(clientRegistrationRepository, ExternalHttpClientConfig())
+            .apply { apiUrl = "$BASE_URL/api/v1" }
+            .createRestClient(MockMvcClientHttpRequestFactory(mvc))
 
     private fun MockHttpServletRequestBuilder.withAuthorization(authorization: String?) =
         if (authorization == null) this else this.header(HttpHeaders.AUTHORIZATION, authorization)

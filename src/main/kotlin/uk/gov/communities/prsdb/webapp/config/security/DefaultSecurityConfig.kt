@@ -21,6 +21,7 @@ import org.springframework.security.web.header.HeaderWriterFilter
 import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy
 import org.springframework.security.web.header.writers.CrossOriginResourcePolicyHeaderWriter.CrossOriginResourcePolicy
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
+import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
 import uk.gov.communities.prsdb.webapp.config.filters.ErrorDispatchHeaderWriterFilter
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
@@ -45,6 +46,7 @@ import uk.gov.communities.prsdb.webapp.services.UserRolesService
 class DefaultSecurityConfig(
     val clientRegistrationRepository: ClientRegistrationRepository,
     @Value("\${features.overrides-enabled:false}") private val featureFlagOverridesEnabled: Boolean,
+    private val externalHttpClientConfig: ExternalHttpClientConfig,
 ) {
     @Bean
     @Order(Ordered.LOWEST_PRECEDENCE)
@@ -95,7 +97,7 @@ class DefaultSecurityConfig(
 
     @Bean
     fun allRolesOidcUserService(userRolesService: UserRolesService): OAuth2UserService<OidcUserRequest, OidcUser> =
-        UserServiceFactory.create(userRolesService::getAllRolesForSubjectId)
+        UserServiceFactory.create(userRolesService::getAllRolesForSubjectId, externalHttpClientConfig)
 
     @Bean
     fun securityContextRepository(): SecurityContextRepository =
