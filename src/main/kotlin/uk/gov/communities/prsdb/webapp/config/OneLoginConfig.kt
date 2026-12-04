@@ -82,7 +82,8 @@ class OneLoginConfig(
             addParametersConverter { request -> converter.convert(request) ?: LinkedMultiValueMap() }
         }
 
-    // Replaces OidcIdTokenDecoderFactory, which fetches the JWK set with 30s default timeouts and doesn't let us change its client.
+    // We use this instead of OidcIdTokenDecoderFactory because it fetches the JWK set with 30s default timeouts and
+    // doesn't let us change its client.
     // The validator and claim converter match the defaults that OidcIdTokenDecoderFactory uses.
     @Bean
     fun idTokenDecoderFactory(): JwtDecoderFactory<ClientRegistration> {
