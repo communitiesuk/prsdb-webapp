@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Profile
 import org.springframework.core.NestedExceptionUtils
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
@@ -25,6 +26,7 @@ import org.springframework.security.oauth2.client.web.HttpSessionOAuth2Authorize
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository
 import org.springframework.security.oauth2.core.AuthorizationGrantType
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException
+import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import java.net.ServerSocket
@@ -39,6 +41,7 @@ import java.time.Duration
         "external-http-client.read-timeout=100ms",
     ],
 )
+@ActiveProfiles("epc-security-test")
 class EpcSecurityContextTests {
     @Autowired
     lateinit var manager: OAuth2AuthorizedClientManager
@@ -62,6 +65,7 @@ class EpcSecurityContextTests {
     }
 
     @TestConfiguration(proxyBeanMethods = false)
+    @Profile("epc-security-test")
     @EnableWebSecurity
     class SecurityTestConfig {
         @Bean
