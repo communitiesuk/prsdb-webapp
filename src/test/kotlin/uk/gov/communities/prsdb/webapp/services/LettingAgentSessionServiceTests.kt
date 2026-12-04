@@ -198,31 +198,31 @@ class LettingAgentSessionServiceTests {
         }
 
         @Test
-        fun `addAuthorisedTokenToSession adds the token to an empty session set`() {
+        fun `addAuthorisedTokenAndChangeSessionId adds the token to an empty session set`() {
             whenever(session.getAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS)).thenReturn(null)
             val token = UUID.randomUUID().toString()
 
-            lettingAgentSessionService.addAuthorisedTokenToSession(token)
+            lettingAgentSessionService.addAuthorisedTokenAndChangeSessionId(token)
 
             verify(session).setAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS, mutableSetOf(token))
         }
 
         @Test
-        fun `addAuthorisedTokenToSession preserves previously authorised tokens`() {
+        fun `addAuthorisedTokenAndChangeSessionId preserves previously authorised tokens`() {
             val existing = UUID.randomUUID().toString()
             whenever(session.getAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS)).thenReturn(mutableSetOf(existing))
             val token = UUID.randomUUID().toString()
 
-            lettingAgentSessionService.addAuthorisedTokenToSession(token)
+            lettingAgentSessionService.addAuthorisedTokenAndChangeSessionId(token)
 
             verify(session).setAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS, mutableSetOf(existing, token))
         }
 
         @Test
-        fun `addAuthorisedTokenToSession changes the session ID`() {
+        fun `addAuthorisedTokenAndChangeSessionId changes the session ID`() {
             whenever(session.getAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS)).thenReturn(null)
 
-            lettingAgentSessionService.addAuthorisedTokenToSession(UUID.randomUUID().toString())
+            lettingAgentSessionService.addAuthorisedTokenAndChangeSessionId(UUID.randomUUID().toString())
 
             verify(request).changeSessionId()
         }

@@ -14,7 +14,7 @@ class LettingAgentSessionService(
     private val session: HttpSession,
     private val request: HttpServletRequest,
 ) {
-    fun addAuthorisedTokenToSession(token: String) {
+    fun addAuthorisedTokenAndChangeSessionId(token: String) {
         val tokens = getAuthorisedTokensFromSession()
         tokens.add(token)
         session.setAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS, tokens)
