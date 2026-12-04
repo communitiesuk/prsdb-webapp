@@ -133,10 +133,14 @@ class RegisterPropertyController(
         val delegatedToLettingAgent = propertyOwnershipService.hasLettingAgent(propertyOwnership.id)
         model.addAttribute("delegatedToLettingAgent", delegatedToLettingAgent)
 
-        model.addAttribute(
-            "hasPendingJointLandlords",
-            jointLandlordInvitationService.getPendingInvitations(propertyOwnership).isNotEmpty(),
-        )
+        val hasPendingJointLandlords = jointLandlordInvitationService.getPendingInvitations(propertyOwnership).isNotEmpty()
+        model.addAttribute("hasPendingJointLandlords", hasPendingJointLandlords)
+
+        val hasProvideMissingDetailsStep = provideMissingDetails && !delegatedToLettingAgent
+        val hasEarlierStep = hasProvideMissingDetailsStep || delegatedToLettingAgent
+        model.addAttribute("hasProvideMissingDetailsStep", hasProvideMissingDetailsStep)
+        model.addAttribute("jointLandlordsStepNumber", if (hasEarlierStep) 2 else 1)
+        model.addAttribute("hasStepsLeft", hasEarlierStep || hasPendingJointLandlords)
         model.addAttribute("jointLandlordInvitationLifetimeInDays", JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS)
         model.addAttribute("actionRequiredForCompliance", actionRequiredForCompliance)
 

@@ -278,6 +278,8 @@ class RegisterPropertyControllerTests(
             ).andExpect(MockMvcResultMatchers.status().isOk)
             .andExpect(MockMvcResultMatchers.model().attribute("hasMissingDetails", true))
             .andExpect(MockMvcResultMatchers.model().attribute("delegatedToLettingAgent", true))
+            .andExpect(MockMvcResultMatchers.model().attribute("hasProvideMissingDetailsStep", false))
+            .andExpect(MockMvcResultMatchers.content().string(containsString("1. Your letting agent or property manager")))
             .andExpect(MockMvcResultMatchers.content().string(not(containsString("Provide any missing details"))))
     }
 
@@ -585,9 +587,38 @@ class RegisterPropertyControllerTests(
                     .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
             ).andExpect(MockMvcResultMatchers.status().isOk)
             .andExpect(MockMvcResultMatchers.model().attribute("hasPendingJointLandlords", true))
+            .andExpect(MockMvcResultMatchers.model().attribute("jointLandlordsStepNumber", 1))
             .andExpect(MockMvcResultMatchers.content().string(containsString("Steps left for this property")))
             .andExpect(MockMvcResultMatchers.content().string(containsString("Joint landlords must add themselves to this registration")))
             .andExpect(MockMvcResultMatchers.content().string(containsString("within $JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS days")))
+    }
+
+    @Test
+    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+    fun `getConfirmation numbers the joint landlords step 2 when another step is shown`() {
+        val propertyRegistrationNumber = 0L
+        val propertyOwnership =
+            createPropertyOwnership(
+                registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
+            )
+
+        whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
+        whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
+        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
+        whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
+        whenever(propertyOwnershipService.hasLettingAgent(propertyOwnership.id)).thenReturn(true)
+        whenever(jointLandlordInvitationService.getPendingInvitations(propertyOwnership)).thenReturn(listOf(mock()))
+
+        mvc
+            .perform(
+                MockMvcRequestBuilders
+                    .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
+                    .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
+            ).andExpect(MockMvcResultMatchers.status().isOk)
+            .andExpect(MockMvcResultMatchers.model().attribute("jointLandlordsStepNumber", 2))
+            .andExpect(
+                MockMvcResultMatchers.content().string(containsString("2. Joint landlords must add themselves to this registration")),
+            )
     }
 
     @Test

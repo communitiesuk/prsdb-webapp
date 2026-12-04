@@ -31,36 +31,43 @@
             <dl th:replace="~{fragments/summaryList :: summaryList(${paymentSummaryViewModel.rows})}"></dl>
         </th:block>
 
-        <th:block th:if="${hasMissingDetails or delegatedToLettingAgent or hasPendingJointLandlords}">
+        <th:block th:if="${hasStepsLeft}">
             <h2 class="govuk-heading-m"
                 th:text="#{registerProperty.confirmation.stepsLeft.heading}">
                 registerProperty.confirmation.stepsLeft.heading
             </h2>
-            <ol class="govuk-list govuk-list--number govuk-list--spaced">
-                <li id="provide-missing-details-step" class="govuk-!-font-weight-bold" th:if="${hasMissingDetails and !delegatedToLettingAgent}">
-                    <span th:text="#{registerProperty.confirmation.stepsLeft.provideMissingDetails.heading}">registerProperty.confirmation.stepsLeft.provideMissingDetails.heading</span>
-                    <p class="govuk-body">
-                        <span th:remove="tag" th:utext="#{registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.beforeLink(${completeByDate})}">registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.beforeLink</span>
-                        <a class="govuk-link govuk-link--no-visited-state" th:href="@{${propertyDetailsUrl}}"
-                           th:text="#{registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.link}">registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.link
-                        </a><span th:remove="tag" th:text="#{registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.afterLink}">registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.afterLink</span>
-                    </p>
-                </li>
-                <li id="letting-agent-step" class="govuk-!-font-weight-bold" th:if="${delegatedToLettingAgent}">
-                    <span th:text="#{registerProperty.confirmation.stepsLeft.lettingAgent.heading}">registerProperty.confirmation.stepsLeft.lettingAgent.heading</span>
-                    <p class="govuk-body"
-                       th:utext="#{registerProperty.confirmation.stepsLeft.lettingAgent.paragraph(${completeByDate})}">
-                        registerProperty.confirmation.stepsLeft.lettingAgent.paragraph
-                    </p>
-                </li>
-                <li id="joint-landlords-step" class="govuk-!-font-weight-bold" th:if="${hasPendingJointLandlords}">
-                    <span th:text="#{registerProperty.confirmation.stepsLeft.jointLandlords.heading}">registerProperty.confirmation.stepsLeft.jointLandlords.heading</span>
-                    <p class="govuk-body"
-                       th:utext="#{registerProperty.confirmation.stepsLeft.jointLandlords.paragraph(${jointLandlordInvitationLifetimeInDays})}">
-                        registerProperty.confirmation.stepsLeft.jointLandlords.paragraph
-                    </p>
-                </li>
-            </ol>
+            <th:block th:if="${hasProvideMissingDetailsStep}">
+                <h3 id="provide-missing-details-step" class="govuk-heading-s"
+                    th:text="#{registerProperty.confirmation.stepsLeft.provideMissingDetails.heading}">
+                    registerProperty.confirmation.stepsLeft.provideMissingDetails.heading
+                </h3>
+                <p class="govuk-body">
+                    <span th:remove="tag" th:utext="#{registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.beforeLink(${completeByDate})}">registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.beforeLink</span>
+                    <a class="govuk-link govuk-link--no-visited-state" th:href="@{${propertyDetailsUrl}}"
+                       th:text="#{registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.link}">registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.link
+                    </a><span th:remove="tag" th:text="#{registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.afterLink}">registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.afterLink</span>
+                </p>
+            </th:block>
+            <th:block th:if="${delegatedToLettingAgent}">
+                <h3 id="letting-agent-step" class="govuk-heading-s"
+                    th:text="#{registerProperty.confirmation.stepsLeft.lettingAgent.heading}">
+                    registerProperty.confirmation.stepsLeft.lettingAgent.heading
+                </h3>
+                <p class="govuk-body"
+                   th:utext="#{registerProperty.confirmation.stepsLeft.lettingAgent.paragraph(${completeByDate})}">
+                    registerProperty.confirmation.stepsLeft.lettingAgent.paragraph
+                </p>
+            </th:block>
+            <th:block th:if="${hasPendingJointLandlords}">
+                <h3 id="joint-landlords-step" class="govuk-heading-s"
+                    th:text="#{registerProperty.confirmation.stepsLeft.jointLandlords.heading(${jointLandlordsStepNumber})}">
+                    registerProperty.confirmation.stepsLeft.jointLandlords.heading
+                </h3>
+                <p class="govuk-body"
+                   th:text="#{registerProperty.confirmation.stepsLeft.jointLandlords.paragraph(${jointLandlordInvitationLifetimeInDays})}">
+                    registerProperty.confirmation.stepsLeft.jointLandlords.paragraph
+                </p>
+            </th:block>
         </th:block>
         <th:block th:if="${landlordReactivated}">
             <h2 class="govuk-heading-m"
