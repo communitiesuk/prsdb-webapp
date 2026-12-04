@@ -24,6 +24,7 @@ import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_DETAILS_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.REMOVE_EXPIRED_INVITE_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.enums.PageViewRecordType
 import uk.gov.communities.prsdb.webapp.controllers.DelegateToLettingAgentController.Companion.getDelegateToLettingAgentPath
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.LocalCouncilDashboardController.Companion.LOCAL_COUNCIL_DASHBOARD_URL
@@ -45,6 +46,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.propertyC
 import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationService
+import uk.gov.communities.prsdb.webapp.services.PageViewAuditService
 import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
@@ -81,6 +83,7 @@ class PropertyDetailsController(
     private val jointLandlordInvitationService: JointLandlordInvitationService,
     private val userToLandlordService: UserToLandlordService,
     private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
+    private val pageViewAuditService: PageViewAuditService,
     // TODO PDJB-2016 and PDJB-2149: remove this once the ASSOCIATED_PARTIES and ACTIVE_INACTIVE flags are removed
     private val featureFlagManager: FeatureFlagManager,
 ) {
@@ -181,6 +184,8 @@ class PropertyDetailsController(
             propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnership.id)
                 ?: throw PrsdbWebException("Property ownership ${propertyOwnership.id} does not have a compliance record")
         val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
+
+        pageViewAuditService.recordLandlordView(PageViewRecordType.PROPERTY, propertyOwnership.id)
 
         val propertyDetails =
             PropertyDetailsViewModel(
@@ -288,6 +293,16 @@ class PropertyDetailsController(
             propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnershipId)
                 ?: throw PrsdbWebException("Property ownership $propertyOwnershipId does not have a compliance record")
         val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
+
+        when (viewType) {
+            PropertyDetailsNonLandlordViewType.LocalCouncilView -> {
+                pageViewAuditService.recordLocalCouncilUserView(PageViewRecordType.PROPERTY, propertyOwnershipId)
+            }
+
+            PropertyDetailsNonLandlordViewType.SystemOperatorView -> {
+                pageViewAuditService.recordSystemOperatorView(PageViewRecordType.PROPERTY, propertyOwnershipId)
+            }
+        }
 
         val propertyDetails =
             PropertyDetailsViewModel(
