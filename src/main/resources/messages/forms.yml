@@ -90,7 +90,6 @@ orgCharityRegisteredWith:
 email:
   fieldSetHeading: What is your email address?
   fieldSetHint: We’ll use this to send you information and updates.
-  label: Enter your email address
   error:
     missing: Enter a valid email address to continue. An email is required for contact purposes.
     invalidFormat: Enter an email address in the right format
@@ -100,7 +99,6 @@ orgEmail:
 name:
   fieldSetHeading: What is your full name?
   fieldSetHint: Enter your name as it’s written on your passport or driving licence.
-  label: Full name
   error:
     missing: You must enter your full name
 orgName:
