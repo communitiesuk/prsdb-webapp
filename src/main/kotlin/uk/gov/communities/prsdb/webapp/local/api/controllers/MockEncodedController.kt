@@ -50,6 +50,10 @@ import java.util.concurrent.ConcurrentHashMap
  * automatically if the payment was accepted, otherwise when you choose to return to the merchant. You can also have
  * Encoded block the payment, so GOV.UK Pay isn't asked to authorise it.
  *
+ * The mock only processes one transaction per order, as the order's GOV.UK Pay one-time token can only be used once.
+ * Revisiting PayNow shows that transaction's result again, with the same transaction ID, but doesn't return you
+ * automatically.
+ *
  * Encoded doesn't return the agent if they cancel or leave PayNow, or if the result is uncertain. To mock that, leave the
  * page without returning to the merchant.
  */
@@ -143,12 +147,18 @@ class MockEncodedController(
             PayNowScenario.entries.firstOrNull { it.name == scenario }
                 ?: return ResponseEntity.status(HttpStatus.BAD_REQUEST).build()
 
-        val authorisation = payNowScenario.cardNumber?.let { authoriseGovUkPayPayment(order.oneTimeToken, it) }
-        val result = authorisation?.result ?: BLOCKED_RESULT
-        // Encoded only returns the agent automatically when the payment is accepted
-        val returnsAutomatically = result == ACCEPTED_RESULT && order.returnUrl != null
+        val (transaction, isNewTransaction) =
+            order.findOrProcessTransaction {
+                Transaction(
+                    id = UUID.randomUUID().toString(),
+                    authorisation = payNowScenario.cardNumber?.let { authoriseGovUkPayPayment(order.oneTimeToken, it) },
+                )
+            }
+        // Encoded only returns the agent automatically when the payment is accepted. We only do so the first time the
+        // page is shown, so going back to it doesn't return the agent again
+        val returnsAutomatically = isNewTransaction && transaction.result == ACCEPTED_RESULT && order.returnUrl != null
         return htmlResponse(
-            order.transactionPage(result, authorisation, returnsAutomatically),
+            order.transactionPage(transaction, isNewTransaction, returnsAutomatically),
             if (returnsAutomatically) "$PAGE_SANDBOX allow-scripts" else PAGE_SANDBOX,
         )
     }
@@ -290,8 +300,8 @@ class MockEncodedController(
     }
 
     private fun StoredOrder.transactionPage(
-        result: String,
-        authorisation: GovUkPayAuthorisation?,
+        transaction: Transaction,
+        isNewTransaction: Boolean,
         returnsAutomatically: Boolean,
     ): String {
         fun hidden(
@@ -303,12 +313,15 @@ class MockEncodedController(
             returnUrl?.let { url ->
                 """<form id="return-form" method="post" action="${HtmlUtils.htmlEscape(url)}">""" +
                     hidden("orderId", id) +
-                    hidden("transactionId", UUID.randomUUID().toString()) +
-                    hidden("result", result) +
+                    hidden("transactionId", transaction.id) +
+                    hidden("result", transaction.result) +
                     """<button type="submit">Return to merchant</button>""" +
                     "</form>"
             } ?: "<p>This order has no return URL, so you can't be returned to the merchant.</p>"
         val autoReturnScript = if (returnsAutomatically) "<script>document.getElementById('return-form').submit()</script>" else ""
+        val revisitNotice =
+            if (isNewTransaction) "" else "<p>This order's payment has already been processed, so its result is shown again.</p>"
+        val authorisation = transaction.authorisation
         val authorisationOutcome =
             if (authorisation == null) {
                 "Encoded blocked the payment, so didn't send it to GOV.UK Pay to authorise"
@@ -318,7 +331,8 @@ class MockEncodedController(
             }
         return htmlPage(
             """
-            <p>Payment result: ${HtmlUtils.htmlEscape(result)}</p>
+            $revisitNotice
+            <p>Payment result: ${HtmlUtils.htmlEscape(transaction.result)}</p>
             <p>$authorisationOutcome</p>
             $returnForm
             $autoReturnScript
@@ -372,7 +386,25 @@ class MockEncodedController(
         val payNowOptions: JSONObject?,
         val oneTimeToken: String,
         val returnUrl: String?,
-    )
+    ) {
+        private var transaction: Transaction? = null
+
+        // Returns the order's transaction, and whether this call processed it
+        @Synchronized
+        fun findOrProcessTransaction(process: () -> Transaction): Pair<Transaction, Boolean> {
+            transaction?.let { return it to false }
+            return process().also { transaction = it } to true
+        }
+    }
+
+    private class Transaction(
+        val id: String,
+        // Null if Encoded blocked the payment, so didn't send it to GOV.UK Pay to authorise
+        val authorisation: GovUkPayAuthorisation?,
+    ) {
+        val result: String
+            get() = authorisation?.result ?: BLOCKED_RESULT
+    }
 
     private class InvalidField(
         val field: String,

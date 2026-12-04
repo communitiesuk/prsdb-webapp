@@ -269,7 +269,7 @@ class MockGovUkPayControllerTests {
     fun `authorising with the error card number returns 500 with P0050 and moves the payment to error`() {
         val (paymentId, oneTimeToken) = createMotoPaymentAndGetIdAndToken()
 
-        authorise(authBody(oneTimeToken, cardNumber = "4000000000000119"))
+        authorise(authBody(oneTimeToken, cardNumber = MockGovUkPayController.ERROR_CARD_NUMBER))
             .andExpect(status().isInternalServerError)
             .andExpect(jsonPath("$.code").value("P0050"))
 

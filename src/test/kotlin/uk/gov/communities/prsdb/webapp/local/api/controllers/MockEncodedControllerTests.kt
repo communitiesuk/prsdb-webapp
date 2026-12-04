@@ -280,6 +280,28 @@ class MockEncodedControllerTests {
     }
 
     @Test
+    fun `revisiting a transaction shows its result again without authorising the payment again or returning automatically`() {
+        val createdOrder = createOrders(order()).getJSONObject(0)
+        expectGovUkPayAuthorisation().andRespond(withNoContent())
+        val firstTransactionPage =
+            mvc
+                .perform(get(createdOrder.transactionLink()).param("scenario", "SUCCESSFUL_CARD"))
+                .andReturn()
+                .response.contentAsString
+        val transactionId = Regex("name=\"transactionId\" value=\"([^\"]+)\"").find(firstTransactionPage)!!.groupValues[1]
+
+        mvc
+            .perform(get(createdOrder.transactionLink()).param("scenario", "DECLINED_CARD"))
+            .andExpect(status().isOk)
+            .andExpect(header().string("Content-Security-Policy", "sandbox allow-forms"))
+            .andExpect(content().string(containsString("This order's payment has already been processed")))
+            .andExpect(content().string(containsString("<input type=\"hidden\" name=\"transactionId\" value=\"$transactionId\">")))
+            .andExpect(content().string(containsString("<input type=\"hidden\" name=\"result\" value=\"accepted\">")))
+            .andExpect(content().string(containsString("<button type=\"submit\">Return to merchant</button>")))
+            .andExpect(content().string(not(containsString("<script"))))
+    }
+
+    @Test
     fun `a transaction is not found for an unknown order`() {
         mvc
             .perform(get("$ROUTE/paynow/unknown-order-id/transaction").param("scenario", "SUCCESSFUL_CARD"))
