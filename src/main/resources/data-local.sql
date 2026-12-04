@@ -754,11 +754,11 @@ INSERT INTO property_ownership (id, is_active, ownership_type_before_pdjb955, ow
                                 current_num_tenants, registration_number_id, address_id, created_date, last_modified_date,
                                 license_id, property_build_type, num_bedrooms, bills_included_list, custom_bills_included,
                                 furnished_status, rent_frequency, custom_rent_frequency, rent_amount, custom_property_type,
-                                marked_joint_landlord, is_occupied, last_occupied_date, license_provide_later,
+                                marked_joint_landlord, is_occupied, license_provide_later,
                                 tenancy_provide_later, correspondence_email, correspondence_address_id, renewal_date,
                                 paid_for_until, last_deactivated_date)
 VALUES (59, false, 1, 1, 0, 0, 96, 72, '2025-01-15', '2026-10-30', NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL,
-        NULL, NULL, false, false, NULL, false, false, 'email@example.com', 1, '2026-10-02', '2026-10-02', '2026-10-30')
+        NULL, NULL, false, false, false, false, 'email@example.com', 1, '2026-10-02', '2026-10-02', '2026-10-30')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO ownership_link (landlord_id, landlordship_id, created_date)
