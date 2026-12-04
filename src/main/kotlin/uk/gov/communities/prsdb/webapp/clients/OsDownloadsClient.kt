@@ -96,6 +96,9 @@ class OsDownloadsClient(
         } catch (exception: TimeoutException) {
             responseFuture.cancel(true)
             throw HttpTimeoutException("No response from OS Downloads within $readTimeout")
+        } catch (exception: InterruptedException) {
+            responseFuture.cancel(true)
+            throw exception
         } catch (exception: ExecutionException) {
             throw exception.cause ?: exception
         }

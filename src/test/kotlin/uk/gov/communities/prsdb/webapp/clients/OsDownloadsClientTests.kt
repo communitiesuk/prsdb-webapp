@@ -20,8 +20,10 @@ import java.net.http.HttpClient
 import java.net.http.HttpResponse
 import java.net.http.HttpTimeoutException
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletableFuture.completedFuture
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class OsDownloadsClientTests {
     private lateinit var mockHttpClient: HttpClient
@@ -173,6 +175,20 @@ class OsDownloadsClientTests {
             assertTimeoutPreemptively(Duration.ofSeconds(5)) {
                 assertThrows<HttpTimeoutException> { client.getDataPackageVersionHistory("dataPackageId") }
             }
+        }
+    }
+
+    @Test
+    fun `osDownloadsClient cancels the request when the waiting thread is interrupted`() {
+        val responseFuture = CompletableFuture<HttpResponse<String>>()
+        whenever(mockHttpClient.sendAsync(any(), any<HttpResponse.BodyHandler<String>>())).thenReturn(responseFuture)
+
+        try {
+            Thread.currentThread().interrupt()
+            assertThrows<InterruptedException> { osDownloadsClient.getDataPackageVersionHistory("dataPackageId") }
+            assertTrue(responseFuture.isCancelled)
+        } finally {
+            Thread.interrupted()
         }
     }
 
