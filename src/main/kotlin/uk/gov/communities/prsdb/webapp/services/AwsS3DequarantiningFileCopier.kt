@@ -22,6 +22,7 @@ class AwsS3DequarantiningFileCopier(
                         requestBuilder
                             .sourceBucket(quarantineBucketName)
                             .sourceKey(fileUpload.objectKey)
+                            .sourceVersionId(fileUpload.versionId)
                             .destinationBucket(safeBucketName)
                             .destinationKey(fileUpload.objectKey)
                     }
