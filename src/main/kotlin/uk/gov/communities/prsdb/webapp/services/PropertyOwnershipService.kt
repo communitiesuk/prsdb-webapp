@@ -551,22 +551,15 @@ class PropertyOwnershipService(
         throwErrorIfLastModifiedDatesConflict(propertyOwnership, initialLastModifiedDate)
         val wasOccupied = propertyOwnership.isOccupied
         propertyOwnership.isOccupied = isOccupied
-        if (wasOccupied != propertyOwnership.isOccupied) {
+        if (wasOccupied != isOccupied) {
             propertyOwnership.hasOccupancyBeenUpdated = true
-        }
-        if (!wasOccupied && propertyOwnership.isOccupied) {
-            // Becoming occupied defaults to "provide tenancy details later"
-            propertyOwnership.tenancyProvideLater = true
-        }
-        if (!propertyOwnership.isOccupied) {
-            // Tenancy details don't apply, so clear them rather than potentially holding onto stale data.
-            clearTenancyDetails(propertyOwnership)
-            propertyOwnership.tenancyProvideLater = null
-            propertyOwnership.propertyCompliance?.apply {
-                tenancyStartedBeforeEpcExpiry = null
-                gasSafetyCertProvideLater = null
-                electricalSafetyCertProvideLater = null
-                epcProvideLater = null
+            if (isOccupied) {
+                // A newly occupied property requires new tenancy details.
+                propertyOwnership.tenancyProvideLater = true
+            } else {
+                // Tenancy details no longer apply, so clear them rather than potentially holding onto stale data.
+                clearTenancyDetails(propertyOwnership)
+                propertyOwnership.propertyCompliance?.tenancyStartedBeforeEpcExpiry = null
             }
         }
         propertyOwnershipRepository.save(propertyOwnership)
