@@ -30,12 +30,6 @@ SPRING_PROFILES_ACTIVE=default,integration,redis-cluster
 ELASTICACHE_CLUSTER_NODES=cache.example.test:6379
 ```
 
-Without the profile, this mapping does not use the variable. The native Spring `SPRING_DATA_REDIS_CLUSTER_NODES`
-variable remains a higher-precedence override for existing deployments; otherwise the cluster profile requires
-`ELASTICACHE_CLUSTER_NODES`. Avoid leaving conflicting values configured. Deploy an image containing this configuration
-before switching infrastructure to the new variable and profile; older images may otherwise connect to the standalone
-Redis endpoint.
-
 ### Running multiple worktrees in parallel
 
 The local build can be run from multiple git worktrees simultaneously. Each worktree

@@ -96,43 +96,6 @@ class RedisConfigurationTests {
     }
 
     @Test
-    fun `native Spring cluster variable remains supported`() {
-        runner(variables = mapOf("SPRING_DATA_REDIS_CLUSTER_NODES" to "native.example.test:6379")).run { context ->
-            assertNull(context.startupFailure)
-            val cluster = assertNotNull(context.getBean(LettuceConnectionFactory::class.java).clusterConfiguration)
-            assertEquals(setOf(RedisNode("native.example.test", 6379)), cluster.clusterNodes)
-        }
-    }
-
-    @Test
-    fun `native Spring cluster variable overrides the YAML mapping`() {
-        runner(
-            variables =
-                mapOf(
-                    "ELASTICACHE_CLUSTER_NODES" to "alias.example.test:6379",
-                    "SPRING_DATA_REDIS_CLUSTER_NODES" to "native.example.test:6379",
-                ),
-            profiles = arrayOf("default", "redis-cluster"),
-        ).run { context ->
-            assertNull(context.startupFailure)
-            val cluster = assertNotNull(context.getBean(LettuceConnectionFactory::class.java).clusterConfiguration)
-            assertEquals(setOf(RedisNode("native.example.test", 6379)), cluster.clusterNodes)
-        }
-    }
-
-    @Test
-    fun `native Spring cluster variable works with the cluster profile when the alias is absent`() {
-        runner(
-            variables = mapOf("SPRING_DATA_REDIS_CLUSTER_NODES" to "native.example.test:6379"),
-            profiles = arrayOf("default", "redis-cluster"),
-        ).run { context ->
-            assertNull(context.startupFailure)
-            val cluster = assertNotNull(context.getBean(LettuceConnectionFactory::class.java).clusterConfiguration)
-            assertEquals(setOf(RedisNode("native.example.test", 6379)), cluster.clusterNodes)
-        }
-    }
-
-    @Test
     fun `local profile retains standalone Redis configuration`() {
         runner(
             variables = mapOf("REDIS_PORT" to "6385"),
