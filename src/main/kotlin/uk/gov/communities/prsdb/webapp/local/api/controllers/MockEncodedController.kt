@@ -44,18 +44,13 @@ import java.util.concurrent.ConcurrentHashMap
  * API reference: https://docs.encoded.services/api-reference/v1
  * PayNow guide: https://docs.encoded.services/payment-flows/v1/paynow
  *
- * The mock PayNow page skips signing in and card entry: you choose which test card the agent enters, and it authorises
- * the order's GOV.UK Pay payment with that card, as Encoded does with the card details it collects. The payment result
- * comes from GOV.UK Pay's response. As Encoded does, it then posts the result back to the order's return URL:
- * automatically if the payment was accepted, otherwise when you choose to return to the merchant. You can also have
- * Encoded block the payment, so GOV.UK Pay isn't asked to authorise it.
+ * The mock PayNow page skips signing in and card entry: you choose a test card, and it authorises the order's GOV.UK Pay
+ * payment with it, as Encoded does. It then posts the result back to the order's return URL, automatically if the
+ * payment was accepted, otherwise when you choose to return to the merchant. Each order only has one transaction, as
+ * its one-time token can only be used once.
  *
- * The mock only processes one transaction per order, as the order's GOV.UK Pay one-time token can only be used once.
- * Revisiting PayNow shows that transaction's result again, with the same transaction ID, but doesn't return you
- * automatically.
- *
- * Encoded doesn't return the agent if they cancel or leave PayNow, or if the result is uncertain. To mock that, leave the
- * page without returning to the merchant.
+ * To mock Encoded not returning the agent (e.g. if they cancel or the result is uncertain), leave the page without
+ * returning to the merchant.
  */
 @Profile("local")
 @PrsdbRestController
@@ -135,8 +130,7 @@ class MockEncodedController(
         return htmlResponse(order.payNowPage(), PAGE_SANDBOX)
     }
 
-    // A GET, as Encoded's pages are cross-site to us and browsers only send our session cookie cross-site with GET
-    // navigations. A POST would arrive without it, and a session created for it would replace the user's.
+    // A GET, as Encoded's pages are cross-site to us, and browsers only send our session cookie cross-site with GETs
     @GetMapping("/paynow/{orderId}/transaction")
     fun transactionPage(
         @PathVariable orderId: String,
@@ -154,8 +148,7 @@ class MockEncodedController(
                     authorisation = payNowScenario.cardNumber?.let { authoriseGovUkPayPayment(order.oneTimeToken, it) },
                 )
             }
-        // Encoded only returns the agent automatically when the payment is accepted. We only do so the first time the
-        // page is shown, so going back to it doesn't return the agent again
+        // Only the first time the page is shown, so going back to it doesn't return the agent again
         val returnsAutomatically = isNewTransaction && transaction.result == ACCEPTED_RESULT && order.returnUrl != null
         return htmlResponse(
             order.transactionPage(transaction, isNewTransaction, returnsAutomatically),
@@ -399,7 +392,6 @@ class MockEncodedController(
 
     private class Transaction(
         val id: String,
-        // Null if Encoded blocked the payment, so didn't send it to GOV.UK Pay to authorise
         val authorisation: GovUkPayAuthorisation?,
     ) {
         val result: String
@@ -415,8 +407,6 @@ class MockEncodedController(
         val status: Int,
         val errorCode: String?,
     ) {
-        // GOV.UK Pay responds with a 204 once it authorises the payment, and a 402 if the card is declined. Any other
-        // response, such as a 500 when authorisation fails with an error or times out, is an error
         val result: String
             get() =
                 when (status) {
