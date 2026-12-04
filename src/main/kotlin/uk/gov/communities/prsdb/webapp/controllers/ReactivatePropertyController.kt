@@ -26,6 +26,7 @@ import uk.gov.communities.prsdb.webapp.constants.REACTIVATE_PROPERTY_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
+import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController.Companion.ACTING_AS_LANDLORD_PROPERTY_REACTIVATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController.Companion.PROPERTY_REACTIVATION_ROUTE
 import uk.gov.communities.prsdb.webapp.exceptions.PropertyOwnershipMismatchException
 import uk.gov.communities.prsdb.webapp.helpers.CertificateFilenameHelper
@@ -47,7 +48,7 @@ import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 
 @AllowIfLandlord
 @PrsdbController
-@RequestMapping(PROPERTY_REACTIVATION_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$PROPERTY_REACTIVATION_ROUTE")
+@RequestMapping(PROPERTY_REACTIVATION_ROUTE, ACTING_AS_LANDLORD_PROPERTY_REACTIVATION_ROUTE)
 class ReactivatePropertyController(
     private val propertyReactivationJourneyFactory: PropertyReactivationJourneyFactory,
     private val propertyOwnershipService: PropertyOwnershipService,
@@ -166,6 +167,7 @@ class ReactivatePropertyController(
 
     companion object {
         const val PROPERTY_REACTIVATION_ROUTE = "/$LANDLORD_PATH_SEGMENT/$REACTIVATE_PROPERTY_JOURNEY_URL/{propertyOwnershipId}"
+        const val ACTING_AS_LANDLORD_PROPERTY_REACTIVATION_ROUTE = "/$SYSTEM_OPERATOR_PATH_SEGMENT$PROPERTY_REACTIVATION_ROUTE"
 
         fun getPropertyReactivationBasePath(propertyOwnershipId: Long): String =
             UriTemplate(PROPERTY_REACTIVATION_ROUTE)

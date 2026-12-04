@@ -8,5 +8,8 @@ class ErrorSummary(
 ) : BaseComponent(parentLocator.locator(".govuk-error-summary")) {
     constructor(page: Page) : this(page.locator("html"))
 
+    val allErrorLinks: Locator
+        get() = locator.locator("li")
+
     fun errorLinks(text: String): Locator = locator.locator("li", Locator.LocatorOptions().setHasText(text))
 }
