@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.verify
@@ -15,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.GasS
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
+import uk.gov.communities.prsdb.webapp.services.UploadedFileIdService
 import uk.gov.communities.prsdb.webapp.services.VirusScanCallbackService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysTrueValidator
 
@@ -63,10 +65,8 @@ class UploadGasCertStepConfigTests {
 
     @Test
     fun `afterStepDataIsAdded uses the landlord id when property ownership id is not known`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "cert.pdf", "fileUploadId" to "42"),
-        )
+        val stepConfig = setupStepConfig(uploadedFileId = 42L)
+        whenever(mockState.getStepData(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "cert.pdf"))
         whenever(mockState.gasUploadMap).thenReturn(mapOf())
         whenever(mockState.getNextGasUploadMemberId()).thenReturn(1)
         whenever(memberIdService.getParameterOrNull()).thenReturn(null)
@@ -90,10 +90,8 @@ class UploadGasCertStepConfigTests {
 
     @Test
     fun `afterStepDataIsAdded uses the property ownership id when known`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "cert.pdf", "fileUploadId" to "42"),
-        )
+        val stepConfig = setupStepConfig(uploadedFileId = 42L)
+        whenever(mockState.getStepData(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "cert.pdf"))
         whenever(mockState.gasUploadMap).thenReturn(mapOf())
         whenever(mockState.getNextGasUploadMemberId()).thenReturn(1)
         whenever(memberIdService.getParameterOrNull()).thenReturn(null)
@@ -112,10 +110,8 @@ class UploadGasCertStepConfigTests {
 
     @Test
     fun `afterStepDataIsAdded updates existing entry when memberIdService returns a key`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "updated.pdf", "fileUploadId" to "55"),
-        )
+        val stepConfig = setupStepConfig(uploadedFileId = 55L)
+        whenever(mockState.getStepData(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "updated.pdf"))
         whenever(mockState.gasUploadMap).thenReturn(mapOf(3 to CertificateUpload(10L, "old.pdf")))
         whenever(memberIdService.getParameterOrNull()).thenReturn(3)
         stubStateForAfterStepDataIsAdded()
@@ -128,18 +124,28 @@ class UploadGasCertStepConfigTests {
         verify(mockState).highestAssignedGasMemberId = 3
     }
 
+    @Test
+    fun `afterStepDataIsAdded does nothing when no file was uploaded in this request`() {
+        val stepConfig = setupStepConfig()
+
+        stepConfig.afterStepDataIsAdded(mockState)
+
+        verifyNoInteractions(mockState, virusScanCallbackService)
+    }
+
     private fun stubStateForAfterStepDataIsAdded() {
         whenever(mockState.journeyId).thenReturn("test-journey-id")
         whenever(mockState.uploadGasCertStep).thenReturn(uploadGasCertStep)
         whenever(mockState.propertyOwnershipId).thenReturn(null)
     }
 
-    private fun setupStepConfig(): UploadGasCertStepConfig {
+    private fun setupStepConfig(uploadedFileId: Long? = null): UploadGasCertStepConfig {
         val stepConfig =
             UploadGasCertStepConfig(
                 virusScanCallbackService,
                 fileUploadCookieService,
                 memberIdService,
+                UploadedFileIdService().apply { recordUploadedFileId(uploadedFileId) },
             )
         stepConfig.urlPath = UploadGasCertStep.ROUTE_SEGMENT
         stepConfig.validator = AlwaysTrueValidator()

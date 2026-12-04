@@ -11,6 +11,7 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.ElectricalUploadCertificateFormModel
 import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
+import uk.gov.communities.prsdb.webapp.services.UploadedFileIdService
 import uk.gov.communities.prsdb.webapp.services.VirusScanCallbackService
 import kotlin.collections.set
 import kotlin.math.max
@@ -20,6 +21,7 @@ class UploadEicrStepConfig(
     private val virusScanCallbackService: VirusScanCallbackService,
     private val fileUploadCookieService: FileUploadCookieService,
     private val memberIdService: CollectionKeyParameterService,
+    private val uploadedFileIdService: UploadedFileIdService,
 ) : AbstractRequestableStepConfig<Complete, ElectricalUploadCertificateFormModel, ElectricalSafetyDetailState>() {
     override val formModelClass = ElectricalUploadCertificateFormModel::class
 
@@ -37,7 +39,7 @@ class UploadEicrStepConfig(
     override fun mode(state: ElectricalSafetyDetailState) = if (state.eicrUploadMap.isNotEmpty()) Complete.COMPLETE else null
 
     override fun afterStepDataIsAdded(state: ElectricalSafetyDetailState) {
-        getFormModelFromState(state).fileUploadId?.let { fileUploadId ->
+        uploadedFileIdService.getUploadedFileIdOrNull()?.let { fileUploadId ->
             virusScanCallbackService.saveVirusScanFailureEmail(
                 journeyId = state.journeyId,
                 fileUploadId = fileUploadId,

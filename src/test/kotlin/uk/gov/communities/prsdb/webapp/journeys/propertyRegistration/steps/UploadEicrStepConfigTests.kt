@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.Elec
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
+import uk.gov.communities.prsdb.webapp.services.UploadedFileIdService
 import uk.gov.communities.prsdb.webapp.services.VirusScanCallbackService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysTrueValidator
 
@@ -63,10 +64,8 @@ class UploadEicrStepConfigTests {
 
     @Test
     fun `afterStepDataIsAdded uses the landlord id when property ownership id is not known`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadEicrStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "cert.pdf", "fileUploadId" to "42"),
-        )
+        val stepConfig = setupStepConfig(uploadedFileId = 42L)
+        whenever(mockState.getStepData(UploadEicrStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "cert.pdf"))
         whenever(mockState.eicrUploadMap).thenReturn(mapOf())
         whenever(mockState.getNextEicrUploadMemberId()).thenReturn(1)
         whenever(memberIdService.getParameterOrNull()).thenReturn(null)
@@ -90,10 +89,8 @@ class UploadEicrStepConfigTests {
 
     @Test
     fun `afterStepDataIsAdded uses the property ownership id when known`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadEicrStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "cert.pdf", "fileUploadId" to "42"),
-        )
+        val stepConfig = setupStepConfig(uploadedFileId = 42L)
+        whenever(mockState.getStepData(UploadEicrStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "cert.pdf"))
         whenever(mockState.eicrUploadMap).thenReturn(mapOf())
         whenever(mockState.getNextEicrUploadMemberId()).thenReturn(1)
         whenever(memberIdService.getParameterOrNull()).thenReturn(null)
@@ -112,10 +109,8 @@ class UploadEicrStepConfigTests {
 
     @Test
     fun `afterStepDataIsAdded updates existing entry when memberIdService returns a key`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadEicrStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "updated.pdf", "fileUploadId" to "55"),
-        )
+        val stepConfig = setupStepConfig(uploadedFileId = 55L)
+        whenever(mockState.getStepData(UploadEicrStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "updated.pdf"))
         whenever(mockState.eicrUploadMap).thenReturn(mapOf(3 to CertificateUpload(10L, "old.pdf")))
         whenever(memberIdService.getParameterOrNull()).thenReturn(3)
         stubStateForAfterStepDataIsAdded()
@@ -134,12 +129,13 @@ class UploadEicrStepConfigTests {
         whenever(mockState.propertyOwnershipId).thenReturn(null)
     }
 
-    private fun setupStepConfig(): UploadEicrStepConfig {
+    private fun setupStepConfig(uploadedFileId: Long? = null): UploadEicrStepConfig {
         val stepConfig =
             UploadEicrStepConfig(
                 virusScanCallbackService,
                 fileUploadCookieService,
                 memberIdService,
+                UploadedFileIdService().apply { recordUploadedFileId(uploadedFileId) },
             )
         stepConfig.urlPath = UploadEicrStep.ROUTE_SEGMENT
         stepConfig.validator = AlwaysTrueValidator()

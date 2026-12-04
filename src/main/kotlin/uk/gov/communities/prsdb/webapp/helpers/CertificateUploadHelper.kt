@@ -16,12 +16,14 @@ import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.UploadCertificateFormModel
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
 import uk.gov.communities.prsdb.webapp.services.UploadService
+import uk.gov.communities.prsdb.webapp.services.UploadedFileIdService
 
 @PrsdbWebService
 class CertificateUploadHelper(
     private val fileUploadCookieService: FileUploadCookieService,
     private val uploadService: UploadService,
     private val validator: Validator,
+    private val uploadedFileIdService: UploadedFileIdService,
 ) {
     fun uploadFileAndReturnFormModel(
         uploadFileObjectKey: String,
@@ -41,6 +43,7 @@ class CertificateUploadHelper(
             } else {
                 null
             }
+        uploadedFileIdService.recordUploadedFileId(fileUploadId)
 
         fileInputIterator.discardRemainingFields()
 
@@ -48,7 +51,7 @@ class CertificateUploadHelper(
             .fromUploadedFile(
                 file,
                 request.contentLengthLong,
-                fileUploadId,
+                fileUploadId == null,
             ).toPageData()
     }
 
