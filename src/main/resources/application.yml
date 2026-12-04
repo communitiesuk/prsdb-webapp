@@ -177,9 +177,6 @@ cloudwatch-metrics:
     server-error-rate-metric: ${CLOUDWATCH_CLOUDFRONT_5XX_METRIC:5xxErrorRate}
     distribution-id: ${CLOUDFRONT_DISTRIBUTION_ID:}
 
-beta-feedback:
-  team-email-address: ${BETA_FEEDBACK_TEAM_EMAIL_ADDRESS}
-
 ff4j:
   web-console:
     enabled: false
