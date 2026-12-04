@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
+import org.springframework.security.core.context.SecurityContextImpl
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.context.bean.override.mockito.MockitoBean
@@ -25,11 +26,15 @@ import org.springframework.util.ResourceUtils
 import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
+import org.springframework.web.util.UriTemplate
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.REACTIVATE_PROPERTY_JOURNEY_URL
+import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
+import uk.gov.communities.prsdb.webapp.constants.ROLE_SYSTEM_OPERATOR
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
+import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController.Companion.ACTING_AS_LANDLORD_PROPERTY_REACTIVATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController.Companion.getPropertyReactivationBasePath
 import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController.Companion.getPropertyReactivationPath
 import uk.gov.communities.prsdb.webapp.exceptions.PropertyOwnershipMismatchException
@@ -46,6 +51,8 @@ import uk.gov.communities.prsdb.webapp.services.PaymentService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.PropertyReactivationService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
+import uk.gov.communities.prsdb.webapp.testHelpers.ActingAsLandlordTestHelper.Companion.createOneLoginToken
+import uk.gov.communities.prsdb.webapp.testHelpers.ActingAsLandlordTestHelper.Companion.createSession
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPaymentData.Companion.createReactivationPayment
 import java.time.LocalDate
@@ -147,6 +154,26 @@ class ReactivatePropertyControllerTests(
         whenever(mockStepLifecycleOrchestrator.getStepModelAndView()).thenReturn(placeholderModelAndView)
 
         mvc.get(getPropertyReactivationPath(propertyOwnershipId)).andExpect {
+            status { isOk() }
+        }
+    }
+
+    @Test
+    fun `getJourneyStep returns 200 for a system operator acting as a landlord of the inactive property`() {
+        // Arrange
+        val session =
+            createSession(
+                SecurityContextImpl(createOneLoginToken("system-operator-user-id", ROLE_SYSTEM_OPERATOR)),
+                actingAsUserId = "landlord-user-id",
+            )
+        whenever(userRolesService.getLandlordRolesForSubjectId("landlord-user-id")).thenReturn(listOf(ROLE_INDIVIDUAL_LANDLORD))
+        mockJourneySteps()
+        whenever(mockStepLifecycleOrchestrator.getStepModelAndView()).thenReturn(placeholderModelAndView)
+        val actingJourneyPath = UriTemplate(ACTING_AS_LANDLORD_PROPERTY_REACTIVATION_ROUTE).expand(propertyOwnershipId)
+        val actingInfoPath = "$actingJourneyPath/${ReactivationInfoStep.ROUTE_SEGMENT}"
+
+        // Act, Assert
+        mvc.get(actingInfoPath) { this.session = session }.andExpect {
             status { isOk() }
         }
     }

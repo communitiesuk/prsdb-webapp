@@ -11,6 +11,7 @@ import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LETTING_AGENT_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrganisationalLandlordUserInvitationController.Companion.ACCEPT_INVITATION_ROUTE
+import uk.gov.communities.prsdb.webapp.controllers.FailoverTestController.Companion.ERROR_500_URL_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.FailoverTestController.Companion.ERROR_501_URL_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.FailoverTestController.Companion.ERROR_502_URL_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.FailoverTestController.Companion.ERROR_503_URL_ROUTE
@@ -85,6 +86,7 @@ class LandlordRoutesActingAsLandlordMappingTests {
                 "/$LANDLORD_PATH_SEGMENT/$LETTING_AGENT_PATH_SEGMENT" to
                     "Letting agent pages belong to the letting agent; the delegating landlord still reaches the property " +
                     "through the landlord property routes",
+                ERROR_500_URL_ROUTE to "Failover test endpoint, not a landlord page",
                 ERROR_501_URL_ROUTE to "Failover test endpoint, not a landlord page",
                 ERROR_502_URL_ROUTE to "Failover test endpoint, not a landlord page",
                 ERROR_503_URL_ROUTE to "Failover test endpoint, not a landlord page",

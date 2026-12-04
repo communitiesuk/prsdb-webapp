@@ -142,6 +142,8 @@ class PaymentServiceTests {
     private val crossSiteEntryReturnUrl =
         "https://example.test/cross-site-entry/landlord/register-property/payment-return?journeyId=journey-123"
     private val reactivationReturnUrl = "https://example.test/landlord/reactivate-property/1/payment-return?journeyId=journey-123"
+    private val crossSiteEntryReactivationReturnUrl =
+        "https://example.test/cross-site-entry/landlord/reactivate-property/1/payment-return?journeyId=journey-123"
     private val reactivationQuote =
         PropertyPaymentQuote(amountInPence = 1234, quoteDate = LocalDate.of(2028, 1, 1), renewalDate = LocalDate.of(2028, 6, 1))
     private val email = "landlord@example.com"
@@ -1215,7 +1217,7 @@ class PaymentServiceTests {
         }
 
         @Test
-        fun `createPropertyRegistrationMotoPayment marks the payment for cancellation and rethrows when the Encoded order fails`() {
+        fun `createPropertyRegistrationMotoPayment rethrows an Encoded order failure after marking the payment for cancellation`() {
             // Arrange
             setUpIncompleteProperty()
             stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
@@ -1370,6 +1372,194 @@ class PaymentServiceTests {
                 paymentService.createPropertyReactivationPayment(PROPERTY_ID, journeyId, email, reactivationQuote.copy(amountInPence = 0))
             }
             verifyNoInteractions(mockGovUkPayClient, mockPaymentReconciliationService)
+        }
+    }
+
+    @Nested
+    inner class CreatePropertyReactivationMotoPaymentTests {
+        @Test
+        fun `createPropertyReactivationMotoPayment requests a MOTO payment for the quote with the landlord's email`() {
+            // Arrange
+            setUpInactivePropertyForCurrentLandlord()
+            stubPayingUser()
+            stubGovUkPayCreateMotoPayment()
+            whenever(mockPropertyOwnershipService.isPropertyOwnershipInactive(PROPERTY_ID)).thenReturn(true)
+            stubReactivationMotoPaymentReturnUrl()
+            stubEncodedPayNowOrder()
+
+            // Act
+            paymentService.createPropertyReactivationMotoPayment(PROPERTY_ID, journeyId, email, reactivationQuote)
+
+            // Assert
+            val requestCaptor = argumentCaptor<GovUkPayCreateMotoPaymentRequest>()
+            verify(mockGovUkPayClient).createMotoPayment(requestCaptor.capture())
+            val request = requestCaptor.firstValue
+            assertEquals(reactivationQuote.amountInPence, request.amount)
+            assertEquals("Reactivate your rental property", request.description)
+            assertEquals(email, request.email)
+            assertDoesNotThrow { UUID.fromString(request.reference) }
+            verify(mockGovUkPayClient, never()).createPayment(any())
+        }
+
+        @Test
+        fun `createPropertyReactivationMotoPayment saves a created MOTO payment for the property and payer`() {
+            // Arrange
+            val propertyOwnership = setUpInactivePropertyForCurrentLandlord()
+            val payingUser = stubPayingUser()
+            stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
+            whenever(mockPropertyOwnershipService.isPropertyOwnershipInactive(PROPERTY_ID)).thenReturn(true)
+            stubReactivationMotoPaymentReturnUrl()
+            stubEncodedPayNowOrder()
+
+            // Act
+            paymentService.createPropertyReactivationMotoPayment(PROPERTY_ID, journeyId, email, reactivationQuote)
+
+            // Assert
+            val payment = argumentCaptor<Payment>().also { verify(mockPaymentRepository).saveAndFlush(it.capture()) }.firstValue
+            assertEquals("new-payment-id", payment.paymentId)
+            assertTrue(payment.isMoto)
+            assertEquals(PaymentStatus.CREATED, payment.status)
+            assertEquals(reactivationQuote.amountInPence, payment.amountInPence)
+            assertEquals(reactivationQuote.quoteDate, payment.quoteDate)
+            assertEquals(reactivationQuote.renewalDate, payment.forPeriodEnding)
+            assertSame(propertyOwnership, payment.associatedProperty)
+            assertSame(payingUser, payment.payingUser)
+        }
+
+        @Test
+        fun `createPropertyReactivationMotoPayment creates an Encoded PayNow order once the payment is saved and returns its URL`() {
+            // Arrange
+            setUpInactivePropertyForCurrentLandlord()
+            stubPayingUser()
+            stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
+            whenever(mockPropertyOwnershipService.isPropertyOwnershipInactive(PROPERTY_ID)).thenReturn(true)
+            stubReactivationMotoPaymentReturnUrl()
+            stubEncodedPayNowOrder()
+
+            // Act
+            val result = paymentService.createPropertyReactivationMotoPayment(PROPERTY_ID, journeyId, email, reactivationQuote)
+
+            // Assert
+            assertEquals(PaymentCreationResult.NewPayment(PAY_NOW_URL), result)
+            val requestCaptor = argumentCaptor<GovUkPayCreateMotoPaymentRequest>()
+            verify(mockGovUkPayClient).createMotoPayment(requestCaptor.capture())
+            val reference = requestCaptor.firstValue.reference
+            verify(mockAbsoluteUrlProvider).buildPropertyReactivationPaymentReturnUri(PROPERTY_ID, journeyId, reference)
+            val inOrder = inOrder(mockPaymentRepository, mockPropertyOwnershipService, mockEncodedOrderService)
+            inOrder.verify(mockPaymentRepository).saveAndFlush(any<Payment>())
+            inOrder.verify(mockPropertyOwnershipService).isPropertyOwnershipInactive(PROPERTY_ID)
+            inOrder.verify(mockEncodedOrderService).createPayNowOrder(
+                reactivationQuote.amountInPence,
+                reference,
+                "Reactivate your rental property",
+                "new-payment-id",
+                ONE_TIME_TOKEN,
+                crossSiteEntryReactivationReturnUrl,
+            )
+        }
+
+        @Test
+        fun `createPropertyReactivationMotoPayment throws without calling GOV UK Pay when nothing is due`() {
+            // Act, Assert
+            assertThrows<IllegalStateException> {
+                paymentService.createPropertyReactivationMotoPayment(
+                    PROPERTY_ID,
+                    journeyId,
+                    email,
+                    reactivationQuote.copy(amountInPence = 0),
+                )
+            }
+            verifyNoInteractions(mockGovUkPayClient, mockPaymentReconciliationService, mockEncodedOrderService)
+        }
+
+        @Test
+        fun `createPropertyReactivationMotoPayment cancels the property's created payment before creating a new one`() {
+            // Arrange
+            setUpInactivePropertyForCurrentLandlord()
+            stubPayingUser()
+            whenever(mockPaymentReconciliationService.cancelCreatedPaymentForProperty(PROPERTY_ID)).thenReturn(PaymentStatus.CANCELLED)
+            stubGovUkPayCreateMotoPayment()
+            whenever(mockPropertyOwnershipService.isPropertyOwnershipInactive(PROPERTY_ID)).thenReturn(true)
+            stubReactivationMotoPaymentReturnUrl()
+            stubEncodedPayNowOrder()
+
+            // Act
+            paymentService.createPropertyReactivationMotoPayment(PROPERTY_ID, journeyId, email, reactivationQuote)
+
+            // Assert
+            val inOrder = inOrder(mockPaymentReconciliationService, mockGovUkPayClient)
+            inOrder.verify(mockPaymentReconciliationService).cancelCreatedPaymentForProperty(PROPERTY_ID)
+            inOrder.verify(mockGovUkPayClient).createMotoPayment(any())
+        }
+
+        @Test
+        fun `createPropertyReactivationMotoPayment throws without a new payment when the payment it cancels has succeeded`() {
+            // Arrange
+            setUpInactivePropertyForCurrentLandlord()
+            whenever(mockPaymentReconciliationService.cancelCreatedPaymentForProperty(PROPERTY_ID)).thenReturn(PaymentStatus.SUCCEEDED)
+
+            // Act, Assert
+            assertThrows<PropertyAlreadyReactivatedException> {
+                paymentService.createPropertyReactivationMotoPayment(PROPERTY_ID, journeyId, email, reactivationQuote)
+            }
+            verifyNoInteractions(mockGovUkPayClient, mockEncodedOrderService)
+        }
+
+        @Test
+        fun `createPropertyReactivationMotoPayment cancels the new MOTO payment when another payment was saved first`() {
+            // Arrange
+            setUpInactivePropertyForCurrentLandlord()
+            stubPayingUser()
+            stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
+            whenever(mockPaymentRepository.saveAndFlush(any<Payment>()))
+                .thenThrow(constraintViolation("uc_payment_one_created_per_property"))
+
+            // Act
+            val result = paymentService.createPropertyReactivationMotoPayment(PROPERTY_ID, journeyId, email, reactivationQuote)
+
+            // Assert
+            assertEquals(PaymentCreationResult.ConcurrentPaymentStarted, result)
+            verify(mockGovUkPayClient).cancelPayment("new-payment-id", GovUkPayAccount.MOTO)
+            verify(mockPropertyOwnershipService, never()).isPropertyOwnershipInactive(any())
+            verifyNoInteractions(mockEncodedOrderService)
+        }
+
+        @Test
+        fun `createPropertyReactivationMotoPayment cancels its payment and throws when the property was reactivated meanwhile`() {
+            // Arrange
+            setUpInactivePropertyForCurrentLandlord()
+            stubPayingUser()
+            stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
+            whenever(mockPropertyOwnershipService.isPropertyOwnershipInactive(PROPERTY_ID)).thenReturn(false)
+
+            // Act, Assert
+            assertThrows<PropertyAlreadyReactivatedException> {
+                paymentService.createPropertyReactivationMotoPayment(PROPERTY_ID, journeyId, email, reactivationQuote)
+            }
+            verify(mockPaymentReconciliationService).markForCancellation("new-payment-id")
+            verifyNoInteractions(mockEncodedOrderService)
+        }
+
+        @Test
+        fun `createPropertyReactivationMotoPayment rethrows an Encoded order failure after marking the payment for cancellation`() {
+            // Arrange
+            setUpInactivePropertyForCurrentLandlord()
+            stubPayingUser()
+            stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
+            whenever(mockPropertyOwnershipService.isPropertyOwnershipInactive(PROPERTY_ID)).thenReturn(true)
+            stubReactivationMotoPaymentReturnUrl()
+            val orderFailure = EncodedException("Encoded is unavailable")
+            whenever(mockEncodedOrderService.createPayNowOrder(any(), any(), any(), any(), any(), any())).thenThrow(orderFailure)
+
+            // Act
+            val exception =
+                assertThrows<EncodedException> {
+                    paymentService.createPropertyReactivationMotoPayment(PROPERTY_ID, journeyId, email, reactivationQuote)
+                }
+
+            // Assert
+            assertSame(orderFailure, exception)
+            verify(mockPaymentReconciliationService).markForCancellation("new-payment-id")
         }
     }
 
@@ -2149,6 +2339,12 @@ class PaymentServiceTests {
     private fun stubReactivationPaymentReturnUrl() {
         whenever(mockAbsoluteUrlProvider.buildPropertyReactivationPaymentReturnUri(eq(PROPERTY_ID), eq(journeyId), any()))
             .thenReturn(URI(reactivationReturnUrl))
+    }
+
+    private fun stubReactivationMotoPaymentReturnUrl() {
+        stubReactivationPaymentReturnUrl()
+        whenever(mockAbsoluteUrlProvider.buildCrossSiteEntryUri(URI(reactivationReturnUrl)))
+            .thenReturn(URI(crossSiteEntryReactivationReturnUrl))
     }
 
     private fun setUpInactivePropertyForCurrentLandlord(): PropertyOwnership {

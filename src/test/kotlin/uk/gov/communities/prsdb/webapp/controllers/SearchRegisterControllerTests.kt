@@ -16,6 +16,7 @@ import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
+import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.NUL_CHARACTER
 import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_LANDLORDS_SEARCH_PAGE
 import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_PROPERTIES_SEARCH_PAGE
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
@@ -344,5 +345,21 @@ class SearchRegisterControllerTests(
             eq(MAX_ENTRIES_IN_PROPERTIES_SEARCH_PAGE),
             eq(true),
         )
+    }
+
+    @Test
+    @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+    fun `searchForLandlords returns 400 when the search term contains a NUL character`() {
+        mvc.get(SearchRegisterController.SEARCH_LANDLORD_URL) { param("searchTerm", "a\u0000b") }.andExpect {
+            status { isBadRequest() }
+        }
+    }
+
+    @Test
+    @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+    fun `searchForProperties returns 400 when the search term contains a NUL character`() {
+        mvc.get(SearchRegisterController.SEARCH_PROPERTY_URL) { param("searchTerm", "a${NUL_CHARACTER}0b") }.andExpect {
+            status { isBadRequest() }
+        }
     }
 }

@@ -195,6 +195,7 @@ import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 import uk.gov.communities.prsdb.webapp.services.FileDownloader
 import uk.gov.communities.prsdb.webapp.services.PaymentReferenceParameterService
 import uk.gov.communities.prsdb.webapp.services.PaymentService
+import uk.gov.communities.prsdb.webapp.testHelpers.MotoPaymentTestHelper
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyStateSessionBuilder
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockEpcData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockGovUkPayData
@@ -628,17 +629,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         page: Page,
     ) {
         featureFlagManager.enableFeature(ACT_AS_LANDLORD)
-        whenever(govUkPayClient.createMotoPayment(any())).thenAnswer { invocation ->
-            val request = invocation.getArgument<GovUkPayCreateMotoPaymentRequest>(0)
-            MockGovUkPayData.createGovUkPayCreatedMotoPayment(
-                paymentId = "test-moto-payment",
-                amount = request.amount,
-                reference = request.reference,
-                oneTimeToken = "test-one-time-token",
-            )
-        }
-        val payNowUrl = "https://paynow.encoded.test/orders/test-order"
-        whenever(encodedClient.createOrder(any())).thenReturn(EncodedOrder("test-order", EncodedOrderLinks(paynow = payNowUrl)))
+        MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
         val actedAsLandlordId = 2L
         val actedAsLandlordUserId = "urn:fdc:gov.uk:2022:ABCDE"
 
@@ -649,7 +640,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val journeyId = ensureIncompletePropertyExistsForCurrentJourney(page, actedAsLandlordUserId)
 
         // Playwright can't route redirected requests, so this checks the browser is sent to the PayNow page (which doesn't resolve)
-        page.waitForRequest(payNowUrl) { paymentSummaryPage.form.submit() }
+        page.waitForRequest(MotoPaymentTestHelper.PAY_NOW_URL) { paymentSummaryPage.form.submit() }
 
         verify(govUkPayClient, never()).createPayment(any())
         val motoRequestCaptor = argumentCaptor<GovUkPayCreateMotoPaymentRequest>()
@@ -661,7 +652,10 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         verify(encodedClient).createOrder(orderRequestCaptor.capture())
         val orderRequest = orderRequestCaptor.firstValue
         assertEquals(motoRequest.reference, orderRequest.ref)
-        assertEquals(EncodedGovUkPayAttributes("test-moto-payment", "test-one-time-token"), orderRequest.attributes.govUkPay)
+        assertEquals(
+            EncodedGovUkPayAttributes(MotoPaymentTestHelper.MOTO_PAYMENT_ID, MotoPaymentTestHelper.MOTO_ONE_TIME_TOKEN),
+            orderRequest.attributes.govUkPay,
+        )
         assertEquals(
             "http://localhost:$port$CROSS_SITE_ENTRY_ROUTE${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/" +
                 "${PaymentReturnStep.ROUTE_SEGMENT}?${JourneyIdProvider.PARAMETER_NAME}=$journeyId" +
@@ -679,15 +673,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         featureFlagManager.enableFeature(ACT_AS_LANDLORD)
         // Stops the poller redirecting away from the payment return page
         stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
-        whenever(govUkPayClient.createMotoPayment(any())).thenAnswer { invocation ->
-            val request = invocation.getArgument<GovUkPayCreateMotoPaymentRequest>(0)
-            MockGovUkPayData.createGovUkPayCreatedMotoPayment(
-                paymentId = "test-moto-payment",
-                amount = request.amount,
-                reference = request.reference,
-                oneTimeToken = "test-one-time-token",
-            )
-        }
+        MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
         // Another site, so the browser doesn't send the SameSite=Lax session cookie with its POST. It's http so the browser
         // doesn't warn about a secure page's form posting to the (http) app.
         val payNowUrl = "http://paynow.encoded.test/orders/test-order"
@@ -735,7 +721,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         }
         assertPageIs(page, PaymentReturnFormPagePropertyRegistration::class)
         assertEquals(sessionCookie, page.context().cookies().single { it.name == "SESSION" }.value)
-        verify(govUkPayClient, timeout(10_000).atLeastOnce()).getPayment("test-moto-payment", GovUkPayAccount.MOTO)
+        verify(govUkPayClient, timeout(10_000).atLeastOnce()).getPayment(MotoPaymentTestHelper.MOTO_PAYMENT_ID, GovUkPayAccount.MOTO)
         verify(govUkPayClient, never()).getPayment(any(), eq(GovUkPayAccount.ONLINE))
     }
 
