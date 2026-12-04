@@ -83,6 +83,8 @@ class OsDownloadsClient(
     }
 
     // HttpRequest.timeout's coverage differs between JDK versions, so we enforce a deadline for metadata responses.
+    // Unlike file downloads, readTimeout here limits the whole request (connecting, headers and body), not each read.
+    // Metadata responses are small, so this is enough time for a responsive server.
     private fun <T> sendWithTimeout(
         request: HttpRequest,
         bodyHandler: HttpResponse.BodyHandler<T>,
