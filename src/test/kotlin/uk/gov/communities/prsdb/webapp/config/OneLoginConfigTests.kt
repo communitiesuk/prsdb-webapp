@@ -18,11 +18,13 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertTimeoutPreemptively
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.core.NestedExceptionUtils
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest
 import org.springframework.security.oauth2.client.registration.ClientRegistration
 import org.springframework.security.oauth2.core.AuthorizationGrantType
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationExchange
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest
@@ -109,6 +111,30 @@ class OneLoginConfigTests {
             // Assert
             assertInstanceOf(HttpTimeoutException::class.java, NestedExceptionUtils.getMostSpecificCause(exception))
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["", " "])
+    fun `idTokenDecoderFactory rejects a client registration with a blank JWK set URI`(jwkSetUri: String) {
+        // Arrange
+        val clientRegistration =
+            ClientRegistration
+                .withRegistrationId("one-login")
+                .clientId("client-id")
+                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                .redirectUri("http://localhost/login/oauth2/code/one-login")
+                .authorizationUri("http://localhost/authorize")
+                .tokenUri("http://localhost/token")
+                .jwkSetUri(jwkSetUri)
+                .build()
+        val decoderFactory = createConfig().idTokenDecoderFactory()
+
+        // Act
+        val exception =
+            assertThrows(OAuth2AuthenticationException::class.java) { decoderFactory.createDecoder(clientRegistration) }
+
+        // Assert
+        assertEquals("missing_signature_verifier", exception.error.errorCode)
     }
 
     @ParameterizedTest

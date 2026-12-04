@@ -88,11 +88,12 @@ class OneLoginConfig(
     fun idTokenDecoderFactory(): JwtDecoderFactory<ClientRegistration> {
         val jwkSetRestOperations = RestTemplate(externalHttpClientConfig.createRequestFactory())
         return JwtDecoderFactory { clientRegistration ->
-            val jwkSetUri =
-                clientRegistration.providerDetails.jwkSetUri
-                    ?: throw OAuth2AuthenticationException(
-                        OAuth2Error("missing_signature_verifier", "No JWK set URI for ${clientRegistration.registrationId}", null),
-                    )
+            val jwkSetUri = clientRegistration.providerDetails.jwkSetUri
+            if (jwkSetUri.isNullOrBlank()) {
+                throw OAuth2AuthenticationException(
+                    OAuth2Error("missing_signature_verifier", "No JWK set URI for ${clientRegistration.registrationId}", null),
+                )
+            }
             NimbusJwtDecoder
                 .withJwkSetUri(jwkSetUri)
                 .jwsAlgorithm(idTokenSignatureAlgorithm(clientRegistration))
