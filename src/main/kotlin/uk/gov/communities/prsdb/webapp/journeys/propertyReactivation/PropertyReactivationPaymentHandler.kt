@@ -24,6 +24,7 @@ class PropertyReactivationPaymentHandler(
         paymentService.createPropertyReactivationPayment(
             state.propertyOwnershipId,
             state.journeyId,
+            // TODO PDJB-1952: Decide how to handle a missing email in the GOV.UK Pay payment request.
             currentUserService.getCurrentEmail(),
             quote,
         )
