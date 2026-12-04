@@ -38,6 +38,8 @@ class JourneyStepTests {
 
     class TestListFormModel : FormModel {
         var items: MutableList<String?> = mutableListOf()
+
+        var readOnlyItems: List<String> = emptyList()
     }
 
     companion object {
@@ -239,6 +241,16 @@ class JourneyStepTests {
 
         // Act & Assert
         val exception = assertThrows<ResponseStatusException> { step.validateSubmittedData(mapOf(fieldName to "value")) }
+        assertEquals(HttpStatus.BAD_REQUEST, exception.statusCode)
+    }
+
+    @Test
+    fun `validateSubmittedData throws a 400 when an indexed field is a read-only list`() {
+        // Arrange
+        val step = initialisedListFormModelStep()
+
+        // Act & Assert
+        val exception = assertThrows<ResponseStatusException> { step.validateSubmittedData(mapOf("readOnlyItems[0]" to "value")) }
         assertEquals(HttpStatus.BAD_REQUEST, exception.statusCode)
     }
 

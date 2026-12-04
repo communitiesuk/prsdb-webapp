@@ -29,13 +29,16 @@ private fun rejectingUnbindableRequestData(applyPropertyValues: () -> Unit) {
     try {
         applyPropertyValues()
     } catch (ex: InvalidPropertyException) {
-        // e.g. "feedback[0]" when feedback is a String
+        // e.g. "feedback[0]=x" when feedback is a String
         throw badRequest(ex)
     } catch (ex: IndexOutOfBoundsException) {
-        // e.g. "billsIncluded[-1]"
+        // e.g. "billsIncluded[-1]=x"
         throw badRequest(ex)
     } catch (ex: NumberFormatException) {
-        // e.g. "billsIncluded[abc]"
+        // e.g. "billsIncluded[abc]=x"
+        throw badRequest(ex)
+    } catch (ex: UnsupportedOperationException) {
+        // e.g. "existingFreeholderEmails[0]=x" when existingFreeholderEmails is a read-only List (it's set up by the validator, not POST)
         throw badRequest(ex)
     }
 }
