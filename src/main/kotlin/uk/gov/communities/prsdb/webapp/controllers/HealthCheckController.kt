@@ -25,7 +25,7 @@ class HealthCheckController(
 
     companion object {
         const val HEALTHCHECK_ROUTE = "/$HEALTHCHECK_PATH_SEGMENT"
-        const val HEALTHCHECK_HEADER_NAME = "PRSDB-Healthcheck"
-        const val HEALTHCHECK_HEADER_VALUE = "alive"
+        const val HEALTHCHECK_HEADER_NAME = "Alive"
+        const val HEALTHCHECK_HEADER_VALUE = "true"
     }
 }
