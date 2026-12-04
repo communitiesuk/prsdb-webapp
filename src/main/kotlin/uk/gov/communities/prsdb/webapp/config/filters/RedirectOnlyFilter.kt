@@ -17,15 +17,15 @@ class RedirectOnlyFilter : OncePerRequestFilter() {
         response: HttpServletResponse,
         filterChain: FilterChain,
     ) {
-        val replaceableResponse = ReplaceableResponseWrapper(response)
+        val uncommittableResponse = UncommittableEmptyResponseWrapper(response)
         try {
-            filterChain.doFilter(request, replaceableResponse)
+            filterChain.doFilter(request, uncommittableResponse)
         } catch (exception: Exception) {
             logger.error("Exception handling ${request.method} ${request.requestURI}", exception)
         }
 
-        if (!replaceableResponse.isRedirect()) {
-            val errorStatus = replaceableResponse.status.takeIf { it >= 400 } ?: HttpServletResponse.SC_INTERNAL_SERVER_ERROR
+        if (!uncommittableResponse.isRedirect()) {
+            val errorStatus = uncommittableResponse.status.takeIf { it >= 400 } ?: HttpServletResponse.SC_INTERNAL_SERVER_ERROR
             response.reset()
             // Not sendError, as the error page would use the session
             response.status = errorStatus
@@ -33,7 +33,7 @@ class RedirectOnlyFilter : OncePerRequestFilter() {
     }
 
     // Sets errors as plain statuses and discards the body, so the response isn't committed and can still be replaced
-    private class ReplaceableResponseWrapper(
+    private class UncommittableEmptyResponseWrapper(
         response: HttpServletResponse,
     ) : HttpServletResponseWrapper(response) {
         fun isRedirect(): Boolean = status in 300..399 && getHeader(HttpHeaders.LOCATION) != null
