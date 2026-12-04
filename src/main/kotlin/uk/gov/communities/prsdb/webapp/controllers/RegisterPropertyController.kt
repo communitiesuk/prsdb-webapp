@@ -126,10 +126,11 @@ class RegisterPropertyController(
         val provideMissingDetails =
             hasProvideMissingDetails(isOccupied, propertyOwnership, propertyCompliance)
 
+        model.addAttribute("hasMissingDetails", provideMissingDetails)
+
         val delegatedToLettingAgent = propertyOwnershipService.hasLettingAgent(propertyOwnership.id)
         model.addAttribute("delegatedToLettingAgent", delegatedToLettingAgent)
 
-        model.addAttribute("showProvideMissingDetailsStep", provideMissingDetails && !delegatedToLettingAgent)
         model.addAttribute(
             "hasPendingJointLandlords",
             jointLandlordInvitationService.getPendingInvitations(propertyOwnership).isNotEmpty(),

@@ -31,13 +31,13 @@
             <dl th:replace="~{fragments/summaryList :: summaryList(${paymentSummaryViewModel.rows})}"></dl>
         </th:block>
 
-        <th:block th:if="${showProvideMissingDetailsStep or delegatedToLettingAgent or hasPendingJointLandlords}">
+        <th:block th:if="${hasMissingDetails or delegatedToLettingAgent or hasPendingJointLandlords}">
             <h2 class="govuk-heading-m"
                 th:text="#{registerProperty.confirmation.stepsLeft.heading}">
                 registerProperty.confirmation.stepsLeft.heading
             </h2>
             <ol class="govuk-list govuk-list--number govuk-list--spaced">
-                <li id="provide-missing-details-step" class="govuk-!-font-weight-bold" th:if="${showProvideMissingDetailsStep}">
+                <li id="provide-missing-details-step" class="govuk-!-font-weight-bold" th:if="${hasMissingDetails and !delegatedToLettingAgent}">
                     <span th:text="#{registerProperty.confirmation.stepsLeft.provideMissingDetails.heading}">registerProperty.confirmation.stepsLeft.provideMissingDetails.heading</span>
                     <p class="govuk-body">
                         <span th:remove="tag" th:utext="#{registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.beforeLink(${completeByDate})}">registerProperty.confirmation.stepsLeft.provideMissingDetails.paragraph.beforeLink</span>

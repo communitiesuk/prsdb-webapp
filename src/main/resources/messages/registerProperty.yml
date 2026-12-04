@@ -14,7 +14,7 @@ confirmation:
     provideMissingDetails:
       heading: Provide any missing details
       paragraph:
-        beforeLink: Provide anything you marked as ‘Provide this later’ before <strong>{0}</strong>. Add these details by going to the
+        beforeLink: Provide anything you marked as <strong>Provide this later</strong> before <strong>{0}</strong>. Add these details by going to the
         link: property registration
         afterLink: .
     lettingAgent:
@@ -22,7 +22,7 @@ confirmation:
       paragraph: They must provide these details by <strong>{0}</strong>. We’ve sent an email asking them to provide these details. We’ll send you an email when they provide any information.
     jointLandlords:
       heading: Joint landlords must add themselves to this registration
-      paragraph: They need to use the join link we’ve sent them within <strong>{0} days</strong>.
+      paragraph: They need to use the join link we’ve sent them within {0} days.
   goToDashboard: Go to dashboard
   registerAnotherProperty: Register another property
   landlordAccount:
@@ -69,7 +69,6 @@ deleteIncompleteProperties:
       two: 'If you want to register the property, you will need to add any details about the property again.'
     button:
       text: Return to incomplete properties
-submitRegistration: Submit and pay
 confirmMissingCompliance:
   areYouSure:
     heading: Are you sure you want to submit this registration?
