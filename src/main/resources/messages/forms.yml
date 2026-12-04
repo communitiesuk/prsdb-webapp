@@ -98,7 +98,7 @@ orgEmail:
   fieldSetHint: We’ll send notifications about your landlord and property registrations to this email address
 name:
   fieldSetHeading: What is your full name?
-  fieldSetHint: Enter your name as it’s written on your passport or driving licence.
+  fieldSetHint: Enter your name as it’s written on your passport or driving licence
   error:
     missing: You must enter your full name
 orgName:
@@ -384,8 +384,6 @@ update:
     body: We’ll use this to send you information and updates.
     insetText: This will not change any email addresses we show to councils on your property registrations. Check your registrations are correct after making this update.
     fieldSetHeading: What is your updated email address?
-  name:
-    fieldSetHeading: Update your full name
   phoneNumber:
     fieldSetHeading: What is your updated phone number?
   dateOfBirth:
