@@ -19,8 +19,9 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentReturnStep
  * browser requests with a GET and the session cookie. That page applies the usual access rules, feature flags and
  * validation, and does the work.
  *
- * The endpoints mustn't fail, as an error page would use the session, so they don't read any parameters and aren't
- * feature flagged (flag overrides are stored in the session).
+ * Any other POST is redirected home. The endpoints mustn't fail, as RedirectOnlyFilter replaces any response that isn't a
+ * redirect with a bodiless error, so they don't read any parameters and aren't feature flagged (flag overrides are stored
+ * in the session).
  */
 @PrsdbController
 @RequestMapping(CROSS_SITE_ENTRY_ROUTE)
@@ -34,6 +35,9 @@ class CrossSiteEntryController {
         val destination = request.requestURI.removePrefix(CROSS_SITE_ENTRY_ROUTE) + queryString
         return ResponseEntity.status(HttpStatus.SEE_OTHER).header(HttpHeaders.LOCATION, destination).build()
     }
+
+    @PostMapping("/**")
+    fun redirectToHome(): ResponseEntity<Unit> = ResponseEntity.status(HttpStatus.SEE_OTHER).header(HttpHeaders.LOCATION, "/").build()
 
     companion object {
         const val CROSS_SITE_ENTRY_ROUTE = "/$CROSS_SITE_ENTRY_PATH_SEGMENT"

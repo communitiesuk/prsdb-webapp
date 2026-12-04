@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.http.HttpHeaders
 import org.springframework.test.web.servlet.MockHttpServletRequestDsl
+import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.web.context.WebApplicationContext
 import uk.gov.communities.prsdb.webapp.controllers.CrossSiteEntryController.Companion.CROSS_SITE_ENTRY_ROUTE
@@ -76,5 +77,28 @@ class CrossSiteEntryControllerTests(
                 }.andReturn()
 
         assertNull(result.request.getSession(false))
+    }
+
+    @Test
+    fun `a GET to a cross-site entry route is forbidden with the security headers`() {
+        mvc
+            .get("$CROSS_SITE_ENTRY_ROUTE$registrationPaymentReturnPath$returnQueryString")
+            .andExpect {
+                status { isForbidden() }
+                header {
+                    exists("Content-Security-Policy")
+                    exists("Permissions-Policy")
+                }
+            }
+    }
+
+    @Test
+    fun `a POST to an unknown cross-site entry route redirects to the home page`() {
+        mvc
+            .post("$CROSS_SITE_ENTRY_ROUTE/unknown-path") { encodedReturnFields() }
+            .andExpect {
+                status { isSeeOther() }
+                header { string(HttpHeaders.LOCATION, "/") }
+            }
     }
 }
