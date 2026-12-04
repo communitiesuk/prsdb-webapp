@@ -17,8 +17,9 @@ class PropertyWithProvideLaterTasksPersistenceTests :
     @Autowired
     private lateinit var propertyOwnershipRepository: PropertyOwnershipRepository
 
+    @Suppress("ktlint:standard:max-line-length")
     @Test
-    fun `returns active properties created before the cutoff where any provide later status is true`() {
+    fun `returns active properties created before the cutoff that have been occupied since registration and have any true provide later status`() {
         assertThat(propertyOwnershipRepository.findActivePropertyIdsWithAnyProvideLaterTaskCreatedBefore(cutoff()))
             .containsExactlyInAnyOrderElementsOf(ELIGIBLE_PROPERTY_IDS)
     }

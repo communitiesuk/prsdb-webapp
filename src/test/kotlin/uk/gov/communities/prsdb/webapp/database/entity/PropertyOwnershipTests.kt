@@ -172,24 +172,21 @@ class PropertyOwnershipTests {
 
     @Test
     fun `provideLaterDeadline is the registration date plus the deadline period when occupied since registration`() {
-        val registrationDate = LocalDate.of(2025, 1, 15)
+        val registrationInstant = LocalDate.of(2025, 1, 15).atStartOfDay(DateTimeHelper.UK_ZONE).toInstant()
         val property =
             MockLandlordData.createOccupiedPropertyOwnership(
-                createdDate = registrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant(),
-                lastOccupiedDate = registrationDate,
+                createdDate = registrationInstant,
             )
 
-        assertEquals(registrationDate.plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()), property.provideLaterDeadline)
+        assertEquals(
+            registrationInstant.atZone(DateTimeHelper.UK_ZONE).toLocalDate().plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()),
+            property.provideLaterDeadline,
+        )
     }
 
     @Test
     fun `provideLaterDeadline is null when the property became occupied after registration`() {
-        val registrationDate = LocalDate.of(2025, 1, 15)
-        val property =
-            MockLandlordData.createOccupiedPropertyOwnership(
-                createdDate = registrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant(),
-                lastOccupiedDate = registrationDate.plusDays(30),
-            )
+        val property = MockLandlordData.createOccupiedPropertyOwnership(hasOccupancyBeenUpdated = true)
 
         assertNull(property.provideLaterDeadline)
     }
@@ -199,6 +196,27 @@ class PropertyOwnershipTests {
         val property = MockLandlordData.createUnoccupiedPropertyOwnership()
 
         assertNull(property.provideLaterDeadline)
+    }
+
+    @Test
+    fun `hasBeenOccupiedSinceRegistration is true when occupied and occupancy has not been changed`() {
+        val property = MockLandlordData.createOccupiedPropertyOwnership()
+
+        assertTrue(property.hasBeenOccupiedSinceRegistration)
+    }
+
+    @Test
+    fun `hasBeenOccupiedSinceRegistration is false when occupied and occupancy has been changed`() {
+        val property = MockLandlordData.createOccupiedPropertyOwnership(hasOccupancyBeenUpdated = true)
+
+        assertFalse(property.hasBeenOccupiedSinceRegistration)
+    }
+
+    @Test
+    fun `hasBeenOccupiedSinceRegistration is false when the property is unoccupied`() {
+        val property = MockLandlordData.createPropertyOwnership()
+
+        assertFalse(property.hasBeenOccupiedSinceRegistration)
     }
 
     @Test

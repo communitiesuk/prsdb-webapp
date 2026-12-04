@@ -683,7 +683,7 @@ class PropertyDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getPropertyDetails includes letting agent panel when an agent exists`() {
-            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true)
+            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true, hasOccupancyBeenUpdated = true)
             val lettingAgentAccess = LettingAgentAccess(UUID.randomUUID(), "agent@example.com", propertyOwnership)
 
             whenever(propertyOwnershipService.getLettingAgentAccess(propertyOwnership.id))
@@ -706,7 +706,7 @@ class PropertyDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getPropertyDetails shows delegate panel when no agent assigned`() {
-            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true)
+            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true, hasOccupancyBeenUpdated = true)
 
             whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
                 .thenReturn(propertyOwnership)
@@ -726,7 +726,7 @@ class PropertyDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getPropertyDetails shows the delegate to letting agent link for an occupied property`() {
-            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true)
+            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true, hasOccupancyBeenUpdated = true)
 
             whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
                 .thenReturn(propertyOwnership)
@@ -761,7 +761,7 @@ class PropertyDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getPropertyDetails includes letting agent panel link when property is occupied and not delegated`() {
-            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true)
+            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true, hasOccupancyBeenUpdated = true)
 
             whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
                 .thenReturn(propertyOwnership)
