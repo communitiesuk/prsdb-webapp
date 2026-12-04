@@ -36,6 +36,7 @@ The application uses a **3-tier OAuth2 security setup** with GOV.UK One Login, o
 | Filter | Purpose | Positioned |
 |--------|---------|-----------|
 | `CSPNonceFilter` | Generates per-request nonce for Content Security Policy | Before `HeaderWriterFilter` |
+| `ErrorDispatchHeaderWriterFilter` | Writes our security headers (CSP, Permissions-Policy, Cache-Control, etc.) on error dispatches, which Spring's `HeaderWriterFilter` skips | After `HeaderWriterFilter` (default chain) |
 | `OauthTokenSecondaryValidatingFilter` | Validates OAuth2 token acceptability | After `SecurityContextHolderFilter` |
 | `MultipartFormDataFilter` | Extracts CSRF token from multipart form data | Before `CsrfFilter` |
 | `InvalidCoreIdentityFilter` | Catches identity verification failures | After OAuth validation |
