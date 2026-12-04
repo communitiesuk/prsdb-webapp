@@ -129,6 +129,7 @@ class LandlordSecurityConfig(
                     userInfo.oidcUserService(landlordOidcUserService())
                 }
             }.csrf { }
+            .applySecurityHeaders()
             .addFilterAfter(
                 OauthTokenSecondaryValidatingFilter(
                     ::doesTokenContainAnyIdVerificationClaims,

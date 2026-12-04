@@ -8,6 +8,7 @@ import org.springframework.http.MediaType
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.ui.Model
 import org.springframework.validation.BindingResult
+import org.springframework.validation.Validator
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
@@ -27,6 +28,7 @@ import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.ManageLocalCouncilAdminsController.Companion.SYSTEM_OPERATOR_ROUTE
 import uk.gov.communities.prsdb.webapp.database.entity.LocalCouncilUser
 import uk.gov.communities.prsdb.webapp.exceptions.TransientEmailSentException
+import uk.gov.communities.prsdb.webapp.helpers.extensions.replaceBindingFailuresWithValidationErrors
 import uk.gov.communities.prsdb.webapp.models.requestModels.InviteLocalCouncilAdminModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.LocalCouncilUserAccessLevelRequestModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.PaginationViewModel
@@ -53,6 +55,7 @@ class ManageLocalCouncilAdminsController(
     private val invitationService: LocalCouncilInvitationService,
     private val absoluteUrlProvider: AbsoluteUrlProvider,
     private val securityContextService: SecurityContextService,
+    private val validator: Validator,
 ) {
     @GetMapping("/$INVITE_LOCAL_COUNCIL_ADMIN_PATH_SEGMENT")
     fun inviteLocalCouncilAdmin(model: Model): String {
@@ -73,6 +76,10 @@ class ManageLocalCouncilAdminsController(
         principal: Principal,
     ): String {
         if (bindingResult.hasErrors()) {
+            model.addAttribute(
+                BindingResult.MODEL_KEY_PREFIX + "inviteLocalCouncilAdminModel",
+                bindingResult.replaceBindingFailuresWithValidationErrors(validator),
+            )
             addSelectOptionsToModel(model)
             return "inviteLocalCouncilAdminUser"
         }

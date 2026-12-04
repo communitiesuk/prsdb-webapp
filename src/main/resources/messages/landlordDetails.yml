@@ -4,6 +4,7 @@ localCouncilView:
   pageTitle: "Landlord record for {0,,landlordName}"
 systemOperatorView:
   actAsLandlordButton: Act as this landlord
+  viewTeamMembersLink: View team members
 removeRecord: Delete account
 personalDetails:
   heading: Personal details

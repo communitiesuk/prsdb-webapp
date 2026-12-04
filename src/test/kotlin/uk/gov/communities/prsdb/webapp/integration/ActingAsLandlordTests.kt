@@ -7,6 +7,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseCo
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ActingAsLandlordDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.OutstandingActionsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorTeamMembersPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 
@@ -26,8 +27,19 @@ class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql")
         assertThat(dashboard.actingAsLandlordBanner).containsText("$ACTED_AS_LANDLORD_NAME $ACTED_AS_LANDLORD_REGISTRATION_NUMBER.")
     }
 
-    // TODO PDJB-1916: Add a test that the banner shows "<member name> in <organisation name> <registration number>." when acting as an
-    //  organisation member
+    @Test
+    fun `the acting as a landlord banner shows the member and organisation when acting as an organisation member`(page: Page) {
+        navigator.goToLandlordDetailsAsASystemOperator(ORGANISATION_ID).viewTeamMembersLink.clickAndWait()
+        val teamMembersPage =
+            assertPageIs(page, SystemOperatorTeamMembersPage::class, mapOf("id" to ORGANISATION_ID.toString()))
+        assertThat(teamMembersPage.heading).containsText("Team members for $ORGANISATION_NAME")
+
+        teamMembersPage.actAsAdministratorButton(ORGANISATION_MEMBER_NAME).clickAndWait()
+
+        val dashboard = assertPageIs(page, ActingAsLandlordDashboardPage::class)
+        assertThat(dashboard.actingAsLandlordBanner)
+            .containsText("$ORGANISATION_MEMBER_NAME in $ORGANISATION_NAME $ORGANISATION_REGISTRATION_NUMBER.")
+    }
 
     @Test
     fun `following a landlord link while acting stays in the acting area`(page: Page) {
@@ -123,5 +135,10 @@ class ActingAsLandlordTests : IntegrationTestWithImmutableData("data-local.sql")
         private const val JOINTLY_OWNED_PROPERTY_OWNERSHIP_ID = 8L
         private val ACTED_AS_LANDLORD_REGISTRATION_NUMBER =
             RegistrationNumberDataModel(RegistrationNumberType.LANDLORD, 3002001002).toString()
+        private const val ORGANISATION_ID = 36L
+        private const val ORGANISATION_NAME = "Local Organisation Landlord"
+        private const val ORGANISATION_MEMBER_NAME = "Beth Admin"
+        private val ORGANISATION_REGISTRATION_NUMBER =
+            RegistrationNumberDataModel(RegistrationNumberType.LANDLORD, 1502423343).toString()
     }
 }

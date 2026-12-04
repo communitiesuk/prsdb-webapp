@@ -53,6 +53,36 @@ return RedirectView("/next-page", true)
 redirectAttributes.addFlashAttribute("message", "Success")
 ```
 
+## Handling Binding Errors
+When a non-journey endpoint binds a `@ModelAttribute` with a `BindingResult`, always pass the result through
+`replaceBindingFailuresWithValidationErrors` before rendering the form again. Spring skips validation for fields that
+fail type conversion (e.g. `wantsToProceed=maybe` for a `Boolean?`), so the page would otherwise show Spring's raw
+"Failed to convert…" message, which exposes internal class names, instead of our missing-answer error. Do this even
+when the model only has `String` fields. It does nothing in that case, but it keeps every controller consistent and
+stays safe if a non-string field is added later. Journey steps already do this in `JourneyStep.validateSubmittedData`.
+
+```kotlin
+class ExampleController(
+    private val validator: Validator,
+) {
+    @PostMapping
+    fun submit(
+        model: Model,
+        @Valid @ModelAttribute("formModel") formModel: ExampleFormModel,
+        bindingResult: BindingResult,
+    ): String {
+        if (bindingResult.hasErrors()) {
+            model.addAttribute(
+                BindingResult.MODEL_KEY_PREFIX + "formModel",
+                bindingResult.replaceBindingFailuresWithValidationErrors(validator),
+            )
+            return "exampleTemplate"
+        }
+        // ...
+    }
+}
+```
+
 ## Controller Tests
 ```kotlin
 @WebMvcTest(ExampleController::class)

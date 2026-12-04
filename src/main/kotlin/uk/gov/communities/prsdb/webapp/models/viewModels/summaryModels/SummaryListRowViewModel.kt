@@ -123,6 +123,7 @@ data class SummaryListRowActionsInputWithDestination(
 data class SummaryListRowActionsViewModel(
     val text: String,
     val url: String,
+    val isPostAction: Boolean = false,
 )
 
 data class SingleLineFormattableViewModel(

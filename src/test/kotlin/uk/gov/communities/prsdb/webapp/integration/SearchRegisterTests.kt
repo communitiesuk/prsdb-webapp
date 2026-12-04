@@ -5,9 +5,12 @@ import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.whenever
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
+import uk.gov.communities.prsdb.webapp.controllers.SearchRegisterController
 import uk.gov.communities.prsdb.webapp.exceptions.RepositoryQueryTimeoutException
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilDashboardPage
@@ -88,7 +91,13 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
             val searchLandlordRegisterPage = navigator.goToLandlordSearchPage()
             searchLandlordRegisterPage.searchBar.search("Landlord Without Email")
 
-            assertEquals("7111111111", searchLandlordRegisterPage.resultTable.getCell(0, CONTACT_INFO_COL_INDEX).text.trim())
+            assertEquals(
+                "7111111111",
+                searchLandlordRegisterPage.resultTable
+                    .getCell(0, CONTACT_INFO_COL_INDEX)
+                    .text
+                    .trim(),
+            )
         }
 
         @Test
@@ -257,6 +266,19 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
             searchLandlordRegisterPage.searchBar.search("Test Org Landlord Corp")
 
             assertTrue(searchLandlordRegisterPage.noResultErrorMessage.isVisible)
+        }
+
+        // %FF: cannot appear by itself in a valid UTF-8 string
+        // %ZZ: not valid hex so not a valid decoding
+        // %00: NUL character which postgres will reject
+        @ParameterizedTest
+        @ValueSource(strings = ["%FF", "%ZZ", "%00"])
+        fun `searching with an undecodable search term returns 400`(encodedCharacter: String) {
+            navigator.goToLandlordSearchPage()
+
+            val response = navigator.navigate("${SearchRegisterController.SEARCH_LANDLORD_URL}?searchTerm=a${encodedCharacter}b")
+
+            assertEquals(400, response?.status())
         }
     }
 
@@ -476,6 +498,16 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
 
             assertPageIs(page, SearchPropertyRegisterPage::class)
             assertThat(resultTable.getCell(0, PROPERTY_COL_INDEX)).containsText("11 PRSDB Square, EG1 2AK")
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["%FF", "%ZZ"])
+        fun `searching with an undecodable search term returns 400`(encodedCharacter: String) {
+            navigator.goToPropertySearchPage()
+
+            val response = navigator.navigate("${SearchRegisterController.SEARCH_PROPERTY_URL}?searchTerm=a${encodedCharacter}b")
+
+            assertEquals(400, response?.status())
         }
     }
 

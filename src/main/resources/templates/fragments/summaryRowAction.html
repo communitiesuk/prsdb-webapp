@@ -1,0 +1,8 @@
+<th:block th:fragment="summaryRowAction(action, heading, optionalHeadingParam)">
+    <th:block th:if="${action.isPostAction}">
+        <form th:replace="~{fragments/summaryRowActionPostButton :: summaryRowActionPostButton(${action}, ${heading}, ${optionalHeadingParam})}"></form>
+    </th:block>
+    <th:block th:unless="${action.isPostAction}">
+        <a th:replace="~{fragments/summaryRowActionLink :: summaryRowActionLink(${action}, ${heading}, ${optionalHeadingParam})}"></a>
+    </th:block>
+</th:block>

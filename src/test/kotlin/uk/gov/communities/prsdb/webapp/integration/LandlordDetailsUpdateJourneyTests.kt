@@ -74,7 +74,7 @@ class LandlordDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
             landlordDetailsPage.personalDetailsSummaryList.emailRow.actions.firstActionLink
                 .clickAndWait()
             val updateEmailPage = assertPageIs(page, EmailFormPageUpdateLandlordDetails::class)
-            assertThat(updateEmailPage.form.emailInput).hasAccessibleName("What is your updated email address?")
+            assertThat(updateEmailPage.form.emailInput).hasAccessibleName("What is your email address?")
             // This is unique to the update journey, not on property reg
             assertThat(updateEmailPage.insetText).containsText(
                 "This will not change any email addresses we show to councils on your property registrations. " +
