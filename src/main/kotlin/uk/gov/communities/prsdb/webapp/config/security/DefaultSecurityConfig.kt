@@ -23,6 +23,7 @@ import org.springframework.security.web.header.writers.CrossOriginResourcePolicy
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
+import uk.gov.communities.prsdb.webapp.config.filters.ErrorDispatchHeaderWriterFilter
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_OPENER_POLICY
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_RESOURCE_POLICY
@@ -89,6 +90,7 @@ class DefaultSecurityConfig(
             }.csrf { requests ->
                 requests.ignoringRequestMatchers("/local/**")
             }.applySecurityHeaders()
+            .addFilterAfter(ErrorDispatchHeaderWriterFilter(), HeaderWriterFilter::class.java)
 
         return http.build()
     }
@@ -156,6 +158,7 @@ class DefaultSecurityConfig(
     }
 }
 
+// ErrorDispatchHeaderWriterFilter writes these headers on error dispatches, so update it when changing them.
 fun HttpSecurity.applySecurityHeaders(): HttpSecurity =
     this
         .headers { headers ->
