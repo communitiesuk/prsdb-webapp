@@ -107,6 +107,7 @@ class AssociatedPartyNotificationService(
 
     private fun landlordsRentingOutProperty(propertyOwnership: PropertyOwnership): List<String> =
         propertyOwnership.landlords.sortedBy { it.name }.map { landlord ->
+            // TODO PDJB-1952: Decide what contact details to include when a landlord has no email.
             landlord.getDisplayEmail()?.let { "${landlord.name} ($it)" } ?: landlord.name
         }
 

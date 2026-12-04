@@ -89,8 +89,7 @@ orgCharityRegisteredWith:
       missing: Select the charity commission your organisation is registered with or ‘None of these’
 email:
   fieldSetHeading: What is your email address?
-  fieldSetHint: We’ll use this to send you information and updates.
-  label: Enter your email address
+  fieldSetHint: We’ll use this to send you information and updates
   error:
     missing: Enter a valid email address to continue. An email is required for contact purposes.
     invalidFormat: Enter an email address in the right format
@@ -99,8 +98,7 @@ orgEmail:
   fieldSetHint: We’ll send notifications about your landlord and property registrations to this email address
 name:
   fieldSetHeading: What is your full name?
-  fieldSetHint: Enter your name as it’s written on your passport or driving licence.
-  label: Full name
+  fieldSetHint: Enter your name as it’s written on your passport or driving licence
   error:
     missing: You must enter your full name
 orgName:
@@ -242,20 +240,25 @@ todayOrPastDate:
   error:
     invalidDate: The date must be today or in the past
 alreadyRegistered:
-  heading: This property is registered on the database
+  heading: There’s already a registration for this address
   paragraph:
-    one: '{0,,address} is already registered on the database.'
+    one: 'This address already has a rental property registration:'
     two:
-      beforeLink: 'If you think this is an error, check the property address and'
-      link:
-        text: search again.
-  details:
-    summary:
-      text: I haven’t registered this property
+      beforeLink: Check the address and
+      link: search again
+      afterLink: .
+  recentlyPurchased:
+    heading: If you’ve recently purchased this property
+    paragraph: The property may still be registered with the previous owner. Contact us for help.
+    phoneHours: Monday to Friday, 9am to 6pm (except public holidays)
+  multipleProperties:
+    heading: If there are multiple properties at the same address
     paragraph:
-      one: The previous owner of the property may need to remove their association with the property.
-      two:
-        beforeEmailLink: 'Contact the Ministry of Housing, Communities and Local Government by email:'
+      one: 'To continue, you’ll need to enter this address manually. To do this:'
+      two: If this property’s an HMO, you only need one registration for the whole property. Do not register each bedroom separately.
+    listItem:
+      one: Go back to <strong>Select your address</strong>
+      two: Select <strong>I want to manually enter my address</strong>
 propertyType:
   fieldSetHeading: What type of property are you registering?
   radios:
@@ -377,12 +380,7 @@ update:
     emailAddress: Email address
     pageTitle: Check your contact email answers
   email:
-    heading: Update your email address
-    body: We’ll use this to send you information and updates.
     insetText: This will not change any email addresses we show to councils on your property registrations. Check your registrations are correct after making this update.
-    fieldSetHeading: What is your updated email address?
-  name:
-    fieldSetHeading: Update your full name
   phoneNumber:
     fieldSetHeading: What is your updated phone number?
   dateOfBirth:
@@ -455,6 +453,7 @@ update:
   cya:
     insetText: Changes made in another tab will not show here. Make all changes in one tab to continue.
 warning: Do not provide any false or misleading information. By submitting this information, you confirm it’s accurate to the best of your knowledge.
+# TODO PDJB-2149: Delete this reason block when the ACTIVE_INACTIVE feature flag is removed
 reason:
   landlordDeregistration:
     fieldSetHeading: Why are you deleting your account? (optional)

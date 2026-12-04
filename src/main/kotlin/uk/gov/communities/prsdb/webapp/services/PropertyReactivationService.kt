@@ -7,12 +7,15 @@ import org.springframework.http.HttpStatus
 import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
+import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_REACTIVATED_BY_LAST_PROPERTY_REACTIVATION
 import uk.gov.communities.prsdb.webapp.constants.LAST_PROPERTY_REACTIVATION_WAS_PAID
+import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.REACTIVATED_PROPERTY_OWNERSHIP_ID
 import uk.gov.communities.prsdb.webapp.database.entity.Payment
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.exceptions.PaymentQuoteExpiredException
+import uk.gov.communities.prsdb.webapp.exceptions.ReactivationPaymentRequiredException
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper
 import uk.gov.communities.prsdb.webapp.helpers.TransactionHelper.Companion.runAfterTransactionCommits
@@ -33,7 +36,11 @@ class PropertyReactivationService(
     private val paymentService: PaymentService,
     private val paymentReconciliationService: PaymentReconciliationService,
     private val transactionTemplate: TransactionTemplate,
+    private val featureFlagManager: FeatureFlagManager,
 ) {
+    fun isPaymentRequired(propertyOwnershipId: Long): Boolean =
+        isPaymentRequired { paymentService.getPropertyReactivationPaymentQuote(propertyOwnershipId) }
+
     // Runs its own transaction so created payments are only cancelled once the reactivation has committed
     @Transactional(Transactional.TxType.NOT_SUPPORTED)
     fun reactivatePropertyWithoutPayment(
@@ -51,7 +58,7 @@ class PropertyReactivationService(
                     userToLandlordService.getCurrentLandlordForUser(),
                     LocalDate.now(DateTimeHelper.UK_ZONE),
                 )
-            // TODO PDJB-2076: Throw if the quote needs payment, so the free path can't add an unpaid period
+            if (isPaymentRequired { quote }) throw ReactivationPaymentRequiredException(propertyOwnershipId)
             saveReactivationData(claimedProperty, reactivationData)
             activationService.reactivateClaimedProperty(claimedProperty, quote.renewalDate)
             recordReactivationAfterCommit(propertyOwnershipId, landlordWillBeReactivated, wasPaid = false)
@@ -94,6 +101,10 @@ class PropertyReactivationService(
         session.getAttribute(LANDLORD_REACTIVATED_BY_LAST_PROPERTY_REACTIVATION) == true
 
     fun wasLastReactivationPaid(): Boolean = session.getAttribute(LAST_PROPERTY_REACTIVATION_WAS_PAID) == true
+
+    // TODO PDJB-1734: Remove the PAYMENTS check when the flag is removed
+    private fun isPaymentRequired(getQuote: () -> PropertyPaymentQuote): Boolean =
+        featureFlagManager.checkFeature(PAYMENTS) && getQuote().amountInPence > 0
 
     private fun cancelCreatedPaymentAndLogFailures(propertyOwnershipId: Long) {
         try {
@@ -146,7 +157,11 @@ class PropertyReactivationService(
             NotificationHelper.sendNotificationAndLogFailures(
                 "the property reactivation confirmation email for property ownership $propertyOwnershipId",
             ) {
-                propertyReactivationEmailService.sendConfirmationEmail(propertyOwnershipId, landlordWillBeReactivated)
+                propertyReactivationEmailService.sendConfirmationEmail(
+                    propertyOwnershipId,
+                    landlordWillBeReactivated,
+                    paymentMade = wasPaid,
+                )
             }
 
             NotificationHelper.sendNotificationAndLogFailures(

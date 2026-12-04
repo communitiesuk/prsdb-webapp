@@ -67,6 +67,7 @@ class JointLandlordInvitationService(
         propertyOwnership.landlords
             // TODO: PDJB-1892: Decide how to handle org LLs in this check
             .filterIsInstance<IndividualLandlord>()
+            // TODO PDJB-1952: Decide how to handle landlords without email in the duplicate-invitation check.
             .mapNotNull { it.email }
 
     fun sendInvitationEmails(

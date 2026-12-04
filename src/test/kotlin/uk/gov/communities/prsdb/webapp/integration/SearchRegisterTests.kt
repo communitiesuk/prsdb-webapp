@@ -5,14 +5,18 @@ import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.whenever
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
+import uk.gov.communities.prsdb.webapp.controllers.SearchRegisterController
 import uk.gov.communities.prsdb.webapp.exceptions.RepositoryQueryTimeoutException
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilViewLandlordDetailsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.PropertyDetailsPageLocalCouncilView
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.PropertyDetailsPageSystemOperatorView
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchLandlordRegisterPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchLandlordRegisterPage.Companion.ADDRESS_COL_INDEX
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchLandlordRegisterPage.Companion.CONTACT_INFO_COL_INDEX
@@ -22,6 +26,10 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchPrope
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchPropertyRegisterPage.Companion.LOCAL_COUNCIL_COL_INDEX
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchPropertyRegisterPage.Companion.PROPERTY_COL_INDEX
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SearchPropertyRegisterPage.Companion.REG_NUM_COL_INDEX
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorSearchLandlordRegisterPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorSearchPropertyRegisterPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorViewLandlordDetailsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.services.LandlordService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
@@ -83,7 +91,13 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
             val searchLandlordRegisterPage = navigator.goToLandlordSearchPage()
             searchLandlordRegisterPage.searchBar.search("Landlord Without Email")
 
-            assertEquals("7111111111", searchLandlordRegisterPage.resultTable.getCell(0, CONTACT_INFO_COL_INDEX).text.trim())
+            assertEquals(
+                "7111111111",
+                searchLandlordRegisterPage.resultTable
+                    .getCell(0, CONTACT_INFO_COL_INDEX)
+                    .text
+                    .trim(),
+            )
         }
 
         @Test
@@ -252,6 +266,19 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
             searchLandlordRegisterPage.searchBar.search("Test Org Landlord Corp")
 
             assertTrue(searchLandlordRegisterPage.noResultErrorMessage.isVisible)
+        }
+
+        // %FF: cannot appear by itself in a valid UTF-8 string
+        // %ZZ: not valid hex so not a valid decoding
+        // %00: NUL character which postgres will reject
+        @ParameterizedTest
+        @ValueSource(strings = ["%FF", "%ZZ", "%00"])
+        fun `searching with an undecodable search term returns 400`(encodedCharacter: String) {
+            navigator.goToLandlordSearchPage()
+
+            val response = navigator.navigate("${SearchRegisterController.SEARCH_LANDLORD_URL}?searchTerm=a${encodedCharacter}b")
+
+            assertEquals(400, response?.status())
         }
     }
 
@@ -471,6 +498,83 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
 
             assertPageIs(page, SearchPropertyRegisterPage::class)
             assertThat(resultTable.getCell(0, PROPERTY_COL_INDEX)).containsText("11 PRSDB Square, EG1 2AK")
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["%FF", "%ZZ"])
+        fun `searching with an undecodable search term returns 400`(encodedCharacter: String) {
+            navigator.goToPropertySearchPage()
+
+            val response = navigator.navigate("${SearchRegisterController.SEARCH_PROPERTY_URL}?searchTerm=a${encodedCharacter}b")
+
+            assertEquals(400, response?.status())
+        }
+    }
+
+    @Nested
+    inner class SystemOperatorSearchTests :
+        NestedIntegrationTestWithImmutableData(listOf("data-search.sql", "data-overlay-mockuser-is-system-operator.sql")) {
+        @Test
+        fun `system operator landlord search has no filter panel`() {
+            val searchPage = navigator.goToSystemOperatorLandlordSearchPage()
+            searchPage.searchBar.search("Alexander")
+
+            assertThat(searchPage.filterPanel).isHidden()
+            assertThat(searchPage.resultTable).isVisible()
+        }
+
+        @Test
+        fun `system operator landlord link goes to the system operator landlord details page`(page: Page) {
+            val searchPage = navigator.goToSystemOperatorLandlordSearchPage()
+            searchPage.searchBar.search("L-CKSQ-3SX9")
+            searchPage.getLandlordLink(rowIndex = 0).clickAndWait()
+
+            assertPageIs(page, SystemOperatorViewLandlordDetailsPage::class, mapOf("id" to "1"))
+        }
+
+        @Test
+        fun `system operator property search shows results from all councils without a council filter`(page: Page) {
+            val searchPage = navigator.goToSystemOperatorPropertySearchPage()
+            searchPage.searchBar.search("Way")
+
+            assertEquals(5, searchPage.resultTable.rows.count())
+            assertThat(searchPage.filterPanel.getFilterCheckboxes("Show properties in my council")).hasCount(0)
+            assertThat(searchPage.filterPanel.getFilterCheckboxes("Property licence")).isAttached()
+        }
+
+        @Test
+        fun `system operator property link goes to the system operator property details page`(page: Page) {
+            val searchPage = navigator.goToSystemOperatorPropertySearchPage()
+            searchPage.searchBar.search("P-C5YY-J34H")
+            searchPage.getPropertyLink(rowIndex = 0).clickAndWait()
+
+            assertPageIs(page, PropertyDetailsPageSystemOperatorView::class, mapOf("propertyOwnershipId" to "1"))
+        }
+
+        @Test
+        fun `property search link on a landlord search with no results goes to the system operator property search`(page: Page) {
+            val searchPage = navigator.goToSystemOperatorLandlordSearchPage()
+            searchPage.searchBar.search("non-matching searchTerm")
+            searchPage.getPropertySearchLink().clickAndWait()
+
+            assertPageIs(page, SystemOperatorSearchPropertyRegisterPage::class)
+        }
+
+        @Test
+        fun `landlord search link on a property search with no results goes to the system operator landlord search`(page: Page) {
+            val searchPage = navigator.goToSystemOperatorPropertySearchPage()
+            searchPage.searchBar.search("non-matching searchTerm")
+            searchPage.getLandlordSearchLink().clickAndWait()
+
+            assertPageIs(page, SystemOperatorSearchLandlordRegisterPage::class)
+        }
+
+        @Test
+        fun `back link returns to the system operator dashboard`(page: Page) {
+            val searchPage = navigator.goToSystemOperatorLandlordSearchPage()
+            searchPage.backLink.clickAndWait()
+
+            assertPageIs(page, SystemOperatorDashboardPage::class)
         }
     }
 }

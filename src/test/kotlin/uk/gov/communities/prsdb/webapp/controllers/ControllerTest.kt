@@ -21,6 +21,7 @@ import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.LandlordSecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.LettingAgentSecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.LocalCouncilSecurityConfig
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordBannerService
 import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 import uk.gov.communities.prsdb.webapp.services.DashboardUrlProvider
@@ -90,4 +91,7 @@ abstract class ControllerTest(
 
     @MockitoBean
     lateinit var landlordActiveStatusService: LandlordActiveStatusService
+
+    @MockitoBean
+    lateinit var actingAsLandlordBannerService: ActingAsLandlordBannerService
 }

@@ -1,5 +1,6 @@
 package uk.gov.communities.prsdb.webapp.models.requestModels.formModels
 
+import uk.gov.communities.prsdb.webapp.validation.CommonPasswordConstraintValidator
 import uk.gov.communities.prsdb.webapp.validation.ConstraintDescriptor
 import uk.gov.communities.prsdb.webapp.validation.IsValidPrioritised
 import uk.gov.communities.prsdb.webapp.validation.LengthConstraintValidator
@@ -18,6 +19,10 @@ class SetPasswordFormModel : FormModel {
             ConstraintDescriptor(
                 messageKey = "lettingAgentInvitation.setPassword.password.error.invalid",
                 validatorType = PasswordConstraintValidator::class,
+            ),
+            ConstraintDescriptor(
+                messageKey = "lettingAgentInvitation.setPassword.password.error.tooCommon",
+                validatorType = CommonPasswordConstraintValidator::class,
             ),
             ConstraintDescriptor(
                 messageKey = "lettingAgentInvitation.setPassword.password.error.invalid",

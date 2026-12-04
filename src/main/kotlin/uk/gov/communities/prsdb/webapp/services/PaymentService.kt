@@ -34,10 +34,11 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentStatusCheckDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyRegistrationDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
-import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatedMotoPayment
-import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatedPayment
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPayment
+import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Month
@@ -51,6 +52,7 @@ class PaymentService(
     @Value("\${gov-uk-pay.annual-payment-amount-in-pence}") private val annualFeeInPence: Int,
     @Value("\${gov-uk-pay.gratis-period-end-date}") gratisPeriodEndDate: String,
     private val govUkPayClient: GovUkPayClient,
+    private val encodedOrderService: EncodedOrderService,
     private val paymentRepository: PaymentRepository,
     private val landlordIncompletePropertiesRepository: LandlordIncompletePropertiesRepository,
     private val savedJourneyStateRepository: SavedJourneyStateRepository,
@@ -116,27 +118,55 @@ class PaymentService(
         email: String?,
         quote: PropertyPaymentQuote,
     ): PaymentCreationResult {
+        val incompleteProperty = prepareForPropertyRegistrationPayment(journeyId, quote)
+        return createOnlinePayment(
+            quote,
+            email,
+            descriptionKey = "registerProperty.paymentDescription",
+            buildReturnUri = { absoluteUrlProvider.buildPropertyRegistrationPaymentReturnUri(journeyId, it) },
+            save = { savePropertyRegistrationPayment(it, quote, incompleteProperty, journeyId, isMoto = false) },
+        )
+    }
+
+    fun createPropertyRegistrationMotoPayment(
+        journeyId: String,
+        email: String?,
+        quote: PropertyPaymentQuote,
+    ): PaymentCreationResult {
+        val incompleteProperty = prepareForPropertyRegistrationPayment(journeyId, quote)
+        return createMotoPayment(
+            quote,
+            email,
+            descriptionKey = "registerProperty.paymentDescription",
+            buildReturnUri = { absoluteUrlProvider.buildPropertyRegistrationPaymentReturnUri(journeyId, it) },
+            save = { savePropertyRegistrationPayment(it, quote, incompleteProperty, journeyId, isMoto = true) },
+        )
+    }
+
+    private fun prepareForPropertyRegistrationPayment(
+        journeyId: String,
+        quote: PropertyPaymentQuote,
+    ): LandlordIncompleteProperty {
         val incompleteProperty = getIncompletePropertyForCurrentUser(journeyId)
 
-        val renewalDate = quote.renewalDate
-        val amountInPence = quote.amountInPence
-        check(amountInPence > 0) {
-            "Cannot create a GOV.UK Pay payment for journey $journeyId: the fee for the period ending $renewalDate is " +
-                "${amountInPence}p but GOV.UK Pay only accepts amounts greater than zero"
+        check(quote.amountInPence > 0) {
+            "Cannot create a GOV.UK Pay payment for journey $journeyId: the fee for the period ending ${quote.renewalDate} is " +
+                "${quote.amountInPence}p but GOV.UK Pay only accepts amounts greater than zero"
         }
 
         markPreviousPaymentForCancellation(incompleteProperty, journeyId)
+        return incompleteProperty
+    }
 
-        val reference = UUID.randomUUID().toString()
-        val returnUrl = absoluteUrlProvider.buildPropertyRegistrationPaymentReturnUri(journeyId, reference).toString()
-        val createdGovUkPayPayment =
-            requestGovUkPayPayment(amountInPence, reference, returnUrl, "registerProperty.paymentDescription", email)
-
-        val payment = Payment.fromGovUkPay(createdGovUkPayPayment.payment, quote.quoteDate, renewalDate, incompleteProperty)
-        if (!saveUnlessAnotherPaymentStarted(payment, ONE_CREATED_PAYMENT_PER_DRAFT_CONSTRAINT, "journey $journeyId")) {
-            return PaymentCreationResult.ConcurrentPaymentStarted
-        }
-        return PaymentCreationResult.NewPayment(createdGovUkPayPayment.nextUrl)
+    private fun savePropertyRegistrationPayment(
+        govUkPayPayment: GovUkPayPayment,
+        quote: PropertyPaymentQuote,
+        incompleteProperty: LandlordIncompleteProperty,
+        journeyId: String,
+        isMoto: Boolean,
+    ): Payment? {
+        val payment = Payment.fromGovUkPay(govUkPayPayment, quote.quoteDate, quote.renewalDate, incompleteProperty, isMoto)
+        return payment.takeIf { saveUnlessAnotherPaymentStarted(it, ONE_CREATED_PAYMENT_PER_DRAFT_CONSTRAINT, "journey $journeyId") }
     }
 
     fun createPropertyReactivationPayment(
@@ -145,6 +175,36 @@ class PaymentService(
         email: String?,
         quote: PropertyPaymentQuote,
     ): PaymentCreationResult {
+        val propertyOwnership = prepareForPropertyReactivationPayment(propertyOwnershipId, quote)
+        return createOnlinePayment(
+            quote,
+            email,
+            descriptionKey = "reactivateProperty.paymentDescription",
+            buildReturnUri = { absoluteUrlProvider.buildPropertyReactivationPaymentReturnUri(propertyOwnershipId, journeyId, it) },
+            save = { savePropertyReactivationPayment(it, quote, propertyOwnership, propertyOwnershipId, isMoto = false) },
+        )
+    }
+
+    fun createPropertyReactivationMotoPayment(
+        propertyOwnershipId: Long,
+        journeyId: String,
+        email: String?,
+        quote: PropertyPaymentQuote,
+    ): PaymentCreationResult {
+        val propertyOwnership = prepareForPropertyReactivationPayment(propertyOwnershipId, quote)
+        return createMotoPayment(
+            quote,
+            email,
+            descriptionKey = "reactivateProperty.paymentDescription",
+            buildReturnUri = { absoluteUrlProvider.buildPropertyReactivationPaymentReturnUri(propertyOwnershipId, journeyId, it) },
+            save = { savePropertyReactivationPayment(it, quote, propertyOwnership, propertyOwnershipId, isMoto = true) },
+        )
+    }
+
+    private fun prepareForPropertyReactivationPayment(
+        propertyOwnershipId: Long,
+        quote: PropertyPaymentQuote,
+    ): PropertyOwnership {
         check(quote.amountInPence > 0) {
             "Cannot create a GOV.UK Pay payment to reactivate property $propertyOwnershipId: the fee for the period ending " +
                 "${quote.renewalDate} is ${quote.amountInPence}p but GOV.UK Pay only accepts amounts greater than zero"
@@ -155,23 +215,21 @@ class PaymentService(
         if (paymentReconciliationService.cancelCreatedPaymentForProperty(propertyOwnershipId) == PaymentStatus.SUCCEEDED) {
             throw PropertyAlreadyReactivatedException(propertyOwnershipId)
         }
+        return propertyOwnership
+    }
 
-        val reference = UUID.randomUUID().toString()
-        val returnUrl = absoluteUrlProvider.buildPropertyReactivationPaymentReturnUri(propertyOwnershipId, journeyId, reference).toString()
-        val createdGovUkPayPayment =
-            requestGovUkPayPayment(quote.amountInPence, reference, returnUrl, "reactivateProperty.paymentDescription", email)
+    private fun savePropertyReactivationPayment(
+        govUkPayPayment: GovUkPayPayment,
+        quote: PropertyPaymentQuote,
+        propertyOwnership: PropertyOwnership,
+        propertyOwnershipId: Long,
+        isMoto: Boolean,
+    ): Payment? {
         val payingUser = entityManager.getReference(PrsdbUser::class.java, SecurityContextHolder.getContext().authentication!!.name)
-
         val payment =
-            Payment.fromGovUkPayForReactivation(
-                createdGovUkPayPayment.payment,
-                quote.quoteDate,
-                quote.renewalDate,
-                propertyOwnership,
-                payingUser,
-            )
+            Payment.fromGovUkPayForReactivation(govUkPayPayment, quote.quoteDate, quote.renewalDate, propertyOwnership, payingUser, isMoto)
         if (!saveUnlessAnotherPaymentStarted(payment, ONE_CREATED_PAYMENT_PER_PROPERTY_CONSTRAINT, "property $propertyOwnershipId")) {
-            return PaymentCreationResult.ConcurrentPaymentStarted
+            return null
         }
 
         // A reactivation that committed after the first check couldn't cancel this payment, because it wasn't saved yet
@@ -179,7 +237,7 @@ class PaymentService(
             paymentReconciliationService.markForCancellation(payment.paymentId)
             throw PropertyAlreadyReactivatedException(propertyOwnershipId)
         }
-        return PaymentCreationResult.NewPayment(createdGovUkPayPayment.nextUrl)
+        return payment
     }
 
     private fun markPreviousPaymentForCancellation(
@@ -195,22 +253,72 @@ class PaymentService(
         }
     }
 
-    private fun requestGovUkPayPayment(
-        amountInPence: Int,
-        reference: String,
-        returnUrl: String,
-        descriptionKey: String,
+    private fun createOnlinePayment(
+        quote: PropertyPaymentQuote,
         email: String?,
-    ): GovUkPayCreatedPayment =
-        govUkPayClient.createPayment(
-            GovUkPayCreatePaymentRequest(
-                amount = amountInPence,
-                reference = reference,
-                description = messageSource.getMessageForKey(descriptionKey),
-                returnUrl = returnUrl,
-                email = email,
-            ),
-        )
+        descriptionKey: String,
+        buildReturnUri: (reference: String) -> URI,
+        save: (GovUkPayPayment) -> Payment?,
+    ): PaymentCreationResult {
+        val reference = UUID.randomUUID().toString()
+        val createdGovUkPayPayment =
+            govUkPayClient.createPayment(
+                GovUkPayCreatePaymentRequest(
+                    amount = quote.amountInPence,
+                    reference = reference,
+                    description = messageSource.getMessageForKey(descriptionKey),
+                    returnUrl = buildReturnUri(reference).toString(),
+                    email = email,
+                ),
+            )
+
+        save(createdGovUkPayPayment.payment) ?: return PaymentCreationResult.ConcurrentPaymentStarted
+        return PaymentCreationResult.NewPayment(createdGovUkPayPayment.nextUrl)
+    }
+
+    private fun createMotoPayment(
+        quote: PropertyPaymentQuote,
+        email: String?,
+        descriptionKey: String,
+        buildReturnUri: (reference: String) -> URI,
+        save: (GovUkPayPayment) -> Payment?,
+    ): PaymentCreationResult {
+        val reference = UUID.randomUUID().toString()
+        val description = messageSource.getMessageForKey(descriptionKey)
+        val createdMotoPayment =
+            govUkPayClient.createMotoPayment(GovUkPayCreateMotoPaymentRequest(quote.amountInPence, reference, description, email))
+
+        val payment = save(createdMotoPayment.payment) ?: return PaymentCreationResult.ConcurrentPaymentStarted
+
+        // TODO PDJB-1865: Return to the cross-site entry endpoint, which Encoded can POST to
+        val returnUrl = buildReturnUri(reference).toString()
+        val payNowOrder =
+            try {
+                encodedOrderService.createPayNowOrder(
+                    quote.amountInPence,
+                    reference,
+                    description,
+                    payment.paymentId,
+                    createdMotoPayment.oneTimeToken,
+                    returnUrl,
+                )
+            } catch (orderCreationFailure: Exception) {
+                markPaymentForCancellationAfterFailedOrderCreation(payment.paymentId, orderCreationFailure)
+                throw orderCreationFailure
+            }
+        return PaymentCreationResult.NewPayment(payNowOrder.payNowUrl)
+    }
+
+    private fun markPaymentForCancellationAfterFailedOrderCreation(
+        paymentId: String,
+        orderCreationFailure: Exception,
+    ) {
+        try {
+            paymentReconciliationService.markForCancellation(paymentId)
+        } catch (markFailure: Exception) {
+            orderCreationFailure.addSuppressed(markFailure)
+        }
+    }
 
     private fun saveUnlessAnotherPaymentStarted(
         payment: Payment,
@@ -221,7 +329,7 @@ class PaymentService(
             paymentRepository.saveAndFlush(payment)
         } catch (exception: DataIntegrityViolationException) {
             if (!exception.isViolationOf(constraintName)) throw exception
-            cancelUnsavedPayment(payment.paymentId, paymentFor)
+            cancelUnsavedPayment(payment, paymentFor)
             return false
         }
         return true
@@ -233,30 +341,17 @@ class PaymentService(
             .any { it.constraintName.equals(constraintName, ignoreCase = true) }
 
     private fun cancelUnsavedPayment(
-        paymentId: String,
+        payment: Payment,
         paymentFor: String,
     ) {
         try {
-            govUkPayClient.cancelPayment(paymentId)
+            govUkPayClient.cancelPayment(payment.paymentId, payment.govUkPayAccount)
         } catch (exception: GovUkPayException) {
             println(
-                "Could not cancel GOV.UK Pay payment $paymentId, which was not saved because another payment was started for " +
+                "Could not cancel GOV.UK Pay payment ${payment.paymentId}, which was not saved because another payment was started for " +
                     "$paymentFor at the same time: ${exception.stackTraceToString()}",
             )
         }
-    }
-
-    // TODO PDJB-1863: Save the payment and pass the one-time token to Encoded
-    fun createMotoPayment(
-        amountInPence: Int,
-        reference: String,
-        description: String,
-    ): GovUkPayCreatedMotoPayment {
-        check(amountInPence > 0) {
-            "Cannot create GOV.UK Pay MOTO payment $reference: the amount is ${amountInPence}p but GOV.UK Pay only " +
-                "accepts amounts greater than zero"
-        }
-        return govUkPayClient.createMotoPayment(GovUkPayCreateMotoPaymentRequest(amountInPence, reference, description))
     }
 
     fun getStoredPropertyRegistrationPaymentStatus(
@@ -288,7 +383,7 @@ class PaymentService(
     }
 
     fun getGovUkPayPaymentStatus(paymentId: String): PaymentStatusCheckDataModel {
-        val govUkPayPayment = govUkPayClient.getPayment(paymentId)
+        val govUkPayPayment = govUkPayClient.getPayment(paymentId, getGovUkPayAccount(paymentId))
         val status = PaymentStatus.fromGovUKPayStatus(govUkPayPayment.state.status)
         val failureType =
             if (status.isFailedOrCancelled()) {
@@ -432,9 +527,9 @@ class PaymentService(
                 onCaptureAttempted()
                 // Capturing the payment can't be rolled back, so nothing else should run in this transaction after it.
                 try {
-                    govUkPayClient.capturePayment(paymentId)
+                    govUkPayClient.capturePayment(paymentId, storedPayment.govUkPayAccount)
                 } catch (captureFailure: Exception) {
-                    confirmPaymentTakenAfterCaptureFailure(paymentId, captureFailure)
+                    confirmPaymentTakenAfterCaptureFailure(paymentId, storedPayment.govUkPayAccount, captureFailure)
                 }
                 onCaptured()
                 PaymentStatus.SUCCEEDED
@@ -465,11 +560,12 @@ class PaymentService(
 
     private fun confirmPaymentTakenAfterCaptureFailure(
         paymentId: String,
+        account: GovUkPayAccount,
         captureFailure: Exception,
     ) {
         val govUkPayStatus =
             try {
-                PaymentStatus.fromGovUKPayStatus(govUkPayClient.getPaymentWithRetry(paymentId).state.status)
+                PaymentStatus.fromGovUKPayStatus(govUkPayClient.getPaymentWithRetry(paymentId, account).state.status)
             } catch (readFailure: Exception) {
                 throw PaymentCaptureOutcomeUnknownException(
                     "Failed to get the status of payment $paymentId from GOV.UK Pay after its capture failed",
@@ -507,6 +603,9 @@ class PaymentService(
 
     private fun getStoredPaymentStatus(paymentId: String): PaymentStatus =
         checkNotNull(paymentRepository.findStatusByPaymentId(paymentId)) { "Payment $paymentId not found" }
+
+    private fun getGovUkPayAccount(paymentId: String): GovUkPayAccount =
+        GovUkPayAccount.fromIsMoto(checkNotNull(paymentRepository.findIsMotoByPaymentId(paymentId)) { "Payment $paymentId not found" })
 
     private fun getIncompletePropertyForCurrentUser(journeyId: String): LandlordIncompleteProperty {
         val baseUserId = SecurityContextHolder.getContext().authentication!!.name

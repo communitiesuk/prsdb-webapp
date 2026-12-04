@@ -21,6 +21,9 @@ import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
+import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
+import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
 import uk.gov.communities.prsdb.webapp.controllers.LocalCouncilDashboardController.Companion.LOCAL_COUNCIL_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
@@ -40,6 +43,7 @@ import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationService
 import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
+import uk.gov.communities.prsdb.webapp.testHelpers.ActingAsLandlordTestHelper.Companion.createActingSession
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createAddress
@@ -212,6 +216,24 @@ class PropertyDetailsControllerTests(
 
             val rows = (result.modelAndView?.model?.get("propertyDetails") as PropertyDetailsViewModel).registrationDetails
             assertTrue(rows.none { it.fieldHeading == "systemOperator.notes.key" })
+        }
+
+        @Test
+        fun `getPropertyDetails returns the landlord view to a system operator acting as the landlord`() {
+            val propertyOwnership = createPropertyOwnership()
+            whenever(userRolesService.getLandlordRolesForSubjectId(LANDLORD_USER_ID)).thenReturn(listOf(ROLE_INDIVIDUAL_LANDLORD))
+            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
+                .thenReturn(propertyOwnership)
+            whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
+                .thenReturn(Pair(emptyList(), emptyList()))
+
+            mvc
+                .get("/$SYSTEM_OPERATOR_PATH_SEGMENT${PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id)}") {
+                    session = createActingSession(SYSTEM_OPERATOR_USER_ID, LANDLORD_USER_ID)
+                }.andExpect {
+                    status { isOk() }
+                    view { name(PropertyDetailsController.PROPERTY_DETAILS_VIEW) }
+                }
         }
 
         @Test
@@ -1397,5 +1419,26 @@ class PropertyDetailsControllerTests(
 
             verify(jointLandlordInvitationService).hideExpiredInvitation(eq(1L))
         }
+
+        @Test
+        fun `removeExpiredInvite redirects a system operator acting as a landlord to the acting property details route`() {
+            whenever(userRolesService.getLandlordRolesForSubjectId(LANDLORD_USER_ID)).thenReturn(listOf(ROLE_INDIVIDUAL_LANDLORD))
+
+            mvc
+                .get("/$SYSTEM_OPERATOR_PATH_SEGMENT${PropertyDetailsController.getRemoveExpiredInvitePath(1L, 1L)}") {
+                    session = createActingSession(SYSTEM_OPERATOR_USER_ID, LANDLORD_USER_ID)
+                }.andExpect {
+                    redirectedUrl(
+                        "/$SYSTEM_OPERATOR_PATH_SEGMENT${PropertyDetailsController.getPropertyDetailsPath(1L)}" +
+                            "#$PEOPLE_RESPONSIBLE_FRAGMENT",
+                    )
+                    flash { attribute("inviteRemoved", true) }
+                }
+        }
+    }
+
+    companion object {
+        private const val SYSTEM_OPERATOR_USER_ID = "system-operator-user-id"
+        private const val LANDLORD_USER_ID = "landlord-user-id"
     }
 }

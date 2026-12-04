@@ -89,6 +89,21 @@ class PropertyReactivationPaymentHandlerTests {
     }
 
     @Test
+    fun `createMotoPayment creates a reactivation MOTO payment for the journey's property, paid by the current user`() {
+        // Arrange
+        val quote = PropertyPaymentQuote(1000, QUOTE_DATE, QUOTE_DATE.plusYears(1))
+        val result = PaymentCreationResult.NewPayment(nextUrl = "https://paynow.example/order")
+        whenever(mockState.propertyOwnershipId).thenReturn(PROPERTY_OWNERSHIP_ID)
+        whenever(mockState.journeyId).thenReturn(JOURNEY_ID)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn(EMAIL)
+        whenever(mockPaymentService.createPropertyReactivationMotoPayment(PROPERTY_OWNERSHIP_ID, JOURNEY_ID, EMAIL, quote))
+            .thenReturn(result)
+
+        // Act, Assert
+        assertEquals(result, handler.createMotoPayment(quote))
+    }
+
+    @Test
     fun `getStoredPaymentStatus gets the stored status of the journey property's payment`() {
         // Arrange
         val statusCheck = PaymentStatusCheckDataModel(PAYMENT_ID, PaymentStatus.CREATED)

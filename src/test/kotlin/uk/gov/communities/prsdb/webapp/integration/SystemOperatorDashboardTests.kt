@@ -4,7 +4,10 @@ import com.microsoft.playwright.Page
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.InviteLocalCouncilAdminPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.MetricsPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorSearchLandlordRegisterPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorSearchPropertyRegisterPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.PrivacyNoticePageAssistedLandlordRegistration
 import kotlin.test.Test
 
 class SystemOperatorDashboardTests : IntegrationTestWithImmutableData("data-local.sql") {
@@ -26,5 +29,26 @@ class SystemOperatorDashboardTests : IntegrationTestWithImmutableData("data-loca
         val dashboard = navigator.goToSystemOperatorDashboard()
         dashboard.metricsButton.clickAndWait()
         assertPageIs(page, MetricsPage::class)
+    }
+
+    @Test
+    fun `the search for a property button links to the system operator property search page`(page: Page) {
+        val dashboard = navigator.goToSystemOperatorDashboard()
+        dashboard.searchForPropertyButton.clickAndWait()
+        assertPageIs(page, SystemOperatorSearchPropertyRegisterPage::class)
+    }
+
+    @Test
+    fun `the search for a landlord button links to the system operator landlord search page`(page: Page) {
+        val dashboard = navigator.goToSystemOperatorDashboard()
+        dashboard.searchForLandlordButton.clickAndWait()
+        assertPageIs(page, SystemOperatorSearchLandlordRegisterPage::class)
+    }
+
+    @Test
+    fun `the register a landlord button links to the system operator register landlord page`(page: Page) {
+        val dashboard = navigator.goToSystemOperatorDashboard()
+        dashboard.registerLandlordButton.clickAndWait()
+        assertPageIs(page, PrivacyNoticePageAssistedLandlordRegistration::class)
     }
 }

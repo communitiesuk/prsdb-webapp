@@ -192,9 +192,9 @@ class PropertyComplianceBuilder {
     fun withEpc(
         expiryDate: LocalDate = LocalDate.now().plusYears(1),
         energyRating: String = "C",
-        epcUrl: String = "$TEST_EPC_BASE_URL/0000-0000-0000-0000-0000",
+        epcNumber: String = "0000-0000-0000-0000-0000",
     ): PropertyComplianceBuilder {
-        propertyCompliance.epcUrl = epcUrl
+        propertyCompliance.epcNumber = epcNumber
         propertyCompliance.epcExpiryDate = expiryDate
         if (expiryDate.isBefore(LocalDate.now())) propertyCompliance.tenancyStartedBeforeEpcExpiry = false
         propertyCompliance.epcEnergyRating = energyRating
@@ -447,7 +447,5 @@ class PropertyComplianceBuilder {
                 .withElectricalSafety()
                 .withElectricalCertType()
                 .build()
-
-        const val TEST_EPC_BASE_URL = "epc-url"
     }
 }

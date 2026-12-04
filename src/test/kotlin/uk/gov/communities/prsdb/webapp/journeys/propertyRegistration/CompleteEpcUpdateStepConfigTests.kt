@@ -41,7 +41,7 @@ class CompleteEpcUpdateStepConfigTests {
     private val initialLastModifiedDate = Clock.System.now().toJavaInstant()
     private val epc =
         EpcDetailsDataModel(
-            certificateUrl = "https://example.com/epc/1234-5678-9012-3456-7890",
+            certificateNumber = "1234-5678-9012-3456-7890",
             expiryDate = LocalDate.of(2030, 1, 2),
             energyRating = "F",
             tenancyStartedBeforeExpiry = false,

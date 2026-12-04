@@ -1,0 +1,6 @@
+<form th:fragment="summaryRowActionPostButton(action, heading, optionalHeadingParam)" method="post" th:action="@{${action.url}}">
+    <button type="submit" class="govuk-link prsdb-link-button" data-prevent-double-click="true">
+        <span th:text="#{${action.text}}">action.text</span>
+        <span class="govuk-visually-hidden" th:text="#{${heading}(${optionalHeadingParam})}">fieldHeading</span>
+    </button>
+</form>

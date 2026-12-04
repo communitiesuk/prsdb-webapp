@@ -27,6 +27,7 @@ import uk.gov.communities.prsdb.webapp.controllers.CookiesController.Companion.C
 import uk.gov.communities.prsdb.webapp.controllers.FeatureFlagOverrideController.Companion.FEATURE_FLAG_OVERRIDES_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.HealthCheckController.Companion.HEALTHCHECK_ROUTE
 import uk.gov.communities.prsdb.webapp.models.viewModels.NavigationLinkViewModel
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordBannerService
 import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 import uk.gov.communities.prsdb.webapp.services.DashboardUrlProvider
 import uk.gov.communities.prsdb.webapp.services.FeatureFlagOverrideService
@@ -40,6 +41,7 @@ class GlobalModelAttributes(
     private val dashboardUrlProvider: DashboardUrlProvider,
     private val manageTeamMembersUrlProvider: ManageTeamMembersUrlProvider,
     private val featureFlagOverrideService: FeatureFlagOverrideService,
+    private val actingAsLandlordBannerService: ActingAsLandlordBannerService,
 ) {
     @Value("\${plausible.site-id}")
     private lateinit var plausibleSiteId: String
@@ -63,6 +65,10 @@ class GlobalModelAttributes(
         if (featureFlagOverrideService.hasActiveOverrides()) {
             model.addAttribute("featureFlagOverridesActive", true)
             model.addAttribute("featureFlagOverridesUrl", FEATURE_FLAG_OVERRIDES_ROUTE)
+        }
+
+        actingAsLandlordBannerService.getActingAsLandlordBannerViewModel()?.let {
+            model.addAttribute("actingAsLandlordBanner", it)
         }
 
         // Authenticated header attributes

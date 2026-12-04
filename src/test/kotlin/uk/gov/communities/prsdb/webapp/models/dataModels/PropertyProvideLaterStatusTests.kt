@@ -106,10 +106,10 @@ class PropertyProvideLaterStatusTests {
         assertEquals(expectedDeferredStatus, PropertyProvideLaterStatus.from(ownership).electricalSafety)
     }
 
-    @ParameterizedTest(name = "url={0}, expiry={1}, rating={2}, exemption={3} -> deferred = {4}")
+    @ParameterizedTest(name = "epcNumber={0}, expiry={1}, rating={2}, exemption={3} -> deferred = {4}")
     @MethodSource("epcDetails")
     fun `epc requires exemption or complete certificate details even when expired or low rated to not be deferred`(
-        url: String?,
+        epcNumber: String?,
         expiryDate: LocalDate?,
         energyRating: String?,
         exemptionReason: EpcExemptionReason?,
@@ -117,7 +117,7 @@ class PropertyProvideLaterStatusTests {
     ) {
         val ownership = MockLandlordData.createPropertyOwnership()
         val compliance = PropertyCompliance(ownership, epcProvideLater = true)
-        compliance.epcUrl = url
+        compliance.epcNumber = epcNumber
         compliance.epcExpiryDate = expiryDate
         compliance.epcEnergyRating = energyRating
         compliance.epcExemptionReason = exemptionReason
@@ -222,9 +222,9 @@ class PropertyProvideLaterStatusTests {
         fun epcDetails() =
             listOf(
                 Arguments.of(null, null, null, null, true),
-                Arguments.of("https://example.test/epc", null, null, null, true),
-                Arguments.of("https://example.test/epc", PAST_DATE, null, null, true),
-                Arguments.of("https://example.test/epc", PAST_DATE, "G", null, false),
+                Arguments.of("0000-0000-0000-0961-0832", null, null, null, true),
+                Arguments.of("0000-0000-0000-0961-0832", PAST_DATE, null, null, true),
+                Arguments.of("0000-0000-0000-0961-0832", PAST_DATE, "G", null, false),
                 Arguments.of(" ", PAST_DATE, "G", null, true),
                 Arguments.of(" ", PAST_DATE, "G", EpcExemptionReason.DUE_FOR_DEMOLITION, false),
             )
