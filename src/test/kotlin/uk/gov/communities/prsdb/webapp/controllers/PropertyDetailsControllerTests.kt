@@ -1,9 +1,11 @@
 package uk.gov.communities.prsdb.webapp.controllers
 
+import jakarta.servlet.ServletException
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
@@ -231,6 +233,21 @@ class PropertyDetailsControllerTests(
 
             mvc.get(PropertyDetailsController.getPropertyDetailsPath(1L)).andExpect {
                 status { isNotFound() }
+            }
+
+            verify(pageViewAuditService, never()).recordLandlordView(any(), any())
+        }
+
+        @Test
+        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+        fun `getPropertyDetails does not record a view when the property has no compliance record`() {
+            val propertyOwnership = createPropertyOwnership()
+            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
+                .thenReturn(propertyOwnership)
+            whenever(propertyComplianceService.getComplianceForPropertyOrNull(any())).thenReturn(null)
+
+            assertThrows<ServletException> {
+                mvc.get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
             }
 
             verify(pageViewAuditService, never()).recordLandlordView(any(), any())
@@ -1007,6 +1024,20 @@ class PropertyDetailsControllerTests(
         }
 
         @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getPropertyDetailsLocalCouncilView does not record a view when the property has no compliance record`() {
+            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(1)))
+                .thenReturn(createPropertyOwnership())
+            whenever(propertyComplianceService.getComplianceForPropertyOrNull(any())).thenReturn(null)
+
+            assertThrows<ServletException> {
+                mvc.get(PropertyDetailsController.getPropertyDetailsForLocalCouncilUserPath(1L))
+            }
+
+            verify(pageViewAuditService, never()).recordLocalCouncilUserView(any(), any())
+        }
+
+        @Test
         @WithMockUser(roles = ["LOCAL_COUNCIL_ADMIN"])
         fun `getPropertyDetailsLocalCouncilView returns 200 for a valid request from an LocalCouncil admin`() {
             val propertyOwnership = createPropertyOwnership()
@@ -1443,6 +1474,18 @@ class PropertyDetailsControllerTests(
 
             mvc.get(PropertyDetailsController.getPropertyDetailsForSystemOperatorPath(2L)).andExpect {
                 status { isNotFound() }
+            }
+
+            verify(pageViewAuditService, never()).recordSystemOperatorView(any(), any())
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getPropertyDetailsSystemOperatorView does not record a view when the property has no compliance record`() {
+            whenever(propertyComplianceService.getComplianceForPropertyOrNull(any())).thenReturn(null)
+
+            assertThrows<ServletException> {
+                mvc.get(PropertyDetailsController.getPropertyDetailsForSystemOperatorPath(1L))
             }
 
             verify(pageViewAuditService, never()).recordSystemOperatorView(any(), any())

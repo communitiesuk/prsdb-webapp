@@ -51,12 +51,12 @@ class LettingAgentPropertyDetailsController(
             )
         }
 
-        pageViewAuditService.recordLettingAgentView(propertyOwnership.id, lettingAgentAccess.id)
-
         val propertyCompliance =
             propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnership.id)
                 ?: throw PrsdbWebException("Property ownership ${propertyOwnership.id} does not have a compliance record")
         val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
+
+        pageViewAuditService.recordLettingAgentView(propertyOwnership.id, lettingAgentAccess.id)
 
         model.addAttribute(
             "propertyDetails",

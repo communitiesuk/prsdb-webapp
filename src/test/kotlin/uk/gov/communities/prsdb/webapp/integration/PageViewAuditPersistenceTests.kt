@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.security.authentication.TestingAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import uk.gov.communities.prsdb.webapp.config.security.ActingAsLandlordAuthenticationToken
 import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
@@ -24,6 +25,21 @@ class PageViewAuditPersistenceTests : IntegrationTestWithMutableData("data-local
     @AfterEach
     fun clearContext() {
         SecurityContextHolder.clearContext()
+    }
+
+    @Test
+    fun `a landlord viewing their landlord record records the landlord`() {
+        SecurityContextHolder.getContext().authentication = TestingAuthenticationToken("urn:fdc:gov.uk:2022:UVWXY", null)
+
+        pageViewAuditService.recordLandlordView(PageViewRecordType.LANDLORD, 1L)
+
+        val row = jdbcTemplate.queryForMap("SELECT * FROM page_view_audit")
+        assertEquals(PageViewRecordType.LANDLORD.ordinal, (row["record_type"] as Number).toInt())
+        assertEquals(1L, (row["record_id"] as Number).toLong())
+        assertEquals(PageViewerRole.LANDLORD.ordinal, (row["viewer_role"] as Number).toInt())
+        assertEquals("urn:fdc:gov.uk:2022:UVWXY", row["viewer_subject_identifier"])
+        assertNull(row["letting_agent_access_id"])
+        assertNotNull(row["created_date"])
     }
 
     @Test

@@ -201,4 +201,22 @@ class LettingAgentPropertyDetailsControllerTests(
 
         verify(pageViewAuditService, never()).recordLettingAgentView(any(), any())
     }
+
+    @Test
+    fun `getLettingAgentPropertyDetails does not record a view when the property has no compliance record`() {
+        val token = UUID.randomUUID()
+        val propertyOwnership = createOccupiedPropertyOwnership()
+
+        whenever(lettingAgentAccessService.getInvitationByTokenOrNull(eq(token)))
+            .thenReturn(MockLettingAgentData.createLettingAgentAccess(token = token, propertyOwnership = propertyOwnership))
+        whenever(propertyOwnershipService.getPropertyOwnership(eq(propertyOwnership.id))).thenReturn(propertyOwnership)
+        whenever(propertyOwnershipService.hasLettingAgent(any())).thenReturn(true)
+        whenever(propertyComplianceService.getComplianceForPropertyOrNull(any())).thenReturn(null)
+
+        assertThrows<ServletException> {
+            mvc.get(LettingAgentPropertyDetailsController.getLettingAgentPropertyDetailsPath(token))
+        }
+
+        verify(pageViewAuditService, never()).recordLettingAgentView(any(), any())
+    }
 }

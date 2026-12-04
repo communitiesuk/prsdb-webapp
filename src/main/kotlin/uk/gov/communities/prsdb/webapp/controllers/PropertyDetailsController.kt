@@ -100,7 +100,6 @@ class PropertyDetailsController(
         }
 
         val propertyOwnership = propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(propertyOwnershipId)
-        pageViewAuditService.recordLandlordView(PageViewRecordType.PROPERTY, propertyOwnership.id)
         val modelAndView = buildLandlordPropertyDetailsModelAndView(propertyOwnership, PropertyDetailsViewType.LANDLORD)
 
         // TODO PDJB-2149: Remove the deregisterPropertyLink and flag attribute when the ACTIVE_INACTIVE flag is removed
@@ -165,7 +164,6 @@ class PropertyDetailsController(
 
     private fun getDeactivatedPropertyDetails(propertyOwnershipId: Long): ModelAndView {
         val propertyOwnership = propertyOwnershipService.getInactivePropertyOwnershipForCurrentLandlord(propertyOwnershipId)
-        pageViewAuditService.recordLandlordView(PageViewRecordType.PROPERTY, propertyOwnership.id)
         val modelAndView = buildLandlordPropertyDetailsModelAndView(propertyOwnership, PropertyDetailsViewType.DEACTIVATED_LANDLORD)
 
         modelAndView.addObject(
@@ -186,6 +184,8 @@ class PropertyDetailsController(
             propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnership.id)
                 ?: throw PrsdbWebException("Property ownership ${propertyOwnership.id} does not have a compliance record")
         val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
+
+        pageViewAuditService.recordLandlordView(PageViewRecordType.PROPERTY, propertyOwnership.id)
 
         val propertyDetails =
             PropertyDetailsViewModel(
@@ -254,7 +254,6 @@ class PropertyDetailsController(
     ): String {
         val propertyOwnership =
             propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(propertyOwnershipId)
-        pageViewAuditService.recordLocalCouncilUserView(PageViewRecordType.PROPERTY, propertyOwnership.id)
 
         return buildLocalCouncilOrSystemOperatorViewOfPropertyDetails(
             propertyOwnership,
@@ -272,7 +271,6 @@ class PropertyDetailsController(
         model: Model,
     ): String {
         val propertyOwnership = propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(propertyOwnershipId)
-        pageViewAuditService.recordSystemOperatorView(PageViewRecordType.PROPERTY, propertyOwnership.id)
 
         return buildLocalCouncilOrSystemOperatorViewOfPropertyDetails(
             propertyOwnership,
@@ -295,6 +293,16 @@ class PropertyDetailsController(
             propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnershipId)
                 ?: throw PrsdbWebException("Property ownership $propertyOwnershipId does not have a compliance record")
         val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
+
+        when (viewType) {
+            PropertyDetailsNonLandlordViewType.LocalCouncilView -> {
+                pageViewAuditService.recordLocalCouncilUserView(PageViewRecordType.PROPERTY, propertyOwnershipId)
+            }
+
+            PropertyDetailsNonLandlordViewType.SystemOperatorView -> {
+                pageViewAuditService.recordSystemOperatorView(PageViewRecordType.PROPERTY, propertyOwnershipId)
+            }
+        }
 
         val propertyDetails =
             PropertyDetailsViewModel(
