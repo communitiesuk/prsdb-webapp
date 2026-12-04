@@ -6,6 +6,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.assertTimeoutPreemptively
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.whenever
@@ -13,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.exceptions.RateLimitExceededException
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockHttpResponse
 import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.net.SocketTimeoutException
 import java.net.http.HttpClient
 import java.net.http.HttpResponse
 import java.net.http.HttpTimeoutException
@@ -27,7 +30,8 @@ class OsDownloadsClientTests {
     @BeforeEach
     fun setup() {
         mockHttpClient = mock()
-        osDownloadsClient = OsDownloadsClient(mockHttpClient, "http://test/base/url", "test-api-key", Duration.ofSeconds(10))
+        osDownloadsClient =
+            OsDownloadsClient(mockHttpClient, "http://test/base/url", "test-api-key", Duration.ofSeconds(5), Duration.ofSeconds(10))
     }
 
     @Test
@@ -102,28 +106,56 @@ class OsDownloadsClientTests {
         assertEquals(expectedErrorMessage, thrownException.message)
     }
 
-    @Test
-    fun `getDataPackageVersionFile throws a HttpException when the redirect's response's status code isn't 200`() {
-        whenever(mockHttpClient.sendAsync(any(), any<HttpResponse.BodyHandler<Any>>()))
-            .thenReturn(completedFuture(MockHttpResponse(statusCode = 307, headers = mapOf("location" to listOf("http://redirect.uri")))))
-            .thenReturn(completedFuture(MockHttpResponse(401)))
+    @ParameterizedTest
+    @ValueSource(ints = [302, 401])
+    fun `getDataPackageVersionFile rejects non-200 file responses`(statusCode: Int) {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/file") { exchange ->
+            exchange.responseHeaders.add("location", "/other")
+            exchange.sendResponseHeaders(statusCode, -1)
+            exchange.close()
+        }
+        server.start()
+        try {
+            whenever(mockHttpClient.sendAsync(any(), any<HttpResponse.BodyHandler<String>>()))
+                .thenReturn(
+                    completedFuture(
+                        MockHttpResponse(statusCode = 307, headers = mapOf("location" to listOf("http://127.0.0.1:${server.address.port}/file"))),
+                    ),
+                )
 
-        val thrownException =
-            assertThrows<HttpException> { osDownloadsClient.getDataPackageVersionFile("dataPackageId", "versionId", "fileName") }
+            val thrownException =
+                assertThrows<HttpException> { osDownloadsClient.getDataPackageVersionFile("dataPackageId", "versionId", "fileName") }
 
-        val expectedErrorMessage = "Error 401: Unable to download file from OS Downloads"
-        assertEquals(expectedErrorMessage, thrownException.message)
+            assertEquals("Error $statusCode: Unable to download file from OS Downloads", thrownException.message)
+        } finally {
+            server.stop(0)
+        }
     }
 
     @Test
     fun `getDataPackageVersionFile returns the response body as an input stream when the response's status code is 200`() {
-        val responseBody = "body".byteInputStream()
-        whenever(mockHttpClient.sendAsync(any(), any<HttpResponse.BodyHandler<Any>>()))
-            .thenReturn(completedFuture(MockHttpResponse(statusCode = 307, headers = mapOf("location" to listOf("http://redirect.uri")))))
-            .thenReturn(completedFuture(MockHttpResponse(body = responseBody)))
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/file") { exchange ->
+            val body = "body".toByteArray()
+            exchange.sendResponseHeaders(200, body.size.toLong())
+            exchange.responseBody.use { it.write(body) }
+        }
+        server.start()
+        try {
+            whenever(mockHttpClient.sendAsync(any(), any<HttpResponse.BodyHandler<String>>()))
+                .thenReturn(
+                    completedFuture(
+                        MockHttpResponse(statusCode = 307, headers = mapOf("location" to listOf("http://127.0.0.1:${server.address.port}/file"))),
+                    ),
+                )
 
-        val returnedResponseBody = osDownloadsClient.getDataPackageVersionFile("dataPackageId", "versionId", "fileName")
-        assertEquals(responseBody, returnedResponseBody)
+            val returnedResponseBody =
+                osDownloadsClient.getDataPackageVersionFile("dataPackageId", "versionId", "fileName").use { String(it.readAllBytes()) }
+            assertEquals("body", returnedResponseBody)
+        } finally {
+            server.stop(0)
+        }
     }
 
     @Test
@@ -134,6 +166,7 @@ class OsDownloadsClientTests {
                     HttpClient.newHttpClient(),
                     "http://127.0.0.1:${unresponsiveServer.localPort}",
                     "test-api-key",
+                    Duration.ofSeconds(1),
                     Duration.ofMillis(100),
                 )
 
@@ -160,6 +193,7 @@ class OsDownloadsClientTests {
                     HttpClient.newHttpClient(),
                     "http://127.0.0.1:${server.address.port}",
                     "test-api-key",
+                    Duration.ofSeconds(1),
                     Duration.ofMillis(100),
                 )
 
@@ -171,9 +205,9 @@ class OsDownloadsClientTests {
         }
     }
 
-    @Test
-    fun `osDownloadsClient does not apply the read timeout to streaming a file download`() {
-        val fileContents = "file contents"
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `file download times out when the response body stalls`(sendInitialBytes: Boolean) {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/dataPackages") { exchange ->
             exchange.responseHeaders.add("location", "http://127.0.0.1:${server.address.port}/file")
@@ -182,9 +216,10 @@ class OsDownloadsClientTests {
         }
         server.createContext("/file") { exchange ->
             exchange.sendResponseHeaders(200, 0)
+            if (sendInitialBytes) exchange.responseBody.write("partial".toByteArray())
             exchange.responseBody.flush()
-            Thread.sleep(500)
-            exchange.responseBody.use { it.write(fileContents.toByteArray()) }
+            Thread.sleep(800)
+            exchange.close()
         }
         server.start()
 
@@ -194,13 +229,87 @@ class OsDownloadsClientTests {
                     HttpClient.newHttpClient(),
                     "http://127.0.0.1:${server.address.port}",
                     "test-api-key",
-                    Duration.ofMillis(100),
+                    Duration.ofSeconds(1),
+                    Duration.ofMillis(200),
+                )
+
+            assertTimeoutPreemptively(Duration.ofSeconds(3)) {
+                assertThrows<SocketTimeoutException> {
+                    client.getDataPackageVersionFile("dataPackageId", "versionId", "fileName").use { it.readAllBytes() }
+                }
+            }
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun `file download times out waiting for response headers`() {
+        ServerSocket(0).use { unresponsiveServer ->
+            whenever(mockHttpClient.sendAsync(any(), any<HttpResponse.BodyHandler<String>>()))
+                .thenReturn(
+                    completedFuture(
+                        MockHttpResponse(
+                            statusCode = 307,
+                            headers = mapOf("location" to listOf("http://127.0.0.1:${unresponsiveServer.localPort}/file")),
+                        ),
+                    ),
+                )
+            val client =
+                OsDownloadsClient(mockHttpClient, "http://test", "test-api-key", Duration.ofSeconds(1), Duration.ofMillis(200))
+
+            assertTimeoutPreemptively(Duration.ofSeconds(3)) {
+                assertThrows<SocketTimeoutException> { client.getDataPackageVersionFile("dataPackageId", "versionId", "fileName") }
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = [0, 2147483648])
+    fun `file download rejects unsupported timeout values`(timeoutMillis: Long) {
+        whenever(mockHttpClient.sendAsync(any(), any<HttpResponse.BodyHandler<String>>()))
+            .thenReturn(completedFuture(MockHttpResponse(statusCode = 307, headers = mapOf("location" to listOf("http://127.0.0.1/file")))))
+        val client =
+            OsDownloadsClient(mockHttpClient, "http://test", "test-api-key", Duration.ofSeconds(1), Duration.ofMillis(timeoutMillis))
+
+        assertThrows<IllegalArgumentException> { client.getDataPackageVersionFile("dataPackageId", "versionId", "fileName") }
+    }
+
+    @Test
+    fun `file download can take longer than the read timeout when data continues to arrive`() {
+        val chunks = listOf("file", " ", "contents", " ", "arrive")
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/dataPackages") { exchange ->
+            exchange.responseHeaders.add("location", "http://127.0.0.1:${server.address.port}/file")
+            exchange.sendResponseHeaders(307, -1)
+            exchange.close()
+        }
+        server.createContext("/file") { exchange ->
+            exchange.sendResponseHeaders(200, 0)
+            exchange.responseBody.use { body ->
+                chunks.forEach { chunk ->
+                    body.write(chunk.toByteArray())
+                    body.flush()
+                    Thread.sleep(150)
+                }
+            }
+        }
+        server.start()
+
+        try {
+            val client =
+                OsDownloadsClient(
+                    HttpClient.newHttpClient(),
+                    "http://127.0.0.1:${server.address.port}",
+                    "test-api-key",
+                    Duration.ofSeconds(1),
+                    Duration.ofMillis(500),
                 )
 
             val downloadedContents =
                 client.getDataPackageVersionFile("dataPackageId", "versionId", "fileName").use { String(it.readAllBytes()) }
 
-            assertEquals(fileContents, downloadedContents)
+            assertEquals(chunks.joinToString(""), downloadedContents)
         } finally {
             server.stop(0)
         }

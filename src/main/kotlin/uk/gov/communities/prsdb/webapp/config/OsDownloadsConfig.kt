@@ -17,5 +17,11 @@ class OsDownloadsConfig(
 
     @Bean
     fun osDownloadsClient() =
-        OsDownloadsClient(externalHttpClientConfig.createHttpClient(), baseURL, apiKey, externalHttpClientConfig.readTimeout)
+        OsDownloadsClient(
+            externalHttpClientConfig.createHttpClient(),
+            baseURL,
+            apiKey,
+            externalHttpClientConfig.connectTimeout,
+            externalHttpClientConfig.readTimeout,
+        )
 }

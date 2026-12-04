@@ -4,7 +4,9 @@ import org.apache.http.HttpException
 import org.json.JSONException
 import org.json.JSONObject
 import uk.gov.communities.prsdb.webapp.exceptions.RateLimitExceededException
+import java.io.IOException
 import java.io.InputStream
+import java.net.HttpURLConnection
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -19,6 +21,7 @@ class OsDownloadsClient(
     private val client: HttpClient,
     private val baseURL: String,
     private val apiKey: String,
+    private val connectTimeout: Duration,
     private val readTimeout: Duration,
 ) {
     fun getDataPackageVersionHistory(dataPackageId: String): String = getResponse("/dataPackages/$dataPackageId/versions").body()
@@ -35,7 +38,7 @@ class OsDownloadsClient(
     ): InputStream {
         val response = getResponse("/dataPackages/$dataPackageId/versions/$versionId/downloads?fileName=$fileName")
         val redirectUri = getRedirectUri(response)
-        return getFileDownloadResponse(redirectUri).body()
+        return getFileDownloadStream(redirectUri)
     }
 
     private fun getResponse(endpoint: String): HttpResponse<String> {
@@ -56,23 +59,33 @@ class OsDownloadsClient(
         }
     }
 
-    private fun getFileDownloadResponse(uri: URI): HttpResponse<InputStream> {
-        val request: HttpRequest =
-            HttpRequest
-                .newBuilder()
-                .uri(uri)
-                .build()
-
-        val response = sendWithTimeout(request, HttpResponse.BodyHandlers.ofInputStream())
-
-        return when (response.statusCode()) {
-            200 -> response
-            else -> throw HttpException("Error ${response.statusCode()}: Unable to download file from OS Downloads")
+    private fun getFileDownloadStream(uri: URI): InputStream {
+        val connection =
+            (uri.toURL().openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = timeoutMillis(this@OsDownloadsClient.connectTimeout)
+                readTimeout = timeoutMillis(this@OsDownloadsClient.readTimeout)
+            }
+        try {
+            val statusCode = connection.responseCode
+            if (statusCode != HttpURLConnection.HTTP_OK) {
+                connection.disconnect()
+                throw HttpException("Error $statusCode: Unable to download file from OS Downloads")
+            }
+            return connection.inputStream
+        } catch (exception: IOException) {
+            connection.disconnect()
+            throw exception
         }
     }
 
-    // HttpRequest.timeout's coverage differs between JDK versions, so we enforce our own deadline instead. This bounds the
-    // whole response for String bodies, but only the wait for headers for InputStream bodies, so large downloads can stream
+    private fun timeoutMillis(timeout: Duration): Int {
+        val millis = timeout.toMillis()
+        require(millis in 1..Int.MAX_VALUE) { "HTTP timeout must be between 1ms and ${Int.MAX_VALUE}ms" }
+        return millis.toInt()
+    }
+
+    // HttpRequest.timeout's coverage differs between JDK versions, so we enforce a deadline for metadata responses.
     private fun <T> sendWithTimeout(
         request: HttpRequest,
         bodyHandler: HttpResponse.BodyHandler<T>,
