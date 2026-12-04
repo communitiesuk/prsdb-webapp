@@ -1087,7 +1087,7 @@ class JointLandlordInvitationServiceTests {
 
             whenever(mockJointLandlordInvitationRepository.findById(1L))
                 .thenReturn(Optional.of(invitation))
-            whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnership.id))
+            whenever(mockPropertyOwnershipService.isCurrentUserLandlord(propertyOwnership.id))
                 .thenReturn(true)
 
             invitationService.hideExpiredInvitation(1L)
@@ -1110,7 +1110,7 @@ class JointLandlordInvitationServiceTests {
         }
 
         @Test
-        fun `hideExpiredInvitation throws FORBIDDEN when user does not own the property`() {
+        fun `hideExpiredInvitation throws FORBIDDEN when the user is not a landlord of the property`() {
             val propertyOwnership = MockLandlordData.createPropertyOwnership()
             val invitation =
                 MockJointLandlordData.createJointLandlordInvitation(
@@ -1121,7 +1121,7 @@ class JointLandlordInvitationServiceTests {
 
             whenever(mockJointLandlordInvitationRepository.findById(1L))
                 .thenReturn(Optional.of(invitation))
-            whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnership.id))
+            whenever(mockPropertyOwnershipService.isCurrentUserLandlord(propertyOwnership.id))
                 .thenReturn(false)
 
             val exception =
@@ -1144,7 +1144,7 @@ class JointLandlordInvitationServiceTests {
 
             whenever(mockJointLandlordInvitationRepository.findById(1L))
                 .thenReturn(Optional.of(invitation))
-            whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnership.id))
+            whenever(mockPropertyOwnershipService.isCurrentUserLandlord(propertyOwnership.id))
                 .thenReturn(true)
 
             val exception =
@@ -1330,11 +1330,11 @@ class JointLandlordInvitationServiceTests {
     @Nested
     inner class GetPendingInvitationIfAuthorizedLandlord {
         @Test
-        fun `getPendingInvitationIfAuthorizedLandlord returns invitation when landlord is authorized`() {
+        fun `getPendingInvitationIfAuthorizedLandlord returns invitation when the user is a landlord of the property`() {
             val propertyOwnership = MockLandlordData.createPropertyOwnership()
             val invitation = MockJointLandlordData.createJointLandlordInvitation(propertyOwnership = propertyOwnership)
             whenever(mockJointLandlordInvitationRepository.findById(invitation.id)).thenReturn(Optional.of(invitation))
-            whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnership.id)).thenReturn(
+            whenever(mockPropertyOwnershipService.isCurrentUserLandlord(propertyOwnership.id)).thenReturn(
                 true,
             )
 
@@ -1363,11 +1363,11 @@ class JointLandlordInvitationServiceTests {
         }
 
         @Test
-        fun `getPendingInvitationIfAuthorizedLandlord throws 403 when landlord is not authorized`() {
+        fun `getPendingInvitationIfAuthorizedLandlord throws 403 when the user is not a landlord of the property`() {
             val propertyOwnership = MockLandlordData.createPropertyOwnership()
             val invitation = MockJointLandlordData.createJointLandlordInvitation(propertyOwnership = propertyOwnership)
             whenever(mockJointLandlordInvitationRepository.findById(invitation.id)).thenReturn(Optional.of(invitation))
-            whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnership.id)).thenReturn(
+            whenever(mockPropertyOwnershipService.isCurrentUserLandlord(propertyOwnership.id)).thenReturn(
                 false,
             )
 

@@ -262,8 +262,8 @@ class JointLandlordInvitationService(
                 ResponseStatusException(HttpStatus.NOT_FOUND, "Invitation with id $invitationId was not found")
             }
 
-        if (!propertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(invitation.registeredOwnership.id)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "User is not authorized to modify this invitation")
+        if (!propertyOwnershipService.isCurrentUserLandlord(invitation.registeredOwnership.id)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Current user is not a landlord of the invitation's property")
         }
 
         if (invitation.status != JointLandlordInvitationStatus.EXPIRED) {
@@ -284,8 +284,8 @@ class JointLandlordInvitationService(
         if (invitation.status != JointLandlordInvitationStatus.PENDING) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Invitation is not pending")
         }
-        if (!propertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(invitation.registeredOwnership.id)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to cancel this invitation")
+        if (!propertyOwnershipService.isCurrentUserLandlord(invitation.registeredOwnership.id)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Current user is not a landlord of the invitation's property")
         }
         return invitation
     }

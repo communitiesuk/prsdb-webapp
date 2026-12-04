@@ -245,6 +245,15 @@ class PropertyOwnershipService(
         }
     }
 
+    fun throwIfCurrentUserIsNotLandlord(propertyOwnershipId: Long) {
+        if (!isCurrentUserLandlord(propertyOwnershipId)) {
+            throw ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "The current user is not a landlord of property ownership $propertyOwnershipId",
+            )
+        }
+    }
+
     fun isCurrentUserLandlord(propertyOwnershipId: Long): Boolean {
         val landlord = userToLandlordService.getCurrentLandlordForUserOrNull() ?: return false
         return getPropertyOwnership(propertyOwnershipId).isOwnedBy(landlord)

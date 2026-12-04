@@ -39,7 +39,7 @@ class DelegateToLettingAgentController(
         @PathVariable stepPath: String,
         @PathVariable("propertyOwnershipId") propertyOwnershipId: Long,
     ): ModelAndView {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
         return dispatchJourneyStep(stepPath, propertyOwnershipId) { getStepModelAndView() }
     }
 
@@ -49,7 +49,7 @@ class DelegateToLettingAgentController(
         @PathVariable("propertyOwnershipId") propertyOwnershipId: Long,
         @RequestParam formData: FormData,
     ): ModelAndView {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
         return dispatchJourneyStep(stepPath, propertyOwnershipId) { postStepModelAndView(formData) }
     }
 
@@ -71,7 +71,7 @@ class DelegateToLettingAgentController(
         model: Model,
         @PathVariable("propertyOwnershipId") propertyOwnershipId: Long,
     ): String {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
 
         val invitedEmailAddress =
             lettingAgentSessionService.getDelegatedPropertyOwnershipEmailsFromSession()[propertyOwnershipId]
