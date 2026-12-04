@@ -116,6 +116,8 @@ class ErrorPageTests : IntegrationTestWithImmutableData("data-local.sql") {
                 "X-Frame-Options",
                 "X-Content-Type-Options",
                 "X-XSS-Protection",
+                "Cross-Origin-Opener-Policy",
+                "Cross-Origin-Resource-Policy",
             )
     }
 }
