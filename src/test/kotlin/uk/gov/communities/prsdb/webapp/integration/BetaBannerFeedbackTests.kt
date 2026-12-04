@@ -2,13 +2,18 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
+import com.microsoft.playwright.options.FormData
+import com.microsoft.playwright.options.RequestOptions
 import org.junit.jupiter.api.Nested
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.betaFeedbackPages.BetaFeedbackPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.betaFeedbackPages.LandlordBetaFeedbackSuccessPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.betaFeedbackPages.LocalCouncilBetaFeedbackSuccessPage
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class BetaBannerFeedbackTests : IntegrationTestWithImmutableData("data-local.sql") {
     @Test
@@ -80,6 +85,24 @@ class BetaBannerFeedbackTests : IntegrationTestWithImmutableData("data-local.sql
             feedbackPage.form.emailInput.fill("email.address@example.com")
             feedbackPage.form.submit()
             assertPageIs(page, LandlordBetaFeedbackSuccessPage::class)
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["feedback[0]", "feedback[key]"])
+        fun `submitting with an indexed or keyed field name returns 400`(
+            fieldName: String,
+            page: Page,
+        ) {
+            val feedbackPage = navigator.goToLandlordBetaFeedbackPage()
+            val response =
+                page.request().post(
+                    page.url(),
+                    RequestOptions.create().setForm(
+                        FormData.create().set("_csrf", feedbackPage.form.csrfToken).set(fieldName, "This is my feedback"),
+                    ),
+                )
+            assertEquals(400, response.status())
+            response.dispose()
         }
     }
 
