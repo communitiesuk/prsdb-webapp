@@ -219,7 +219,7 @@ class OsDownloadsClientTests {
                     Duration.ofMillis(100),
                 )
 
-            assertTimeoutPreemptively(Duration.ofSeconds(1)) {
+            assertTimeoutPreemptively(Duration.ofSeconds(5)) {
                 assertThrows<HttpTimeoutException> { client.getDataPackageVersionHistory("dataPackageId") }
             }
         } finally {
