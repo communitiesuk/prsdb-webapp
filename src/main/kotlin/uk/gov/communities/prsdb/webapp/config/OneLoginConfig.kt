@@ -16,15 +16,19 @@ import org.springframework.security.oauth2.client.endpoint.NimbusJwtClientAuthen
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest
 import org.springframework.security.oauth2.client.endpoint.RestClientAuthorizationCodeTokenResponseClient
 import org.springframework.security.oauth2.client.oidc.authentication.OidcIdTokenDecoderFactory
+import org.springframework.security.oauth2.client.oidc.authentication.OidcIdTokenValidator
 import org.springframework.security.oauth2.client.registration.ClientRegistration
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException
 import org.springframework.security.oauth2.core.OAuth2Error
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm
 import org.springframework.security.oauth2.jwt.JwtDecoderFactory
+import org.springframework.security.oauth2.jwt.JwtValidators
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
 import org.springframework.util.LinkedMultiValueMap
 import org.springframework.web.client.RestClient
+import org.springframework.web.client.RestTemplate
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import java.security.interfaces.RSAPrivateKey
 import java.security.interfaces.RSAPublicKey
@@ -78,18 +82,35 @@ class OneLoginConfig(
             addParametersConverter { request -> converter.convert(request) ?: LinkedMultiValueMap() }
         }
 
+    // Replaces OidcIdTokenDecoderFactory, which fetches the JWK set without timeouts and doesn't let us change its client.
+    // The validator and claim converter match the defaults that OidcIdTokenDecoderFactory uses.
     @Bean
     fun idTokenDecoderFactory(): JwtDecoderFactory<ClientRegistration> {
-        val idTokenDecoderFactory = OidcIdTokenDecoderFactory()
-        idTokenDecoderFactory.setJwsAlgorithmResolver { clientRegistration ->
-            if (clientRegistration.registrationId == "internal-access") {
-                SignatureAlgorithm.RS256
-            } else {
-                SignatureAlgorithm.ES256
-            }
+        val jwkSetRestOperations = RestTemplate(externalHttpClientConfig.createRequestFactory())
+        return JwtDecoderFactory { clientRegistration ->
+            val jwkSetUri =
+                clientRegistration.providerDetails.jwkSetUri
+                    ?: throw OAuth2AuthenticationException(
+                        OAuth2Error("missing_signature_verifier", "No JWK set URI for ${clientRegistration.registrationId}", null),
+                    )
+            NimbusJwtDecoder
+                .withJwkSetUri(jwkSetUri)
+                .jwsAlgorithm(idTokenSignatureAlgorithm(clientRegistration))
+                .restOperations(jwkSetRestOperations)
+                .build()
+                .apply {
+                    setJwtValidator(JwtValidators.createDefaultWithValidators(OidcIdTokenValidator(clientRegistration)))
+                    setClaimSetConverter(OidcIdTokenDecoderFactory.createDefaultClaimTypeConverter())
+                }
         }
-        return idTokenDecoderFactory
     }
+
+    private fun idTokenSignatureAlgorithm(clientRegistration: ClientRegistration) =
+        if (clientRegistration.registrationId == "internal-access") {
+            SignatureAlgorithm.RS256
+        } else {
+            SignatureAlgorithm.ES256
+        }
 
     private fun retrieveECKeys(): List<ECKey> {
         val didJson = retrieveDidJsonObject()
