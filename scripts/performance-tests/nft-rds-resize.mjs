@@ -16,8 +16,10 @@ const baseline = 'db.t4g.small';
 const performance = 'db.m8g.2xlarge';
 const minimumStorageGb = 100;
 const maximumStorageGb = 500;
-// Multi-AZ class changes modify the standby, fail over, then modify the old primary. Each resize step runs
-// under a freshly assumed one-hour orchestrator session, so the wait must finish well inside that session.
+// Multi-AZ class changes modify the standby, fail over, then modify the old primary. NFT's conversion to Multi-AZ,
+// which builds a whole standby, took 12 minutes, so two instance replacements plus failover are expected within
+// about 30 minutes. Each resize step runs under a freshly assumed one-hour orchestrator session, so the wait must
+// finish well inside that session.
 const resizeTimeoutMs = 50 * 60 * 1000;
 
 export function withResizeTimeout(deps) {

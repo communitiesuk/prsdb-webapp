@@ -342,7 +342,7 @@ export async function restoreMaintenanceSchedules(config, overrides = {}) {
     if (!safeAbort) {
       const {app} = await servicesFactory(aws)();
       requireCondition(stable(app, state.originalApp.taskDefinition, state.originalApp.desiredCount),
-        'NFT app is not stable at its original revision and count; leaving autoscaling suspended');
+        'NFT app is not stable at its original revision and count; refusing final recovery');
     }
     await restoreAppScaling(deps);
     state.scalingSuspended = false;
@@ -428,7 +428,7 @@ async function describeAppScaling(aws) {
     target.ResourceId === appScalingResource.ResourceId &&
     target.ScalableDimension === appScalingResource.ScalableDimension &&
     Number.isSafeInteger(target.MinCapacity) && Number.isSafeInteger(target.MaxCapacity) &&
-    target.MinCapacity >= 1 && target.MinCapacity <= target.MaxCapacity &&
+    target.MinCapacity >= 0 && target.MinCapacity <= target.MaxCapacity &&
     suspendedFlags.every(flag => typeof target.SuspendedState?.[flag] === 'boolean'),
   'NFT app scalable target is unexpected');
   return {
@@ -443,22 +443,30 @@ function validScalingSnapshot(snapshot) {
     suspendedFlags.every(flag => typeof snapshot.SuspendedState?.[flag] === 'boolean');
 }
 
+// Suspension flags do not stop RegisterScalableTarget clamping the current count into [min, max], so while the harness
+// owns the app count the target is registered with min 0 and the original max.
 function suspendedScaling(snapshot) {
-  return {...snapshot, SuspendedState: {...allSuspended}};
+  return {MinCapacity: 0, MaxCapacity: snapshot.MaxCapacity, SuspendedState: {...allSuspended}};
 }
 
 function withinScalingRange(state, count) {
   return Number.isSafeInteger(count) && count >= state.appScaling.MinCapacity && count <= state.appScaling.MaxCapacity;
 }
 
+// RegisterScalableTarget immediately moves a desired count outside [min, max] into those bounds, so every registration
+// requires the current desired count to already lie within the bounds being registered.
 async function registerAppScaling(aws, scaling) {
+  const {app} = await servicesFactory(aws)();
+  requireCondition(Number.isSafeInteger(app.desiredCount) && app.desiredCount >= scaling.MinCapacity &&
+    app.desiredCount <= scaling.MaxCapacity,
+  'NFT app count is outside the autoscaling bounds being registered; refusing because registration would change it');
   await aws('application-autoscaling', 'register-scalable-target', {
     ...appScalingResource, MinCapacity: scaling.MinCapacity, MaxCapacity: scaling.MaxCapacity,
     SuspendedState: scaling.SuspendedState,
   });
 }
 
-// Application Auto Scaling must not change the app count while the harness owns it. Min/max are never changed.
+// Application Auto Scaling must not change the app count while the harness owns it: min 0, max unchanged, all suspended.
 async function suspendAppScaling(deps) {
   const {aws, state, persist} = deps;
   const current = await describeAppScaling(aws);
@@ -928,7 +936,7 @@ function failureRecoveryGuidance(state) {
   if (maintenanceRecoveryRequired(state) || state.launchAttempted === true ||
       state.asyncRegistrationAttempted === true || state.asyncSwitchAttempted === true ||
       state.readinessAttempted === true) {
-    return 'Recovery changes remain unresolved or destructive work may have started; leave paused schedules and suspended app autoscaling unchanged and do not restart stopped writers until database and service state are verified.';
+    return 'Recovery changes remain unresolved or destructive work may have started; leave paused schedules unchanged, leave app autoscaling suspended at min 0, and do not restart stopped writers or restore the snapshotted autoscaling until database and service state are verified and the app is stable at its original count.';
   }
   return 'No unresolved schedule or writer changes are recorded; do not assume the app was stopped. Verify current state before retrying.';
 }

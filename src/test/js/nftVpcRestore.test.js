@@ -1373,7 +1373,7 @@ test('restore flag alone cannot bypass lookup without verified worker completion
 test('startup requires completed rollout and a healthy ALB target matching the actual app task', async () => {
   let clock = 0;
   const deps = dependencies({now: () => clock, timeoutMs: 100, sleep: async () => { clock += 100; },
-    scaling: appScaling(1, 4, suspended)});
+    scaling: appScaling(0, 4, suspended)});
   Object.assign(deps.state, {originalApp: {taskDefinition: appArn, desiredCount: 1}, restorePassed: true,
     appScaling: appScaling(), scalingSuspended: true});
   let healthChecks = 0;
@@ -1634,10 +1634,20 @@ function scaledAppDependencies({count = 2, scaling = appScaling(2, 15), ...overr
         containers: [{name: 'prsdb-webapp', networkInterfaces: [{privateIpv4Address: targetIp(taskArn)}]}]}))};
     }
     if (operation === 'describe-target-health') return {TargetHealthDescriptions: deps.healthyTargets()};
+    if (operation === 'register-scalable-target') {
+      deps.calls.push([operation, structuredClone(input)]);
+      const result = scalingResponse(deps.scaling, operation, input);
+      // Application Auto Scaling clamps the current count into the registered bounds, even when suspended.
+      const clamped = Math.min(Math.max(desired, input.MinCapacity), input.MaxCapacity);
+      if (clamped !== desired) deps.clamps.push({from: desired, to: clamped});
+      desired = clamped;
+      return result;
+    }
     if (operation === 'list-task-definitions' && input.familyPrefix === 'prsdb-webapp-nft') return {taskArns: [], taskDefinitionArns: [appArn]};
     return original(service, operation, input);
   };
   deps.setDesired = value => { desired = value; };
+  deps.clamps = [];
   return deps;
 }
 
@@ -1653,14 +1663,15 @@ test('writer shutdown snapshots and suspends autoscaling before stopping a scale
   const register = deps.calls.findIndex(([operation]) => operation === 'register-scalable-target');
   const stop = deps.calls.findIndex(([operation, input]) => operation === 'update-service' && input.service === 'nft-app');
   assert.ok(register >= 0 && register < stop);
-  assert.deepEqual(deps.calls[register][1], {...scalingResource, MinCapacity: 2, MaxCapacity: 15, SuspendedState: suspended});
+  assert.deepEqual(deps.calls[register][1], {...scalingResource, MinCapacity: 0, MaxCapacity: 15, SuspendedState: suspended});
   assert.ok(deps.calls.slice(0, register).some(([operation, state]) => operation === 'persist' &&
     state.scalingSuspendAttempted === true && state.appScaling?.MinCapacity === 2));
-  assert.deepEqual(deps.scaling, appScaling(2, 15, suspended));
+  assert.deepEqual(deps.scaling, appScaling(0, 15, suspended));
   assert.equal(maintenanceRecoveryRequired(deps.state), true);
 
   await stopNftWriters(config, deps);
   assert.equal(scalingRegistrations(deps).length, 1);
+  assert.deepEqual(deps.clamps, []);
 });
 
 test('writer shutdown refuses pre-suspended scaling and counts outside the autoscaling range', async t => {
@@ -1716,7 +1727,7 @@ test('autoscaling resumes for load only on a stable healthy candidate and is sus
 
   deps.setDesired(1);
   await assert.rejects(lifecycle.resumeAppScaling(config, deps), /not stable and healthy/);
-  assert.deepEqual(deps.scaling, appScaling(2, 15, suspended));
+  assert.deepEqual(deps.scaling, appScaling(0, 15, suspended));
   deps.setDesired(2);
   await lifecycle.resumeAppScaling(config, deps);
   assert.deepEqual(deps.scaling, appScaling(2, 15));
@@ -1733,9 +1744,44 @@ test('autoscaling resumes for load only on a stable healthy candidate and is sus
     input.service === 'nft-app' && input.desiredCount === 2);
   assert.ok(suspend >= 0 && suspend < restoreCount);
   assert.deepEqual(cleanupCalls[restoreCount][1], {cluster: 'nft-app', service: 'nft-app', taskDefinition: appArn, desiredCount: 2});
-  assert.deepEqual(deps.scaling, appScaling(2, 15, suspended));
+  assert.deepEqual(deps.scaling, appScaling(0, 15, suspended));
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+  assert.deepEqual(deps.clamps, []);
+});
+
+test('cleanup after a failed start leaves the stopped app at zero with autoscaling suspended at min 0', async () => {
+  let clock = 0;
+  const deps = scaledAppDependencies({now: () => clock, timeoutMs: 100, sleep: async () => { clock += 100; }});
+  await stopNftWriters(config, deps);
+  deps.state.restorePassed = true;
+  deps.healthyTargets = () => [];
+  await assert.rejects(startNftApp(deps), /App rollout and ALB health/);
+  deps.setDesired(0);
+
+  await cleanupNftEnvironment(config, async () => null, deps);
+
+  for (const [, input] of scalingRegistrations(deps)) assert.equal(input.MinCapacity, 0);
+  assert.deepEqual(deps.clamps, []);
+  assert.deepEqual(deps.scaling, appScaling(0, 15, suspended));
+  assert.equal(deps.state.scalingRestored, undefined);
   assert.equal(maintenanceRecoveryRequired(deps.state), true);
 });
+
+test('cleanup refuses externally changed scaling with the app at zero without registering or starting tasks', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  Object.assign(deps.scaling, appScaling(0, 15));
+  const registrations = scalingRegistrations(deps).length;
+  const updates = appUpdates(deps).length;
+
+  await assert.rejects(cleanupNftEnvironment(config, async () => null, deps), /changed outside this run/);
+
+  assert.equal(scalingRegistrations(deps).length, registrations);
+  assert.equal(appUpdates(deps).length, updates);
+  assert.deepEqual(deps.clamps, []);
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+});
+
 
 test('preparation recovery only restores an autoscaled count when given the snapshotted range', async () => {
   const deps = scaledAppDependencies({count: 5});
@@ -1749,7 +1795,7 @@ test('preparation recovery only restores an autoscaled count when given the snap
 });
 
 test('safe abort restores suspended autoscaling when the app was never touched', async () => {
-  const deps = dependencies({scaling: appScaling(2, 15, suspended)});
+  const deps = scaledAppDependencies({scaling: appScaling(0, 15, suspended)});
   Object.assign(deps.state, {runId: config.runId, taskDefinition: config.taskDefinition, maintenancePaused: false,
     maintenanceScheduleSnapshot: [...deps.schedules.values()].map(value => structuredClone(value)),
     appScaling: appScaling(2, 15), scalingSuspendAttempted: true});
@@ -1759,27 +1805,40 @@ test('safe abort restores suspended autoscaling when the app was never touched',
   assert.deepEqual(deps.scaling, appScaling(2, 15));
   assert.equal(deps.state.scalingRestored, true);
   assert.equal(maintenanceRecoveryRequired(deps.state), false);
-  assert.equal(deps.calls.some(([operation]) => operation === 'update-service'), false);
+  assert.equal(appUpdates(deps).length, 0);
+  assert.deepEqual(deps.clamps, []);
+});
+
+test('safe abort refuses to restore a snapshotted minimum above the current app count', async () => {
+  const deps = scaledAppDependencies({count: 0, scaling: appScaling(0, 15, suspended)});
+  Object.assign(deps.state, {runId: config.runId, taskDefinition: config.taskDefinition, maintenancePaused: false,
+    maintenanceScheduleSnapshot: [...deps.schedules.values()].map(value => structuredClone(value)),
+    appScaling: appScaling(2, 15), scalingSuspendAttempted: true});
+
+  await assert.rejects(cleanupNftEnvironment(config, async () => null, deps), /registration would change it/);
+  assert.equal(scalingRegistrations(deps).length, 0);
+  assert.deepEqual(deps.scaling, appScaling(0, 15, suspended));
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
 });
 
 test('final recovery restores exact autoscaling only once the app is stable at its original count', async () => {
   const deps = await pausedMaintenanceSchedules();
-  Object.assign(deps.scaling, appScaling(1, 4, suspended));
+  Object.assign(deps.scaling, appScaling(0, 4, suspended));
   Object.assign(deps.state, {resetVerified: true, qaVerified: true, asyncRestored: true,
     originalApp: {taskDefinition: appArn, desiredCount: 2}, appScaling: appScaling(1, 4), scalingSuspendAttempted: true});
   const recoveryConfig = {...config, resetVerified: true, recoveryVerified: true};
 
-  await assert.rejects(lifecycle.restoreMaintenanceSchedules(recoveryConfig, deps), /leaving autoscaling suspended/);
+  await assert.rejects(lifecycle.restoreMaintenanceSchedules(recoveryConfig, deps), /refusing final recovery/);
   assert.equal(scalingRegistrations(deps).length, 0);
   assert.ok([...deps.schedules.values()].every(schedule => schedule.State === 'DISABLED'));
   assert.equal(maintenanceRecoveryRequired(deps.state), true);
 
   deps.state.originalApp.desiredCount = 1;
-  Object.assign(deps.scaling, appScaling(1, 4, {...suspended, ScheduledScalingSuspended: false}));
+  Object.assign(deps.scaling, appScaling(0, 4, {...suspended, ScheduledScalingSuspended: false}));
   await assert.rejects(lifecycle.restoreMaintenanceSchedules(recoveryConfig, deps), /drifted/);
   assert.equal(scalingRegistrations(deps).length, 0);
 
-  Object.assign(deps.scaling, appScaling(1, 4, suspended));
+  Object.assign(deps.scaling, appScaling(0, 4, suspended));
   await lifecycle.restoreMaintenanceSchedules(recoveryConfig, deps);
   assert.deepEqual(deps.scaling, appScaling(1, 4));
   assert.equal(deps.state.scalingRestored, true);

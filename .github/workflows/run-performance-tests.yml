@@ -1286,6 +1286,7 @@ jobs:
             echo 'Maintenance or writer recovery remains incomplete. Leave paused schedules disabled and do not restart writers until the current database and service state are verified.'
             echo "Use this run's private recovery checkpoint and the NFT recovery procedure before restoring schedules or writers."
             echo 'The database may still be running db.m8g.2xlarge if resize-down did not complete. Verify the live instance class before restarting writers.'
+            echo 'NFT app autoscaling may still be suspended at min 0. Restore its snapshotted min, max and suspended state from the private checkpoint only after the app is stable at its original count on a verified database.'
             if [ "$NFT_RESTORE_OUTCOME" != 'success' ]; then
               echo 'The NFT seed restore job did not complete successfully. Check the private checkpoint to determine whether the restore task started, and verify database state before restarting writers.'
             elif [ "$NFT_RESET_OUTCOME" != 'success' ]; then
