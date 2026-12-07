@@ -12,6 +12,8 @@ interface PaymentHandler {
 
     fun createPayment(quote: PropertyPaymentQuote): PaymentCreationResult
 
+    fun createMotoPayment(quote: PropertyPaymentQuote): PaymentCreationResult
+
     fun getStoredPaymentStatus(paymentReference: String): PaymentStatusCheckDataModel
 
     fun finalisePayment(

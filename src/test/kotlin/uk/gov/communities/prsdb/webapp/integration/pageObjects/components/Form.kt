@@ -7,7 +7,7 @@ open class Form(
     parentLocator: Locator,
     formSelector: String = "form",
 ) : BaseComponent(parentLocator.locator(formSelector)) {
-    constructor(page: Page) : this(page.locator("html"))
+    constructor(page: Page) : this(page.locator("main"))
 
     fun getErrorMessage(fieldName: String? = null): Locator =
         locator.locator(if (fieldName == null) ".govuk-error-message" else "p[id='$fieldName-error']")

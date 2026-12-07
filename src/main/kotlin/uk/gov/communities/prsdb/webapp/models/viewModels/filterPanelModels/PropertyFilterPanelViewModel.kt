@@ -8,14 +8,15 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.formModels.CheckboxButt
 class PropertyFilterPanelViewModel(
     searchRequestModel: PropertySearchRequestModel,
     httpServletRequest: HttpServletRequest,
+    includeLocalCouncilFilter: Boolean = true,
 ) : FilterPanelViewModel(
         filters =
-            listOf(
+            listOfNotNull(
                 FilterViewModel(
                     headingMsgKey = "propertySearch.filter.localCouncil.heading",
                     searchRequestProperty = "restrictToLocalCouncil",
                     options = listOf(CheckboxButtonViewModel(value = true, labelMsgKey = "propertySearch.filter.localCouncil.label")),
-                ),
+                ).takeIf { includeLocalCouncilFilter },
                 FilterViewModel(
                     headingMsgKey = "propertySearch.filter.licence.heading",
                     searchRequestProperty = "restrictToLicenses",

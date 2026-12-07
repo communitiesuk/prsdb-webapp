@@ -135,7 +135,8 @@ class PropertyRegistrationJourneyFactory(
         val state = stateFactory.getObject()
 
         if (!state.isStateInitialized) {
-            state.loggedInLandlordEmailAtStartOfJourney = currentUserService.getCurrentEmail()
+            // TODO PDJB-1952: Handle the case where the user is assisted, so has no email.
+            state.loggedInLandlordEmailAtStartOfJourney = currentUserService.getCurrentEmail()!!
             state.isStateInitialized = true
         }
 
@@ -810,7 +811,11 @@ class PropertyRegistrationJourney(
     override val paymentHandler: PaymentHandler by lazy { paymentHandlerFactory.create(this) }
 
     override val paymentSummaryAddressLines: List<String>
-        get() = propertyDetailsTask.addressTask.getAddress().toMultiLineAddress().split("\n")
+        get() =
+            propertyDetailsTask.addressTask
+                .getAddress()
+                .toMultiLineAddress()
+                .split("\n")
 
     override var isPropertyAlreadyRegistered: Boolean?
         get() = propertyDetailsTask.addressTask.isAddressAlreadyRegistered

@@ -69,10 +69,13 @@ class ConfirmStepConfig(
             singleLineAddress,
         )
 
-        confirmationEmailSender.sendEmail(
-            currentUser.email,
-            PropertyDeregistrationConfirmationEmail(currentUser.name, multiLineAddress),
-        )
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        currentUser.email?.let { email ->
+            confirmationEmailSender.sendEmail(
+                email,
+                PropertyDeregistrationConfirmationEmail(currentUser.name, multiLineAddress),
+            )
+        }
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         if (cancelledInvitationEmailAddresses.isNotEmpty()) {

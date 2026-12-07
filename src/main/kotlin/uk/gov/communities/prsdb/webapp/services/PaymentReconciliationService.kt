@@ -11,6 +11,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.database.repository.PaymentRepository
 import uk.gov.communities.prsdb.webapp.exceptions.GovUkPayException
 import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper.Companion.sendNotificationAndLogFailures
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PaymentRequiresManualInterventionEmail
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -34,8 +35,9 @@ class PaymentReconciliationService(
             ) == 1
 
         if (isMarked) {
+            val account = getGovUkPayAccount(paymentId)
             try {
-                govUkPayClient.cancelPayment(paymentId)
+                govUkPayClient.cancelPayment(paymentId, account)
                 paymentRepository.updateStatusIfCurrentStatusIs(
                     paymentId,
                     PaymentStatus.CANCELLING,
@@ -51,6 +53,12 @@ class PaymentReconciliationService(
         }
 
         return getStoredPaymentStatus(paymentId)
+    }
+
+    fun cancelCreatedPaymentForProperty(propertyOwnershipId: Long): PaymentStatus? {
+        val createdPayment =
+            paymentRepository.findByAssociatedProperty_IdAndStatus(propertyOwnershipId, PaymentStatus.CREATED) ?: return null
+        return markForCancellation(createdPayment.paymentId)
     }
 
     fun recordManualIntervention(
@@ -83,7 +91,7 @@ class PaymentReconciliationService(
         val unresolvedPaymentCutoff = now.minus(UNRESOLVED_CANCELLING_PAYMENT_AGE_IN_HOURS.toLong(), ChronoUnit.HOURS)
         paymentRepository.findAllByStatus(PaymentStatus.CANCELLING).forEach { payment ->
             try {
-                val isStillCancelling = resolveCancellingPayment(payment.paymentId)
+                val isStillCancelling = resolveCancellingPayment(payment.paymentId, payment.govUkPayAccount)
                 if (isStillCancelling && payment.paymentCreatedAt.isBefore(unresolvedPaymentCutoff)) {
                     println("Payment ${payment.paymentId} is still CANCELLING, but GOV.UK Pay should have expired it")
                     failureCount++
@@ -98,8 +106,11 @@ class PaymentReconciliationService(
         return failureCount
     }
 
-    private fun resolveCancellingPayment(paymentId: String): Boolean =
-        when (val govUkPayStatus = cancelOrReadGovUkPayStatus(paymentId)) {
+    private fun resolveCancellingPayment(
+        paymentId: String,
+        account: GovUkPayAccount,
+    ): Boolean =
+        when (val govUkPayStatus = cancelOrReadGovUkPayStatus(paymentId, account)) {
             PaymentStatus.CANCELLED, PaymentStatus.FAILED -> {
                 paymentRepository.updateStatusIfCurrentStatusIs(paymentId, PaymentStatus.CANCELLING, govUkPayStatus, Instant.now())
                 false
@@ -119,14 +130,17 @@ class PaymentReconciliationService(
             }
         }
 
-    private fun cancelOrReadGovUkPayStatus(paymentId: String): PaymentStatus? =
+    private fun cancelOrReadGovUkPayStatus(
+        paymentId: String,
+        account: GovUkPayAccount,
+    ): PaymentStatus? =
         try {
-            govUkPayClient.cancelPayment(paymentId)
+            govUkPayClient.cancelPayment(paymentId, account)
             PaymentStatus.CANCELLED
         } catch (cancelException: GovUkPayException) {
             println("GOV.UK Pay did not cancel payment $paymentId, so reading its status: ${cancelException.stackTraceToString()}")
             try {
-                PaymentStatus.fromGovUKPayStatus(govUkPayClient.getPaymentWithRetry(paymentId).state.status)
+                PaymentStatus.fromGovUKPayStatus(govUkPayClient.getPaymentWithRetry(paymentId, account).state.status)
             } catch (readException: GovUkPayException) {
                 println("Failed to read the status of payment $paymentId, so leaving it CANCELLING: ${readException.stackTraceToString()}")
                 null
@@ -171,4 +185,7 @@ class PaymentReconciliationService(
 
     private fun getStoredPaymentStatus(paymentId: String): PaymentStatus =
         checkNotNull(paymentRepository.findStatusByPaymentId(paymentId)) { "Payment $paymentId not found" }
+
+    private fun getGovUkPayAccount(paymentId: String): GovUkPayAccount =
+        GovUkPayAccount.fromIsMoto(checkNotNull(paymentRepository.findIsMotoByPaymentId(paymentId)) { "Payment $paymentId not found" })
 }

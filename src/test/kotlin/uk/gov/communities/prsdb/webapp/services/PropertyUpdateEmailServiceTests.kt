@@ -101,6 +101,23 @@ class PropertyUpdateEmailServiceTests {
         )
     }
 
+    // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+    @Test
+    fun `sendUpdateEmails notifies other landlords when the current user has no email`() {
+        val actor = MockLandlordData.createIndividualLandlord(email = null)
+        val other = MockLandlordData.createIndividualLandlord(email = "other@example.com")
+        val ownership = MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actor, other))
+        whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(ownership)
+        whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn(null)
+        whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
+
+        notifier.sendUpdateEmails(propertyId, bullets)
+
+        verify(mockConfirmationEmailService, never()).sendEmail(any(), any())
+        verify(mockNotificationEmailService).sendEmailToLandlord(eq(other), any())
+    }
+
     @Test
     fun `sendUpdateEmails notifies every other landlord but not the acting landlord`() {
         val baseUserId = "acting-user"

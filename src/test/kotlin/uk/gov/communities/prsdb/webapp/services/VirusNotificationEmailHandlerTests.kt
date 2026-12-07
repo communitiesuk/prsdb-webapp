@@ -354,7 +354,7 @@ class VirusNotificationEmailHandlerTests {
     private fun arrangeUserDetails(
         userId: String,
         name: String,
-        email: String,
+        email: String?,
     ) {
         whenever(landlordUserEmailService.getUserDetailsByBaseUserId(userId))
             .thenReturn(LandlordUserDetails(name = name, email = email))

@@ -1,0 +1,2 @@
+ALTER TABLE payment
+    ADD COLUMN is_moto BOOLEAN NOT NULL DEFAULT false;

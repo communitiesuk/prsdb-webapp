@@ -92,12 +92,15 @@ class VirusNotificationEmailHandler(
             sendEmailAfterCommit(monitoringEmailAddress, email)
         } else {
             val userDetails = landlordUserEmailService.getUserDetailsByBaseUserId(savedJourneyState.user.id)
-            val email =
-                buildAlertEmail(
-                    notification.certificateType,
-                    savedJourneyState.getPropertyRegistrationMultiLineAddress(),
-                )
-            sendEmailAfterCommit(userDetails.email, email)
+            // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+            userDetails.email?.let { emailAddress ->
+                val email =
+                    buildAlertEmail(
+                        notification.certificateType,
+                        savedJourneyState.getPropertyRegistrationMultiLineAddress(),
+                    )
+                sendEmailAfterCommit(emailAddress, email)
+            }
         }
     }
 

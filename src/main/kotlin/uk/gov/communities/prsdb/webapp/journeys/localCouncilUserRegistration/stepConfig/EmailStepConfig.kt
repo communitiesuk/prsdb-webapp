@@ -16,7 +16,6 @@ class EmailStepConfig : AbstractRequestableStepConfig<Complete, EmailFormModel, 
         mapOf(
             "fieldSetHeading" to "registerLocalCouncilUser.email.fieldSetHeading",
             "fieldSetHint" to "registerLocalCouncilUser.email.fieldSetHint",
-            "label" to "registerLocalCouncilUser.email.label",
             "submitButtonText" to "forms.buttons.continue",
         )
 

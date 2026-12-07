@@ -20,7 +20,7 @@ import uk.gov.communities.prsdb.webapp.TestcontainersConfiguration
 import uk.gov.communities.prsdb.webapp.clients.OsDownloadsClient
 import uk.gov.communities.prsdb.webapp.exceptions.TransientEmailSentException
 import uk.gov.communities.prsdb.webapp.models.dataModels.QueuedEmail
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.BetaFeedbackEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.VirusScanUnsuccessfulEmail
 
 // A dedicated queue keeps this test independent of email queue listeners running in other cached test contexts
 @Import(TestcontainersConfiguration::class)
@@ -48,7 +48,8 @@ class EmailQueueServiceSqsTests {
     @Autowired
     lateinit var sqsAsyncClient: SqsAsyncClient
 
-    private val email = BetaFeedbackEmail("feedback", "sender@example.com", "/referrer")
+    // This only tests the general email functionality, so any email will do. Replace it if VirusScanUnsuccessfulEmail is ever removed.
+    private val email = VirusScanUnsuccessfulEmail("Gas safety certificate", "1 Example Street, Example Town, EX1 1EX")
 
     @BeforeEach
     fun createQueue() {

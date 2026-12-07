@@ -1,4 +1,4 @@
-<th:block th:fragment="errorSummary()" th:if="${#fields.hasAnyErrors()}">
+<th:block th:fragment="errorSummary()" th:if="${#fields.hasAnyErrors() && !#fields.detailedErrors().?[message != '_'].isEmpty()}">
     <div class="govuk-error-summary" data-module="govuk-error-summary">
         <div role="alert">
             <h2 class="govuk-error-summary__title" th:text="#{forms.errorSummary.heading}"></h2>

@@ -29,7 +29,6 @@ checkAnswers:
     dateOfBirth: Date of birth
     email: Email address
     telephoneNumber: Phone number
-    englandOrWalesResident: Resident in England or Wales
     homeAddress: Home address
     localCouncil: Local Council
     landlordType: Landlord type
@@ -99,38 +98,37 @@ privacyNotice:
   checkbox:
     error:
       missing: You must confirm you have read the privacy notice to continue
-  heading: Your data privacy
+  heading: How we use your data
   paragraph:
-    one:
-      beforeLink: Read the full
-      linkText: private beta privacy notice (opens in new tab)
+    one: When you register with the service, we’ll use and store your information in line with the landlord privacy notice.
+    two: Your local council may use the information you submit for enforcement. They may contact you about your registration.
+    three:
+      beforeLink: Read the
+      linkText: landlord privacy notice (opens in new tab)
       afterLink: .
-    two: Your account will be automatically deleted after this private beta.
-  providingDetails:
-    heading: Entering data during the private beta
-    paragraph:
-      one: Use your real name, date of birth and contact details.
-      two: Enter real property details if you can. This will help to test the service.
-      three: "You can enter dummy property details if you prefer, but it helps us if these are still realistic. You can ignore any warnings about providing false information \u2014 these do not apply during private beta."
-      four: Councils will see any information you submit, but it will never be used for enforcement.
   checkBox:
-    heading: Confirm you have read the privacy notice
-    label: I confirm I have read the privacy notice for this private beta
-  oneLoginInset: "When you continue, you\u2019ll be asked to prove your identity using your GOV.UK One Login."
+    heading: Confirm you have read the landlord privacy notice
+    label: I confirm I have read the landlord privacy notice
+  oneLoginInset: When you continue, you’ll be asked to prove your identity using your GOV.UK One Login.
 landlordType:
   fieldSetHeading: Are you registering as an individual or an organisation?
   partnership:
-    summary: Registering a partnership
-    paragraph:
-      one: All members of English business partnerships must register as individuals and follow the guidance for joint landlords.
-      two: Limited Liability Partnerships (LLPs) and Scottish partnerships must register as organisations.
+    summary: Help with registering a partnership
+    english:
+      heading: English business partnerships
+      paragraph:
+        one: All partners should register themselves as <strong>individuals</strong>.
+        two: When a partner registers a property, they must add the others as joint landlords.
+    llp:
+      heading: Limited Liability Partnerships (LLPs) and Scottish partnerships
+      paragraph: Register as an <strong>organisation</strong>.
   radios:
     individual:
-      label: An individual
-      hint: You rent out a property as an individual, sole trader or joint landlord
+      label: Individual
+      hint: Individuals, sole traders and joint landlords
     organisation:
-      label: An organisation
-      hint: You rent out a property as a company, charity or trust
+      label: Organisation
+      hint: Companies, charities and trusts
     error:
       missing: Select if you are registering as an individual or an organisation
 orgPhoneNumber:
@@ -205,7 +203,7 @@ orgGovBodyWhoToProvide:
     missing: Select who you are providing details for
 leadTrusteeName:
   fieldSetHeading: What is the lead trustee’s full name?
-  fieldSetHint: All trustees are equally legally responsible, but you must nominate one ‘lead’ trustee to be the main point of contact
+  fieldSetHint: All trustees have shared legal responsibility for registrations, but we need a ‘lead’ trustee to be a main contact
   error:
     missing: Enter the lead trustee’s full name
 orgGovBodyMemberDob:
@@ -215,7 +213,7 @@ orgGovBodyMemberDob:
     invalidAge: The minimum age is 16
 orgIsRegisteredCharity:
   fieldSetHeading: Is your organisation a registered charity?
-  fieldSetHint: This includes Charity of Commission of England and Wales, Charity Commission of Northern Ireland and Scottish Charity Regulator
+  fieldSetHint: This includes the Charity Commission of England and Wales, Charity Commission of Northern Ireland and Scottish Charity Regulator
   radios:
     error:
       missing: Select yes if your organisation is a registered charity

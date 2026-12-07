@@ -76,6 +76,12 @@ Every page's title should match its h1 (see "Page Titles" in `frontend.instructi
 
 Long titles are fine. Matching the h1 matters more than length.
 
+## Input Labels
+
+Every single-value input needs a visible label linked to it (see "Input Labels" in `frontend.instructions.md`). A new
+or changed template that passes a `null` label to a single-value input fragment (not radios or checkboxes) without
+setting `fieldSetHeadingLabelTo` on the surrounding `fieldSet` or `minorFieldSet` is a review finding.
+
 ## Email Templates
 
 Section headings in the body of email templates (`src/main/resources/emails/*.md`) should use `#`. Notify only supports
@@ -155,7 +161,7 @@ The project has several test layers:
   (`IntegrationTest`, `IntegrationTestWithMutableData`, `IntegrationTestWithImmutableData`) handle DB lifecycle.
   Integration tests that do not extend the appropriate base class are a review finding.
 
-Test method names use backtick-quoted descriptive strings (e.g. `` `submitting feedback escapes brackets and redirects` ``).
+Test method names use backtick-quoted descriptive strings (e.g. `` `postFileUploadStep delegates to the certificate upload helper and redirects` ``).
 
 ## Security
 
