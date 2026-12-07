@@ -46,6 +46,22 @@ interface PaymentRepository : JpaRepository<Payment, String> {
         paymentCreatedAt: Instant,
     ): List<Payment>
 
+    fun countByStatusAndPaymentCreatedAtBetween(
+        status: PaymentStatus,
+        start: Instant,
+        end: Instant,
+    ): Long
+
+    @Query(
+        "SELECT AVG(p.amountInPence) FROM Payment p " +
+            "WHERE p.status = :status AND p.paymentCreatedAt BETWEEN :start AND :end",
+    )
+    fun findAverageAmountInPenceByStatusAndPaymentCreatedAtBetween(
+        status: PaymentStatus,
+        start: Instant,
+        end: Instant,
+    ): Double?
+
     @Modifying
     @Transactional
     @Query(

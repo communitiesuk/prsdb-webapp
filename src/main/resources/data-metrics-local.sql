@@ -251,6 +251,31 @@ UPDATE landlord l
 SET has_registered_property = true
 WHERE EXISTS (SELECT 1 FROM ownership_link ol WHERE ol.landlord_id = l.id);
 
+-- =============================================================================
+-- Metrics test cohort 4: payments
+-- =============================================================================
+-- Anchored in 2032 so it is isolated from the other cohorts. Query 1/1/2032 to
+-- 31/12/2032 to expect 3 successful payments (one of them MOTO), 2 failed payments
+-- (cancelled, manual intervention and created payments are not counted) and an
+-- average successful amount of (6500 + 6500 + 3250) / 3 = 5416.67p = £54.17.
+-- The 2031 payment is just outside the period, at 23:59 UK time on 31/12/2031.
+-- Payments are linked to the cohort 3 property 2202 and paid by its first joint landlord.
+-- Status is stored by PaymentStatus ordinal: 0 CREATED, 2 SUCCEEDED, 3 FAILED,
+-- 4 CANCELLED, 5 MANUAL_INTERVENTION.
+-- =============================================================================
+INSERT INTO payment (payment_id, created_date, last_modified_date, amount_in_pence, reference, payment_created_at,
+                     quote_date, for_period_ending, status, is_moto, paying_user_id, associated_property_id)
+VALUES ('metrics-payment-succeeded-1', TIMESTAMPTZ '2032-03-01 09:00:00+00', NULL, 6500, 'METRICS-PAY-1', TIMESTAMPTZ '2032-03-01 09:00:00+00', DATE '2032-03-01', DATE '2033-02-28', 2, false, 'metrics-joint-user-1', 2202),
+       ('metrics-payment-succeeded-2', TIMESTAMPTZ '2032-04-01 09:00:00+00', NULL, 6500, 'METRICS-PAY-2', TIMESTAMPTZ '2032-04-01 09:00:00+00', DATE '2032-04-01', DATE '2033-03-31', 2, true, 'metrics-joint-user-1', 2202),
+       ('metrics-payment-succeeded-3', TIMESTAMPTZ '2032-05-01 09:00:00+00', NULL, 3250, 'METRICS-PAY-3', TIMESTAMPTZ '2032-05-01 09:00:00+00', DATE '2032-05-01', DATE '2033-04-30', 2, false, 'metrics-joint-user-1', 2202),
+       ('metrics-payment-failed-1', TIMESTAMPTZ '2032-06-01 09:00:00+00', NULL, 6500, 'METRICS-PAY-4', TIMESTAMPTZ '2032-06-01 09:00:00+00', DATE '2032-06-01', DATE '2033-05-31', 3, false, 'metrics-joint-user-1', 2202),
+       ('metrics-payment-failed-2', TIMESTAMPTZ '2032-07-01 09:00:00+00', NULL, 6500, 'METRICS-PAY-5', TIMESTAMPTZ '2032-07-01 09:00:00+00', DATE '2032-07-01', DATE '2033-06-30', 3, false, 'metrics-joint-user-1', 2202),
+       ('metrics-payment-cancelled-1', TIMESTAMPTZ '2032-08-01 09:00:00+00', NULL, 6500, 'METRICS-PAY-6', TIMESTAMPTZ '2032-08-01 09:00:00+00', DATE '2032-08-01', DATE '2033-07-31', 4, false, 'metrics-joint-user-1', 2202),
+       ('metrics-payment-manual-intervention-1', TIMESTAMPTZ '2032-09-01 09:00:00+00', NULL, 6500, 'METRICS-PAY-7', TIMESTAMPTZ '2032-09-01 09:00:00+00', DATE '2032-09-01', DATE '2033-08-31', 5, false, 'metrics-joint-user-1', 2202),
+       ('metrics-payment-created-1', TIMESTAMPTZ '2032-10-01 09:00:00+00', NULL, 6500, 'METRICS-PAY-8', TIMESTAMPTZ '2032-10-01 09:00:00+00', DATE '2032-10-01', DATE '2033-09-30', 0, false, 'metrics-joint-user-1', 2202),
+       ('metrics-payment-succeeded-2031', TIMESTAMPTZ '2031-12-31 23:59:00+00', NULL, 10000, 'METRICS-PAY-9', TIMESTAMPTZ '2031-12-31 23:59:00+00', DATE '2031-12-31', DATE '2032-12-30', 2, false, 'metrics-joint-user-1', 2202)
+ON CONFLICT DO NOTHING;
+
 -- Reset the sequences past the metrics cohorts so records created manually in the app
 -- (e.g. while testing) get ids above the seeded ones rather than colliding with them.
 SELECT setval(pg_get_serial_sequence('address', 'id'), (SELECT MAX(id) FROM address));

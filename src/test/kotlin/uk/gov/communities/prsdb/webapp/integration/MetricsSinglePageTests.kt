@@ -165,6 +165,18 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
     }
 
     @Test
+    fun `the 2032 payments cohort renders the successful and failed payment counts and the average successful amount`(page: Page) {
+        val metricsPage = navigator.goToMetricsPage()
+
+        metricsPage.submitDateRange("1", "1", "2032", "31", "12", "2032")
+
+        val reloadedPage = assertPageIs(page, MetricsPage::class)
+        assertThat(reloadedPage.metricsList.rowValue(19)).hasText("3")
+        assertThat(reloadedPage.metricsList.rowValue(20)).hasText("2")
+        assertThat(reloadedPage.metricsList.rowValue(21)).hasText("£54.17")
+    }
+
+    @Test
     fun `submitting a valid date range renders the CloudWatch utilisation and error rate rows from the local stub`(page: Page) {
         val metricsPage = navigator.goToMetricsPage()
 
