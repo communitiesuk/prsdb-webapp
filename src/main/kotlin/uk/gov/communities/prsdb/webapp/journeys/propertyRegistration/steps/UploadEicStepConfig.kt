@@ -1,10 +1,8 @@
 package uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps
 
-import org.springframework.validation.BindingResult
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
 import uk.gov.communities.prsdb.webapp.constants.FILE_UPLOAD_URL_SUBSTRING
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
-import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep.RequestableStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.CertificateUpload
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.ElectricalSafetyDetailState
@@ -14,66 +12,47 @@ import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
 import uk.gov.communities.prsdb.webapp.services.UploadedFileIdService
 import uk.gov.communities.prsdb.webapp.services.VirusScanCallbackService
-import kotlin.collections.set
-import kotlin.math.max
 
 @JourneyFrameworkComponent
 class UploadEicStepConfig(
-    private val virusScanCallbackService: VirusScanCallbackService,
-    private val fileUploadCookieService: FileUploadCookieService,
-    private val memberIdService: CollectionKeyParameterService,
-    private val uploadedFileIdService: UploadedFileIdService,
-) : AbstractRequestableStepConfig<Complete, ElectricalUploadCertificateFormModel, ElectricalSafetyDetailState>() {
+    virusScanCallbackService: VirusScanCallbackService,
+    fileUploadCookieService: FileUploadCookieService,
+    memberIdService: CollectionKeyParameterService,
+    uploadedFileIdService: UploadedFileIdService,
+) : AbstractUploadCertificateStepConfig<ElectricalUploadCertificateFormModel, ElectricalSafetyDetailState>(
+        virusScanCallbackService,
+        fileUploadCookieService,
+        memberIdService,
+        uploadedFileIdService,
+    ) {
     override val formModelClass = ElectricalUploadCertificateFormModel::class
 
-    override fun getStepSpecificContent(state: ElectricalSafetyDetailState): Map<String, Any?> {
-        fileUploadCookieService.addFileUploadCookieToResponse()
+    override val certificateType = CertificateType.Eic
 
-        return mapOf(
-            "fieldSetHeading" to "forms.uploadCertificate.eic.fieldSetHeading",
-            "fieldSetHint" to null,
-        )
-    }
+    override val fieldSetHeadingKey = "forms.uploadCertificate.eic.fieldSetHeading"
 
-    override fun chooseTemplate(state: ElectricalSafetyDetailState): String = "forms/registrationCertificateForm"
+    override fun getUploadStep(state: ElectricalSafetyDetailState) = state.uploadEicStep
 
-    override fun mode(state: ElectricalSafetyDetailState) = if (state.eicUploadMap.isNotEmpty()) Complete.COMPLETE else null
+    override fun getPropertyOwnershipId(state: ElectricalSafetyDetailState) = state.propertyOwnershipId
 
-    // Checked here rather than on the form model so that whether a file was uploaded can't be set by the submitted form data
-    override fun afterPrimaryValidation(
+    override fun getUploadMap(state: ElectricalSafetyDetailState) = state.eicUploadMap
+
+    override fun setUploadMap(
         state: ElectricalSafetyDetailState,
-        bindingResult: BindingResult,
+        uploadMap: Map<Int, CertificateUpload>,
     ) {
-        if (!bindingResult.hasErrors() && uploadedFileIdService.getUploadedFileIdOrNull() == null) {
-            bindingResult.rejectValueWithMessageKey(
-                ElectricalUploadCertificateFormModel::certificate.name,
-                "forms.uploadCertificate.error.unsuccessfulUpload",
-            )
-        }
+        state.eicUploadMap = uploadMap
     }
 
-    override fun afterStepDataIsAdded(state: ElectricalSafetyDetailState) {
-        uploadedFileIdService.getUploadedFileIdOrNull()?.let { fileUploadId ->
-            virusScanCallbackService.saveVirusScanFailureEmail(
-                journeyId = state.journeyId,
-                fileUploadId = fileUploadId,
-                certificateType = CertificateType.Eic,
-                propertyOwnershipId = state.propertyOwnershipId,
-            )
+    override fun getNextUploadMemberId(state: ElectricalSafetyDetailState) = state.getNextEicUploadMemberId()
 
-            val formModel = getFormModelFromState(state)
+    override fun getHighestAssignedMemberId(state: ElectricalSafetyDetailState) = state.highestAssignedEicMemberId
 
-            val keyToUpdate = memberIdService.getParameterOrNull() ?: state.getNextEicUploadMemberId()
-
-            val currentMap = state.eicUploadMap.toMutableMap()
-            currentMap[keyToUpdate] = CertificateUpload(fileUploadId, formModel.name)
-            state.eicUploadMap = currentMap
-
-            // We need entries to have unique indexes as if a user goes back to the delete page of an old upload, we want to ensure they can't delete a file they didn't mean to
-            state.highestAssignedEicMemberId = max(keyToUpdate, state.highestAssignedEicMemberId ?: 0)
-
-            state.uploadEicStep.clearFormData()
-        }
+    override fun setHighestAssignedMemberId(
+        state: ElectricalSafetyDetailState,
+        memberId: Int,
+    ) {
+        state.highestAssignedEicMemberId = memberId
     }
 }
 
