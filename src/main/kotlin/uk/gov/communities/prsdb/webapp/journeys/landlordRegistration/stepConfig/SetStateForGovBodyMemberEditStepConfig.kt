@@ -5,6 +5,7 @@ import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator.RedirectingStepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.OrgGovBodyMembersState
+import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.clearGovBodyMemberFormData
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.NoInputFormModel
 import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
@@ -29,6 +30,8 @@ class SetStateForGovBodyMemberEditStepConfig(
 
     override fun afterStepIsReached(state: OrgGovBodyMembersState) {
         val keyToEdit = collectionKeyParameterService.getParameterOrNull() ?: return
+        // The list page may be restored from the browser cache without clearing a previous abandoned edit's answers
+        state.clearGovBodyMemberFormData()
         state.editingGovBodyMemberId = keyToEdit
     }
 
