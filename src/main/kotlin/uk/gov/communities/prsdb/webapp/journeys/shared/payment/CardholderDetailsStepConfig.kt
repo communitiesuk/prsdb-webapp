@@ -22,6 +22,16 @@ class CardholderDetailsStepConfig(
     override fun beforeAttemptingToReachStep(state: PaymentState): Boolean =
         actingAsLandlordSessionService.getActingSystemOperatorId() != null
 
+    // The name is normally cleared in resolveNextDestination, which won't run if these checks fail
+    override fun afterStepDataIsAdded(state: PaymentState) {
+        try {
+            super.afterStepDataIsAdded(state)
+        } catch (exception: Exception) {
+            state.clearStepData(stepDataKey)
+            throw exception
+        }
+    }
+
     override fun resolveNextDestination(
         state: PaymentState,
         defaultDestination: Destination,

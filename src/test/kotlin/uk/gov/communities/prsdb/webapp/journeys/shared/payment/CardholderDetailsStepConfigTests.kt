@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -86,6 +87,20 @@ class CardholderDetailsStepConfigTests {
     @Test
     fun `chooseTemplate returns the cardholder details form`() {
         assertEquals("forms/cardholderDetailsForm", stepConfig.chooseTemplate(mockState))
+    }
+
+    @Test
+    fun `afterStepDataIsAdded clears the cardholder name from journey state if checking the property's registration fails`() {
+        // Arrange
+        val exception = RuntimeException("Database unavailable")
+        whenever(mockPaymentHandler.isPropertyAlreadyRegistered()).thenThrow(exception)
+
+        // Act
+        val thrown = assertThrows<RuntimeException> { stepConfig.afterStepDataIsAdded(mockState) }
+
+        // Assert
+        assertSame(exception, thrown)
+        verify(mockState).clearStepData(CardholderDetailsStep.ROUTE_SEGMENT)
     }
 
     @Test
