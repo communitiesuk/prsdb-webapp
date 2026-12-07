@@ -16,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.UploadCertificateFormModel
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
 import uk.gov.communities.prsdb.webapp.services.UploadService
+import java.nio.file.InvalidPathException
 
 @PrsdbWebService
 class CertificateUploadHelper(
@@ -35,7 +36,15 @@ class CertificateUploadHelper(
             fileInputIterator.getFirstFileField()
                 ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Not a valid multipart file upload request")
 
-        if ((file.name?.length ?: 0) > MAX_FILE_NAME_LENGTH) {
+        val fileName =
+            try {
+                file.name
+            } catch (ex: InvalidPathException) {
+                println("Rejected file upload with an invalid name: ${ex.message}")
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "File name is invalid")
+            }
+
+        if ((fileName?.length ?: 0) > MAX_FILE_NAME_LENGTH) {
             println("Rejected file upload with a name longer than $MAX_FILE_NAME_LENGTH characters")
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "File name is longer than $MAX_FILE_NAME_LENGTH characters")
         }
