@@ -5,6 +5,7 @@ import org.mockito.kotlin.mock
 import uk.gov.communities.prsdb.webapp.journeyMap.introspection.IntrospectedDestination
 import uk.gov.communities.prsdb.webapp.journeys.AbstractInternalStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
+import uk.gov.communities.prsdb.webapp.journeys.JourneyContainer
 import uk.gov.communities.prsdb.webapp.journeys.JourneyState
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 import uk.gov.communities.prsdb.webapp.journeys.NoParents
@@ -20,6 +21,15 @@ class JourneyIntrospectorTests {
     private class RoutingStep : JourneyStep.InternalStep<TestEnum, JourneyState>(TestStepConfig())
 
     private class SavingStep : JourneyStep.InternalStep<TestEnum, JourneyState>(TestStepConfig())
+
+    private abstract class AddressTask
+
+    @Test
+    fun `a task built as an anonymous class is named after the task it extends`() {
+        val anonymousTask = object : AddressTask() {}
+
+        assertEquals("task:AddressTask", JourneyIntrospector.containerId(JourneyContainer.Task(anonymousTask::class, null)))
+    }
 
     @Test
     fun `steps that are only reached through the destination of another step are included`() {

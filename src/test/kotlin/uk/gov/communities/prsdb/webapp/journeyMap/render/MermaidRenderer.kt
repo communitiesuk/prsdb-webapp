@@ -43,7 +43,7 @@ class MermaidRenderer {
             container: ManifestContainer,
             indent: String,
         ) {
-            lines += "${indent}subgraph ${containerIds.getValue(container.id)}[\"${escape(container.label)}\"]"
+            lines += "${indent}subgraph ${containerIds.getValue(container.id)}[\"${escape(container.label).ifBlank { " " }}\"]"
             childContainers[container.id].orEmpty().forEach { emitContainer(it, "$indent    ") }
             emitNodes(container.id, "$indent    ")
             lines += "${indent}end"

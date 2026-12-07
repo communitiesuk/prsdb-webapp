@@ -229,6 +229,12 @@ class JourneyIntrospector(
                     "task:" + simpleName(container.taskClass.java) + (container.routeSegment?.let { "/$it" } ?: "")
             }
 
-        private fun simpleName(javaClass: Class<*>): String = ClassUtils.getUserClass(javaClass).simpleName.substringBefore("$$")
+        // An anonymous class, such as a task built inline from another, is named after the class it extends
+        private fun simpleName(javaClass: Class<*>): String {
+            val userClass = ClassUtils.getUserClass(javaClass)
+            val name = userClass.simpleName.substringBefore("$$")
+            val superclass = userClass.superclass
+            return if (name.isEmpty() && superclass != null) simpleName(superclass) else name
+        }
     }
 }

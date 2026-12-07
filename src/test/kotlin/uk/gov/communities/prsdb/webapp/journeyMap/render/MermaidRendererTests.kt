@@ -58,6 +58,17 @@ class MermaidRendererTests {
     }
 
     @Test
+    fun `a container with no label is drawn with a blank title, as Mermaid cannot read an empty one`() {
+        val unlabelled = manifest.copy(containers = listOf(ManifestContainer("task:AddressTask", "task", "", null)))
+        val firstNodeInContainer = unlabelled.nodes.first().copy(containers = listOf("task:AddressTask"))
+        val withUnlabelledContainer = unlabelled.copy(nodes = listOf(firstNodeInContainer) + unlabelled.nodes.drop(1))
+
+        val mermaid = MermaidRenderer().render(withUnlabelledContainer)
+
+        assertTrue(mermaid.contains("subgraph c0[\" \"]"), mermaid)
+    }
+
+    @Test
     fun `renders observed edges with labels and structural edges as dotted lines`() {
         val mermaid = MermaidRenderer().render(manifest)
 
