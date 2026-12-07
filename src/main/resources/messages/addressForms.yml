@@ -133,7 +133,7 @@ manualAddress:
     error:
       missing: Enter town or city
   county:
-    label: County (optional)
+    label: County or region (optional)
   postcode:
     label: Postcode
     error:
