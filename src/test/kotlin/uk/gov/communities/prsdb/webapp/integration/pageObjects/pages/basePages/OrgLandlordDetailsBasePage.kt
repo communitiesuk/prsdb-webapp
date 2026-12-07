@@ -105,13 +105,13 @@ abstract class OrgLandlordDetailsBasePage(
     class OrganisationDetailsSummaryList(
         page: Page,
     ) : SummaryList(page) {
+        val lrnRow = getRow("Landlord number")
         val registrationDateRow = getRow("Registration date")
-        val lrnRow = getRow("Landlord Registration Number")
         val landlordTypeRow = getRow("Landlord type")
         val nameRow = getRow("Organisation name")
         val addressRow = getRow("Organisation address")
         val emailRow = getRow("Organisation email")
-        val phoneRow = getRow("Organisation phone")
+        val phoneRow = getRow("Organisation phone number")
         val organisationTypeRow = getRow("Organisation type")
         val registeredCharityRow = getRow("Registered charity")
         val charityCommissionRow = getRow("Charity commission")

@@ -6,7 +6,7 @@
     <th:block th:if="${inactiveLandlordNotificationBannerViewModel}">
         <th:block th:replace="~{fragments/banners/inactiveLandlordNotificationBanner :: inactiveLandlordNotificationBanner(${inactiveLandlordNotificationBannerViewModel}, ${deactivatedPropertiesUrl}, ${viewIncompletePropertiesUrl}, ${registerPropertyUrl})}"></th:block>
     </th:block>
-    <span class="govuk-caption-l" th:text="#{landlordDetails.heading}">landlordDetails.heading</span>
+    <span class="govuk-caption-l" th:text="#{landlordDetails.org.heading}">landlordDetails.org.heading</span>
 
     <h1 class="govuk-heading-l" th:text="${orgLandlord.name}">orgLandlord.name</h1>
 
@@ -36,6 +36,7 @@
         </ul>
 
         <div id="organisation-details-panel" th:replace="~{fragments/tabs/tabsPanel :: tabsPanel('organisation-details', ~{::#organisation-details-panel/content()})}">
+            <h2 class="govuk-heading-m" th:text="#{landlordDetails.org.detailsHeading}">landlordDetails.org.detailsHeading</h2>
             <dl th:replace="~{fragments/summaryList :: summaryList(${orgLandlord.organisationDetails})}"></dl>
         </div>
 

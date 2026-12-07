@@ -53,18 +53,20 @@ update:
       companyDetails:
         heading: Company details
 org:
+  heading: Landlord registration
   removeRecord: Delete organisation
   tabs:
     organisationDetails: Organisation details
     organisationContacts: Organisation contacts
+  detailsHeading: Organisation details
   registrationDate: Registration date
-  lrn: Landlord Registration Number
+  lrn: Landlord number
   landlordType: Landlord type
   landlordTypeValue: Organisation
   name: Organisation name
   address: Organisation address
   email: Organisation email
-  phone: Organisation phone
+  phone: Organisation phone number
   organisationType: Organisation type
   companyNumber: Companies House number
   registeredCharity: Registered charity
