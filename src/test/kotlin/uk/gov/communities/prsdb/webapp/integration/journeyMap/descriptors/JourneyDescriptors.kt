@@ -11,9 +11,6 @@ import uk.gov.communities.prsdb.webapp.controllers.CancelOrganisationalLandlordI
 import uk.gov.communities.prsdb.webapp.controllers.ChangeOrgTeamMemberAccessLevelController
 import uk.gov.communities.prsdb.webapp.controllers.DeactivatePropertyController
 import uk.gov.communities.prsdb.webapp.controllers.DelegateToLettingAgentController
-import uk.gov.communities.prsdb.webapp.controllers.DeregisterLandlordController
-import uk.gov.communities.prsdb.webapp.controllers.DeregisterOrganisationalLandlordController
-import uk.gov.communities.prsdb.webapp.controllers.DeregisterPropertyController
 import uk.gov.communities.prsdb.webapp.controllers.InviteJointLandlordController
 import uk.gov.communities.prsdb.webapp.controllers.InviteOrganisationalLandlordUserController
 import uk.gov.communities.prsdb.webapp.controllers.LandlordDetailsController
@@ -56,7 +53,6 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdateOrganisationMainContact
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOrganisationTypeController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOrganisationalLandlordAddressController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipController
-import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipTypeController
 import uk.gov.communities.prsdb.webapp.controllers.UpdatePropertyManagerController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateSuperiorLandlordsController
 import uk.gov.communities.prsdb.webapp.integration.journeyMap.JourneyMapHarness
@@ -113,34 +109,6 @@ object JourneyDescriptors {
                 address = registeredAndUnregisteredAddresses,
                 singleRenderPaths = setOf(TASK_LIST_PATH_SEGMENT),
             ),
-            JourneyDescriptor(
-                name = "landlordDeregistration",
-                title = "Delete your landlord account",
-                basePath = DeregisterLandlordController.LANDLORD_DEREGISTRATION_ROUTE,
-                seedScripts = listOf("data-mockuser-landlord-with-properties-and-incomplete-property.sql"),
-                start = { it.navigate(DeregisterLandlordController.LANDLORD_DEREGISTRATION_PATH) },
-                startingPoints =
-                    listOf(StartingPoint("Landlord has no properties", listOf("data-mockuser-landlord-with-no-properties.sql"))),
-            ),
-            JourneyDescriptor(
-                name = "propertyDeregistration",
-                title = "Delete a property record",
-                basePath =
-                    DeregisterPropertyController.PROPERTY_DEREGISTRATION_ROUTE.replace(
-                        "{propertyOwnershipId}",
-                        PROPERTY_OWNERSHIP_ID.toString(),
-                    ),
-                seedScripts = listOf(LOCAL_SEED),
-                start = { it.navigate(DeregisterPropertyController.getPropertyDeregistrationPath(PROPERTY_OWNERSHIP_ID)) },
-                startingPoints =
-                    listOf(
-                        StartingPoint(
-                            "Property has a pending joint landlord invitation",
-                            listOf(LOCAL_SEED, "journey-map/seeds/pending-invitation.sql"),
-                        ),
-                        StartingPoint("Property has joint landlords", listOf(LOCAL_SEED, "journey-map/seeds/joint-landlord.sql")),
-                    ),
-            ),
             propertyUpdate("updateBedrooms", "Update the number of bedrooms", UpdateBedroomsController.UPDATE_BEDROOMS_ROUTE),
             propertyUpdate(
                 "updateCorrespondenceAddress",
@@ -188,7 +156,6 @@ object JourneyDescriptors {
                 UpdateOccupancyController.UPDATE_OCCUPANCY_ROUTE,
                 startingPoints = listOf(propertyIsVacant),
             ),
-            propertyUpdate("updateOwnershipType", "Update the ownership type", UpdateOwnershipTypeController.UPDATE_OWNERSHIP_TYPE_ROUTE),
             propertyUpdate(
                 "updateRentFrequencyAndAmount",
                 "Update the rent frequency and amount",
@@ -465,14 +432,6 @@ object JourneyDescriptors {
                             listOf(LOCAL_SEED, "journey-map/seeds/letting-agent-has-password.sql"),
                         ),
                     ),
-            ),
-            JourneyDescriptor(
-                name = "organisationLandlordDeregistration",
-                title = "Delete your organisation's landlord account",
-                basePath = DeregisterOrganisationalLandlordController.ORGANISATIONAL_LANDLORD_DEREGISTRATION_ROUTE,
-                seedScripts = organisationAdminSeeds,
-                start = { it.navigate(LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE) },
-                startsFromLink = true,
             ),
             invitationJourney(
                 "localCouncilUserRegistration",
