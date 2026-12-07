@@ -98,6 +98,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mockuser-not-landlord.sql") {
     private val phoneNumberUtil = PhoneNumberUtil.getInstance()
@@ -1260,6 +1261,41 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         assertThat(manualAddressPage.form.addressLineOneInput).hasValue("456 Updated Street")
         assertThat(manualAddressPage.form.townOrCityInput).hasValue("London")
         assertThat(manualAddressPage.form.postcodeInput).hasValue("EG1 2AA")
+    }
+
+    @Test
+    fun `Abandoning an edit via back links then adding a new member starts with blank answers`(page: Page) {
+        val memberListPage =
+            navigator.skipToOrgLandlordRegistrationGovBodyMemberListPage(
+                mapOf(
+                    1 to
+                        createTestGovBodyMember(
+                            name = "Alice Smith",
+                            type = GoverningBodyMemberType.TRUSTEE,
+                        ),
+                ),
+            )
+
+        // Start editing member 1 and submit some answers, then go back to the list without saving
+        memberListPage.getChangeActionLink(0).clickAndWait()
+        assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
+        BackLink.default(page).clickAndWait()
+        assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class)
+        BackLink.default(page).clickAndWait()
+        assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
+        BackLink.default(page).clickAndWait()
+
+        // Adding a member skips the edit set-up step, so only the list page can have cleared the abandoned answers
+        assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class).addAnotherButton.click()
+
+        val whoToProvidePage = assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
+        assertNull(whoToProvidePage.form.radios.selectedValue)
+        whoToProvidePage.submitWhoToProvide(GoverningBodyMemberType.DIRECTOR)
+
+        val namePage = assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class)
+        assertThat(namePage.form.nameInput).hasValue("")
     }
 
     @Test
