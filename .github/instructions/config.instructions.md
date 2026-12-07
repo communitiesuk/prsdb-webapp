@@ -17,13 +17,16 @@ config/
 
 ## Security Configuration
 
-The application uses a **3-tier OAuth2 security setup** with GOV.UK One Login, ordered by specificity:
+The application uses OAuth2 security filter chains with GOV.UK One Login, ordered by specificity:
 
 | Config | Order | Matches | Purpose |
 |--------|-------|---------|---------|
-| `LandlordSecurityConfig` (ID verification chain) | 1 | `/id-verification/**` | Identity verification with elevated trust level |
-| `LandlordSecurityConfig` (main chain) | 2 | `/landlord/**` | Landlord routes with session management |
-| `LocalCouncilSecurityConfig` | 3 | `/local-council/**` | Local council routes |
+| `CrossSiteEntrySecurityConfig` | 0 | `/cross-site-entry/**` | Stateless, public, POST-only, no CSRF: POSTs from other sites (e.g. Encoded's payment return) that only redirect |
+| `LandlordSecurityConfig` (ID verification chain) | 1 | `/id-verification/**` and identity-verifying landlord steps | Identity verification with elevated trust level |
+| `LettingAgentSecurityConfig` | 2 | `/landlord/letting-agent/**` | Anonymous-only letting agent routes |
+| `LandlordSecurityConfig` (main chain) | 3 | `/landlord/**` | Landlord routes with session management |
+| `LocalCouncilSecurityConfig` | 4 | `/local-council/**` | Local council routes |
+| `ActingAsLandlordSecurityConfig` | 5 | `/system-operator/landlord/**` | System operators acting as a landlord |
 | `DefaultSecurityConfig` | LOWEST | Everything else | Public routes, CSP, permissions policy |
 
 **Key features:**
@@ -40,6 +43,7 @@ The application uses a **3-tier OAuth2 security setup** with GOV.UK One Login, o
 | `OauthTokenSecondaryValidatingFilter` | Validates OAuth2 token acceptability | After `SecurityContextHolderFilter` |
 | `MultipartFormDataFilter` | Extracts CSRF token from multipart form data | Before `CsrfFilter` |
 | `InvalidCoreIdentityFilter` | Catches identity verification failures | After OAuth validation |
+| `RedirectOnlyFilter` | Replaces any non-redirect response on the cross-site entry chain with a bodiless error (keeping an error status, otherwise 500), so the error page isn't rendered | After `HeaderWriterFilter` |
 | `TrailingSlashFilterConfiguration` | 308 redirect for trailing slash normalisation | Highest precedence |
 
 ## Interceptors

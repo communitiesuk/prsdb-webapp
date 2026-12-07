@@ -113,13 +113,6 @@
     "bodyLocation": "/emails/OrganisationalLandlordUpdateConfirmation.md"
   },
   {
-    "test_id": "a3187b99-e677-47b8-8c70-94cbc0e21c20",
-    "prod_id": "0db7f03b-2493-4fc9-99dd-23264b641363",
-    "enumName": "BETA_FEEDBACK_EMAIL",
-    "subject": "Beta feedback submission",
-    "bodyLocation": "/emails/BetaFeedbackEmail.md"
-  },
-  {
     "test_id": "1c8d8038-8758-402f-96ac-cd1454614ea5",
     "prod_id": "40221944-1cbd-4761-895e-cc696d98ecec",
     "enumName": "COMPLIANCE_UPDATED_CONFIRMATION_EMAIL",

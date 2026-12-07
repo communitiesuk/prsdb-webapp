@@ -18,6 +18,7 @@ import org.springframework.security.oauth2.core.oidc.OidcIdToken
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser
 import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.ui.ExtendedModelMap
+import uk.gov.communities.prsdb.webapp.config.security.CrossSiteEntrySecurityConfig.Companion.CROSS_SITE_ENTRY_ROUTES_PREFIX
 import uk.gov.communities.prsdb.webapp.config.security.LettingAgentSecurityConfig.Companion.LETTING_AGENT_ROUTES_PREFIX
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
@@ -306,6 +307,24 @@ class GlobalModelAttributesTests {
         verify(dashboardUrlProvider, never()).getDashboardNavLinksForCurrentUser(any())
         verify(manageTeamMembersUrlProvider, never()).getManageTeamMembersUrlForCurrentUser()
         verifyNoInteractions(messageSource)
+        verifyNoInteractions(actingAsLandlordBannerService)
+        assertTrue(model.asMap().isEmpty())
+    }
+
+    @Test
+    fun `addGlobalModelAttributes does no page setup work for cross-site entry routes`() {
+        val globalModelAttributes = createGlobalModelAttributes()
+        val model = ExtendedModelMap()
+        val request = MockHttpServletRequest()
+        request.requestURI = "${CROSS_SITE_ENTRY_ROUTES_PREFIX}landlord/register-property/payment-return"
+
+        globalModelAttributes.addGlobalModelAttributes(model, request)
+
+        verify(backUrlStorageService, never()).storeCurrentUrlReturningKey()
+        verify(dashboardUrlProvider, never()).getDashboardNavLinksForCurrentUser(any())
+        verify(manageTeamMembersUrlProvider, never()).getManageTeamMembersUrlForCurrentUser()
+        verifyNoInteractions(messageSource)
+        verifyNoInteractions(featureFlagOverrideService)
         verifyNoInteractions(actingAsLandlordBannerService)
         assertTrue(model.asMap().isEmpty())
     }

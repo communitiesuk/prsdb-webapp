@@ -9,6 +9,7 @@ import uk.gov.communities.prsdb.webapp.constants.LETTING_AGENT_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_DETAILS_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrganisationalLandlordUserInvitationController.Companion.ACCEPT_INVITATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController
+import java.net.URI
 import java.util.UUID
 
 class AbsoluteUrlProviderTests {
@@ -147,6 +148,26 @@ class AbsoluteUrlProviderTests {
                 "https://example.test/landlord/reactivate-property/123/payment-return" +
                     "?journeyId=journey-123&paymentReference=payment-reference",
             )
+    }
+
+    @Test
+    fun `buildCrossSiteEntryUri returns the cross-site entry url for the destination`() {
+        val provider = createProvider()
+        val destination = provider.buildPropertyRegistrationPaymentReturnUri("journey-123", "payment-reference")
+
+        val uri = provider.buildCrossSiteEntryUri(destination)
+
+        assertThat(uri.toString()).isEqualTo(
+            "https://example.test/cross-site-entry/landlord/register-property/payment-return" +
+                "?journeyId=journey-123&paymentReference=payment-reference",
+        )
+    }
+
+    @Test
+    fun `buildCrossSiteEntryUri keeps the destination's encoding`() {
+        val uri = createProvider().buildCrossSiteEntryUri(URI("https://example.test/landlord/some%20path?journeyId=journey%26123"))
+
+        assertThat(uri.toString()).isEqualTo("https://example.test/cross-site-entry/landlord/some%20path?journeyId=journey%26123")
     }
 
     @Test

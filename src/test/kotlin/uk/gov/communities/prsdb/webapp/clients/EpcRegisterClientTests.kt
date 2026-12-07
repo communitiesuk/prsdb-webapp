@@ -17,9 +17,11 @@ import org.springframework.test.web.client.response.MockRestResponseCreators.wit
 import org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess
 import org.springframework.web.client.RestClient
 import uk.gov.communities.prsdb.webapp.config.EpcRegisterConfig
+import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import java.net.InetSocketAddress
 import java.net.URI
+import java.time.Duration
 
 class EpcRegisterClientTests {
     private lateinit var mockServer: MockRestServiceServer
@@ -157,8 +159,13 @@ class EpcRegisterClientTests {
     }
 
     private fun configuredClientBuilder(baseUrl: String): RestClient.Builder =
-        EpcRegisterConfig(mock())
-            .apply { this.baseUrl = baseUrl }
+        EpcRegisterConfig(
+            mock(),
+            ExternalHttpClientConfig().apply {
+                connectTimeout = Duration.ofSeconds(1)
+                readTimeout = Duration.ofSeconds(1)
+            },
+        ).apply { this.baseUrl = baseUrl }
             .epcWebClient()
             .mutate()
 

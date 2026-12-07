@@ -51,7 +51,7 @@ class SessionController(
     fun storeLettingAgentAccess(
         @RequestBody requestBody: StoreInvitationTokenRequestModel,
     ) {
-        lettingAgentSessionService.addAuthorisedTokenToSession(requestBody.token)
+        lettingAgentSessionService.addAuthorisedTokenAndChangeSessionId(requestBody.token)
     }
 
     @PostMapping("/$STORE_LETTING_AGENT_JOURNEY_TOKEN_PATH_SEGMENT", consumes = ["application/json"])

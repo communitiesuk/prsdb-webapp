@@ -31,15 +31,6 @@ class PropertyComplianceBuilder {
         return this
     }
 
-    fun withOccupiedPropertyOwnership(lastOccupiedDate: LocalDate): PropertyComplianceBuilder {
-        ReflectionTestUtils.setField(
-            propertyCompliance,
-            "propertyOwnership",
-            MockLandlordData.createOccupiedPropertyOwnership(lastOccupiedDate = lastOccupiedDate),
-        )
-        return this
-    }
-
     fun withUnoccupiedPropertyOwnership(): PropertyComplianceBuilder {
         ReflectionTestUtils.setField(propertyCompliance, "propertyOwnership", MockLandlordData.createUnoccupiedPropertyOwnership())
         return this

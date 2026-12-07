@@ -40,7 +40,7 @@ class CancelLettingAgentDelegationController(
         @PathVariable stepPath: String,
         @PathVariable propertyOwnershipId: Long,
     ): ModelAndView {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
         return dispatchJourneyStep(stepPath, propertyOwnershipId) { getStepModelAndView() }
     }
 
@@ -50,7 +50,7 @@ class CancelLettingAgentDelegationController(
         @PathVariable propertyOwnershipId: Long,
         @RequestParam formData: FormData,
     ): ModelAndView {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
         return dispatchJourneyStep(stepPath, propertyOwnershipId) { postStepModelAndView(formData) }
     }
 
@@ -72,7 +72,7 @@ class CancelLettingAgentDelegationController(
         @PathVariable propertyOwnershipId: Long,
         model: Model,
     ): String {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
         throwIfLettingAgentNotRemovedInThisSession(propertyOwnershipId)
         val propertyOwnership = propertyOwnershipService.getPropertyOwnership(propertyOwnershipId)
         model.addAttribute(

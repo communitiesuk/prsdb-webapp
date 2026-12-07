@@ -17,7 +17,6 @@ import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.REGISTER_ASSISTED_LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordController.Companion.ASSISTED_LANDLORD_REGISTRATION_ROUTE
@@ -86,9 +85,6 @@ class RegisterAssistedLandlordController(
                 LandlordScheduledDeactivationDateHelper.getScheduledDeactivationDateFromCreatedDate(landlord.createdDate)
             model.addAttribute("scheduledDeactivationDate", scheduledDeactivationDate.toJavaLocalDate())
         }
-
-        val surveyUrl = INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL
-        model.addAttribute("landlordRegistrationSurveyUrl", surveyUrl)
 
         model.addAttribute("isOrganisation", false)
         model.addAttribute("showOrgAdminContent", false)

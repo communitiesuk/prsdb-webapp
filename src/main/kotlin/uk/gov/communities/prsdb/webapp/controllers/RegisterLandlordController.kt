@@ -12,10 +12,8 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbControlle
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
-import uk.gov.communities.prsdb.webapp.constants.ORG_LANDLORD_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.REGISTER_LANDLORD_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.START_PAGE_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
@@ -89,14 +87,6 @@ class RegisterLandlordController(
                 LandlordScheduledDeactivationDateHelper.getScheduledDeactivationDateFromCreatedDate(landlord.createdDate)
             model.addAttribute("scheduledDeactivationDate", scheduledDeactivationDate.toJavaLocalDate())
         }
-
-        val surveyUrl =
-            if (isOrganisation) {
-                ORG_LANDLORD_REGISTRATION_SURVEY_URL
-            } else {
-                INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL
-            }
-        model.addAttribute("landlordRegistrationSurveyUrl", surveyUrl)
 
         // TODO PDJB-1828 remove this and set showOrgAdminContent to isOrganisation
         val showOrgAdminContent = isOrganisation && featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)

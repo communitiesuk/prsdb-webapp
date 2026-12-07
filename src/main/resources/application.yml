@@ -142,21 +142,21 @@ plausible:
   # far-future default keeps the total-transactions metric on the legacy Flow-event counting method.
   transaction-event-start-date: ${PLAUSIBLE_TRANSACTION_EVENT_START_DATE:2099-01-01}
 
+external-http-client:
+  connect-timeout: 5s
+  read-timeout: 10s
+
 gov-uk-pay:
   base-url: https://publicapi.payments.service.gov.uk
   api-key: ${GOV_UK_PAY_API_KEY}
   moto-api-key: ${GOV_UK_PAY_MOTO_API_KEY}
   annual-payment-amount-in-pence: ${ANNUAL_PAYMENT_AMOUNT_IN_PENCE}
   gratis-period-end-date: ${GRATIS_PERIOD_END_DATE:2026-11-01}
-  connect-timeout: 5s
-  read-timeout: 10s
   manual-intervention-email-address: ${GOV_UK_PAY_MANUAL_INTERVENTION_EMAIL_ADDRESS:Team-PRSDB+payment-manual-intervention@softwire.com}
   payment-status-retry-delay: 2s
 
 encoded:
   api-url: ${ENCODED_BASE_URL}/api/v1
-  connect-timeout: 5s
-  read-timeout: 10s
 
 cloudwatch-metrics:
   ecs:
@@ -176,9 +176,6 @@ cloudwatch-metrics:
     client-error-rate-metric: ${CLOUDWATCH_CLOUDFRONT_4XX_METRIC:4xxErrorRate}
     server-error-rate-metric: ${CLOUDWATCH_CLOUDFRONT_5XX_METRIC:5xxErrorRate}
     distribution-id: ${CLOUDFRONT_DISTRIBUTION_ID:}
-
-beta-feedback:
-  team-email-address: ${BETA_FEEDBACK_TEAM_EMAIL_ADDRESS}
 
 ff4j:
   web-console:
@@ -293,6 +290,18 @@ spring:
       mode: always
       platform: ${ENVIRONMENT_NAME}
       continue-on-error: true
+
+---
+
+spring:
+  config:
+    activate:
+      on-profile: redis-cluster
+
+  data:
+    redis:
+      cluster:
+        nodes: ${ELASTICACHE_CLUSTER_NODES}
 
 ---
 
