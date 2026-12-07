@@ -1,0 +1,942 @@
+{
+    "journey": {
+        "name": "updateFreeholders",
+        "title": "Update a property's freeholders",
+        "basePath": "/landlord/property-details/1/update-freeholders",
+        "gitCommit": "bab19afe0",
+        "generatedAt": "2026-12-07T16:52:51.251143200Z",
+        "featureFlags": {
+            "failover-test-endpoints": false,
+            "subject-identifier-page": true,
+            "pdjb-939-property-registration-phase-three": true,
+            "pdjb-1664-password-benchmark-endpoint": false,
+            "pdjb-238-gatling-post-endpoint": false,
+            "pdjb-1009-payments": true,
+            "pdjb-1210-multi-user-organisations": true,
+            "pdjb-1894-gas-certificate-14-month-expiry": true,
+            "pdjb-955-associated-parties": true,
+            "pdjb-1666-eic-issue-date": true,
+            "pdjb-973-asynchronous-email-sending": true,
+            "pdjb-844-active-inactive": true,
+            "pdjb-1878-international-addresses": true,
+            "pdjb-2227-passphrase-sms": true,
+            "pdjb-2227-passphrase-email": true,
+            "pdjb-1899-act-as-landlord": false
+        }
+    },
+    "containers": [
+        {
+            "id": "task:FreeholdersDetailsTask",
+            "kind": "task",
+            "label": "Freeholders details",
+            "parent": null
+        },
+        {
+            "id": "task:FreeholderAddressTask/freeholder-address",
+            "kind": "task",
+            "label": "Freeholder address",
+            "parent": "task:FreeholdersDetailsTask"
+        },
+        {
+            "id": "task:AddressTask",
+            "kind": "task",
+            "label": "Address",
+            "parent": "task:FreeholderAddressTask/freeholder-address"
+        }
+    ],
+    "nodes": [
+        {
+            "id": "freeholders-list",
+            "kind": "page",
+            "route": "freeholders-list",
+            "title": "You’ve added 1 freeholder",
+            "stepConfig": "FreeholdersListStepConfig",
+            "containers": [
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholders-list/v1.jpg",
+                    "thumbnail": "img/freeholders-list/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/freeholders-list/v2.jpg",
+                    "thumbnail": "img/freeholders-list/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/freeholders-list/v3.jpg",
+                    "thumbnail": "img/freeholders-list/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Change"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v4",
+                    "image": "img/freeholders-list/v4.jpg",
+                    "thumbnail": "img/freeholders-list/v4.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Can you provide this freeholder’s details?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v5",
+                    "image": "img/freeholders-list/v5.jpg",
+                    "thumbnail": "img/freeholders-list/v5.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v6",
+                    "image": "img/freeholders-list/v6.jpg",
+                    "thumbnail": "img/freeholders-list/v6.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "/landlord/property-details/1",
+            "kind": "terminal",
+            "route": "/landlord/property-details/1",
+            "title": "1 Example Road EG1 1AA England",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/landlord_property-details_1/v1.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Confirm and submit update"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-provide-details",
+            "kind": "page",
+            "route": "freeholder-provide-details",
+            "title": "Can you provide this freeholder’s details?",
+            "stepConfig": "ProvideFreeholderDetailsStepConfig",
+            "containers": [
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-provide-details/v1.jpg",
+                    "thumbnail": "img/freeholder-provide-details/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-name",
+            "kind": "page",
+            "route": "freeholder-name",
+            "title": "What is this freeholder’s name?",
+            "stepConfig": "FreeholderNameStepConfig",
+            "containers": [
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-name/v1.jpg",
+                    "thumbnail": "img/freeholder-name/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-contact-type",
+            "kind": "page",
+            "route": "freeholder-contact-type",
+            "title": "Which contact information can you provide for Jane Smith?",
+            "stepConfig": "FreeholderContactTypeStepConfig",
+            "containers": [
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-contact-type/v1.jpg",
+                    "thumbnail": "img/freeholder-contact-type/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-email",
+            "kind": "page",
+            "route": "freeholder-email",
+            "title": "What is Jane Smith’s email address?",
+            "stepConfig": "FreeholderEmailStepConfig",
+            "containers": [
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-email/v1.jpg",
+                    "thumbnail": "img/freeholder-email/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "/error/update-conflict-error",
+            "kind": "terminal",
+            "route": "/error/update-conflict-error",
+            "title": "Sorry, there is a problem with the service",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/error_update-conflict-error/v1.jpg",
+                    "thumbnail": "img/error_update-conflict-error/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "You’ve added 2 freeholders",
+                            "answer": "Confirm and submit update"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "remove-freeholder",
+            "kind": "page",
+            "route": "remove-freeholder",
+            "title": "Are you sure you want to remove this unknown freeholder?",
+            "stepConfig": "ConfirmRemoveFreeholderStepConfig",
+            "containers": [
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/remove-freeholder/v1.jpg",
+                    "thumbnail": "img/remove-freeholder/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/remove-freeholder/v2.jpg",
+                    "thumbnail": "img/remove-freeholder/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "You’ve added 2 freeholders",
+                            "answer": "Remove"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-address/address-in-uk",
+            "kind": "page",
+            "route": "freeholder-address/address-in-uk",
+            "title": "Does Jane Smith have a contact address in the UK?",
+            "stepConfig": "AddressInUkStepConfig",
+            "containers": [
+                "task:FreeholdersDetailsTask",
+                "task:FreeholderAddressTask/freeholder-address"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-address_address-in-uk/v1.jpg",
+                    "thumbnail": "img/freeholder-address_address-in-uk/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-address/lookup-address",
+            "kind": "page",
+            "route": "freeholder-address/lookup-address",
+            "title": "What is Jane Smith’s contact address?",
+            "stepConfig": "LookupAddressStepConfig",
+            "containers": [
+                "task:FreeholdersDetailsTask",
+                "task:FreeholderAddressTask/freeholder-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-address_lookup-address/v1.jpg",
+                    "thumbnail": "img/freeholder-address_lookup-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-address/select-address",
+            "kind": "page",
+            "route": "freeholder-address/select-address",
+            "title": "Select Jane Smith’s contact address",
+            "stepConfig": "SelectAddressStepConfig",
+            "containers": [
+                "task:FreeholdersDetailsTask",
+                "task:FreeholderAddressTask/freeholder-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-address_select-address/v1.jpg",
+                    "thumbnail": "img/freeholder-address_select-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-address/manual-address",
+            "kind": "page",
+            "route": "freeholder-address/manual-address",
+            "title": "What is Jane Smith’s contact address?",
+            "stepConfig": "ManualAddressStepConfig",
+            "containers": [
+                "task:FreeholdersDetailsTask",
+                "task:FreeholderAddressTask/freeholder-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-address_manual-address/v1.jpg",
+                    "thumbnail": "img/freeholder-address_manual-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-address/non-uk-address",
+            "kind": "page",
+            "route": "freeholder-address/non-uk-address",
+            "title": "What is Jane Smith’s contact address?",
+            "stepConfig": "ManualAddressStepConfig",
+            "containers": [
+                "task:FreeholdersDetailsTask",
+                "task:FreeholderAddressTask/freeholder-address"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-address_non-uk-address/v1.jpg",
+                    "thumbnail": "img/freeholder-address_non-uk-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        },
+                        {
+                            "step": "Does Jane Smith have a contact address in the UK?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-address/no-address-found",
+            "kind": "page",
+            "route": "freeholder-address/no-address-found",
+            "title": "No matching address in the UK found for ZZ9 9ZZ and 1",
+            "stepConfig": "NoAddressFoundStepConfig",
+            "containers": [
+                "task:FreeholdersDetailsTask",
+                "task:FreeholderAddressTask/freeholder-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-address_no-address-found/v1.jpg",
+                    "thumbnail": "img/freeholder-address_no-address-found/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        },
+                        {
+                            "step": "What is Jane Smith’s contact address?",
+                            "answer": "Postcode: ZZ9 9ZZ"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "internal:HasAnyFreeholdersStep@task:FreeholdersDetailsTask",
+            "kind": "decision",
+            "route": "internal:HasAnyFreeholdersStep@task:FreeholdersDetailsTask",
+            "title": "Has any freeholders",
+            "stepConfig": "HasAnyFreeholdersStepConfig",
+            "containers": [
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "start",
+            "kind": "decision",
+            "route": "start",
+            "title": "Initialise freeholders update",
+            "stepConfig": "InitialiseFreeholdersUpdateStepConfig",
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        }
+    ],
+    "edges": [
+        {
+            "from": "freeholders-list",
+            "to": "/landlord/property-details/1",
+            "label": "Confirm and submit update",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholders-list",
+            "to": "freeholder-provide-details",
+            "label": "Add another freeholder / Change",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-provide-details",
+            "to": "freeholder-name",
+            "label": "Yes",
+            "mode": "YES",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-provide-details",
+            "to": "freeholders-list",
+            "label": "No",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-name",
+            "to": "freeholder-contact-type",
+            "label": "",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-contact-type",
+            "to": "freeholder-email",
+            "label": "Email address",
+            "mode": "EMAIL",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-contact-type",
+            "to": "freeholder-address/address-in-uk",
+            "label": "Postal address",
+            "mode": "POSTAL_ADDRESS",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-email",
+            "to": "freeholders-list",
+            "label": "",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholders-list",
+            "to": "remove-freeholder",
+            "label": "Remove",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholders-list",
+            "to": "/error/update-conflict-error",
+            "label": "Confirm and submit update",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "remove-freeholder",
+            "to": "freeholders-list",
+            "label": "",
+            "mode": "SOME_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/address-in-uk",
+            "to": "freeholder-address/lookup-address",
+            "label": "Yes",
+            "mode": "YES",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/address-in-uk",
+            "to": "freeholder-address/non-uk-address",
+            "label": "No",
+            "mode": "NO",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/lookup-address",
+            "to": "freeholder-address/select-address",
+            "label": "Find address",
+            "mode": "ADDRESSES_FOUND",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/lookup-address",
+            "to": "freeholder-address/no-address-found",
+            "label": "Postcode: ZZ9 9ZZ",
+            "mode": "NO_ADDRESSES_FOUND",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "to": "freeholders-list",
+            "label": "1 Fictional Road, FA1 1AA",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "to": "freeholder-address/manual-address",
+            "label": "I want to manually enter my address",
+            "mode": "MANUAL_ADDRESS",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "to": "freeholder-address/lookup-address",
+            "label": "Search again",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/manual-address",
+            "to": "freeholders-list",
+            "label": "",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/non-uk-address",
+            "to": "freeholders-list",
+            "label": "",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/no-address-found",
+            "to": "freeholder-address/manual-address",
+            "label": "Enter address manually",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/no-address-found",
+            "to": "freeholder-address/lookup-address",
+            "label": "search again",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "remove-freeholder",
+            "to": "/landlord/property-details/1",
+            "label": "No members",
+            "mode": "NO_MEMBERS",
+            "kind": "not walked"
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "to": "freeholders-list",
+            "label": "Address already registered",
+            "mode": "ADDRESS_ALREADY_REGISTERED",
+            "kind": "not walked"
+        },
+        {
+            "from": "internal:HasAnyFreeholdersStep@task:FreeholdersDetailsTask",
+            "to": "freeholder-provide-details",
+            "label": "No members",
+            "mode": "NO_MEMBERS",
+            "kind": "not walked"
+        },
+        {
+            "from": "internal:HasAnyFreeholdersStep@task:FreeholdersDetailsTask",
+            "to": "freeholders-list",
+            "label": "Some members",
+            "mode": "SOME_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "start",
+            "to": "internal:HasAnyFreeholdersStep@task:FreeholdersDetailsTask",
+            "label": "",
+            "mode": null,
+            "kind": "structural"
+        }
+    ],
+    "gaps": [],
+    "errors": [],
+    "dependencies": [
+        {
+            "decision": "remove-freeholder",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-address/select-address",
+                "freeholder-email",
+                "freeholder-provide-details",
+                "start"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "freeholder-provide-details",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-address/select-address",
+                "freeholder-email",
+                "freeholders-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "freeholder-contact-type",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-address/select-address",
+                "freeholder-email",
+                "freeholder-provide-details",
+                "freeholders-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "freeholder-address/address-in-uk",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-address/select-address",
+                "freeholder-email",
+                "freeholder-provide-details",
+                "freeholders-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "freeholder-address/lookup-address",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-address/select-address",
+                "freeholder-email",
+                "freeholder-provide-details",
+                "freeholders-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "freeholder-address/select-address",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-email",
+                "freeholder-provide-details",
+                "freeholders-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "internal:HasAnyFreeholdersStep@task:FreeholdersDetailsTask",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-address/select-address",
+                "freeholder-email",
+                "freeholder-provide-details",
+                "remove-freeholder",
+                "start"
+            ],
+            "readsAllAnswers": false
+        }
+    ],
+    "arrows": [
+        {
+            "from": "remove-freeholder",
+            "mode": "NO_MEMBERS",
+            "to": "/landlord/property-details/1",
+            "walked": false,
+            "reads": []
+        },
+        {
+            "from": "remove-freeholder",
+            "mode": "SOME_MEMBERS",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholders-list",
+            "mode": "COMPLETE",
+            "to": "/landlord/property-details/1",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-provide-details",
+            "mode": "YES",
+            "to": "freeholder-name",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-provide-details",
+            "mode": "NO",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-name",
+            "mode": "COMPLETE",
+            "to": "freeholder-contact-type",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-contact-type",
+            "mode": "EMAIL",
+            "to": "freeholder-email",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-contact-type",
+            "mode": "POSTAL_ADDRESS",
+            "to": "freeholder-address/address-in-uk",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-email",
+            "mode": "COMPLETE",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/address-in-uk",
+            "mode": "YES",
+            "to": "freeholder-address/lookup-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/address-in-uk",
+            "mode": "NO",
+            "to": "freeholder-address/non-uk-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/lookup-address",
+            "mode": "ADDRESSES_FOUND",
+            "to": "freeholder-address/select-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/lookup-address",
+            "mode": "NO_ADDRESSES_FOUND",
+            "to": "freeholder-address/no-address-found",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "mode": "MANUAL_ADDRESS",
+            "to": "freeholder-address/manual-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "mode": "ADDRESS_ALREADY_REGISTERED",
+            "to": "freeholders-list",
+            "walked": false,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "mode": "ADDRESS_SELECTED",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/no-address-found",
+            "mode": "COMPLETE",
+            "to": "freeholder-address/manual-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/manual-address",
+            "mode": "COMPLETE",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/non-uk-address",
+            "mode": "COMPLETE",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:HasAnyFreeholdersStep@task:FreeholdersDetailsTask",
+            "mode": "NO_MEMBERS",
+            "to": "freeholder-provide-details",
+            "walked": false,
+            "reads": []
+        },
+        {
+            "from": "internal:HasAnyFreeholdersStep@task:FreeholdersDetailsTask",
+            "mode": "SOME_MEMBERS",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        }
+    ],
+    "entries": [
+        {
+            "node": "start",
+            "label": "Add, change or remove freeholders"
+        }
+    ],
+    "unlistedLinks": []
+}

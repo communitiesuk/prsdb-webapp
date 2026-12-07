@@ -1,0 +1,1269 @@
+{
+    "journey": {
+        "name": "updateSuperiorLandlords",
+        "title": "Update a property's superior landlords",
+        "basePath": "/landlord/property-details/1/update-superior-landlords",
+        "gitCommit": "bab19afe0",
+        "generatedAt": "2026-12-07T16:56:15.178869700Z",
+        "featureFlags": {
+            "failover-test-endpoints": false,
+            "subject-identifier-page": true,
+            "pdjb-939-property-registration-phase-three": true,
+            "pdjb-1664-password-benchmark-endpoint": false,
+            "pdjb-238-gatling-post-endpoint": false,
+            "pdjb-1009-payments": true,
+            "pdjb-1210-multi-user-organisations": true,
+            "pdjb-1894-gas-certificate-14-month-expiry": true,
+            "pdjb-955-associated-parties": true,
+            "pdjb-1666-eic-issue-date": true,
+            "pdjb-973-asynchronous-email-sending": true,
+            "pdjb-844-active-inactive": true,
+            "pdjb-1878-international-addresses": true,
+            "pdjb-2227-passphrase-sms": true,
+            "pdjb-2227-passphrase-email": true,
+            "pdjb-1899-act-as-landlord": false
+        }
+    },
+    "containers": [
+        {
+            "id": "task:SuperiorLandlordsTask",
+            "kind": "task",
+            "label": "Superior landlords",
+            "parent": null
+        },
+        {
+            "id": "task:SuperiorLandlordsDetailsTask",
+            "kind": "task",
+            "label": "Superior landlords details",
+            "parent": "task:SuperiorLandlordsTask"
+        },
+        {
+            "id": "task:SuperiorLandlordAddressTask/superior-landlord-address",
+            "kind": "task",
+            "label": "Superior landlord address",
+            "parent": "task:SuperiorLandlordsDetailsTask"
+        },
+        {
+            "id": "task:AddressTask",
+            "kind": "task",
+            "label": "Address",
+            "parent": "task:SuperiorLandlordAddressTask/superior-landlord-address"
+        }
+    ],
+    "nodes": [
+        {
+            "id": "anyone-in-ownership-chain",
+            "kind": "page",
+            "route": "anyone-in-ownership-chain",
+            "title": "Other people in the ownership chain",
+            "stepConfig": "AnyoneInOwnershipChainStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/anyone-in-ownership-chain/v1.jpg",
+                    "thumbnail": "img/anyone-in-ownership-chain/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-provide-details",
+            "kind": "page",
+            "route": "superior-landlord-provide-details",
+            "title": "Can you provide the details of this person in the ownership chain?",
+            "stepConfig": "ProvideSuperiorLandlordDetailsStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-provide-details/v1.jpg",
+                    "thumbnail": "img/superior-landlord-provide-details/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-name",
+            "kind": "page",
+            "route": "superior-landlord-name",
+            "title": "What is this person’s name?",
+            "stepConfig": "SuperiorLandlordNameStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-name/v1.jpg",
+                    "thumbnail": "img/superior-landlord-name/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-contact-type",
+            "kind": "page",
+            "route": "superior-landlord-contact-type",
+            "title": "Which contact information can you provide for Jane Smith?",
+            "stepConfig": "SuperiorLandlordContactTypeStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-contact-type/v1.jpg",
+                    "thumbnail": "img/superior-landlord-contact-type/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-email",
+            "kind": "page",
+            "route": "superior-landlord-email",
+            "title": "What is Jane Smith’s email address?",
+            "stepConfig": "SuperiorLandlordEmailStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-email/v1.jpg",
+                    "thumbnail": "img/superior-landlord-email/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlords-list",
+            "kind": "page",
+            "route": "superior-landlords-list",
+            "title": "You’ve added 1 person in the ownership chain",
+            "stepConfig": "SuperiorLandlordsListStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlords-list/v1.jpg",
+                    "thumbnail": "img/superior-landlords-list/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/superior-landlords-list/v2.jpg",
+                    "thumbnail": "img/superior-landlords-list/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Can you provide the details of this person in the ownership chain?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/superior-landlords-list/v3.jpg",
+                    "thumbnail": "img/superior-landlords-list/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v4",
+                    "image": "img/superior-landlords-list/v4.jpg",
+                    "thumbnail": "img/superior-landlords-list/v4.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "You’ve added 1 person in the ownership chain",
+                            "answer": "Add another person in the ownership chain"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v5",
+                    "image": "img/superior-landlords-list/v5.jpg",
+                    "thumbnail": "img/superior-landlords-list/v5.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a superior landlord"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v6",
+                    "image": "img/superior-landlords-list/v6.jpg",
+                    "thumbnail": "img/superior-landlords-list/v6.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a superior landlord"
+                        },
+                        {
+                            "step": "You’ve added 1 person in the ownership chain",
+                            "answer": "Add another person in the ownership chain"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v7",
+                    "image": "img/superior-landlords-list/v7.jpg",
+                    "thumbnail": "img/superior-landlords-list/v7.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a superior landlord"
+                        },
+                        {
+                            "step": "You’ve added 1 person in the ownership chain",
+                            "answer": "Add another person in the ownership chain"
+                        },
+                        {
+                            "step": "You’ve added 2 people in the ownership chain",
+                            "answer": "Change"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "/landlord/property-details/1",
+            "kind": "terminal",
+            "route": "/landlord/property-details/1",
+            "title": "1 Example Road EG1 1AA England",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/landlord_property-details_1/v1.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "You’ve added 1 person in the ownership chain",
+                            "answer": "Confirm and submit update"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/landlord_property-details_1/v2.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a superior landlord"
+                        },
+                        {
+                            "step": "You’ve added 1 person in the ownership chain",
+                            "answer": "Confirm and submit update"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "remove-superior-landlord",
+            "kind": "page",
+            "route": "remove-superior-landlord",
+            "title": "Are you sure you want to remove Jane Smith?",
+            "stepConfig": "ConfirmRemoveSuperiorLandlordStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/remove-superior-landlord/v1.jpg",
+                    "thumbnail": "img/remove-superior-landlord/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/remove-superior-landlord/v2.jpg",
+                    "thumbnail": "img/remove-superior-landlord/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Can you provide the details of this person in the ownership chain?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/remove-superior-landlord/v3.jpg",
+                    "thumbnail": "img/remove-superior-landlord/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a superior landlord"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "check-your-answers",
+            "kind": "page",
+            "route": "check-your-answers",
+            "title": "Check your answers",
+            "stepConfig": "UpdateSuperiorLandlordsCheckYourAnswersStepConfig",
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/check-your-answers/v1.jpg",
+                    "thumbnail": "img/check-your-answers/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Other people in the ownership chain",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "/error/update-conflict-error",
+            "kind": "terminal",
+            "route": "/error/update-conflict-error",
+            "title": "Sorry, there is a problem with the service",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/error_update-conflict-error/v1.jpg",
+                    "thumbnail": "img/error_update-conflict-error/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Other people in the ownership chain",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Check your answers",
+                            "answer": "Confirm and submit update"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-address/address-in-uk",
+            "kind": "page",
+            "route": "superior-landlord-address/address-in-uk",
+            "title": "Does Jane Smith have a contact address in the UK?",
+            "stepConfig": "AddressInUkStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask",
+                "task:SuperiorLandlordAddressTask/superior-landlord-address"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-address_address-in-uk/v1.jpg",
+                    "thumbnail": "img/superior-landlord-address_address-in-uk/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-address/lookup-address",
+            "kind": "page",
+            "route": "superior-landlord-address/lookup-address",
+            "title": "What is Jane Smith’s contact address?",
+            "stepConfig": "LookupAddressStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask",
+                "task:SuperiorLandlordAddressTask/superior-landlord-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-address_lookup-address/v1.jpg",
+                    "thumbnail": "img/superior-landlord-address_lookup-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-address/select-address",
+            "kind": "page",
+            "route": "superior-landlord-address/select-address",
+            "title": "Select Jane Smith’s contact address",
+            "stepConfig": "SelectAddressStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask",
+                "task:SuperiorLandlordAddressTask/superior-landlord-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-address_select-address/v1.jpg",
+                    "thumbnail": "img/superior-landlord-address_select-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-address/non-uk-address",
+            "kind": "page",
+            "route": "superior-landlord-address/non-uk-address",
+            "title": "What is Jane Smith’s contact address?",
+            "stepConfig": "ManualAddressStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask",
+                "task:SuperiorLandlordAddressTask/superior-landlord-address"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-address_non-uk-address/v1.jpg",
+                    "thumbnail": "img/superior-landlord-address_non-uk-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        },
+                        {
+                            "step": "Does Jane Smith have a contact address in the UK?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-address/no-address-found",
+            "kind": "page",
+            "route": "superior-landlord-address/no-address-found",
+            "title": "No matching address in the UK found for ZZ9 9ZZ and 1",
+            "stepConfig": "NoAddressFoundStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask",
+                "task:SuperiorLandlordAddressTask/superior-landlord-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-address_no-address-found/v1.jpg",
+                    "thumbnail": "img/superior-landlord-address_no-address-found/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        },
+                        {
+                            "step": "What is Jane Smith’s contact address?",
+                            "answer": "Postcode: ZZ9 9ZZ"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-address/manual-address",
+            "kind": "page",
+            "route": "superior-landlord-address/manual-address",
+            "title": "What is Jane Smith’s contact address?",
+            "stepConfig": "ManualAddressStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask",
+                "task:SuperiorLandlordAddressTask/superior-landlord-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-address_manual-address/v1.jpg",
+                    "thumbnail": "img/superior-landlord-address_manual-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        },
+                        {
+                            "step": "What is Jane Smith’s contact address?",
+                            "answer": "Postcode: ZZ9 9ZZ"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "internal:HasAnySuperiorLandlordsStep@task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "kind": "decision",
+            "route": "internal:HasAnySuperiorLandlordsStep@task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "title": "Has any superior landlords",
+            "stepConfig": "HasAnySuperiorLandlordsStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "internal:SuperiorLandlordsBackRoutingStep@task:SuperiorLandlordsTask",
+            "kind": "decision",
+            "route": "internal:SuperiorLandlordsBackRoutingStep@task:SuperiorLandlordsTask",
+            "title": "Superior landlords back routing",
+            "stepConfig": "SuperiorLandlordsBackRoutingStepConfig",
+            "containers": [
+                "task:SuperiorLandlordsTask"
+            ],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "internal:SuperiorLandlordsUpdateRoutingStep",
+            "kind": "decision",
+            "route": "internal:SuperiorLandlordsUpdateRoutingStep",
+            "title": "Superior landlords update routing",
+            "stepConfig": "SuperiorLandlordsUpdateRoutingStepConfig",
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "start",
+            "kind": "decision",
+            "route": "start",
+            "title": "Start superior landlords update",
+            "stepConfig": "StartSuperiorLandlordsUpdateStepConfig",
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        }
+    ],
+    "edges": [
+        {
+            "from": "anyone-in-ownership-chain",
+            "to": "internal:HasAnySuperiorLandlordsStep@task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "label": "Yes, add first person in the ownership chain",
+            "mode": "YES",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:HasAnySuperiorLandlordsStep@task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "to": "superior-landlord-provide-details",
+            "label": "No members",
+            "mode": "NO_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "anyone-in-ownership-chain",
+            "to": "check-your-answers",
+            "label": "No",
+            "mode": "NO",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-provide-details",
+            "to": "superior-landlord-name",
+            "label": "Yes",
+            "mode": "YES",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-provide-details",
+            "to": "superior-landlords-list",
+            "label": "No",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-name",
+            "to": "superior-landlord-contact-type",
+            "label": "",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-contact-type",
+            "to": "superior-landlord-email",
+            "label": "Email address",
+            "mode": "EMAIL",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-contact-type",
+            "to": "superior-landlord-address/address-in-uk",
+            "label": "Postal address",
+            "mode": "POSTAL_ADDRESS",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-email",
+            "to": "superior-landlords-list",
+            "label": "",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlords-list",
+            "to": "internal:SuperiorLandlordsBackRoutingStep@task:SuperiorLandlordsTask",
+            "label": "Confirm and submit update",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:SuperiorLandlordsBackRoutingStep@task:SuperiorLandlordsTask",
+            "to": "/landlord/property-details/1",
+            "label": "Some members",
+            "mode": "SOME_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlords-list",
+            "to": "superior-landlord-provide-details",
+            "label": "Add another person in the ownership chain / Change",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlords-list",
+            "to": "remove-superior-landlord",
+            "label": "Remove",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "remove-superior-landlord",
+            "to": "anyone-in-ownership-chain",
+            "label": "Yes",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "remove-superior-landlord",
+            "to": "superior-landlords-list",
+            "label": "No / Cancel / Yes",
+            "mode": "SOME_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "check-your-answers",
+            "to": "/error/update-conflict-error",
+            "label": "Confirm and submit update",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "check-your-answers",
+            "to": "anyone-in-ownership-chain",
+            "label": "Change Is there anyone else in the property’s ownership chain?",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/address-in-uk",
+            "to": "superior-landlord-address/lookup-address",
+            "label": "Yes",
+            "mode": "YES",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/address-in-uk",
+            "to": "superior-landlord-address/non-uk-address",
+            "label": "No",
+            "mode": "NO",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/lookup-address",
+            "to": "superior-landlord-address/select-address",
+            "label": "Find address",
+            "mode": "ADDRESSES_FOUND",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/lookup-address",
+            "to": "superior-landlord-address/no-address-found",
+            "label": "Postcode: ZZ9 9ZZ",
+            "mode": "NO_ADDRESSES_FOUND",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "to": "superior-landlords-list",
+            "label": "1 Fictional Road, FA1 1AA",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "to": "superior-landlord-address/manual-address",
+            "label": "I want to manually enter my address",
+            "mode": "MANUAL_ADDRESS",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "to": "superior-landlord-address/lookup-address",
+            "label": "Search again",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "internal:SuperiorLandlordsBackRoutingStep@task:SuperiorLandlordsTask",
+            "to": "/error/update-conflict-error",
+            "label": "Some members",
+            "mode": "SOME_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/non-uk-address",
+            "to": "superior-landlords-list",
+            "label": "",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/no-address-found",
+            "to": "superior-landlord-address/manual-address",
+            "label": "Enter address manually",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/no-address-found",
+            "to": "superior-landlord-address/lookup-address",
+            "label": "search again",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/manual-address",
+            "to": "superior-landlords-list",
+            "label": "",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "remove-superior-landlord",
+            "to": "internal:SuperiorLandlordsBackRoutingStep@task:SuperiorLandlordsTask",
+            "label": "No members",
+            "mode": "NO_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "to": "superior-landlords-list",
+            "label": "Address already registered",
+            "mode": "ADDRESS_ALREADY_REGISTERED",
+            "kind": "not walked"
+        },
+        {
+            "from": "check-your-answers",
+            "to": "/landlord/property-details/1",
+            "label": "Complete",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:SuperiorLandlordsUpdateRoutingStep",
+            "to": "superior-landlords-list",
+            "label": "Has superior landlords",
+            "mode": "HAS_SUPERIOR_LANDLORDS",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:SuperiorLandlordsUpdateRoutingStep",
+            "to": "anyone-in-ownership-chain",
+            "label": "No superior landlords added",
+            "mode": "NO_SUPERIOR_LANDLORDS_ADDED",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:HasAnySuperiorLandlordsStep@task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "to": "superior-landlords-list",
+            "label": "Some members",
+            "mode": "SOME_MEMBERS",
+            "kind": "not walked"
+        },
+        {
+            "from": "internal:SuperiorLandlordsBackRoutingStep@task:SuperiorLandlordsTask",
+            "to": "anyone-in-ownership-chain",
+            "label": "No members",
+            "mode": "NO_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "start",
+            "to": "internal:SuperiorLandlordsUpdateRoutingStep",
+            "label": "",
+            "mode": null,
+            "kind": "structural"
+        }
+    ],
+    "gaps": [],
+    "errors": [],
+    "dependencies": [
+        {
+            "decision": "anyone-in-ownership-chain",
+            "writers": [
+                "start"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "remove-superior-landlord",
+            "writers": [
+                "start",
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "superior-landlord-provide-details",
+            "writers": [
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlords-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "superior-landlord-contact-type",
+            "writers": [
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details",
+                "superior-landlords-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "superior-landlord-address/address-in-uk",
+            "writers": [
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details",
+                "superior-landlords-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "superior-landlord-address/lookup-address",
+            "writers": [
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details",
+                "superior-landlords-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "superior-landlord-address/select-address",
+            "writers": [
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details",
+                "superior-landlords-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "internal:SuperiorLandlordsUpdateRoutingStep",
+            "writers": [
+                "anyone-in-ownership-chain",
+                "remove-superior-landlord",
+                "start",
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "internal:HasAnySuperiorLandlordsStep@task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "writers": [
+                "remove-superior-landlord",
+                "start",
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "internal:SuperiorLandlordsBackRoutingStep@task:SuperiorLandlordsTask",
+            "writers": [
+                "remove-superior-landlord",
+                "start",
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details"
+            ],
+            "readsAllAnswers": false
+        }
+    ],
+    "arrows": [
+        {
+            "from": "anyone-in-ownership-chain",
+            "mode": "YES",
+            "to": "internal:HasAnySuperiorLandlordsStep@task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "anyone-in-ownership-chain",
+            "mode": "NO",
+            "to": null,
+            "walked": true,
+            "reads": [
+                "outcome:anyone-in-ownership-chain",
+                "outcome:internal:SuperiorLandlordsUpdateRoutingStep",
+                "outcome:start",
+                "step:anyone-in-ownership-chain",
+                "superiorLandlordsInitialised"
+            ]
+        },
+        {
+            "from": "remove-superior-landlord",
+            "mode": "NO_MEMBERS",
+            "to": "internal:SuperiorLandlordsBackRoutingStep@task:SuperiorLandlordsTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "remove-superior-landlord",
+            "mode": "SOME_MEMBERS",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlords-list",
+            "mode": "COMPLETE",
+            "to": "internal:SuperiorLandlordsBackRoutingStep@task:SuperiorLandlordsTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-provide-details",
+            "mode": "YES",
+            "to": "superior-landlord-name",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-provide-details",
+            "mode": "NO",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-name",
+            "mode": "COMPLETE",
+            "to": "superior-landlord-contact-type",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-contact-type",
+            "mode": "EMAIL",
+            "to": "superior-landlord-email",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-contact-type",
+            "mode": "POSTAL_ADDRESS",
+            "to": "superior-landlord-address/address-in-uk",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-email",
+            "mode": "COMPLETE",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/address-in-uk",
+            "mode": "YES",
+            "to": "superior-landlord-address/lookup-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/address-in-uk",
+            "mode": "NO",
+            "to": "superior-landlord-address/non-uk-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/lookup-address",
+            "mode": "ADDRESSES_FOUND",
+            "to": "superior-landlord-address/select-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/lookup-address",
+            "mode": "NO_ADDRESSES_FOUND",
+            "to": "superior-landlord-address/no-address-found",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "mode": "MANUAL_ADDRESS",
+            "to": "superior-landlord-address/manual-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "mode": "ADDRESS_ALREADY_REGISTERED",
+            "to": "superior-landlords-list",
+            "walked": false,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "mode": "ADDRESS_SELECTED",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/no-address-found",
+            "mode": "COMPLETE",
+            "to": "superior-landlord-address/manual-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/manual-address",
+            "mode": "COMPLETE",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/non-uk-address",
+            "mode": "COMPLETE",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "check-your-answers",
+            "mode": "COMPLETE",
+            "to": "/landlord/property-details/1",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:SuperiorLandlordsUpdateRoutingStep",
+            "mode": "HAS_SUPERIOR_LANDLORDS",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:SuperiorLandlordsUpdateRoutingStep",
+            "mode": "NO_SUPERIOR_LANDLORDS_ADDED",
+            "to": "anyone-in-ownership-chain",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:HasAnySuperiorLandlordsStep@task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "mode": "NO_MEMBERS",
+            "to": "superior-landlord-provide-details",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:HasAnySuperiorLandlordsStep@task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "mode": "SOME_MEMBERS",
+            "to": "superior-landlords-list",
+            "walked": false,
+            "reads": []
+        },
+        {
+            "from": "internal:SuperiorLandlordsBackRoutingStep@task:SuperiorLandlordsTask",
+            "mode": "NO_MEMBERS",
+            "to": "anyone-in-ownership-chain",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:SuperiorLandlordsBackRoutingStep@task:SuperiorLandlordsTask",
+            "mode": "SOME_MEMBERS",
+            "to": null,
+            "walked": true,
+            "reads": [
+                "outcome:anyone-in-ownership-chain",
+                "outcome:internal:SuperiorLandlordsUpdateRoutingStep",
+                "outcome:start",
+                "step:anyone-in-ownership-chain",
+                "superiorLandlordsInitialised"
+            ]
+        }
+    ],
+    "entries": [
+        {
+            "node": "start",
+            "label": "Change Is there anyone else in the property’s ownership chain?"
+        },
+        {
+            "node": "superior-landlords-list",
+            "label": "Add, change or remove people in the ownership chain"
+        }
+    ],
+    "unlistedLinks": []
+}

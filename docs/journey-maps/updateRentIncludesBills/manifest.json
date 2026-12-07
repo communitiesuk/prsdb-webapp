@@ -1,0 +1,245 @@
+{
+    "journey": {
+        "name": "updateRentIncludesBills",
+        "title": "Update whether rent includes bills",
+        "basePath": "/landlord/property-details/1/update-rent-includes-bills",
+        "gitCommit": "bab19afe0",
+        "generatedAt": "2026-12-07T16:51:32.785477Z",
+        "featureFlags": {
+            "failover-test-endpoints": false,
+            "subject-identifier-page": true,
+            "pdjb-939-property-registration-phase-three": true,
+            "pdjb-1664-password-benchmark-endpoint": false,
+            "pdjb-238-gatling-post-endpoint": false,
+            "pdjb-1009-payments": true,
+            "pdjb-1210-multi-user-organisations": true,
+            "pdjb-1894-gas-certificate-14-month-expiry": true,
+            "pdjb-955-associated-parties": true,
+            "pdjb-1666-eic-issue-date": true,
+            "pdjb-973-asynchronous-email-sending": true,
+            "pdjb-844-active-inactive": true,
+            "pdjb-1878-international-addresses": true,
+            "pdjb-2227-passphrase-sms": true,
+            "pdjb-2227-passphrase-email": true,
+            "pdjb-1899-act-as-landlord": false
+        }
+    },
+    "containers": [
+        {
+            "id": "task:RentIncludesBillsTask",
+            "kind": "task",
+            "label": "Rent includes bills",
+            "parent": null
+        }
+    ],
+    "nodes": [
+        {
+            "id": "rent-includes-bills",
+            "kind": "page",
+            "route": "rent-includes-bills",
+            "title": "Does the rent include any bills?",
+            "stepConfig": "RentIncludesBillsStepConfig",
+            "containers": [
+                "task:RentIncludesBillsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/rent-includes-bills/v1.jpg",
+                    "thumbnail": "img/rent-includes-bills/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "bills-included",
+            "kind": "page",
+            "route": "bills-included",
+            "title": "Which bills are included?",
+            "stepConfig": "BillsIncludedStepConfig",
+            "containers": [
+                "task:RentIncludesBillsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/bills-included/v1.jpg",
+                    "thumbnail": "img/bills-included/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "rent-includes-bills-check-your-answers",
+            "kind": "page",
+            "route": "rent-includes-bills-check-your-answers",
+            "title": "Check your answers",
+            "stepConfig": "UpdateRentIncludesBillsCyaConfig",
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/rent-includes-bills-check-your-answers/v1.jpg",
+                    "thumbnail": "img/rent-includes-bills-check-your-answers/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/rent-includes-bills-check-your-answers/v2.jpg",
+                    "thumbnail": "img/rent-includes-bills-check-your-answers/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Does the rent include any bills?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "/landlord/property-details/1",
+            "kind": "terminal",
+            "route": "/landlord/property-details/1",
+            "title": "1 Example Road EG1 1AA England",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/landlord_property-details_1/v1.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/landlord_property-details_1/v2.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Does the rent include any bills?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        }
+    ],
+    "edges": [
+        {
+            "from": "rent-includes-bills",
+            "to": "bills-included",
+            "label": "Yes",
+            "mode": "YES",
+            "kind": "observed"
+        },
+        {
+            "from": "rent-includes-bills",
+            "to": "rent-includes-bills-check-your-answers",
+            "label": "No",
+            "mode": "NO",
+            "kind": "observed"
+        },
+        {
+            "from": "bills-included",
+            "to": "rent-includes-bills-check-your-answers",
+            "label": "",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "rent-includes-bills-check-your-answers",
+            "to": "/landlord/property-details/1",
+            "label": "",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "rent-includes-bills-check-your-answers",
+            "to": "rent-includes-bills",
+            "label": "Change Rent includes bills",
+            "mode": null,
+            "kind": "change"
+        },
+        {
+            "from": "rent-includes-bills",
+            "to": "rent-includes-bills-check-your-answers",
+            "label": "No",
+            "mode": "NO",
+            "kind": "change"
+        },
+        {
+            "from": "bills-included",
+            "to": "rent-includes-bills-check-your-answers",
+            "label": "Gas / Electricity and 11 more",
+            "mode": "COMPLETE",
+            "kind": "change"
+        },
+        {
+            "from": "rent-includes-bills-check-your-answers",
+            "to": "bills-included",
+            "label": "Change Which bills are included",
+            "mode": null,
+            "kind": "change"
+        }
+    ],
+    "gaps": [],
+    "errors": [],
+    "dependencies": [],
+    "arrows": [
+        {
+            "from": "rent-includes-bills",
+            "mode": "YES",
+            "to": "bills-included",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "rent-includes-bills",
+            "mode": "NO",
+            "to": "rent-includes-bills-check-your-answers",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "bills-included",
+            "mode": "COMPLETE",
+            "to": "rent-includes-bills-check-your-answers",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "rent-includes-bills-check-your-answers",
+            "mode": "COMPLETE",
+            "to": "/landlord/property-details/1",
+            "walked": true,
+            "reads": []
+        }
+    ],
+    "entries": [
+        {
+            "node": "rent-includes-bills",
+            "label": "Change Rent includes bills"
+        }
+    ],
+    "unlistedLinks": []
+}

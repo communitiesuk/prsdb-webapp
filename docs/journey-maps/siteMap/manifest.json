@@ -1,0 +1,2783 @@
+{
+    "journey": {
+        "name": "siteMap",
+        "title": "Site map: landlord and public pages",
+        "basePath": "/",
+        "gitCommit": "bab19afe0",
+        "generatedAt": "2026-12-07T17:12:13.264782400Z",
+        "featureFlags": {
+            "failover-test-endpoints": false,
+            "subject-identifier-page": true,
+            "pdjb-939-property-registration-phase-three": true,
+            "pdjb-1664-password-benchmark-endpoint": false,
+            "pdjb-238-gatling-post-endpoint": false,
+            "pdjb-1009-payments": true,
+            "pdjb-1210-multi-user-organisations": true,
+            "pdjb-1894-gas-certificate-14-month-expiry": true,
+            "pdjb-955-associated-parties": true,
+            "pdjb-1666-eic-issue-date": true,
+            "pdjb-973-asynchronous-email-sending": true,
+            "pdjb-844-active-inactive": true,
+            "pdjb-1878-international-addresses": true,
+            "pdjb-2227-passphrase-sms": true,
+            "pdjb-2227-passphrase-email": true,
+            "pdjb-1899-act-as-landlord": false
+        }
+    },
+    "containers": [],
+    "nodes": [
+        {
+            "id": "shared:every-page",
+            "kind": "shared",
+            "route": null,
+            "title": "Every page: header and footer",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "registrationStart",
+            "kind": "page",
+            "route": "/landlord/register-as-a-landlord/start",
+            "title": "Register your rental property",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/registrationStart/v1.jpg",
+                    "thumbnail": "img/registrationStart/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Signed out"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "cookies",
+            "kind": "page",
+            "route": "/cookies",
+            "title": "Cookies",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/cookies/v1.jpg",
+                    "thumbnail": "img/cookies/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Signed out"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "privacyNotice",
+            "kind": "page",
+            "route": "/landlord/privacy-notice",
+            "title": "Privacy notice",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/privacyNotice/v1.jpg",
+                    "thumbnail": "img/privacyNotice/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Signed out"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "signedOut",
+            "kind": "page",
+            "route": "/signout",
+            "title": "You have been signed out",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/signedOut/v1.jpg",
+                    "thumbnail": "img/signedOut/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Signed out"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "dashboard",
+            "kind": "page",
+            "route": "/landlord/dashboard",
+            "title": "Dashboard",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/dashboard/v1.jpg",
+                    "thumbnail": "img/dashboard/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Individual landlord with properties"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/dashboard/v2.jpg",
+                    "thumbnail": "img/dashboard/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Landlord has no properties"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/dashboard/v3.jpg",
+                    "thumbnail": "img/dashboard/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Landlord has incomplete properties"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v4",
+                    "image": "img/dashboard/v4.jpg",
+                    "thumbnail": "img/dashboard/v4.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Compliance actions outstanding"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v5",
+                    "image": "img/dashboard/v5.jpg",
+                    "thumbnail": "img/dashboard/v5.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property details outstanding"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v6",
+                    "image": "img/dashboard/v6.jpg",
+                    "thumbnail": "img/dashboard/v6.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation admin"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v7",
+                    "image": "img/dashboard/v7.jpg",
+                    "thumbnail": "img/dashboard/v7.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Inactive landlord"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "outstandingActions",
+            "kind": "page",
+            "route": "/landlord/outstanding-actions",
+            "title": "Outstanding actions",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/outstandingActions/v1.jpg",
+                    "thumbnail": "img/outstandingActions/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Individual landlord with properties"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/outstandingActions/v2.jpg",
+                    "thumbnail": "img/outstandingActions/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Landlord has no properties"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/outstandingActions/v3.jpg",
+                    "thumbnail": "img/outstandingActions/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Compliance actions outstanding"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v4",
+                    "image": "img/outstandingActions/v4.jpg",
+                    "thumbnail": "img/outstandingActions/v4.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property details outstanding"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "incompleteProperties",
+            "kind": "page",
+            "route": "/landlord/incomplete-properties",
+            "title": "Incomplete properties",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/incompleteProperties/v1.jpg",
+                    "thumbnail": "img/incompleteProperties/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Individual landlord with properties"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/incompleteProperties/v2.jpg",
+                    "thumbnail": "img/incompleteProperties/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Landlord has no properties"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/incompleteProperties/v3.jpg",
+                    "thumbnail": "img/incompleteProperties/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Landlord has incomplete properties"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "deleteIncompleteProperty",
+            "kind": "page",
+            "route": "/landlord/delete-incomplete-property",
+            "title": "Delete an incomplete property",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/deleteIncompleteProperty/v1.jpg",
+                    "thumbnail": "img/deleteIncompleteProperty/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Individual landlord with properties"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/deleteIncompleteProperty/v2.jpg",
+                    "thumbnail": "img/deleteIncompleteProperty/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Landlord has incomplete properties"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "yourDetails",
+            "kind": "page",
+            "route": "/landlord/landlord-details",
+            "title": "Your details",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/yourDetails/v1.jpg",
+                    "thumbnail": "img/yourDetails/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Individual landlord with properties"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Personal details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/yourDetails/v2.jpg",
+                    "thumbnail": "img/yourDetails/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Individual landlord with properties"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Active properties (52)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/yourDetails/v3.jpg",
+                    "thumbnail": "img/yourDetails/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Individual landlord with properties"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Deactivated properties (4)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v4",
+                    "image": "img/yourDetails/v4.jpg",
+                    "thumbnail": "img/yourDetails/v4.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Landlord has no properties"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Personal details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v5",
+                    "image": "img/yourDetails/v5.jpg",
+                    "thumbnail": "img/yourDetails/v5.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Landlord has no properties"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Active properties (0)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v6",
+                    "image": "img/yourDetails/v6.jpg",
+                    "thumbnail": "img/yourDetails/v6.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Landlord has no properties"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Deactivated properties (0)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v7",
+                    "image": "img/yourDetails/v7.jpg",
+                    "thumbnail": "img/yourDetails/v7.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Landlord has incomplete properties"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Personal details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v8",
+                    "image": "img/yourDetails/v8.jpg",
+                    "thumbnail": "img/yourDetails/v8.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Landlord has incomplete properties"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Active properties (0)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v9",
+                    "image": "img/yourDetails/v9.jpg",
+                    "thumbnail": "img/yourDetails/v9.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Landlord has incomplete properties"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Deactivated properties (0)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v10",
+                    "image": "img/yourDetails/v10.jpg",
+                    "thumbnail": "img/yourDetails/v10.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Compliance actions outstanding"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Personal details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v11",
+                    "image": "img/yourDetails/v11.jpg",
+                    "thumbnail": "img/yourDetails/v11.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Compliance actions outstanding"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Active properties (6)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v12",
+                    "image": "img/yourDetails/v12.jpg",
+                    "thumbnail": "img/yourDetails/v12.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Compliance actions outstanding"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Deactivated properties (0)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v13",
+                    "image": "img/yourDetails/v13.jpg",
+                    "thumbnail": "img/yourDetails/v13.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property details outstanding"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Personal details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v14",
+                    "image": "img/yourDetails/v14.jpg",
+                    "thumbnail": "img/yourDetails/v14.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property details outstanding"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Active properties (4)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v15",
+                    "image": "img/yourDetails/v15.jpg",
+                    "thumbnail": "img/yourDetails/v15.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property details outstanding"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Deactivated properties (0)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v16",
+                    "image": "img/yourDetails/v16.jpg",
+                    "thumbnail": "img/yourDetails/v16.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Identity not verified"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Personal details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v17",
+                    "image": "img/yourDetails/v17.jpg",
+                    "thumbnail": "img/yourDetails/v17.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Identity not verified"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Active properties (52)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v18",
+                    "image": "img/yourDetails/v18.jpg",
+                    "thumbnail": "img/yourDetails/v18.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Identity not verified"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Deactivated properties (4)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v19",
+                    "image": "img/yourDetails/v19.jpg",
+                    "thumbnail": "img/yourDetails/v19.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation admin"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Organisation details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v20",
+                    "image": "img/yourDetails/v20.jpg",
+                    "thumbnail": "img/yourDetails/v20.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation admin"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Organisation contacts"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v21",
+                    "image": "img/yourDetails/v21.jpg",
+                    "thumbnail": "img/yourDetails/v21.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation admin"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Active properties (2)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v22",
+                    "image": "img/yourDetails/v22.jpg",
+                    "thumbnail": "img/yourDetails/v22.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation admin"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Deactivated properties (0)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v23",
+                    "image": "img/yourDetails/v23.jpg",
+                    "thumbnail": "img/yourDetails/v23.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation editor"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Organisation details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v24",
+                    "image": "img/yourDetails/v24.jpg",
+                    "thumbnail": "img/yourDetails/v24.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation editor"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Organisation contacts"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v25",
+                    "image": "img/yourDetails/v25.jpg",
+                    "thumbnail": "img/yourDetails/v25.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation editor"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Active properties (2)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v26",
+                    "image": "img/yourDetails/v26.jpg",
+                    "thumbnail": "img/yourDetails/v26.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation editor"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Deactivated properties (0)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v27",
+                    "image": "img/yourDetails/v27.jpg",
+                    "thumbnail": "img/yourDetails/v27.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation is a trust"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Organisation details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v28",
+                    "image": "img/yourDetails/v28.jpg",
+                    "thumbnail": "img/yourDetails/v28.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation is a trust"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Organisation contacts"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v29",
+                    "image": "img/yourDetails/v29.jpg",
+                    "thumbnail": "img/yourDetails/v29.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation is a trust"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Active properties (2)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v30",
+                    "image": "img/yourDetails/v30.jpg",
+                    "thumbnail": "img/yourDetails/v30.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation is a trust"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Deactivated properties (0)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v31",
+                    "image": "img/yourDetails/v31.jpg",
+                    "thumbnail": "img/yourDetails/v31.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Inactive landlord"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Personal details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v32",
+                    "image": "img/yourDetails/v32.jpg",
+                    "thumbnail": "img/yourDetails/v32.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Inactive landlord"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Active properties (0)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v33",
+                    "image": "img/yourDetails/v33.jpg",
+                    "thumbnail": "img/yourDetails/v33.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Inactive landlord"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Deactivated properties (0)"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "propertyDetails",
+            "kind": "page",
+            "route": "/landlord/property-details/{propertyOwnershipId}",
+            "title": "Property details",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/propertyDetails/v1.jpg",
+                    "thumbnail": "img/propertyDetails/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Individual landlord with properties"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Property and tenancy details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/propertyDetails/v2.jpg",
+                    "thumbnail": "img/propertyDetails/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Individual landlord with properties"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "People responsible for this property"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/propertyDetails/v3.jpg",
+                    "thumbnail": "img/propertyDetails/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Individual landlord with properties"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Compliance information"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v4",
+                    "image": "img/propertyDetails/v4.jpg",
+                    "thumbnail": "img/propertyDetails/v4.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Compliance actions outstanding"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Property and tenancy details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v5",
+                    "image": "img/propertyDetails/v5.jpg",
+                    "thumbnail": "img/propertyDetails/v5.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Compliance actions outstanding"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "People responsible for this property"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v6",
+                    "image": "img/propertyDetails/v6.jpg",
+                    "thumbnail": "img/propertyDetails/v6.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Compliance actions outstanding"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Compliance information"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v7",
+                    "image": "img/propertyDetails/v7.jpg",
+                    "thumbnail": "img/propertyDetails/v7.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property details outstanding"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Property and tenancy details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v8",
+                    "image": "img/propertyDetails/v8.jpg",
+                    "thumbnail": "img/propertyDetails/v8.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property details outstanding"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "People responsible for this property"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v9",
+                    "image": "img/propertyDetails/v9.jpg",
+                    "thumbnail": "img/propertyDetails/v9.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property details outstanding"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Compliance information"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v10",
+                    "image": "img/propertyDetails/v10.jpg",
+                    "thumbnail": "img/propertyDetails/v10.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation admin"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Property and tenancy details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v11",
+                    "image": "img/propertyDetails/v11.jpg",
+                    "thumbnail": "img/propertyDetails/v11.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation admin"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "People responsible for this property"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v12",
+                    "image": "img/propertyDetails/v12.jpg",
+                    "thumbnail": "img/propertyDetails/v12.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation admin"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Compliance information"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v13",
+                    "image": "img/propertyDetails/v13.jpg",
+                    "thumbnail": "img/propertyDetails/v13.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property is jointly owned"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Property and tenancy details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v14",
+                    "image": "img/propertyDetails/v14.jpg",
+                    "thumbnail": "img/propertyDetails/v14.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property is jointly owned"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "People responsible for this property"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v15",
+                    "image": "img/propertyDetails/v15.jpg",
+                    "thumbnail": "img/propertyDetails/v15.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property is jointly owned"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Compliance information"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v16",
+                    "image": "img/propertyDetails/v16.jpg",
+                    "thumbnail": "img/propertyDetails/v16.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property is vacant"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Property and tenancy details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v17",
+                    "image": "img/propertyDetails/v17.jpg",
+                    "thumbnail": "img/propertyDetails/v17.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property is vacant"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "People responsible for this property"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v18",
+                    "image": "img/propertyDetails/v18.jpg",
+                    "thumbnail": "img/propertyDetails/v18.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property is vacant"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Compliance information"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v19",
+                    "image": "img/propertyDetails/v19.jpg",
+                    "thumbnail": "img/propertyDetails/v19.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has a licence"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Property and tenancy details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v20",
+                    "image": "img/propertyDetails/v20.jpg",
+                    "thumbnail": "img/propertyDetails/v20.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has a licence"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "People responsible for this property"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v21",
+                    "image": "img/propertyDetails/v21.jpg",
+                    "thumbnail": "img/propertyDetails/v21.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has a licence"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Compliance information"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v22",
+                    "image": "img/propertyDetails/v22.jpg",
+                    "thumbnail": "img/propertyDetails/v22.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Tenancy details provided later"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Property and tenancy details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v23",
+                    "image": "img/propertyDetails/v23.jpg",
+                    "thumbnail": "img/propertyDetails/v23.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Tenancy details provided later"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "People responsible for this property"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v24",
+                    "image": "img/propertyDetails/v24.jpg",
+                    "thumbnail": "img/propertyDetails/v24.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Tenancy details provided later"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Compliance information"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v25",
+                    "image": "img/propertyDetails/v25.jpg",
+                    "thumbnail": "img/propertyDetails/v25.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has a pending joint landlord invitation"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Property and tenancy details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v26",
+                    "image": "img/propertyDetails/v26.jpg",
+                    "thumbnail": "img/propertyDetails/v26.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has a pending joint landlord invitation"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "People responsible for this property"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v27",
+                    "image": "img/propertyDetails/v27.jpg",
+                    "thumbnail": "img/propertyDetails/v27.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has a pending joint landlord invitation"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Compliance information"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v28",
+                    "image": "img/propertyDetails/v28.jpg",
+                    "thumbnail": "img/propertyDetails/v28.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has a property manager"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Property and tenancy details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v29",
+                    "image": "img/propertyDetails/v29.jpg",
+                    "thumbnail": "img/propertyDetails/v29.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has a property manager"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "People responsible for this property"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v30",
+                    "image": "img/propertyDetails/v30.jpg",
+                    "thumbnail": "img/propertyDetails/v30.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has a property manager"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Compliance information"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v31",
+                    "image": "img/propertyDetails/v31.jpg",
+                    "thumbnail": "img/propertyDetails/v31.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has a letting agent"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Property and tenancy details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v32",
+                    "image": "img/propertyDetails/v32.jpg",
+                    "thumbnail": "img/propertyDetails/v32.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has a letting agent"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "People responsible for this property"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v33",
+                    "image": "img/propertyDetails/v33.jpg",
+                    "thumbnail": "img/propertyDetails/v33.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has a letting agent"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Compliance information"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v34",
+                    "image": "img/propertyDetails/v34.jpg",
+                    "thumbnail": "img/propertyDetails/v34.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property is deactivated"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Property and tenancy details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v35",
+                    "image": "img/propertyDetails/v35.jpg",
+                    "thumbnail": "img/propertyDetails/v35.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property is deactivated"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "People responsible for this property"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v36",
+                    "image": "img/propertyDetails/v36.jpg",
+                    "thumbnail": "img/propertyDetails/v36.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property is deactivated"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Compliance information"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v37",
+                    "image": "img/propertyDetails/v37.jpg",
+                    "thumbnail": "img/propertyDetails/v37.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has freeholders and a superior landlord"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Property and tenancy details"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v38",
+                    "image": "img/propertyDetails/v38.jpg",
+                    "thumbnail": "img/propertyDetails/v38.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has freeholders and a superior landlord"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "People responsible for this property"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v39",
+                    "image": "img/propertyDetails/v39.jpg",
+                    "thumbnail": "img/propertyDetails/v39.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Property has freeholders and a superior landlord"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Compliance information"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "teamMembers",
+            "kind": "page",
+            "route": "/landlord/team-members",
+            "title": "Team members",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/teamMembers/v1.jpg",
+                    "thumbnail": "img/teamMembers/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation admin"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Administrators (3)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/teamMembers/v2.jpg",
+                    "thumbnail": "img/teamMembers/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation admin"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Editors (1)"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/teamMembers/v3.jpg",
+                    "thumbnail": "img/teamMembers/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Organisation admin"
+                        },
+                        {
+                            "step": "Tab",
+                            "answer": "Invitations (3)"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "confirmSignOut",
+            "kind": "page",
+            "route": "/confirm-sign-out",
+            "title": "Are you sure you want to log out?",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/confirmSignOut/v1.jpg",
+                    "thumbnail": "img/confirmSignOut/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Individual landlord with properties"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "notFound",
+            "kind": "page",
+            "route": "/landlord/journey-map-page-not-found",
+            "title": "Page not found",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/notFound/v1.jpg",
+                    "thumbnail": "img/notFound/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Error pages"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "accessDenied",
+            "kind": "page",
+            "route": "/landlord/landlord-details/update-phone-number/phone-number",
+            "title": "You do not have permission to access this page",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/accessDenied/v1.jpg",
+                    "thumbnail": "img/accessDenied/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Inactive landlord"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "serviceProblem",
+            "kind": "page",
+            "route": "/landlord/throw-500",
+            "title": "Sorry, there is a problem with the service",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/serviceProblem/v1.jpg",
+                    "thumbnail": "img/serviceProblem/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Error pages"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "checkAnswersError",
+            "kind": "page",
+            "route": "/error/cya-error",
+            "title": "Check your answers error",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/checkAnswersError/v1.jpg",
+                    "thumbnail": "img/checkAnswersError/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Error pages"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "updateConflict",
+            "kind": "page",
+            "route": "/error/update-conflict-error",
+            "title": "Update conflict",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/updateConflict/v1.jpg",
+                    "thumbnail": "img/updateConflict/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Error pages"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "fileTooLarge",
+            "kind": "page",
+            "route": "/error/file-too-large",
+            "title": "The file you selected was too large",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/fileTooLarge/v1.jpg",
+                    "thumbnail": "img/fileTooLarge/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Data",
+                            "answer": "Error pages"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:landlordRegistration",
+            "kind": "journey",
+            "route": "/landlord/register-as-a-landlord",
+            "title": "Register as a landlord",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:propertyRegistration",
+            "kind": "journey",
+            "route": "/landlord/register-property",
+            "title": "Register a property",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateBedrooms",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-bedrooms",
+            "title": "Update the number of bedrooms",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateCorrespondenceAddress",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-correspondence-address",
+            "title": "Update the correspondence address",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateCorrespondenceEmail",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-correspondence-email",
+            "title": "Update the correspondence email address",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateElectricalSafety",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-electrical-safety",
+            "title": "Update electrical safety",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateEpc",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-epc",
+            "title": "Update the energy performance certificate",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateFurnishedStatus",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-furnished-status",
+            "title": "Update the furnished status",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateGasSafety",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-gas-safety",
+            "title": "Update gas safety",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateHouseholdsAndTenants",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-households-and-tenants",
+            "title": "Update households and tenants",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:inviteJointLandlord",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/invite-joint-landlord",
+            "title": "Invite a joint landlord",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateOccupancy",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-occupancy",
+            "title": "Update whether the property is occupied",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateRentFrequencyAndAmount",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-rent-frequency-and-amount",
+            "title": "Update the rent frequency and amount",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateRentIncludesBills",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-rent-includes-bills",
+            "title": "Update whether rent includes bills",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateTenancyDetails",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-tenancy-details",
+            "title": "Update tenancy details",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateLicensing",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-licensing",
+            "title": "Update licensing",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateFreeholders",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-freeholders",
+            "title": "Update a property's freeholders",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateOwnership",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-ownership",
+            "title": "Update a property's ownership",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updatePropertyManager",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-property-manager",
+            "title": "Update a property's manager",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateSuperiorLandlords",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/update-superior-landlords",
+            "title": "Update a property's superior landlords",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateLandlordName",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-name",
+            "title": "Update your name",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateLandlordDateOfBirth",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-date-of-birth",
+            "title": "Update your date of birth",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateLandlordEmail",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-email",
+            "title": "Update your email address",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateLandlordPhoneNumber",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-phone-number",
+            "title": "Update your phone number",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateLandlordAddress",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-address",
+            "title": "Update your address",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateOrganisationName",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-organisation-name",
+            "title": "Update the organisation name",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateOrganisationAddress",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-organisation-address",
+            "title": "Update the organisation address",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateOrganisationEmail",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-organisation-email",
+            "title": "Update the organisation email address",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateOrganisationPhoneNumber",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-organisation-phone-number",
+            "title": "Update the organisation phone number",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateOrganisationType",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-organisation-type",
+            "title": "Update the organisation type",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateOrganisationCharity",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-organisation-charity",
+            "title": "Update whether the organisation is a registered charity",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateCompaniesHouse",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-companies-house",
+            "title": "Update whether the organisation is registered with Companies House",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateOrganisationMainContact",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-organisation-main-contact",
+            "title": "Update the organisation's main contact",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateLeadTrustee",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-lead-trustee",
+            "title": "Update the lead trustee",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:updateGoverningBody",
+            "kind": "journey",
+            "route": "/landlord/landlord-details/update-governing-body",
+            "title": "Update the governing body",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:cancelJointLandlordInvitation",
+            "kind": "journey",
+            "route": "/landlord/cancel-joint-landlord-invitation/3",
+            "title": "Cancel a joint landlord invitation",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:delegateToLettingAgent",
+            "kind": "journey",
+            "route": "/landlord/delegate-to-letting-agent/4",
+            "title": "Delegate a property to a letting agent",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:cancelLettingAgentDelegation",
+            "kind": "journey",
+            "route": "/landlord/property-details/1/remove-letting-agent",
+            "title": "Remove a property's letting agent",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:deactivateProperty",
+            "kind": "journey",
+            "route": "/landlord/deactivate-property/1",
+            "title": "Deactivate a property",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:reactivateProperty",
+            "kind": "journey",
+            "route": "/landlord/reactivate-property/52",
+            "title": "Reactivate a property",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:leaveProperty",
+            "kind": "journey",
+            "route": "/landlord/leave-property/2",
+            "title": "Leave a property you jointly own",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:inviteOrganisationUser",
+            "kind": "journey",
+            "route": "/landlord/team-members/invite",
+            "title": "Invite a team member",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:changeOrgTeamMemberAccessLevel",
+            "kind": "journey",
+            "route": "/landlord/team-members/3/change-access-level",
+            "title": "Change a team member's access level",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "journey:cancelOrganisationInvitation",
+            "kind": "journey",
+            "route": "/landlord/team-members/cancel-invitation/1",
+            "title": "Cancel a team member invitation",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        }
+    ],
+    "edges": [
+        {
+            "from": "registrationStart",
+            "to": "journey:landlordRegistration",
+            "label": "Start now",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "shared:every-page",
+            "to": "cookies",
+            "label": "Cookies",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "shared:every-page",
+            "to": "confirmSignOut",
+            "label": "Sign out",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "dashboard",
+            "to": "incompleteProperties",
+            "label": "View incomplete property details / Incomplete property details",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "dashboard",
+            "to": "outstandingActions",
+            "label": "View outstanding actions / Outstanding actions",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "dashboard",
+            "to": "journey:propertyRegistration",
+            "label": "Register a property / register a property",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "dashboard",
+            "to": "yourDetails",
+            "label": "View your property records / View your landlord record",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "shared:every-page",
+            "to": "teamMembers",
+            "label": "Manage team members",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "shared:every-page",
+            "to": "dashboard",
+            "label": "Dashboard",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "outstandingActions",
+            "to": "propertyDetails",
+            "label": "Go to property",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "incompleteProperties",
+            "to": "journey:propertyRegistration",
+            "label": "Continue / register a new property",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "incompleteProperties",
+            "to": "deleteIncompleteProperty",
+            "label": "Delete",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "incompleteProperties",
+            "to": "yourDetails",
+            "label": "view registered properties",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateLandlordEmail",
+            "label": "Change Email address",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateLandlordPhoneNumber",
+            "label": "Change Telephone number",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateLandlordAddress",
+            "label": "Change Home address",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "propertyDetails",
+            "label": "1, Example Road, EG1 1AA / 4 Imaginary Street / 5 Pretend Crescent and 63 more",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:propertyRegistration",
+            "label": "Register a property / register a property",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateLandlordName",
+            "label": "Change Name",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateLandlordDateOfBirth",
+            "label": "Change Date of birth",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateOrganisationName",
+            "label": "Change Organisation name",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateOrganisationAddress",
+            "label": "Change Organisation address",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateOrganisationEmail",
+            "label": "Change Organisation email",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateOrganisationPhoneNumber",
+            "label": "Change Organisation phone",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateOrganisationType",
+            "label": "Change Organisation type",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateOrganisationCharity",
+            "label": "Change Registered charity",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateCompaniesHouse",
+            "label": "Change Registered with Companies House",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateOrganisationMainContact",
+            "label": "Change",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateLeadTrustee",
+            "label": "Change",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "yourDetails",
+            "to": "journey:updateGoverningBody",
+            "label": "Add, change or remove members of your governing body",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:deactivateProperty",
+            "label": "Deactivate this property",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:cancelLettingAgentDelegation",
+            "label": "Remove your letting agent or property manager",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateBedrooms",
+            "label": "Change Number of bedrooms",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateCorrespondenceEmail",
+            "label": "Change Contact email address",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateCorrespondenceAddress",
+            "label": "Change Contact address",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateOccupancy",
+            "label": "Change Is this property occupied by tenants?",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateLicensing",
+            "label": "Change Licensing / Change Licensing type",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateHouseholdsAndTenants",
+            "label": "Change Number of households",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateRentIncludesBills",
+            "label": "Change Rent includes bills",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateFurnishedStatus",
+            "label": "Change Furniture provided",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateRentFrequencyAndAmount",
+            "label": "Change When rent is paid",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:inviteJointLandlord",
+            "label": "invite them to join the property / Send a new email invitation",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateOwnership",
+            "label": "Change Do you own this property? / Change Ownership type / Change Freehold type",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateFreeholders",
+            "label": "Add, change or remove freeholders",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateSuperiorLandlords",
+            "label": "Change Is there anyone else in the property’s ownership chain? / Add, change or remove people in the ownership chain",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updatePropertyManager",
+            "label": "Change Are you using a property manager? / Add, change or remove the property manager",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateGasSafety",
+            "label": "Change",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateElectricalSafety",
+            "label": "Change",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateEpc",
+            "label": "Change",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:delegateToLettingAgent",
+            "label": "Allow your letting agent or property manager to update details",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:updateTenancyDetails",
+            "label": "Change Tenancy",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:leaveProperty",
+            "label": "Remove me",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:cancelJointLandlordInvitation",
+            "label": "Cancel invitation",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "propertyDetails",
+            "to": "journey:reactivateProperty",
+            "label": "Reactivate this property",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "teamMembers",
+            "to": "journey:inviteOrganisationUser",
+            "label": "Invite a team member",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "teamMembers",
+            "to": "journey:changeOrgTeamMemberAccessLevel",
+            "label": "Change Administrator 1 / Change Administrator 2 / Change Editor 1",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "teamMembers",
+            "to": "journey:cancelOrganisationInvitation",
+            "label": "Cancel Invitation 1 / Cancel Invitation 2 / Cancel Invitation 3",
+            "mode": null,
+            "kind": "observed"
+        }
+    ],
+    "gaps": [],
+    "errors": [],
+    "dependencies": [],
+    "arrows": [],
+    "entries": [
+        {
+            "node": "dashboard",
+            "label": "Signed in"
+        },
+        {
+            "node": "registrationStart",
+            "label": "Signed out"
+        }
+    ],
+    "unlistedLinks": []
+}

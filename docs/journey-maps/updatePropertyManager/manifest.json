@@ -1,0 +1,516 @@
+{
+    "journey": {
+        "name": "updatePropertyManager",
+        "title": "Update a property's manager",
+        "basePath": "/landlord/property-details/1/update-property-manager",
+        "gitCommit": "bab19afe0",
+        "generatedAt": "2026-12-07T16:55:34.635974300Z",
+        "featureFlags": {
+            "failover-test-endpoints": false,
+            "subject-identifier-page": true,
+            "pdjb-939-property-registration-phase-three": true,
+            "pdjb-1664-password-benchmark-endpoint": false,
+            "pdjb-238-gatling-post-endpoint": false,
+            "pdjb-1009-payments": true,
+            "pdjb-1210-multi-user-organisations": true,
+            "pdjb-1894-gas-certificate-14-month-expiry": true,
+            "pdjb-955-associated-parties": true,
+            "pdjb-1666-eic-issue-date": true,
+            "pdjb-973-asynchronous-email-sending": true,
+            "pdjb-844-active-inactive": true,
+            "pdjb-1878-international-addresses": true,
+            "pdjb-2227-passphrase-sms": true,
+            "pdjb-2227-passphrase-email": true,
+            "pdjb-1899-act-as-landlord": false
+        }
+    },
+    "containers": [
+        {
+            "id": "task:PropertyManagerTask",
+            "kind": "task",
+            "label": "Property manager",
+            "parent": null
+        }
+    ],
+    "nodes": [
+        {
+            "id": "property-manager",
+            "kind": "page",
+            "route": "property-manager",
+            "title": "Property manager",
+            "stepConfig": "PropertyManagerStepConfig",
+            "containers": [
+                "task:PropertyManagerTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/property-manager/v1.jpg",
+                    "thumbnail": "img/property-manager/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "property-manager-details",
+            "kind": "page",
+            "route": "property-manager-details",
+            "title": "Provide your property manager’s details",
+            "stepConfig": "PropertyManagerDetailsStepConfig",
+            "containers": [
+                "task:PropertyManagerTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/property-manager-details/v1.jpg",
+                    "thumbnail": "img/property-manager-details/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "check-property-manager",
+            "kind": "page",
+            "route": "check-property-manager",
+            "title": "You’ve added a property manager",
+            "stepConfig": "CheckPropertyManagerStepConfig",
+            "containers": [
+                "task:PropertyManagerTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/check-property-manager/v1.jpg",
+                    "thumbnail": "img/check-property-manager/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/check-property-manager/v2.jpg",
+                    "thumbnail": "img/check-property-manager/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a manager"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "/landlord/property-details/1",
+            "kind": "terminal",
+            "route": "/landlord/property-details/1",
+            "title": "1 Example Road EG1 1AA England",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/landlord_property-details_1/v1.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "You’ve added a property manager",
+                            "answer": "Confirm and submit update"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/landlord_property-details_1/v2.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Property manager",
+                            "answer": "No, I manage this property (or another joint landlord does)"
+                        },
+                        {
+                            "step": "Check your answers",
+                            "answer": "Confirm and submit update"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/landlord_property-details_1/v3.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a manager"
+                        },
+                        {
+                            "step": "You’ve added a property manager",
+                            "answer": "Confirm and submit update"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "remove-property-manager",
+            "kind": "page",
+            "route": "remove-property-manager",
+            "title": "Are you sure you want to remove Jane Smith?",
+            "stepConfig": "RemovePropertyManagerStepConfig",
+            "containers": [
+                "task:PropertyManagerTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/remove-property-manager/v1.jpg",
+                    "thumbnail": "img/remove-property-manager/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/remove-property-manager/v2.jpg",
+                    "thumbnail": "img/remove-property-manager/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a manager"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "check-your-answers",
+            "kind": "page",
+            "route": "check-your-answers",
+            "title": "Check your answers",
+            "stepConfig": "UpdatePropertyManagerCheckYourAnswersStepConfig",
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/check-your-answers/v1.jpg",
+                    "thumbnail": "img/check-your-answers/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Property manager",
+                            "answer": "No, I manage this property (or another joint landlord does)"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "/error/update-conflict-error",
+            "kind": "terminal",
+            "route": "/error/update-conflict-error",
+            "title": "Sorry, there is a problem with the service",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/error_update-conflict-error/v1.jpg",
+                    "thumbnail": "img/error_update-conflict-error/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a manager"
+                        },
+                        {
+                            "step": "Are you sure you want to remove Pat Manager?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added a property manager",
+                            "answer": "Confirm and submit update"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "internal:PropertyManagerUpdateRoutingStep",
+            "kind": "decision",
+            "route": "internal:PropertyManagerUpdateRoutingStep",
+            "title": "Property manager update routing",
+            "stepConfig": "PropertyManagerUpdateRoutingStepConfig",
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "start",
+            "kind": "decision",
+            "route": "start",
+            "title": "Start property manager update",
+            "stepConfig": "StartPropertyManagerUpdateStepConfig",
+            "containers": [],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        }
+    ],
+    "edges": [
+        {
+            "from": "property-manager",
+            "to": "property-manager-details",
+            "label": "Yes",
+            "mode": "YES",
+            "kind": "observed"
+        },
+        {
+            "from": "property-manager",
+            "to": "check-your-answers",
+            "label": "No, I manage this property (or another joint landlord does)",
+            "mode": "NO",
+            "kind": "observed"
+        },
+        {
+            "from": "property-manager-details",
+            "to": "check-property-manager",
+            "label": "",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "check-property-manager",
+            "to": "/landlord/property-details/1",
+            "label": "Confirm and submit update",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "check-property-manager",
+            "to": "property-manager-details",
+            "label": "Change",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "check-property-manager",
+            "to": "remove-property-manager",
+            "label": "Remove",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "remove-property-manager",
+            "to": "property-manager",
+            "label": "Yes",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "remove-property-manager",
+            "to": "check-property-manager",
+            "label": "No / Cancel",
+            "mode": "NO",
+            "kind": "observed"
+        },
+        {
+            "from": "check-your-answers",
+            "to": "/landlord/property-details/1",
+            "label": "Confirm and submit update",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "check-your-answers",
+            "to": "property-manager",
+            "label": "Change Are you using a property manager?",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "check-property-manager",
+            "to": "/error/update-conflict-error",
+            "label": "Confirm and submit update",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "check-your-answers",
+            "to": "/error/update-conflict-error",
+            "label": "Confirm and submit update",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:PropertyManagerUpdateRoutingStep",
+            "to": "check-property-manager",
+            "label": "Has property manager",
+            "mode": "HAS_PROPERTY_MANAGER",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:PropertyManagerUpdateRoutingStep",
+            "to": "property-manager",
+            "label": "No property manager added",
+            "mode": "NO_PROPERTY_MANAGER_ADDED",
+            "kind": "observed"
+        },
+        {
+            "from": "start",
+            "to": "internal:PropertyManagerUpdateRoutingStep",
+            "label": "",
+            "mode": null,
+            "kind": "structural"
+        }
+    ],
+    "gaps": [],
+    "errors": [],
+    "dependencies": [
+        {
+            "decision": "property-manager",
+            "writers": [
+                "start"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "remove-property-manager",
+            "writers": [
+                "property-manager-details",
+                "start"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "internal:PropertyManagerUpdateRoutingStep",
+            "writers": [
+                "property-manager",
+                "property-manager-details",
+                "remove-property-manager",
+                "start"
+            ],
+            "readsAllAnswers": false
+        }
+    ],
+    "arrows": [
+        {
+            "from": "property-manager",
+            "mode": "YES",
+            "to": "property-manager-details",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "property-manager",
+            "mode": "NO",
+            "to": null,
+            "walked": true,
+            "reads": [
+                "outcome:internal:PropertyManagerUpdateRoutingStep",
+                "outcome:property-manager",
+                "outcome:start",
+                "propertyManagerInitialised",
+                "step:property-manager",
+                "step:property-manager-details"
+            ]
+        },
+        {
+            "from": "property-manager-details",
+            "mode": "COMPLETE",
+            "to": "check-property-manager",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "check-property-manager",
+            "mode": "COMPLETE",
+            "to": null,
+            "walked": true,
+            "reads": [
+                "outcome:internal:PropertyManagerUpdateRoutingStep",
+                "outcome:property-manager",
+                "outcome:start",
+                "propertyManagerInitialised",
+                "step:property-manager",
+                "step:property-manager-details"
+            ]
+        },
+        {
+            "from": "remove-property-manager",
+            "mode": "YES",
+            "to": "property-manager",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "remove-property-manager",
+            "mode": "NO",
+            "to": "check-property-manager",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "check-your-answers",
+            "mode": "COMPLETE",
+            "to": "/landlord/property-details/1",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:PropertyManagerUpdateRoutingStep",
+            "mode": "HAS_PROPERTY_MANAGER",
+            "to": "check-property-manager",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:PropertyManagerUpdateRoutingStep",
+            "mode": "NO_PROPERTY_MANAGER_ADDED",
+            "to": "property-manager",
+            "walked": true,
+            "reads": []
+        }
+    ],
+    "entries": [
+        {
+            "node": "start",
+            "label": "Change Are you using a property manager?"
+        },
+        {
+            "node": "check-property-manager",
+            "label": "Add, change or remove the property manager"
+        }
+    ],
+    "unlistedLinks": []
+}

@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta name="robots" content="noindex">
+    <meta charset="utf-8">
+    <title>Update the organisation phone number journey map</title>
+    <style>
+        :root { --blue: #1d70b8; --grey: #f3f2f1; --border: #b1b4b6; --text: #0b0c0c; --secondary: #505a5f; --red: #d4351c; --yellow: #ffdd00; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: var(--text); height: 100vh; display: flex; flex-direction: column; }
+        header { padding: 10px 16px; border-bottom: 4px solid var(--blue); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+        header h1 { font-size: 20px; margin: 0; }
+        .meta { color: var(--secondary); font-size: 13px; }
+        .tools { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+        button, input { font: inherit; font-size: 14px; }
+        button { background: var(--grey); border: 1px solid var(--border); padding: 4px 10px; cursor: pointer; }
+        button.active { background: var(--blue); border-color: var(--blue); color: white; }
+        main { flex: 1; display: flex; min-height: 0; }
+        #graph-view { flex: 1; position: relative; overflow: hidden; cursor: grab; user-select: none; -webkit-user-select: none; }
+        #graph-view.dragging { cursor: grabbing; }
+        #graph { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+        #graph svg { max-width: none !important; }
+        #graph g.node { cursor: pointer; }
+        #graph g.node.match rect, #graph g.node.match polygon, #graph g.node.match path { stroke: #f47738 !important; stroke-width: 5px !important; }
+        #graph g.node.selected rect, #graph g.node.selected polygon, #graph g.node.selected path, #graph g.node.selected circle { stroke: var(--yellow) !important; stroke-width: 8px !important; }
+        #graph.focused g.node, #graph.focused path.flowchart-link, #graph.focused g.edgeLabel { opacity: 0.18; }
+        #graph.focused g.node.related, #graph.focused path.flowchart-link.related, #graph.focused g.edgeLabel.related { opacity: 1; }
+        #graph path.flowchart-link.edge-out { stroke: #1d70b8 !important; stroke-width: 4px !important; }
+        #graph path.flowchart-link.edge-in { stroke: #4c2c92 !important; stroke-width: 4px !important; }
+        #graph path.flowchart-link.edge-hover { stroke-width: 8px !important; }
+        #graph g.node.hover-target rect, #graph g.node.hover-target polygon, #graph g.node.hover-target path, #graph g.node.hover-target circle { stroke: #f47738 !important; stroke-width: 6px !important; }
+        #graph-missing { padding: 24px; color: var(--secondary); }
+        #gallery-view { flex: 1; overflow: auto; padding: 16px; display: none; }
+        .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+        .card { border: 1px solid var(--border); cursor: pointer; background: white; }
+        .card.hidden { display: none; }
+        .card img, .card .no-image { width: 100%; aspect-ratio: 16 / 10; display: block; border-bottom: 1px solid var(--border); object-fit: cover; object-position: top; }
+        .card .no-image { background: var(--grey); color: var(--secondary); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+        .card .card-title { padding: 8px; font-size: 14px; }
+        .badge { display: inline-block; font-size: 12px; padding: 1px 6px; margin-left: 4px; background: var(--grey); border: 1px solid var(--border); }
+        .badge.gap { background: #fff7bf; }
+        .badge.error { background: var(--red); color: white; border-color: var(--red); }
+        .badge.start { background: #00703c; color: white; border-color: #00703c; }
+        .entry-note { color: #00703c; font-weight: bold; margin: 4px 0; }
+        .link-list { list-style: none; padding-left: 0 !important; }
+        .link-list li { display: flex; gap: 10px; align-items: center; margin: 6px 0; }
+        .link-list .thumb { width: 96px; height: 60px; flex: none; border: 1px solid var(--border); object-fit: cover; object-position: top; display: block; }
+        .link-list .thumb.placeholder { display: flex; align-items: center; justify-content: center; background: var(--grey); color: var(--secondary); font-size: 11px; text-align: center; }
+        aside { width: min(42vw, 640px); border-left: 1px solid var(--border); overflow: auto; padding: 16px; }
+        aside h2 { font-size: 19px; margin: 0 0 4px; }
+        aside h3 { font-size: 16px; margin: 16px 0 6px; }
+        aside ul { padding-left: 18px; margin: 4px 0; }
+        aside a { color: var(--blue); cursor: pointer; }
+        .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0; }
+        .conditions { background: var(--grey); padding: 8px 12px; font-size: 14px; margin: 8px 0; }
+        .shot { width: 100%; border: 1px solid var(--border); display: block; }
+        .issues table { border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+        .issues td, .issues th { border: 1px solid var(--border); padding: 4px 8px; text-align: left; }
+        code { font-size: 13px; background: var(--grey); padding: 0 3px; }
+        @media print {
+            body { height: auto; display: block; }
+            .tools, aside { display: none; }
+            main { display: block; }
+            #graph-view { overflow: visible; height: auto; }
+            #graph { position: static; transform: none !important; }
+            #gallery-view { display: block !important; overflow: visible; }
+            .card { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <a href="../index.html" style="flex-basis: 100%; color: #1d70b8; font-size: 14px;">All journey maps</a>
+    <h1>Update the organisation phone number journey map</h1>
+    <div class="meta" id="meta"></div>
+    <div class="tools">
+        <input id="search" type="search" placeholder="Search pages" aria-label="Search pages">
+        <button id="map-button" class="active" type="button">Map</button>
+        <button id="pages-button" type="button">Pages</button>
+        <button id="start-button" type="button">Start</button>
+        <button id="fit-button" type="button">Fit</button>
+        <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+        <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+        <button id="download-svg" type="button">Download SVG</button>
+    </div>
+</header>
+<main>
+    <div id="graph-view"><div id="graph"><svg id="journey-map-svg" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: 280.64776611328125px;" viewBox="4 4 280.64776611328125 645.796875" role="graphics-document document" aria-roledescription="flowchart-v2"><style>#journey-map-svg{font-family:Arial,Helvetica,sans-serif;font-size:16px;fill:#333;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#journey-map-svg .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#journey-map-svg .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#journey-map-svg .error-icon{fill:#552222;}#journey-map-svg .error-text{fill:#552222;stroke:#552222;}#journey-map-svg .edge-thickness-normal{stroke-width:1px;}#journey-map-svg .edge-thickness-thick{stroke-width:3.5px;}#journey-map-svg .edge-pattern-solid{stroke-dasharray:0;}#journey-map-svg .edge-thickness-invisible{stroke-width:0;fill:none;}#journey-map-svg .edge-pattern-dashed{stroke-dasharray:3;}#journey-map-svg .edge-pattern-dotted{stroke-dasharray:2;}#journey-map-svg .marker{fill:#333333;stroke:#333333;}#journey-map-svg .marker.cross{stroke:#333333;}#journey-map-svg svg{font-family:Arial,Helvetica,sans-serif;font-size:16px;}#journey-map-svg p{margin:0;}#journey-map-svg .label{font-family:Arial,Helvetica,sans-serif;color:#333;}#journey-map-svg .cluster-label text{fill:#333;}#journey-map-svg .cluster-label span{color:#333;}#journey-map-svg .cluster-label span p{background-color:transparent;}#journey-map-svg .label text,#journey-map-svg span{fill:#333;color:#333;}#journey-map-svg .node rect,#journey-map-svg .node circle,#journey-map-svg .node ellipse,#journey-map-svg .node polygon,#journey-map-svg .node path{fill:#ECECFF;stroke:#9370DB;stroke-width:1px;}#journey-map-svg .rough-node .label text,#journey-map-svg .node .label text,#journey-map-svg .image-shape .label,#journey-map-svg .icon-shape .label{text-anchor:middle;}#journey-map-svg .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#journey-map-svg .rough-node .label,#journey-map-svg .node .label,#journey-map-svg .image-shape .label,#journey-map-svg .icon-shape .label{text-align:center;}#journey-map-svg .node.clickable{cursor:pointer;}#journey-map-svg .root .anchor path{fill:#333333!important;stroke-width:0;stroke:#333333;}#journey-map-svg .arrowheadPath{fill:#333333;}#journey-map-svg .edgePaths .path{stroke:#333333;stroke-width:1px;}#journey-map-svg .flowchart-link{stroke:#333333;fill:none;}#journey-map-svg .edgeLabel{background-color:rgba(232,232,232, 0.8);text-align:center;}#journey-map-svg .edgeLabel p{background-color:rgba(232,232,232, 0.8);}#journey-map-svg .edgeLabel rect{opacity:0.5;background-color:rgba(232,232,232, 0.8);fill:rgba(232,232,232, 0.8);}#journey-map-svg .labelBkg{background-color:rgba(232, 232, 232, 0.5);}#journey-map-svg .cluster rect{fill:#ffffde;stroke:#aaaa33;stroke-width:1px;}#journey-map-svg .cluster text{fill:#333;}#journey-map-svg .cluster span{color:#333;}#journey-map-svg .node .collapsed-indicator{fill:#aaaa33;stroke:none;opacity:0.6;}#journey-map-svg .node .collapsed-separator{stroke:#aaaa33;stroke-width:0.75px;}#journey-map-svg div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:Arial,Helvetica,sans-serif;font-size:12px;background:hsl(80, 100%, 96.2745098039%);border:1px solid #aaaa33;border-radius:2px;pointer-events:none;z-index:100;}#journey-map-svg .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#333;}#journey-map-svg rect.text{fill:none;stroke-width:0;}#journey-map-svg .icon-shape,#journey-map-svg .image-shape{background-color:rgba(232,232,232, 0.8);text-align:center;}#journey-map-svg .icon-shape p,#journey-map-svg .image-shape p{background-color:rgba(232,232,232, 0.8);padding:2px;}#journey-map-svg .icon-shape .label rect,#journey-map-svg .image-shape .label rect{opacity:0.5;background-color:rgba(232,232,232, 0.8);fill:rgba(232,232,232, 0.8);}#journey-map-svg .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#journey-map-svg .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#journey-map-svg .node .neo-node{stroke:#9370DB;}#journey-map-svg [data-look="neo"].node rect,#journey-map-svg [data-look="neo"].cluster rect,#journey-map-svg [data-look="neo"].node polygon{stroke:#9370DB;filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#journey-map-svg [data-look="neo"].swimlane.cluster rect{filter:none;}#journey-map-svg [data-look="neo"].node path{stroke:#9370DB;stroke-width:1px;}#journey-map-svg [data-look="neo"].node .outer-path{filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#journey-map-svg [data-look="neo"].node .neo-line path{stroke:#9370DB;filter:none;}#journey-map-svg [data-look="neo"].node circle{stroke:#9370DB;filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#journey-map-svg [data-look="neo"].node circle .state-start{fill:#000000;}#journey-map-svg [data-look="neo"].icon-shape .icon{fill:#9370DB;filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#journey-map-svg [data-look="neo"].icon-shape .icon-neo path{stroke:#9370DB;filter:drop-shadow(1px 2px 2px rgba(185, 185, 185, 1));}#journey-map-svg :root{--mermaid-font-family:Arial,Helvetica,sans-serif;}#journey-map-svg .gap>*{fill:rgb(243, 242, 241)!important;stroke:rgb(177, 180, 182)!important;stroke-dasharray:5,5!important;color:rgb(80, 90, 95)!important;}#journey-map-svg .gap span{fill:rgb(243, 242, 241)!important;stroke:rgb(177, 180, 182)!important;stroke-dasharray:5,5!important;color:rgb(80, 90, 95)!important;}#journey-map-svg .gap tspan{fill:rgb(80, 90, 95)!important;}#journey-map-svg .decision>*{fill:rgb(255, 247, 191)!important;stroke:rgb(181, 136, 64)!important;}#journey-map-svg .decision span{fill:rgb(255, 247, 191)!important;stroke:rgb(181, 136, 64)!important;}#journey-map-svg .terminal>*{fill:rgb(204, 226, 216)!important;stroke:rgb(0, 112, 60)!important;}#journey-map-svg .terminal span{fill:rgb(204, 226, 216)!important;stroke:rgb(0, 112, 60)!important;}#journey-map-svg .change>*{stroke:rgb(29, 112, 184)!important;stroke-width:3px!important;}#journey-map-svg .change span{stroke:rgb(29, 112, 184)!important;stroke-width:3px!important;}#journey-map-svg .journey>*{fill:rgb(210, 226, 241)!important;stroke:rgb(29, 112, 184)!important;stroke-width:2px!important;}#journey-map-svg .journey span{fill:rgb(210, 226, 241)!important;stroke:rgb(29, 112, 184)!important;stroke-width:2px!important;}#journey-map-svg .shared>*{fill:rgb(243, 242, 241)!important;stroke:rgb(80, 90, 95)!important;}#journey-map-svg .shared span{fill:rgb(243, 242, 241)!important;stroke:rgb(80, 90, 95)!important;}#journey-map-svg .startNode>*{fill:rgb(0, 112, 60)!important;stroke:rgb(0, 112, 60)!important;color:rgb(255, 255, 255)!important;}#journey-map-svg .startNode span{fill:rgb(0, 112, 60)!important;stroke:rgb(0, 112, 60)!important;color:rgb(255, 255, 255)!important;}#journey-map-svg .startNode tspan{fill:rgb(255, 255, 255)!important;}#journey-map-svg .entryPoint>*{stroke:rgb(0, 112, 60)!important;stroke-width:4px!important;}#journey-map-svg .entryPoint span{stroke:rgb(0, 112, 60)!important;stroke-width:4px!important;}</style><g><marker id="journey-map-svg_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="journey-map-svg_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="journey-map-svg_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></path></marker><marker id="journey-map-svg_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></polygon></marker><marker id="journey-map-svg_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="journey-map-svg_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="journey-map-svg_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="journey-map-svg_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="journey-map-svg_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="journey-map-svg_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="journey-map-svg_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5;"></path></marker><marker id="journey-map-svg_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0;"></path></marker><g class="root"><g class="clusters"></g><g class="edges edgePath"><path d="M144.32388305664062,60.796875L144.32388305664062,184.796875" id="journey-map-svg-s0" class=" edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="s0" data-look="classic" marker-end="url(#journey-map-svg_flowchart-v2-pointEnd)"></path><path d="M144.32388305664062,402.796875L144.32388305664062,438.796875" id="journey-map-svg-e0" class=" edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="e0" data-look="classic" marker-end="url(#journey-map-svg_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel" transform="translate(144.32388305664062, 124.796875)"><g class="label" data-id="s0" transform="translate(-100, -24)"><foreignObject width="200" height="48"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 200px; text-align: center; width: 200px;"><span class="edgeLabel "><p>Change Organisation phone</p></span></div></foreignObject></g></g></g><g class="nodes"><g class="node default startNode " id="journey-map-svg-flowchart-journeyStart-0" data-look="classic" transform="translate(144.32388305664062, 36.3984375)"><circle class="basic label-container" style="fill:#00703c !important;stroke:#00703c !important" r="24.3984375" cx="0" cy="0"></circle><g class="label" style="color:#ffffff !important" transform="translate(-16.8984375, -12)"><rect></rect><foreignObject width="33.796875" height="24"><div style="color: rgb(255, 255, 255) !important; display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;" xmlns="http://www.w3.org/1999/xhtml"><span style="color:#ffffff !important" class="nodeLabel "><p>Start</p></span></div></foreignObject></g></g><g class="node default entryPoint " id="journey-map-svg-flowchart-n0-1" data-look="classic" transform="translate(144.32388305664062, 295.796875)"><rect class="basic label-container" style="stroke:#00703c !important;stroke-width:4px !important" x="-130" y="-107" width="260" height="214"></rect><g class="label" style="" transform="translate(-100, -92)"><rect></rect><foreignObject width="200" height="184"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 200px; text-align: center; width: 200px;"><span class="nodeLabel "><p><img src="img/organisation-phone-number/v1.thumb.jpg" width="180" height="112" style="display: flex; flex-direction: column; width: 100%;"><br/>What is your organisation’s phone number?</p></span></div></foreignObject></g></g><g class="node default terminal " id="journey-map-svg-flowchart-n1-2" data-look="classic" transform="translate(144.32388305664062, 542.296875)"><g class="basic label-container outer-path"><path d="M-32.875 -99.5 C-14.860784339012174 -99.5, 3.1534313219756527 -99.5, 32.875 -99.5 C32.875 -99.5, 32.87499999999999 -99.5, 32.87499999999999 -99.5 C34.398062985324515 -99.4511583345229, 35.92112597064904 -99.4023166690458, 39.249986888080926 -99.29556657865847 C41.55719560037663 -99.07299292900775, 43.864404312672335 -98.85041927935703, 45.59877758760834 -98.68310637541299 C47.04558250000462 -98.44919817731643, 48.492387412400895 -98.21528997921988, 51.895283555786534 -97.66513612061101 C53.384134002156735 -97.32531572188415, 54.872984448526935 -96.98549532315728, 58.11363109899597 -96.24583887238343 C59.55077034784631 -95.81930348702251, 60.987909596696646 -95.39276810166159, 64.22826769335026 -94.43104682756153 C66.12951530739926 -93.73137013065121, 68.03076292144826 -93.0316934337409, 70.21406698549772 -92.22821735592916 C72.48225363746029 -91.22415840847178, 74.75044028942285 -90.22009946101441, 76.04643204219703 -89.64640235629071 C77.55983403290185 -88.85686150712024, 79.07323602360667 -88.06732065794978, 81.70139642439179 -86.69621106027726 C83.4560735865626 -85.63251545294175, 85.2107507487334 -84.56881984560623, 87.15572267044959 -83.38976643673816 C88.38620858266671 -82.53143273125211, 89.61669449488384 -81.67309902576606, 92.38699778387598 -79.74065537586168 C94.38122850503652 -78.15030944444439, 96.37545922619705 -76.5599635130271, 97.37372533312492 -75.76387285772888 C99.1197611534572 -74.17816932327936, 100.86579697378949 -72.59246578882986, 102.0954137850469 -71.4757603347239 C102.98401413288103 -70.55820752013982, 103.87261448071517 -69.64065470555573, 106.53266070899389 -66.89393858100104 C108.05465404259549 -65.10611860747854, 109.57664737619707 -63.31829863395604, 110.66723250556896 -62.03723528494399 C111.80149889308983 -60.517421659459714, 112.93576528061068 -58.99760803397544, 114.48213933239708 -56.925607682155906 C115.80856738576058 -54.88785799638512, 117.1349954391241 -52.85010831061434, 117.96170491903193 -51.58006054689725 C119.07805541502808 -49.59786719851046, 120.1944059110242 -47.61567385012366, 121.09163098411351 -46.02255987896311 C121.66808112579528 -44.82554882570374, 122.24453126747706 -43.628537772444375, 123.85905599007333 -40.27594264067821 C124.45124242703153 -38.81323069224556, 125.04342886398975 -37.35051874381291, 126.25260799395114 -34.363822914920156 C126.92057653620097 -32.35200809199793, 127.58854507845079 -30.3401932690757, 128.26245137714773 -28.310494869787757 C128.59863408361184 -27.028484507533452, 128.93481679007596 -25.746474145279148, 129.88032726209144 -22.140832928653293 C130.27598741984238 -20.10920164140621, 130.67164757759332 -18.07757035415912, 131.09958744973778 -15.88018955582127 C131.37006133950953 -13.782447477862227, 131.64053522928128 -11.684705399903185, 131.9152217384452 -9.554291077814353 C132.03354550104862 -7.711302966044359, 132.151869263652 -5.868314854274366, 132.32387851196845 -3.189131968379689 C132.32387851196845 -1.0629385399819062, 132.32387851196845 1.0632548884158766, 132.32387851196845 3.1891319683796646 C132.2027408885707 5.075948233328935, 132.081603265173 6.962764498278206, 131.9152217384452 9.554291077814286 C131.64761208759526 11.62981868430369, 131.38000243674531 13.705346290793093, 131.09958744973778 15.8801895558212 C130.78479219773587 17.496596642850932, 130.46999694573395 19.11300372988066, 129.88032726209144 22.14083292865327 C129.41818318733803 23.90318858019701, 128.95603911258462 25.66554423174075, 128.26245137714773 28.31049486978769 C127.47365829906595 30.68621394386031, 126.68486522098418 33.06193301793293, 126.25260799395116 34.36382291492009 C125.50040652852431 36.22177507735041, 124.74820506309747 38.079727239780716, 123.85905599007334 40.27594264067818 C123.05316435275302 41.94939386889255, 122.2472727154327 43.62284509710691, 121.09163098411352 46.02255987896309 C119.90836080357325 48.12357590361085, 118.72509062303298 50.224591928258604, 117.96170491903194 51.58006054689723 C117.19402588831103 52.75942168876811, 116.42634685759013 53.938782830638985, 114.48213933239713 56.92560768215585 C113.43048251406123 58.33473201081886, 112.37882569572531 59.74385633948187, 110.66723250556898 62.03723528494397 C109.10851204270513 63.86819703433077, 107.54979157984128 65.69915878371756, 106.53266070899393 66.89393858100098 C105.2664938411145 68.20135982631963, 104.00032697323506 69.5087810716383, 102.09541378504692 71.47576033472387 C100.72699350319117 72.71852342828866, 99.3585732213354 73.96128652185345, 97.37372533312501 75.76387285772881 C96.31560892146071 76.60769253837083, 95.25749250979642 77.45151221901286, 92.38699778387601 79.74065537586168 C90.30796761810306 81.19089681973955, 88.2289374523301 82.64113826361744, 87.15572267044965 83.38976643673811 C85.63133710469279 84.31385792498386, 84.10695153893592 85.23794941322961, 81.70139642439182 86.69621106027725 C79.55127165962142 87.81792977283732, 77.40114689485104 88.93964848539738, 76.04643204219704 89.6464023562907 C73.7791374479783 90.65006641624683, 71.51184285375956 91.65373047620298, 70.21406698549777 92.22821735592915 C68.99873093491391 92.6754722569873, 67.78339488433006 93.12272715804545, 64.22826769335032 94.4310468275615 C62.1207743807651 95.05653978027865, 60.01328106817987 95.68203273299582, 58.11363109899607 96.2458388723834 C56.41371380954933 96.63383390070261, 54.71379652010258 97.02182892902182, 51.89528355578658 97.665136120611 C50.2822571387646 97.92591772250842, 48.66923072174262 98.18669932440584, 45.5987775876084 98.68310637541298 C44.31062032213061 98.80737335757784, 43.02246305665281 98.93164033974271, 39.249986888080926 99.29556657865847 C36.8480932805585 99.37259063164942, 34.446199673036084 99.44961468464037, 32.87500000000002 99.5 C32.875000000000014 99.5, 32.87500000000001 99.5, 32.875 99.5 C6.700059738675783 99.5, -19.474880522648434 99.5, -32.87499999999998 99.5 C-34.90306246350999 99.43496398417935, -36.93112492702 99.3699279683587, -39.24998688808089 99.29556657865847 C-40.79082417882945 99.14692385834792, -42.33166146957802 98.99828113803736, -45.59877758760837 98.68310637541298 C-47.69862107466919 98.34361996495443, -49.798464561730015 98.0041335544959, -51.895283555786534 97.665136120611 C-53.75097989204727 97.24158554140978, -55.606676228308004 96.81803496220856, -58.11363109899595 96.24583887238343 C-60.06858500234989 95.66561881563042, -62.02353890570383 95.08539875887742, -64.2282676933502 94.43104682756154 C-66.14153754467534 93.72694583620127, -68.05480739600047 93.02284484484099, -70.21406698549774 92.22821735592916 C-72.3261535026471 91.29325930760761, -74.43824001979647 90.35830125928607, -76.04643204219701 89.64640235629072 C-77.34572414412908 88.96856249894907, -78.64501624606116 88.29072264160742, -81.70139642439177 86.69621106027726 C-83.84719655171125 85.39541441297496, -85.99299667903072 84.09461776567264, -87.15572267044953 83.38976643673819 C-88.72223016831234 82.29703861924573, -90.28873766617515 81.20431080175325, -92.38699778387598 79.74065537586169 C-93.87039449765042 78.55768597147096, -95.35379121142488 77.37471656708024, -97.37372533312492 75.7638728577289 C-98.58327677934233 74.6653902372518, -99.79282822555975 73.56690761677471, -102.09541378504684 71.47576033472394 C-103.69426843682183 69.8248116383581, -105.29312308859683 68.17386294199225, -106.5326607089939 66.89393858100102 C-107.36047984892859 65.92153511499026, -108.1882989888633 64.9491316489795, -110.66723250556896 62.037235284944 C-111.67533319329118 60.686472203258205, -112.68343388101339 59.335709121572414, -114.48213933239708 56.92560768215591 C-115.33743174103053 55.611648864325254, -116.19272414966396 54.297690046494594, -117.9617049190319 51.5800605468973 C-119.1374524838722 49.492401688172286, -120.31320004871249 47.40474282944727, -121.0916309841135 46.02255987896312 C-122.1074537283887 43.91318221535082, -123.12327647266392 41.80380455173853, -123.85905599007333 40.27594264067822 C-124.53024955037547 38.61808157008724, -125.20144311067762 36.96022049949626, -126.25260799395114 34.36382291492017 C-126.82347049227769 32.644476024547835, -127.39433299060424 30.9251291341755, -128.26245137714773 28.31049486978773 C-128.61232302680807 26.976282634300638, -128.96219467646844 25.642070398813548, -129.88032726209144 22.140832928653307 C-130.20744096616235 20.461173193755027, -130.53455467023326 18.781513458856747, -131.09958744973778 15.88018955582128 C-131.29162717766104 14.390767348582122, -131.4836669055843 12.901345141342963, -131.9152217384452 9.55429107781441 C-132.01140565421602 8.056148951424653, -132.10758956998683 6.558006825034894, -132.32387851196845 3.1891319683797015 C-132.32387851196845 0.966995324477812, -132.32387851196845 -1.2551413194240775, -132.32387851196845 -3.189131968379653 C-132.22728534535736 -4.69364850694811, -132.13069217874627 -6.198165045516566, -131.9152217384452 -9.554291077814273 C-131.64833686208368 -11.6241974764945, -131.38145198572215 -13.694103875174726, -131.09958744973778 -15.880189555821234 C-130.63732361478327 -18.253816648816482, -130.17505977982879 -20.62744374181173, -129.88032726209144 -22.14083292865326 C-129.35370674947856 -24.149065182020173, -128.82708623686565 -26.157297435387083, -128.26245137714776 -28.31049486978768 C-127.61693229837906 -30.254695485541024, -126.97141321961037 -32.198896101294366, -126.25260799395119 -34.36382291492004 C-125.62794836990301 -35.90674426329129, -125.00328874585483 -37.44966561166253, -123.85905599007334 -40.27594264067817 C-123.09550467564978 -41.86147328245964, -122.33195336122621 -43.44700392424111, -121.09163098411352 -46.02255987896307 C-120.04813177649446 -47.8753983878435, -119.0046325688754 -49.728236896723914, -117.96170491903193 -51.580060546897265 C-116.69846857057809 -53.52073080457811, -115.43523222212426 -55.46140106225895, -114.48213933239711 -56.925607682155885 C-113.30923392082413 -58.4971940797825, -112.13632850925114 -60.06878047740912, -110.66723250556899 -62.03723528494397 C-109.18959389888921 -63.77295367236863, -107.71195529220944 -65.5086720597933, -106.53266070899393 -66.89393858100098 C-105.5648912803523 -67.89323997142122, -104.59712185171068 -68.89254136184147, -102.09541378504694 -71.47576033472384 C-100.76701419527552 -72.68217769462713, -99.43861460550411 -73.88859505453041, -97.37372533312502 -75.76387285772881 C-95.69568616507655 -77.10206443974985, -94.01764699702807 -78.44025602177088, -92.38699778387603 -79.74065537586166 C-91.15951807032258 -80.59689208729617, -89.93203835676911 -81.45312879873066, -87.15572267044965 -83.3897664367381 C-85.83347451547137 -84.1913210386786, -84.51122636049308 -84.99287564061909, -81.70139642439182 -86.69621106027724 C-80.18967703921471 -87.48487409522166, -78.67795765403761 -88.27353713016608, -76.04643204219707 -89.6464023562907 C-74.51073610812207 -90.32620939150438, -72.97504017404708 -91.00601642671805, -70.21406698549778 -92.22821735592915 C-68.73729574710894 -92.77168282277992, -67.26052450872011 -93.3151482896307, -64.22826769335033 -94.4310468275615 C-62.55387593413312 -94.92799751263549, -60.879484174915895 -95.42494819770945, -58.11363109899609 -96.2458388723834 C-56.79056212705515 -96.54782073139701, -55.46749315511422 -96.8498025904106, -51.895283555786584 -97.665136120611 C-50.45878038594061 -97.89737881286324, -49.02227721609462 -98.12962150511547, -45.59877758760842 -98.68310637541298 C-44.12545153441063 -98.82523636783115, -42.65212548121285 -98.96736636024931, -39.24998688808094 -99.29556657865847 C-36.784829750164356 -99.37461936993417, -34.319672612247764 -99.45367216120987, -32.87500000000003 -99.5 C-32.87500000000002 -99.5, -32.875000000000014 -99.5, -32.875 -99.5" stroke="none" stroke-width="0" fill="#cce2d8" style="fill:#cce2d8 !important;stroke:#00703c !important"></path><path d="M-32.875 -99.5 C-16.8331058748064 -99.5, -0.791211749612799 -99.5, 32.875 -99.5 M-32.875 -99.5 C-11.573032951999853 -99.5, 9.728934096000295 -99.5, 32.875 -99.5 M32.875 -99.5 C32.875 -99.5, 32.87499999999999 -99.5, 32.87499999999999 -99.5 M32.875 -99.5 C32.875 -99.5, 32.875 -99.5, 32.87499999999999 -99.5 M32.87499999999999 -99.5 C34.54756491253113 -99.44636409870523, 36.220129825062266 -99.39272819741046, 39.249986888080926 -99.29556657865847 M32.87499999999999 -99.5 C35.115728270578835 -99.42814420567554, 37.35645654115768 -99.35628841135106, 39.249986888080926 -99.29556657865847 M39.249986888080926 -99.29556657865847 C40.68993339702685 -99.1566566707295, 42.12987990597278 -99.01774676280053, 45.59877758760834 -98.68310637541299 M39.249986888080926 -99.29556657865847 C41.6999880210671 -99.05921791591675, 44.149989154053266 -98.82286925317503, 45.59877758760834 -98.68310637541299 M45.59877758760834 -98.68310637541299 C47.8029311050664 -98.3267559281762, 50.00708462252446 -97.97040548093939, 51.895283555786534 -97.66513612061101 M45.59877758760834 -98.68310637541299 C47.792279378852804 -98.32847801666503, 49.98578117009727 -97.97384965791709, 51.895283555786534 -97.66513612061101 M51.895283555786534 -97.66513612061101 C54.075003568494 -97.16762925171291, 56.25472358120145 -96.67012238281482, 58.11363109899597 -96.24583887238343 M51.895283555786534 -97.66513612061101 C53.77596156920941 -97.23588363661821, 55.65663958263228 -96.8066311526254, 58.11363109899597 -96.24583887238343 M58.11363109899597 -96.24583887238343 C60.02974537821047 -95.67714621220166, 61.94585965742498 -95.1084535520199, 64.22826769335026 -94.43104682756153 M58.11363109899597 -96.24583887238343 C59.856074703788586 -95.7286907567541, 61.5985183085812 -95.21154264112478, 64.22826769335026 -94.43104682756153 M64.22826769335026 -94.43104682756153 C65.80076612651227 -93.85235286814174, 67.37326455967428 -93.27365890872194, 70.21406698549772 -92.22821735592916 M64.22826769335026 -94.43104682756153 C66.18147268681103 -93.71224933473893, 68.1346776802718 -92.99345184191633, 70.21406698549772 -92.22821735592916 M70.21406698549772 -92.22821735592916 C72.24087616274679 -91.33100905631908, 74.26768533999584 -90.43380075670898, 76.04643204219703 -89.64640235629071 M70.21406698549772 -92.22821735592916 C71.82247697151128 -91.51622196690799, 73.43088695752485 -90.80422657788682, 76.04643204219703 -89.64640235629071 M76.04643204219703 -89.64640235629071 C78.0631605143108 -88.5942764041652, 80.07988898642456 -87.54215045203968, 81.70139642439179 -86.69621106027726 M76.04643204219703 -89.64640235629071 C77.55919569373029 -88.85719452825717, 79.07195934526354 -88.06798670022364, 81.70139642439179 -86.69621106027726 M81.70139642439179 -86.69621106027726 C83.21993965330205 -85.7756612309613, 84.7384828822123 -84.85511140164536, 87.15572267044959 -83.38976643673816 M81.70139642439179 -86.69621106027726 C83.16126134544058 -85.81123236601894, 84.62112626648938 -84.92625367176062, 87.15572267044959 -83.38976643673816 M87.15572267044959 -83.38976643673816 C88.64494427824836 -82.3509499105021, 90.13416588604713 -81.31213338426605, 92.38699778387598 -79.74065537586168 M87.15572267044959 -83.38976643673816 C88.32214430573048 -82.57612119754499, 89.48856594101136 -81.76247595835181, 92.38699778387598 -79.74065537586168 M92.38699778387598 -79.74065537586168 C94.1354560962417 -78.34630640017978, 95.88391440860741 -76.95195742449789, 97.37372533312492 -75.76387285772888 M92.38699778387598 -79.74065537586168 C94.18814625159024 -78.30428740343324, 95.9892947193045 -76.86791943100481, 97.37372533312492 -75.76387285772888 M97.37372533312492 -75.76387285772888 C99.03026429134692 -74.25944800549071, 100.68680324956894 -72.75502315325254, 102.0954137850469 -71.4757603347239 M97.37372533312492 -75.76387285772888 C99.20738434416249 -74.09859225986341, 101.04104335520006 -72.43331166199793, 102.0954137850469 -71.4757603347239 M102.0954137850469 -71.4757603347239 C103.82158744430998 -69.69334431004168, 105.54776110357307 -67.91092828535946, 106.53266070899389 -66.89393858100104 M102.0954137850469 -71.4757603347239 C103.67743284141413 -69.84219577284466, 105.25945189778135 -68.20863121096542, 106.53266070899389 -66.89393858100104 M106.53266070899389 -66.89393858100104 C107.60606985150137 -65.63305112350125, 108.67947899400885 -64.37216366600147, 110.66723250556896 -62.03723528494399 M106.53266070899389 -66.89393858100104 C107.75635805439657 -65.45651404873955, 108.98005539979926 -64.01908951647806, 110.66723250556896 -62.03723528494399 M110.66723250556896 -62.03723528494399 C111.53976846984067 -60.868116582481505, 112.41230443411237 -59.69899788001902, 114.48213933239708 -56.925607682155906 M110.66723250556896 -62.03723528494399 C111.59944703210869 -60.78815274587123, 112.53166155864841 -59.53907020679847, 114.48213933239708 -56.925607682155906 M114.48213933239708 -56.925607682155906 C115.2985392676345 -55.671398147552964, 116.11493920287191 -54.41718861295002, 117.96170491903193 -51.58006054689725 M114.48213933239708 -56.925607682155906 C115.73531859785139 -55.00038780466727, 116.9884978633057 -53.07516792717863, 117.96170491903193 -51.58006054689725 M117.96170491903193 -51.58006054689725 C118.9380894149691 -49.84639100470955, 119.91447391090625 -48.11272146252185, 121.09163098411351 -46.02255987896311 M117.96170491903193 -51.58006054689725 C118.68936564205946 -50.288025249523706, 119.41702636508697 -48.99598995215016, 121.09163098411351 -46.02255987896311 M121.09163098411351 -46.02255987896311 C121.9860483958979 -44.16528298592598, 122.88046580768228 -42.308006092888846, 123.85905599007333 -40.27594264067821 M121.09163098411351 -46.02255987896311 C121.71006920825559 -44.73835967407389, 122.32850743239766 -43.45415946918467, 123.85905599007333 -40.27594264067821 M123.85905599007333 -40.27594264067821 C124.44682292996416 -38.82414693544716, 125.03458986985497 -37.37235123021612, 126.25260799395114 -34.363822914920156 M123.85905599007333 -40.27594264067821 C124.72778272265128 -38.13017081552191, 125.59650945522922 -35.984398990365605, 126.25260799395114 -34.363822914920156 M126.25260799395114 -34.363822914920156 C126.73557153035452 -32.90921369306275, 127.21853506675788 -31.454604471205347, 128.26245137714773 -28.310494869787757 M126.25260799395114 -34.363822914920156 C126.96288572540543 -32.22457955516795, 127.6731634568597 -30.08533619541574, 128.26245137714773 -28.310494869787757 M128.26245137714773 -28.310494869787757 C128.67639567120926 -26.73194587193923, 129.0903399652708 -25.15339687409071, 129.88032726209144 -22.140832928653293 M128.26245137714773 -28.310494869787757 C128.69520024728405 -26.66023587341125, 129.12794911742037 -25.009976877034745, 129.88032726209144 -22.140832928653293 M129.88032726209144 -22.140832928653293 C130.25296818626958 -20.22740054068569, 130.62560911044775 -18.313968152718086, 131.09958744973778 -15.88018955582127 M129.88032726209144 -22.140832928653293 C130.31417836329084 -19.913099218457184, 130.7480294644902 -17.68536550826108, 131.09958744973778 -15.88018955582127 M131.09958744973778 -15.88018955582127 C131.26524277440518 -14.595399570044675, 131.4308980990726 -13.310609584268079, 131.9152217384452 -9.554291077814353 M131.09958744973778 -15.88018955582127 C131.34063964036886 -14.01063636642564, 131.58169183099994 -12.14108317703001, 131.9152217384452 -9.554291077814353 M131.9152217384452 -9.554291077814353 C132.06025691119382 -7.295251191970572, 132.20529208394242 -5.036211306126791, 132.32387851196845 -3.189131968379689 M131.9152217384452 -9.554291077814353 C132.04271823278324 -7.568430265181576, 132.17021472712128 -5.582569452548798, 132.32387851196845 -3.189131968379689 M132.32387851196845 -3.189131968379689 C132.32387851196845 -1.303378186708484, 132.32387851196845 0.5823755949627212, 132.32387851196845 3.1891319683796646 M132.32387851196845 -3.189131968379689 C132.32387851196845 -0.8089258109333404, 132.32387851196845 1.5712803465130083, 132.32387851196845 3.1891319683796646 M132.32387851196845 3.1891319683796646 C132.19633549161205 5.175717461303518, 132.06879247125565 7.16230295422737, 131.9152217384452 9.554291077814286 M132.32387851196845 3.1891319683796646 C132.16538347508444 5.657820102739087, 132.00688843820043 8.12650823709851, 131.9152217384452 9.554291077814286 M131.9152217384452 9.554291077814286 C131.70165538480381 11.210669543210333, 131.48808903116242 12.867048008606378, 131.09958744973778 15.8801895558212 M131.9152217384452 9.554291077814286 C131.620534343694 11.839828318896668, 131.32584694894277 14.125365559979048, 131.09958744973778 15.8801895558212 M131.09958744973778 15.8801895558212 C130.7855222080365 17.492848194244964, 130.4714569663352 19.105506832668723, 129.88032726209144 22.14083292865327 M131.09958744973778 15.8801895558212 C130.7227870749741 17.81497984344534, 130.3459867002104 19.74977013106948, 129.88032726209144 22.14083292865327 M129.88032726209144 22.14083292865327 C129.51080298307267 23.549989157387444, 129.1412787040539 24.959145386121616, 128.26245137714773 28.31049486978769 M129.88032726209144 22.14083292865327 C129.23453418487398 24.603521820573622, 128.58874110765652 27.066210712493973, 128.26245137714773 28.31049486978769 M128.26245137714773 28.31049486978769 C127.46290063632918 30.718614310022677, 126.66334989551063 33.126733750257664, 126.25260799395116 34.36382291492009 M128.26245137714773 28.31049486978769 C127.63087572524574 30.212700105401872, 126.99930007334376 32.114905341016055, 126.25260799395116 34.36382291492009 M126.25260799395116 34.36382291492009 C125.67381527561727 35.79345211940074, 125.09502255728339 37.22308132388139, 123.85905599007334 40.27594264067818 M126.25260799395116 34.36382291492009 C125.56093298134628 36.07227356868077, 124.86925796874142 37.78072422244145, 123.85905599007334 40.27594264067818 M123.85905599007334 40.27594264067818 C122.93487461087501 42.195025048897264, 122.01069323167667 44.11410745711635, 121.09163098411352 46.02255987896309 M123.85905599007334 40.27594264067818 C123.1444809524305 41.759772995800034, 122.42990591478765 43.24360335092189, 121.09163098411352 46.02255987896309 M121.09163098411352 46.02255987896309 C120.38276029697235 47.281231564922976, 119.67388960983116 48.539903250882865, 117.96170491903194 51.58006054689723 M121.09163098411352 46.02255987896309 C119.9185919657898 48.105409439077846, 118.74555294746608 50.1882589991926, 117.96170491903194 51.58006054689723 M117.96170491903194 51.58006054689723 C117.11008851860515 52.888372028976065, 116.25847211817836 54.1966835110549, 114.48213933239713 56.92560768215585 M117.96170491903194 51.58006054689723 C117.03966477574178 52.996561809437, 116.11762463245164 54.413063071976765, 114.48213933239713 56.92560768215585 M114.48213933239713 56.92560768215585 C113.41436995891888 58.35632136682561, 112.34660058544065 59.78703505149537, 110.66723250556898 62.03723528494397 M114.48213933239713 56.92560768215585 C113.42882615633624 58.33695137927304, 112.37551298027535 59.748295076390235, 110.66723250556898 62.03723528494397 M110.66723250556898 62.03723528494397 C109.70671625023569 63.16551233338169, 108.74619999490238 64.29378938181942, 106.53266070899393 66.89393858100098 M110.66723250556898 62.03723528494397 C109.34996197982635 63.58457619929755, 108.03269145408373 65.13191711365113, 106.53266070899393 66.89393858100098 M106.53266070899393 66.89393858100098 C104.94307863760295 68.53531257682734, 103.35349656621196 70.17668657265368, 102.09541378504692 71.47576033472387 M106.53266070899393 66.89393858100098 C105.35017550764663 68.11495163523263, 104.1676903062993 69.33596468946426, 102.09541378504692 71.47576033472387 M102.09541378504692 71.47576033472387 C100.31923537432417 73.08883857223678, 98.54305696360143 74.70191680974968, 97.37372533312501 75.76387285772881 M102.09541378504692 71.47576033472387 C100.97873646161635 72.48989713420059, 99.86205913818578 73.5040339336773, 97.37372533312501 75.76387285772881 M97.37372533312501 75.76387285772881 C96.15142929717116 76.73862141973846, 94.9291332612173 77.71336998174812, 92.38699778387601 79.74065537586168 M97.37372533312501 75.76387285772881 C96.33606080794955 76.59138270314354, 95.29839628277409 77.41889254855828, 92.38699778387601 79.74065537586168 M92.38699778387601 79.74065537586168 C90.8425728555713 80.81797934876944, 89.2981479272666 81.8953033216772, 87.15572267044965 83.38976643673811 M92.38699778387601 79.74065537586168 C91.05407932545364 80.67044159134704, 89.72116086703126 81.60022780683241, 87.15572267044965 83.38976643673811 M87.15572267044965 83.38976643673811 C85.832338373909 84.19200977437042, 84.50895407736834 84.99425311200274, 81.70139642439182 86.69621106027725 M87.15572267044965 83.38976643673811 C85.59532803553743 84.33568683431861, 84.03493340062523 85.28160723189912, 81.70139642439182 86.69621106027725 M81.70139642439182 86.69621106027725 C79.8381411128938 87.66827016281377, 77.97488580139579 88.6403292653503, 76.04643204219704 89.6464023562907 M81.70139642439182 86.69621106027725 C80.41992155581048 87.3647556783923, 79.13844668722915 88.03330029650735, 76.04643204219704 89.6464023562907 M76.04643204219704 89.6464023562907 C73.95945239385867 90.57024633855842, 71.8724727455203 91.49409032082615, 70.21406698549777 92.22821735592915 M76.04643204219704 89.6464023562907 C73.78660936757521 90.6467588190879, 71.52678669295338 91.6471152818851, 70.21406698549777 92.22821735592915 M70.21406698549777 92.22821735592915 C68.63286472911773 92.81011440275043, 67.05166247273768 93.39201144957171, 64.22826769335032 94.4310468275615 M70.21406698549777 92.22821735592915 C68.96082948529296 92.68942034080497, 67.70759198508816 93.1506233256808, 64.22826769335032 94.4310468275615 M64.22826769335032 94.4310468275615 C62.183291533134394 95.03798501761467, 60.13831537291848 95.64492320766786, 58.11363109899607 96.2458388723834 M64.22826769335032 94.4310468275615 C61.79930484022104 95.15195025248408, 59.37034198709176 95.87285367740667, 58.11363109899607 96.2458388723834 M58.11363109899607 96.2458388723834 C56.3069809549342 96.65819497827155, 54.50033081087233 97.0705510841597, 51.89528355578658 97.665136120611 M58.11363109899607 96.2458388723834 C56.498573744351425 96.61446517434686, 54.88351638970677 96.98309147631032, 51.89528355578658 97.665136120611 M51.89528355578658 97.665136120611 C50.51655169704902 97.88803879530643, 49.13781983831146 98.11094147000186, 45.5987775876084 98.68310637541298 M51.89528355578658 97.665136120611 C49.79406594163879 98.00484468928045, 47.69284832749101 98.34455325794988, 45.5987775876084 98.68310637541298 M45.5987775876084 98.68310637541298 C44.06640933746023 98.83093209756233, 42.53404108731206 98.97875781971166, 39.249986888080926 99.29556657865847 M45.5987775876084 98.68310637541298 C43.66718701660384 98.86944459472025, 41.73559644559928 99.05578281402752, 39.249986888080926 99.29556657865847 M39.249986888080926 99.29556657865847 C36.90938709888077 99.370625058197, 34.568787309680616 99.44568353773553, 32.87500000000002 99.5 M39.249986888080926 99.29556657865847 C37.6456093567032 99.34701584335834, 36.041231825325475 99.39846510805819, 32.87500000000002 99.5 M32.87500000000002 99.5 C32.875000000000014 99.5, 32.87500000000001 99.5, 32.875 99.5 M32.87500000000002 99.5 C32.875000000000014 99.5, 32.87500000000001 99.5, 32.875 99.5 M32.875 99.5 C7.893652754052074 99.5, -17.087694491895853 99.5, -32.87499999999998 99.5 M32.875 99.5 C8.858650900840612 99.5, -15.157698198318776 99.5, -32.87499999999998 99.5 M-32.87499999999998 99.5 C-35.13049305507315 99.42767072777471, -37.38598611014632 99.35534145554941, -39.24998688808089 99.29556657865847 M-32.87499999999998 99.5 C-34.522183699528526 99.44717802480469, -36.16936739905707 99.39435604960939, -39.24998688808089 99.29556657865847 M-39.24998688808089 99.29556657865847 C-40.79117335141428 99.1468901740886, -42.332359814747676 98.99821376951873, -45.59877758760837 98.68310637541298 M-39.24998688808089 99.29556657865847 C-41.10964165360749 99.11616791999019, -42.96929641913409 98.93676926132191, -45.59877758760837 98.68310637541298 M-45.59877758760837 98.68310637541298 C-47.692875834372344 98.34454881085063, -49.78697408113633 98.00599124628827, -51.895283555786534 97.665136120611 M-45.59877758760837 98.68310637541298 C-47.98710765596772 98.29697969173694, -50.37543772432708 97.9108530080609, -51.895283555786534 97.665136120611 M-51.895283555786534 97.665136120611 C-53.76405191826407 97.23860193672873, -55.63282028074162 96.81206775284647, -58.11363109899595 96.24583887238343 M-51.895283555786534 97.665136120611 C-53.49182134598263 97.30073678838147, -55.088359136178724 96.93633745615195, -58.11363109899595 96.24583887238343 M-58.11363109899595 96.24583887238343 C-59.876027869358126 95.72276876194937, -61.63842463972029 95.1996986515153, -64.2282676933502 94.43104682756154 M-58.11363109899595 96.24583887238343 C-59.51180514945993 95.83086815337109, -60.90997919992391 95.41589743435873, -64.2282676933502 94.43104682756154 M-64.2282676933502 94.43104682756154 C-66.61612449696754 93.55229345072404, -69.00398130058488 92.67354007388654, -70.21406698549774 92.22821735592916 M-64.2282676933502 94.43104682756154 C-66.19080134740256 93.70881630140805, -68.1533350014549 92.98658577525457, -70.21406698549774 92.22821735592916 M-70.21406698549774 92.22821735592916 C-71.77230320563056 91.53843240471151, -73.33053942576339 90.84864745349385, -76.04643204219701 89.64640235629072 M-70.21406698549774 92.22821735592916 C-72.04436492683138 91.41799875116013, -73.87466286816502 90.6077801463911, -76.04643204219701 89.64640235629072 M-76.04643204219701 89.64640235629072 C-77.44300647828223 88.91781036753369, -78.83958091436743 88.18921837877664, -81.70139642439177 86.69621106027726 M-76.04643204219701 89.64640235629072 C-77.33408729578142 88.97463343527829, -78.62174254936582 88.30286451426585, -81.70139642439177 86.69621106027726 M-81.70139642439177 86.69621106027726 C-82.96173484496832 85.93218650315309, -84.22207326554488 85.1681619460289, -87.15572267044953 83.38976643673819 M-81.70139642439177 86.69621106027726 C-83.0075747876364 85.9043980605223, -84.31375315088103 85.11258506076732, -87.15572267044953 83.38976643673819 M-87.15572267044953 83.38976643673819 C-88.61564250396061 82.37138955979187, -90.0755623374717 81.35301268284555, -92.38699778387598 79.74065537586169 M-87.15572267044953 83.38976643673819 C-88.40426959104585 82.51883415365528, -89.65281651164214 81.64790187057238, -92.38699778387598 79.74065537586169 M-92.38699778387598 79.74065537586169 C-94.31148801828654 78.20592562675522, -96.2359782526971 76.67119587764874, -97.37372533312492 75.7638728577289 M-92.38699778387598 79.74065537586169 C-93.69053852025313 78.70111632727675, -94.99407925663027 77.66157727869181, -97.37372533312492 75.7638728577289 M-97.37372533312492 75.7638728577289 C-98.83605681124683 74.43582210046928, -100.29838828936873 73.10777134320966, -102.09541378504684 71.47576033472394 M-97.37372533312492 75.7638728577289 C-98.54693796742035 74.69839218476707, -99.72015060171577 73.63291151180526, -102.09541378504684 71.47576033472394 M-102.09541378504684 71.47576033472394 C-103.77391833943612 69.74256657453023, -105.4524228938254 68.00937281433652, -106.5326607089939 66.89393858100102 M-102.09541378504684 71.47576033472394 C-103.17718061299908 70.35874727015496, -104.25894744095132 69.24173420558598, -106.5326607089939 66.89393858100102 M-106.5326607089939 66.89393858100102 C-107.41261166909196 65.86029811264179, -108.29256262919002 64.82665764428253, -110.66723250556896 62.037235284944 M-106.5326607089939 66.89393858100102 C-107.40006776760298 65.87503289309895, -108.26747482621205 64.85612720519687, -110.66723250556896 62.037235284944 M-110.66723250556896 62.037235284944 C-112.09857682274179 60.119364298082246, -113.52992113991462 58.20149331122048, -114.48213933239708 56.92560768215591 M-110.66723250556896 62.037235284944 C-111.54547682802536 60.86046790255616, -112.42372115048175 59.683700520168316, -114.48213933239708 56.92560768215591 M-114.48213933239708 56.92560768215591 C-115.6068278224042 55.197784140358465, -116.73151631241132 53.469960598561016, -117.9617049190319 51.5800605468973 M-114.48213933239708 56.92560768215591 C-115.25029873475171 55.7455085604578, -116.01845813710634 54.56540943875968, -117.9617049190319 51.5800605468973 M-117.9617049190319 51.5800605468973 C-119.15007439188004 49.46999021239758, -120.33844386472816 47.35991987789787, -121.0916309841135 46.02255987896312 M-117.9617049190319 51.5800605468973 C-119.11963002920497 49.524047261153186, -120.27755513937802 47.46803397540907, -121.0916309841135 46.02255987896312 M-121.0916309841135 46.02255987896312 C-121.86507780426913 44.41648100779909, -122.63852462442479 42.810402136635055, -123.85905599007333 40.27594264067822 M-121.0916309841135 46.02255987896312 C-122.13525589465364 43.855450422230625, -123.17888080519378 41.68834096549813, -123.85905599007333 40.27594264067822 M-123.85905599007333 40.27594264067822 C-124.40350170698824 38.93115119375656, -124.94794742390313 37.586359746834916, -126.25260799395114 34.36382291492017 M-123.85905599007333 40.27594264067822 C-124.401485822591 38.9361304671922, -124.94391565510867 37.59631829370619, -126.25260799395114 34.36382291492017 M-126.25260799395114 34.36382291492017 C-126.97628871893704 32.18421187412773, -127.69996944392294 30.004600833335296, -128.26245137714773 28.31049486978773 M-126.25260799395114 34.36382291492017 C-126.88310433592999 32.464868388829785, -127.51360067790884 30.565913862739396, -128.26245137714773 28.31049486978773 M-128.26245137714773 28.31049486978773 C-128.59451493454526 27.044192608174754, -128.92657849194282 25.77789034656178, -129.88032726209144 22.140832928653307 M-128.26245137714773 28.31049486978773 C-128.88745823261456 25.927072850208056, -129.51246508808137 23.543650830628387, -129.88032726209144 22.140832928653307 M-129.88032726209144 22.140832928653307 C-130.1904699269217 20.548315893425332, -130.50061259175197 18.955798858197358, -131.09958744973778 15.88018955582128 M-129.88032726209144 22.140832928653307 C-130.3188467778998 19.889127896109798, -130.7573662937082 17.637422863566286, -131.09958744973778 15.88018955582128 M-131.09958744973778 15.88018955582128 C-131.39618766038754 13.57981689235812, -131.6927878710373 11.27944422889496, -131.9152217384452 9.55429107781441 M-131.09958744973778 15.88018955582128 C-131.27580721808278 14.513463831066796, -131.45202698642777 13.14673810631231, -131.9152217384452 9.55429107781441 M-131.9152217384452 9.55429107781441 C-132.04798907125 7.486332701517929, -132.18075640405476 5.418374325221449, -132.32387851196845 3.1891319683797015 M-131.9152217384452 9.55429107781441 C-132.0486917935356 7.475387234692304, -132.18216184862598 5.396483391570198, -132.32387851196845 3.1891319683797015 M-132.32387851196845 3.1891319683797015 C-132.32387851196845 1.3119966772524565, -132.32387851196845 -0.5651386138747885, -132.32387851196845 -3.189131968379653 M-132.32387851196845 3.1891319683797015 C-132.32387851196845 1.4842101822454035, -132.32387851196845 -0.22071160388889455, -132.32387851196845 -3.189131968379653 M-132.32387851196845 -3.189131968379653 C-132.17950086070886 -5.437930426290084, -132.0351232094493 -7.686728884200514, -131.9152217384452 -9.554291077814273 M-132.32387851196845 -3.189131968379653 C-132.2029551751795 -5.0726105464278906, -132.08203183839058 -6.956089124476128, -131.9152217384452 -9.554291077814273 M-131.9152217384452 -9.554291077814273 C-131.72441974306543 -11.034113675864285, -131.53361774768564 -12.513936273914297, -131.09958744973778 -15.880189555821234 M-131.9152217384452 -9.554291077814273 C-131.67607857209646 -11.409038251855627, -131.4369354057477 -13.26378542589698, -131.09958744973778 -15.880189555821234 M-131.09958744973778 -15.880189555821234 C-130.623263453789 -18.326012603906022, -130.14693945784023 -20.771835651990813, -129.88032726209144 -22.14083292865326 M-131.09958744973778 -15.880189555821234 C-130.73819666808018 -17.73585483966424, -130.37680588642257 -19.591520123507244, -129.88032726209144 -22.14083292865326 M-129.88032726209144 -22.14083292865326 C-129.37682378067902 -24.060909923068106, -128.8733202992666 -25.98098691748295, -128.26245137714776 -28.31049486978768 M-129.88032726209144 -22.14083292865326 C-129.32240999808448 -24.268413259183568, -128.76449273407755 -26.395993589713875, -128.26245137714776 -28.31049486978768 M-128.26245137714776 -28.31049486978768 C-127.4989188082289 -30.61013331497714, -126.73538623931005 -32.909771760166606, -126.25260799395119 -34.36382291492004 M-128.26245137714776 -28.31049486978768 C-127.76682706160274 -29.803236341198495, -127.27120274605774 -31.295977812609316, -126.25260799395119 -34.36382291492004 M-126.25260799395119 -34.36382291492004 C-125.36261945504383 -36.562111812779044, -124.47263091613648 -38.76040071063804, -123.85905599007334 -40.27594264067817 M-126.25260799395119 -34.36382291492004 C-125.506968076905 -36.20556792599122, -124.7613281598588 -38.0473129370624, -123.85905599007334 -40.27594264067817 M-123.85905599007334 -40.27594264067817 C-123.00731433902959 -42.04460240342238, -122.15557268798582 -43.813262166166595, -121.09163098411352 -46.02255987896307 M-123.85905599007334 -40.27594264067817 C-123.0422762213329 -41.972003306755106, -122.22549645259247 -43.66806397283204, -121.09163098411352 -46.02255987896307 M-121.09163098411352 -46.02255987896307 C-120.42064460631748 -47.213964137478364, -119.74965822852144 -48.40536839599366, -117.96170491903193 -51.580060546897265 M-121.09163098411352 -46.02255987896307 C-120.07683974109906 -47.824424489691374, -119.06204849808461 -49.626289100419676, -117.96170491903193 -51.580060546897265 M-117.96170491903193 -51.580060546897265 C-116.85501882473197 -53.28022757456839, -115.74833273043203 -54.98039460223953, -114.48213933239711 -56.925607682155885 M-117.96170491903193 -51.580060546897265 C-117.20179675026606 -52.747483558036606, -116.44188858150018 -53.914906569175955, -114.48213933239711 -56.925607682155885 M-114.48213933239711 -56.925607682155885 C-113.37872005840674 -58.40408898573916, -112.27530078441637 -59.88257028932242, -110.66723250556899 -62.03723528494397 M-114.48213933239711 -56.925607682155885 C-113.61280091160013 -58.09044196766445, -112.74346249080314 -59.25527625317301, -110.66723250556899 -62.03723528494397 M-110.66723250556899 -62.03723528494397 C-109.3768929297819 -63.55294157306531, -108.0865533539948 -65.06864786118666, -106.53266070899393 -66.89393858100098 M-110.66723250556899 -62.03723528494397 C-109.77060359721004 -63.090466620332585, -108.8739746888511 -64.14369795572121, -106.53266070899393 -66.89393858100098 M-106.53266070899393 -66.89393858100098 C-104.7578509894968 -68.72657533096965, -102.98304126999967 -70.55921208093832, -102.09541378504694 -71.47576033472384 M-106.53266070899393 -66.89393858100098 C-105.15018782963287 -68.32145533207554, -103.7677149502718 -69.74897208315011, -102.09541378504694 -71.47576033472384 M-102.09541378504694 -71.47576033472384 C-100.53461392931158 -72.8932374672015, -98.97381407357621 -74.31071459967917, -97.37372533312502 -75.76387285772881 M-102.09541378504694 -71.47576033472384 C-100.95072824784432 -72.51533345289161, -99.8060427106417 -73.55490657105939, -97.37372533312502 -75.76387285772881 M-97.37372533312502 -75.76387285772881 C-96.29344977106193 -76.62536387113411, -95.21317420899884 -77.48685488453941, -92.38699778387603 -79.74065537586166 M-97.37372533312502 -75.76387285772881 C-96.08581289987214 -76.79094875045877, -94.79790046661927 -77.81802464318874, -92.38699778387603 -79.74065537586166 M-92.38699778387603 -79.74065537586166 C-90.58876443026193 -80.9950251190756, -88.79053107664784 -82.24939486228955, -87.15572267044965 -83.3897664367381 M-92.38699778387603 -79.74065537586166 C-90.51641295461062 -81.04549437644506, -88.64582812534519 -82.35033337702846, -87.15572267044965 -83.3897664367381 M-87.15572267044965 -83.3897664367381 C-85.8355664785725 -84.19005287835294, -84.51541028669536 -84.99033931996779, -81.70139642439182 -86.69621106027724 M-87.15572267044965 -83.3897664367381 C-85.04052521512996 -84.67201156443289, -82.92532775981026 -85.95425669212767, -81.70139642439182 -86.69621106027724 M-81.70139642439182 -86.69621106027724 C-79.88863713400634 -87.6419264209436, -78.07587784362087 -88.58764178160996, -76.04643204219707 -89.6464023562907 M-81.70139642439182 -86.69621106027724 C-80.04740734260118 -87.55909610481685, -78.39341826081053 -88.42198114935647, -76.04643204219707 -89.6464023562907 M-76.04643204219707 -89.6464023562907 C-74.455482749541 -90.35066841431556, -72.86453345688494 -91.05493447234043, -70.21406698549778 -92.22821735592915 M-76.04643204219707 -89.6464023562907 C-74.14871147715226 -90.48646695655559, -72.25099091210745 -91.32653155682048, -70.21406698549778 -92.22821735592915 M-70.21406698549778 -92.22821735592915 C-68.62273828697191 -92.8138410270679, -67.03140958844604 -93.39946469820666, -64.22826769335033 -94.4310468275615 M-70.21406698549778 -92.22821735592915 C-68.0159863120986 -93.03713136257505, -65.81790563869941 -93.84604536922096, -64.22826769335033 -94.4310468275615 M-64.22826769335033 -94.4310468275615 C-62.82202699569344 -94.84841168511802, -61.41578629803655 -95.26577654267453, -58.11363109899609 -96.2458388723834 M-64.22826769335033 -94.4310468275615 C-62.01669814477901 -95.08742906081203, -59.805128596207695 -95.74381129406254, -58.11363109899609 -96.2458388723834 M-58.11363109899609 -96.2458388723834 C-56.409405753192324 -96.6348171864534, -54.70518040738856 -97.02379550052342, -51.895283555786584 -97.665136120611 M-58.11363109899609 -96.2458388723834 C-56.676258822865556 -96.57390971467952, -55.23888654673503 -96.90198055697563, -51.895283555786584 -97.665136120611 M-51.895283555786584 -97.665136120611 C-49.46194354497634 -98.05853966272517, -47.02860353416611 -98.45194320483935, -45.59877758760842 -98.68310637541298 M-51.895283555786584 -97.665136120611 C-49.9485139562866 -97.97987473203443, -48.00174435678661 -98.29461334345785, -45.59877758760842 -98.68310637541298 M-45.59877758760842 -98.68310637541298 C-43.97492486639583 -98.83975749445973, -42.351072145183245 -98.99640861350649, -39.24998688808094 -99.29556657865847 M-45.59877758760842 -98.68310637541298 C-43.635556932983654 -98.87249591084635, -41.67233627835889 -99.06188544627972, -39.24998688808094 -99.29556657865847 M-39.24998688808094 -99.29556657865847 C-37.51286070977388 -99.35127283408579, -35.775734531466824 -99.4069790895131, -32.87500000000003 -99.5 M-39.24998688808094 -99.29556657865847 C-37.16002271441167 -99.36258766183956, -35.0700585407424 -99.42960874502064, -32.87500000000003 -99.5 M-32.87500000000003 -99.5 C-32.87500000000002 -99.5, -32.875000000000014 -99.5, -32.875 -99.5 M-32.87500000000003 -99.5 C-32.87500000000002 -99.5, -32.875000000000014 -99.5, -32.875 -99.5" stroke="#00703c" stroke-width="1.3" fill="none" stroke-dasharray="0 0" style="fill:#cce2d8 !important;stroke:#00703c !important"></path></g><g class="label" style="" transform="translate(-100, -92)"><rect></rect><foreignObject width="200" height="184"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 200px; text-align: center; width: 200px;"><span class="nodeLabel "><p><img src="img/landlord_landlord-details/v1.thumb.jpg" width="180" height="112" style="display: flex; flex-direction: column; width: 100%;"><br/>Local Organisation Landlord</p></span></div></foreignObject></g></g></g></g></g><defs><filter id="journey-map-svg-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="journey-map-svg-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs></svg></div></div>
+    <div id="gallery-view"><div class="gallery" id="gallery"></div><div class="issues" id="issues"></div></div>
+    <aside id="details"><p>Select a page to see its screenshots and the answers that lead to each version of it.</p></aside>
+</main>
+<script>
+    const manifest = {"journey":{"name":"updateOrganisationPhoneNumber","title":"Update the organisation phone number","basePath":"/landlord/landlord-details/update-organisation-phone-number","gitCommit":"bab19afe0","generatedAt":"2026-12-07T16:56:47.590671900Z","featureFlags":{"failover-test-endpoints":false,"subject-identifier-page":true,"pdjb-939-property-registration-phase-three":true,"pdjb-1664-password-benchmark-endpoint":false,"pdjb-238-gatling-post-endpoint":false,"pdjb-1009-payments":true,"pdjb-1210-multi-user-organisations":true,"pdjb-1894-gas-certificate-14-month-expiry":true,"pdjb-955-associated-parties":true,"pdjb-1666-eic-issue-date":true,"pdjb-973-asynchronous-email-sending":true,"pdjb-844-active-inactive":true,"pdjb-1878-international-addresses":true,"pdjb-2227-passphrase-sms":true,"pdjb-2227-passphrase-email":true,"pdjb-1899-act-as-landlord":false}},"containers":[],"nodes":[{"id":"organisation-phone-number","kind":"page","route":"organisation-phone-number","title":"What is your organisation’s phone number?","stepConfig":"OrgPhoneNumberStepConfig","containers":[],"variants":[{"id":"v1","image":"img/organisation-phone-number/v1.jpg","thumbnail":"img/organisation-phone-number/v1.thumb.jpg","mobileImage":null,"conditions":[],"origin":"main"}],"origin":"main","skippedVariants":0},{"id":"/landlord/landlord-details","kind":"terminal","route":"/landlord/landlord-details","title":"Local Organisation Landlord","stepConfig":null,"containers":[],"variants":[{"id":"v1","image":"img/landlord_landlord-details/v1.jpg","thumbnail":"img/landlord_landlord-details/v1.thumb.jpg","mobileImage":null,"conditions":[],"origin":"main"}],"origin":"main","skippedVariants":0}],"edges":[{"from":"organisation-phone-number","to":"/landlord/landlord-details","label":"","mode":"COMPLETE","kind":"observed"}],"gaps":[],"errors":[],"dependencies":[],"arrows":[{"from":"organisation-phone-number","mode":"COMPLETE","to":"/landlord/landlord-details","walked":true,"reads":[]}],"entries":[{"node":"organisation-phone-number","label":"Change Organisation phone"}],"unlistedLinks":[]};
+</script>
+<script>
+    (() => {
+        const nodes = manifest.nodes;
+        const indexById = new Map(nodes.map((node, index) => [node.id, index]));
+        const containerLabels = new Map(manifest.containers.map((container) => [container.id, container.label]));
+        const entries = manifest.entries || [];
+        const entryLabels = new Map(entries.map((entry) => [entry.node, entry.label]));
+        const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+        const kindLabels = { page: "Page", decision: "Decision", terminal: "Leaves the journey", journey: "Journey", shared: "Header and footer" };
+
+        const pageCount = nodes.filter((node) => node.kind === "page" || node.kind === "terminal").length;
+        const screenshotCount = nodes.reduce((total, node) => total + node.variants.length, 0);
+        document.getElementById("meta").textContent =
+            `${pageCount} pages · ${screenshotCount} screenshots · ${manifest.gaps.length} gaps · ${manifest.errors.length} errors · ` +
+            `generated ${manifest.journey.generatedAt}${manifest.journey.gitCommit ? " at " + manifest.journey.gitCommit : ""}`;
+
+        const view = document.getElementById("graph-view");
+        const graph = document.getElementById("graph");
+        const svg = graph.querySelector("svg");
+        const nodeElements = new Map();
+        let startElement = null;
+        let scale = 1;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        const applyTransform = () => {
+            graph.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
+        };
+
+        const naturalSize = () => {
+            const box = svg.viewBox && svg.viewBox.baseVal;
+            if (box && box.width) return { width: box.width, height: box.height };
+            return { width: svg.clientWidth || 1000, height: svg.clientHeight || 1000 };
+        };
+
+        const fit = () => {
+            if (!svg) return;
+            const size = naturalSize();
+            const scaleX = view.clientWidth / size.width;
+            const scaleY = view.clientHeight / size.height;
+            scale = Math.min(scaleX, scaleY, 1) * 0.95;
+            offsetX = (view.clientWidth - size.width * scale) / 2;
+            offsetY = 12;
+            applyTransform();
+        };
+
+        const zoomAt = (factor, pointX, pointY) => {
+            const newScale = Math.min(4, Math.max(0.03, scale * factor));
+            offsetX = pointX - (pointX - offsetX) * (newScale / scale);
+            offsetY = pointY - (pointY - offsetY) * (newScale / scale);
+            scale = newScale;
+            applyTransform();
+        };
+
+        const centreOn = (element) => {
+            if (!element) return;
+            const viewBox = view.getBoundingClientRect();
+            const box = element.getBoundingClientRect();
+            offsetX += viewBox.left + viewBox.width / 2 - (box.left + box.width / 2);
+            offsetY += viewBox.top + viewBox.height / 2 - (box.top + box.height / 2);
+            applyTransform();
+        };
+
+        if (svg) {
+            const size = naturalSize();
+            svg.setAttribute("width", size.width);
+            svg.setAttribute("height", size.height);
+            svg.style.maxWidth = "none";
+            svg.querySelectorAll("g.node").forEach((element) => {
+                const dataId = element.getAttribute("data-id");
+                const match = (dataId && /^n(\d+)$/.exec(dataId)) || /flowchart-n(\d+)-/.exec(element.id);
+                if (match) nodeElements.set(Number(match[1]), element);
+            });
+            startElement = svg.querySelector('g.node[id*="flowchart-journeyStart-"]');
+            view.addEventListener("wheel", (event) => {
+                event.preventDefault();
+                const rect = view.getBoundingClientRect();
+                zoomAt(Math.exp(-event.deltaY * 0.0015), event.clientX - rect.left, event.clientY - rect.top);
+            }, { passive: false });
+            let drag = null;
+            view.addEventListener("mousedown", (event) => {
+                if (event.button !== 0) return;
+                drag = { startX: event.clientX, startY: event.clientY, offsetX, offsetY, moved: false, target: event.target };
+                view.classList.add("dragging");
+            });
+            view.addEventListener("dragstart", (event) => event.preventDefault());
+            window.addEventListener("mousemove", (event) => {
+                if (!drag) return;
+                const dx = event.clientX - drag.startX;
+                const dy = event.clientY - drag.startY;
+                if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+                offsetX = drag.offsetX + dx;
+                offsetY = drag.offsetY + dy;
+                applyTransform();
+            });
+            window.addEventListener("mouseup", () => {
+                if (!drag) return;
+                const { moved, target } = drag;
+                drag = null;
+                view.classList.remove("dragging");
+                if (moved) return;
+                const element = target.closest && target.closest("g.node");
+                if (!element) return clearSelection();
+                if (element === startElement) return selectStart(false);
+                for (const [index, candidate] of nodeElements) {
+                    if (candidate === element) select(index, false);
+                }
+            });
+            requestAnimationFrame(fit);
+        } else {
+            graph.innerHTML = '<p id="graph-missing">The map could not be drawn. Use the Pages view instead.</p>';
+        }
+
+        const details = document.getElementById("details");
+        const indexedEdges = manifest.edges.map((edge, index) => ({ edge, id: `e${index}` }));
+        const edgeElements = (id) =>
+            svg
+                ? [svg.querySelector(`path[data-id="${id}"]`), svg.querySelector(`g.label[data-id="${id}"]`)?.closest("g.edgeLabel")].filter(Boolean)
+                : [];
+        const highlightClasses = ["related", "edge-out", "edge-in", "edge-hover", "hover-target", "selected"];
+        const clearHighlight = () => {
+            graph.classList.remove("focused");
+            graph.querySelectorAll(highlightClasses.map((name) => "." + name).join(",")).forEach((element) => element.classList.remove(...highlightClasses));
+        };
+        // Links are { id, other }: the arrow's id in the SVG and the index of the node at its other end
+        const highlight = (element, outgoing, incoming) => {
+            clearHighlight();
+            if (!svg) return;
+            graph.classList.add("focused");
+            if (element) element.classList.add("selected", "related");
+            const mark = (links, edgeClass) =>
+                links.forEach(({ id, other }) => {
+                    edgeElements(id).forEach((part) => part.classList.add("related", edgeClass));
+                    const otherElement = nodeElements.get(other);
+                    if (otherElement) otherElement.classList.add("related");
+                });
+            mark(outgoing, "edge-out");
+            mark(incoming, "edge-in");
+        };
+        const defaultDetails = details.innerHTML;
+        const clearSelection = () => {
+            clearHighlight();
+            details.innerHTML = defaultDetails;
+        };
+
+        const thumbnailFor = (otherIndex) => {
+            const other = nodes[otherIndex];
+            const thumbnail = other && other.variants[0] && other.variants[0].thumbnail;
+            if (thumbnail) return `<img class="thumb" src="${escapeHtml(thumbnail)}" alt="" loading="lazy">`;
+            const placeholders = { decision: "Decision", terminal: "Leaves the journey", journey: "Journey", shared: "Every page" };
+            const text = !other ? "Elsewhere" : placeholders[other.kind] || "Not reached";
+            return `<span class="thumb placeholder">${text}</span>`;
+        };
+        const linkItem = (id, otherIndex, title, label, badge) =>
+            `<li data-edge="${id}" data-other="${otherIndex ?? ""}"><a data-node="${otherIndex ?? ""}">${thumbnailFor(otherIndex)}</a>` +
+            `<span><a data-node="${otherIndex ?? ""}">${escapeHtml(title)}</a>${label ? ` <span class="meta">(${escapeHtml(label)})</span>` : ""}${badge}</span></li>`;
+        const edgeItems = (links, end) =>
+            links
+                .map(({ edge, id }) => {
+                    const otherIndex = indexById.get(edge[end]);
+                    const title = otherIndex === undefined ? edge[end] : nodes[otherIndex].title;
+                    const badge = edge.kind === "observed" ? "" : ` <span class="badge">${escapeHtml(edge.kind)}</span>`;
+                    return linkItem(id, otherIndex, title, edge.label, badge);
+                })
+                .join("");
+        const bindLinks = () => {
+            details.querySelectorAll("li[data-edge]").forEach((item) => {
+                item.addEventListener("mouseenter", () => {
+                    edgeElements(item.dataset.edge).forEach((part) => part.classList.add("edge-hover"));
+                    const other = item.dataset.other === "" ? null : nodeElements.get(Number(item.dataset.other));
+                    if (other) other.classList.add("hover-target");
+                });
+                item.addEventListener("mouseleave", () => {
+                    edgeElements(item.dataset.edge).forEach((part) => part.classList.remove("edge-hover"));
+                    graph.querySelectorAll(".hover-target").forEach((element) => element.classList.remove("hover-target"));
+                });
+            });
+            details.querySelectorAll("a[data-node]").forEach((link) => {
+                link.addEventListener("click", () => {
+                    if (link.dataset.node !== "") select(Number(link.dataset.node), true);
+                });
+            });
+        };
+
+        const renderVariant = (node, variantIndex) => {
+            const variant = node.variants[variantIndex];
+            const conditions = variant.conditions.length
+                ? "<strong>Shown when:</strong><ul>" + variant.conditions.map((c) => `<li>${escapeHtml(c.step)}: <strong>${escapeHtml(c.answer)}</strong></li>`).join("") + "</ul>"
+                : "Shown on the default route.";
+            const origin = variant.origin === "change" ? '<p class="meta">Seen while changing an answer from a check your answers page.</p>' : "";
+            const mobile = variant.mobileImage ? `<p><a href="${escapeHtml(variant.mobileImage)}" target="_blank">Mobile screenshot</a></p>` : "";
+            return `<a href="${escapeHtml(variant.image)}" target="_blank"><img class="shot" src="${escapeHtml(variant.image)}" alt="Screenshot of ${escapeHtml(node.title)}"></a>` +
+                `<div class="conditions">${conditions}</div>${origin}${mobile}`;
+        };
+
+        const select = (index, centre) => {
+            const node = nodes[index];
+            if (!node) return;
+            const outgoing = indexedEdges.filter(({ edge }) => edge.from === node.id);
+            const incoming = indexedEdges.filter(({ edge }) => edge.to === node.id);
+            highlight(
+                nodeElements.get(index),
+                outgoing.map(({ edge, id }) => ({ id, other: indexById.get(edge.to) })),
+                incoming.map(({ edge, id }) => ({ id, other: indexById.get(edge.from) })),
+            );
+            if (centre) centreOn(nodeElements.get(index));
+            const entryIndex = entries.findIndex((entry) => entry.node === node.id);
+            if (entryIndex >= 0 && svg) {
+                edgeElements(`s${entryIndex}`).forEach((part) => part.classList.add("related", "edge-in"));
+                if (startElement) startElement.classList.add("related");
+            }
+            const containers = node.containers.map((id) => containerLabels.get(id) || id).join(" › ");
+            const gaps = manifest.gaps.filter((gap) => gap.node === node.id);
+            const errors = manifest.errors.filter((error) => error.node === node.id);
+            const entryLabel = entryLabels.get(node.id);
+            const tabs = node.variants.length > 1
+                ? '<div class="tabs">' + node.variants.map((variant, i) => `<button type="button" data-variant="${i}" class="${i === 0 ? "active" : ""}">Version ${i + 1}</button>`).join("") + "</div>"
+                : "";
+            if (node.kind === "journey" || node.kind === "shared") {
+                const journeyName = node.id.replace(/^journey:/, "");
+                details.innerHTML =
+                    `<h2>${escapeHtml(node.title)}</h2>` +
+                    `<p class="meta">${kindLabels[node.kind]}${node.route ? ` · <code>${escapeHtml(node.route)}</code>` : ""}</p>` +
+                    (node.kind === "journey"
+                        ? `<p><a href="../${encodeURIComponent(journeyName)}/index.html">Open the ${escapeHtml(node.title)} journey map</a></p>` +
+                          (incoming.length ? `<h3>Reached from</h3><ul class="link-list">${edgeItems(incoming, "from")}</ul>` : "")
+                        : "<p>Links in the header and footer, which appear on every page. Each arrow from here is a link available everywhere.</p>" +
+                          (outgoing.length ? `<h3>Leads to</h3><ul class="link-list">${edgeItems(outgoing, "to")}</ul>` : ""));
+                bindLinks();
+                return;
+            }
+            details.innerHTML =
+                `<h2>${escapeHtml(node.title)}</h2>` +
+                (entryLabels.has(node.id) ? `<p class="entry-note">Entry point${entryLabel ? ": " + escapeHtml(entryLabel) : ""}</p>` : "") +
+                `<p class="meta">${kindLabels[node.kind] || node.kind}${node.route ? ` · <code>${escapeHtml(node.route)}</code>` : ""}${node.stepConfig ? ` · ${escapeHtml(node.stepConfig)}` : ""}</p>` +
+                (containers ? `<p class="meta">${escapeHtml(containers)}</p>` : "") +
+                (gaps.length ? "<h3>Gaps</h3><ul>" + gaps.map((gap) => `<li>${escapeHtml(gap.mode || "")} ${escapeHtml(gap.reason)}</li>`).join("") + "</ul>" : "") +
+                (errors.length ? "<h3>Errors</h3><ul>" + errors.map((error) => `<li>${escapeHtml(error.kind)}: ${escapeHtml(error.detail)}</li>`).join("") + "</ul>" : "") +
+                (node.variants.length ? `<h3>Screenshots</h3>${tabs}<div id="variant"></div>` : "<p>This page was not reached by the generator.</p>") +
+                (outgoing.length ? `<h3>Leads to</h3><ul class="link-list">${edgeItems(outgoing, "to")}</ul>` : "") +
+                (incoming.length ? `<h3>Reached from</h3><ul class="link-list">${edgeItems(incoming, "from")}</ul>` : "");
+            if (node.variants.length) {
+                const variantContainer = details.querySelector("#variant");
+                variantContainer.innerHTML = renderVariant(node, 0);
+                details.querySelectorAll("button[data-variant]").forEach((button) => {
+                    button.addEventListener("click", () => {
+                        details.querySelectorAll("button[data-variant]").forEach((other) => other.classList.remove("active"));
+                        button.classList.add("active");
+                        variantContainer.innerHTML = renderVariant(node, Number(button.dataset.variant));
+                    });
+                });
+            }
+            bindLinks();
+        };
+
+        const selectStart = (centre) => {
+            if (!entries.length) return;
+            highlight(startElement, entries.map((entry, index) => ({ id: `s${index}`, other: indexById.get(entry.node) })), []);
+            if (centre && startElement) {
+                scale = 1;
+                applyTransform();
+                centreOn(startElement);
+            }
+            details.innerHTML =
+                '<h2>Start</h2><p class="meta">Where users enter this journey</p><h3>Entry points</h3><ul class="link-list">' +
+                entries
+                    .map((entry, index) => {
+                        const otherIndex = indexById.get(entry.node);
+                        return linkItem(`s${index}`, otherIndex, otherIndex === undefined ? entry.node : nodes[otherIndex].title, entry.label, "");
+                    })
+                    .join("") +
+                "</ul>";
+            bindLinks();
+        };
+
+        const gallery = document.getElementById("gallery");
+        nodes.forEach((node, index) => {
+            if (node.kind === "decision" || node.kind === "journey" || node.kind === "shared") return;
+            const card = document.createElement("div");
+            card.className = "card";
+            card.dataset.index = index;
+            const thumbnail = node.variants[0] && node.variants[0].thumbnail;
+            const gapCount = manifest.gaps.filter((gap) => gap.node === node.id).length;
+            const errorCount = manifest.errors.filter((error) => error.node === node.id).length;
+            card.innerHTML =
+                (thumbnail ? `<img src="${escapeHtml(thumbnail)}" alt="" loading="lazy">` : '<div class="no-image">Not reached</div>') +
+                `<div class="card-title">${escapeHtml(node.title)}` +
+                (node.variants.length > 1 ? `<span class="badge">${node.variants.length} versions</span>` : "") +
+                (entryLabels.has(node.id) ? '<span class="badge start">Start</span>' : "") +
+                (gapCount ? '<span class="badge gap">gap</span>' : "") +
+                (errorCount ? '<span class="badge error">error</span>' : "") +
+                "</div>";
+            card.addEventListener("click", () => select(index, false));
+            gallery.appendChild(card);
+        });
+
+        const issueTable = (title, rows, columns) =>
+            rows.length
+                ? `<h3>${title}</h3><table><tr>${columns.map((c) => `<th>${c}</th>`).join("")}</tr>` +
+                  rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("") + "</table>"
+                : "";
+        document.getElementById("issues").innerHTML =
+            issueTable("Gaps", manifest.gaps.map((gap) => [gap.node, gap.mode || "", gap.reason]), ["Page", "Answer", "Reason"]) +
+            issueTable("Errors", manifest.errors.map((error) => [error.node, error.kind, error.detail]), ["Page", "Kind", "Detail"]);
+
+        const mapButton = document.getElementById("map-button");
+        const pagesButton = document.getElementById("pages-button");
+        const showView = (showMap) => {
+            document.getElementById("graph-view").style.display = showMap ? "block" : "none";
+            document.getElementById("gallery-view").style.display = showMap ? "none" : "block";
+            mapButton.classList.toggle("active", showMap);
+            pagesButton.classList.toggle("active", !showMap);
+        };
+        mapButton.addEventListener("click", () => showView(true));
+        pagesButton.addEventListener("click", () => showView(false));
+        if (!svg) showView(false);
+
+        document.getElementById("fit-button").addEventListener("click", fit);
+        const startButton = document.getElementById("start-button");
+        if (!svg || !entries.length) startButton.hidden = true;
+        startButton.addEventListener("click", () => selectStart(true));
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && event.target !== document.getElementById("search")) clearSelection();
+        });
+        document.getElementById("zoom-in").addEventListener("click", () => zoomAt(1.25, view.clientWidth / 2, view.clientHeight / 2));
+        document.getElementById("zoom-out").addEventListener("click", () => zoomAt(0.8, view.clientWidth / 2, view.clientHeight / 2));
+
+        document.getElementById("download-svg").addEventListener("click", () => {
+            if (!svg) return;
+            const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = `${manifest.journey.name}-journey-map.svg`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+        });
+
+        const search = document.getElementById("search");
+        const matches = () => {
+            const term = search.value.trim().toLowerCase();
+            return nodes.map((node, index) => [node, index]).filter(([node]) => term && node.title.toLowerCase().includes(term)).map(([, index]) => index);
+        };
+        search.addEventListener("input", () => {
+            const found = new Set(matches());
+            const term = search.value.trim();
+            nodeElements.forEach((element, index) => element.classList.toggle("match", found.has(index)));
+            gallery.querySelectorAll(".card").forEach((card) => card.classList.toggle("hidden", term !== "" && !found.has(Number(card.dataset.index))));
+        });
+        search.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter") return;
+            const [first] = matches();
+            if (first !== undefined) select(first, true);
+        });
+    })();
+</script>
+</body>
+</html>

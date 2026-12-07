@@ -1,0 +1,3475 @@
+{
+    "journey": {
+        "name": "updateOwnership",
+        "title": "Update a property's ownership",
+        "basePath": "/landlord/property-details/1/update-ownership",
+        "gitCommit": "bab19afe0",
+        "generatedAt": "2026-12-07T16:55:21.322812900Z",
+        "featureFlags": {
+            "failover-test-endpoints": false,
+            "subject-identifier-page": true,
+            "pdjb-939-property-registration-phase-three": true,
+            "pdjb-1664-password-benchmark-endpoint": false,
+            "pdjb-238-gatling-post-endpoint": false,
+            "pdjb-1009-payments": true,
+            "pdjb-1210-multi-user-organisations": true,
+            "pdjb-1894-gas-certificate-14-month-expiry": true,
+            "pdjb-955-associated-parties": true,
+            "pdjb-1666-eic-issue-date": true,
+            "pdjb-973-asynchronous-email-sending": true,
+            "pdjb-844-active-inactive": true,
+            "pdjb-1878-international-addresses": true,
+            "pdjb-2227-passphrase-sms": true,
+            "pdjb-2227-passphrase-email": true,
+            "pdjb-1899-act-as-landlord": false
+        }
+    },
+    "containers": [
+        {
+            "id": "task:OwnershipStructureTask",
+            "kind": "task",
+            "label": "Ownership structure",
+            "parent": null
+        },
+        {
+            "id": "task:OwnershipTypeTask",
+            "kind": "task",
+            "label": "Ownership type",
+            "parent": "task:OwnershipStructureTask"
+        },
+        {
+            "id": "task:FreeholdersTask",
+            "kind": "task",
+            "label": "Freeholders",
+            "parent": "task:OwnershipStructureTask"
+        },
+        {
+            "id": "task:FreeholdersDetailsTask",
+            "kind": "task",
+            "label": "Freeholders details",
+            "parent": "task:FreeholdersTask"
+        },
+        {
+            "id": "task:FreeholderAddressTask/freeholder-address",
+            "kind": "task",
+            "label": "Freeholder address",
+            "parent": "task:FreeholdersDetailsTask"
+        },
+        {
+            "id": "task:AddressTask",
+            "kind": "task",
+            "label": "Address",
+            "parent": "task:FreeholderAddressTask/freeholder-address"
+        },
+        {
+            "id": "task:SuperiorLandlordsTask",
+            "kind": "task",
+            "label": "Superior landlords",
+            "parent": "task:OwnershipStructureTask"
+        },
+        {
+            "id": "task:SuperiorLandlordsDetailsTask",
+            "kind": "task",
+            "label": "Superior landlords details",
+            "parent": "task:SuperiorLandlordsTask"
+        },
+        {
+            "id": "task:SuperiorLandlordAddressTask/superior-landlord-address",
+            "kind": "task",
+            "label": "Superior landlord address",
+            "parent": "task:SuperiorLandlordsDetailsTask"
+        },
+        {
+            "id": "changes",
+            "kind": "changes",
+            "label": "Changing answers",
+            "parent": null
+        }
+    ],
+    "nodes": [
+        {
+            "id": "owns-property",
+            "kind": "page",
+            "route": "owns-property",
+            "title": "Do you own this property?",
+            "stepConfig": "OwnsPropertyStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:OwnershipTypeTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/owns-property/v1.jpg",
+                    "thumbnail": "img/owns-property/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "ownership-kind",
+            "kind": "page",
+            "route": "ownership-kind",
+            "title": "What kind of ownership do you have?",
+            "stepConfig": "OwnershipKindStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:OwnershipTypeTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/ownership-kind/v1.jpg",
+                    "thumbnail": "img/ownership-kind/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freehold-type",
+            "kind": "page",
+            "route": "freehold-type",
+            "title": "Which type of freehold do you have?",
+            "stepConfig": "FreeholdTypeStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:OwnershipTypeTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freehold-type/v1.jpg",
+                    "thumbnail": "img/freehold-type/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "check-your-answers",
+            "kind": "page",
+            "route": "check-your-answers",
+            "title": "Check your answers",
+            "stepConfig": "UpdateOwnershipCheckYourAnswersStepConfig",
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/check-your-answers/v1.jpg",
+                    "thumbnail": "img/check-your-answers/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/check-your-answers/v2.jpg",
+                    "thumbnail": "img/check-your-answers/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/check-your-answers/v3.jpg",
+                    "thumbnail": "img/check-your-answers/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "What kind of ownership do you have?",
+                            "answer": "Leasehold"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v4",
+                    "image": "img/check-your-answers/v4.jpg",
+                    "thumbnail": "img/check-your-answers/v4.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "What kind of ownership do you have?",
+                            "answer": "Freehold, Leasehold"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v5",
+                    "image": "img/check-your-answers/v5.jpg",
+                    "thumbnail": "img/check-your-answers/v5.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which type of freehold do you have?",
+                            "answer": "Joint tenants"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v6",
+                    "image": "img/check-your-answers/v6.jpg",
+                    "thumbnail": "img/check-your-answers/v6.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v7",
+                    "image": "img/check-your-answers/v7.jpg",
+                    "thumbnail": "img/check-your-answers/v7.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Change"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v8",
+                    "image": "img/check-your-answers/v8.jpg",
+                    "thumbnail": "img/check-your-answers/v8.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Other people in the ownership chain",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v9",
+                    "image": "img/check-your-answers/v9.jpg",
+                    "thumbnail": "img/check-your-answers/v9.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Can you provide the details of this person in the ownership chain?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v10",
+                    "image": "img/check-your-answers/v10.jpg",
+                    "thumbnail": "img/check-your-answers/v10.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v11",
+                    "image": "img/check-your-answers/v11.jpg",
+                    "thumbnail": "img/check-your-answers/v11.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 person in the ownership chain",
+                            "answer": "Add another person in the ownership chain"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v12",
+                    "image": "img/check-your-answers/v12.jpg",
+                    "thumbnail": "img/check-your-answers/v12.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        },
+                        {
+                            "step": "Can you provide this freeholder’s details?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 23
+        },
+        {
+            "id": "/landlord/property-details/1",
+            "kind": "terminal",
+            "route": "/landlord/property-details/1",
+            "title": "1 Example Road EG1 1AA England",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/landlord_property-details_1/v1.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/landlord_property-details_1/v2.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property is a sole freehold"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/landlord_property-details_1/v3.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property is a sole freehold"
+                        },
+                        {
+                            "step": "What kind of ownership do you have?",
+                            "answer": "Leasehold"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v4",
+                    "image": "img/landlord_property-details_1/v4.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v4.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property is a sole freehold"
+                        },
+                        {
+                            "step": "What kind of ownership do you have?",
+                            "answer": "Freehold, Leasehold"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v5",
+                    "image": "img/landlord_property-details_1/v5.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v5.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property is a sole freehold"
+                        },
+                        {
+                            "step": "Which type of freehold do you have?",
+                            "answer": "Joint tenants"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v6",
+                    "image": "img/landlord_property-details_1/v6.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v6.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property is a sole freehold"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Can you provide this freeholder’s details?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v7",
+                    "image": "img/landlord_property-details_1/v7.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v7.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property is a sole freehold"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v8",
+                    "image": "img/landlord_property-details_1/v8.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v8.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property is a sole freehold"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v9",
+                    "image": "img/landlord_property-details_1/v9.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v9.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property is a sole freehold"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Other people in the ownership chain",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v10",
+                    "image": "img/landlord_property-details_1/v10.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v10.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property is a sole freehold"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Can you provide the details of this person in the ownership chain?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v11",
+                    "image": "img/landlord_property-details_1/v11.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v11.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property is a sole freehold"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "change:freeholders",
+            "kind": "page",
+            "route": "freeholders",
+            "title": "Add freeholders",
+            "stepConfig": "FreeholdersInfoStepConfig",
+            "containers": [
+                "changes"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/change_freeholders/v1.jpg",
+                    "thumbnail": "img/change_freeholders/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Check your answers",
+                            "answer": "Change Do you own this property?"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "change"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/change_freeholders/v2.jpg",
+                    "thumbnail": "img/change_freeholders/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Check your answers",
+                            "answer": "Change Do you own this property?"
+                        },
+                        {
+                            "step": "Which type of freehold do you have?",
+                            "answer": "Joint tenants"
+                        }
+                    ],
+                    "origin": "change"
+                }
+            ],
+            "origin": "change",
+            "skippedVariants": 0
+        },
+        {
+            "id": "change:freeholders-list",
+            "kind": "page",
+            "route": "freeholders-list",
+            "title": "You’ve added 1 freeholder",
+            "stepConfig": "FreeholdersListStepConfig",
+            "containers": [
+                "changes"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/change_freeholders-list/v1.jpg",
+                    "thumbnail": "img/change_freeholders-list/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Check your answers",
+                            "answer": "Change Do you own this property?"
+                        }
+                    ],
+                    "origin": "change"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/change_freeholders-list/v2.jpg",
+                    "thumbnail": "img/change_freeholders-list/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Check your answers",
+                            "answer": "Change Do you own this property?"
+                        },
+                        {
+                            "step": "Can you provide this freeholder’s details?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "change"
+                }
+            ],
+            "origin": "change",
+            "skippedVariants": 0
+        },
+        {
+            "id": "change:anyone-in-ownership-chain",
+            "kind": "page",
+            "route": "anyone-in-ownership-chain",
+            "title": "Other people in the ownership chain",
+            "stepConfig": "AnyoneInOwnershipChainStepConfig",
+            "containers": [
+                "changes"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/change_anyone-in-ownership-chain/v1.jpg",
+                    "thumbnail": "img/change_anyone-in-ownership-chain/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Check your answers",
+                            "answer": "Change Do you own this property?"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Continue"
+                        }
+                    ],
+                    "origin": "change"
+                }
+            ],
+            "origin": "change",
+            "skippedVariants": 0
+        },
+        {
+            "id": "change:freeholder-provide-details",
+            "kind": "page",
+            "route": "freeholder-provide-details",
+            "title": "Can you provide this freeholder’s details?",
+            "stepConfig": "ProvideFreeholderDetailsStepConfig",
+            "containers": [
+                "changes"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/change_freeholder-provide-details/v1.jpg",
+                    "thumbnail": "img/change_freeholder-provide-details/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Check your answers",
+                            "answer": "Change Do you own this property?"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        }
+                    ],
+                    "origin": "change"
+                }
+            ],
+            "origin": "change",
+            "skippedVariants": 0
+        },
+        {
+            "id": "change:remove-freeholder",
+            "kind": "page",
+            "route": "remove-freeholder",
+            "title": "Are you sure you want to remove this unknown freeholder?",
+            "stepConfig": "ConfirmRemoveFreeholderStepConfig",
+            "containers": [
+                "changes"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/change_remove-freeholder/v1.jpg",
+                    "thumbnail": "img/change_remove-freeholder/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Check your answers",
+                            "answer": "Change Do you own this property?"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Remove"
+                        }
+                    ],
+                    "origin": "change"
+                }
+            ],
+            "origin": "change",
+            "skippedVariants": 0
+        },
+        {
+            "id": "change:superior-landlord-provide-details",
+            "kind": "page",
+            "route": "superior-landlord-provide-details",
+            "title": "Can you provide the details of this person in the ownership chain?",
+            "stepConfig": "ProvideSuperiorLandlordDetailsStepConfig",
+            "containers": [
+                "changes"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/change_superior-landlord-provide-details/v1.jpg",
+                    "thumbnail": "img/change_superior-landlord-provide-details/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Check your answers",
+                            "answer": "Change Do you own this property?"
+                        },
+                        {
+                            "step": "Other people in the ownership chain",
+                            "answer": "Yes, add first person in the ownership chain"
+                        }
+                    ],
+                    "origin": "change"
+                }
+            ],
+            "origin": "change",
+            "skippedVariants": 0
+        },
+        {
+            "id": "change:freeholder-name",
+            "kind": "page",
+            "route": "freeholder-name",
+            "title": "What is this freeholder’s name?",
+            "stepConfig": "FreeholderNameStepConfig",
+            "containers": [
+                "changes"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/change_freeholder-name/v1.jpg",
+                    "thumbnail": "img/change_freeholder-name/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Check your answers",
+                            "answer": "Change Do you own this property?"
+                        },
+                        {
+                            "step": "Can you provide this freeholder’s details?",
+                            "answer": "Yes"
+                        }
+                    ],
+                    "origin": "change"
+                }
+            ],
+            "origin": "change",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholders",
+            "kind": "page",
+            "route": "freeholders",
+            "title": "Add freeholders",
+            "stepConfig": "FreeholdersInfoStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholders/v1.jpg",
+                    "thumbnail": "img/freeholders/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/freeholders/v2.jpg",
+                    "thumbnail": "img/freeholders/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which type of freehold do you have?",
+                            "answer": "Joint tenants"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholders-list",
+            "kind": "page",
+            "route": "freeholders-list",
+            "title": "You’ve added 1 freeholder",
+            "stepConfig": "FreeholdersListStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask",
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholders-list/v1.jpg",
+                    "thumbnail": "img/freeholders-list/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/freeholders-list/v2.jpg",
+                    "thumbnail": "img/freeholders-list/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Which type of freehold do you have?",
+                            "answer": "Joint tenants"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/freeholders-list/v3.jpg",
+                    "thumbnail": "img/freeholders-list/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v4",
+                    "image": "img/freeholders-list/v4.jpg",
+                    "thumbnail": "img/freeholders-list/v4.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Change"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v5",
+                    "image": "img/freeholders-list/v5.jpg",
+                    "thumbnail": "img/freeholders-list/v5.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        },
+                        {
+                            "step": "Can you provide this freeholder’s details?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v6",
+                    "image": "img/freeholders-list/v6.jpg",
+                    "thumbnail": "img/freeholders-list/v6.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v7",
+                    "image": "img/freeholders-list/v7.jpg",
+                    "thumbnail": "img/freeholders-list/v7.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property is a sole freehold"
+                        },
+                        {
+                            "step": "Which type of freehold do you have?",
+                            "answer": "Joint tenants"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v8",
+                    "image": "img/freeholders-list/v8.jpg",
+                    "thumbnail": "img/freeholders-list/v8.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property is a sole freehold"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v9",
+                    "image": "img/freeholders-list/v9.jpg",
+                    "thumbnail": "img/freeholders-list/v9.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property is a sole freehold"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "anyone-in-ownership-chain",
+            "kind": "page",
+            "route": "anyone-in-ownership-chain",
+            "title": "Other people in the ownership chain",
+            "stepConfig": "AnyoneInOwnershipChainStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/anyone-in-ownership-chain/v1.jpg",
+                    "thumbnail": "img/anyone-in-ownership-chain/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-provide-details",
+            "kind": "page",
+            "route": "superior-landlord-provide-details",
+            "title": "Can you provide the details of this person in the ownership chain?",
+            "stepConfig": "ProvideSuperiorLandlordDetailsStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-provide-details/v1.jpg",
+                    "thumbnail": "img/superior-landlord-provide-details/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-name",
+            "kind": "page",
+            "route": "superior-landlord-name",
+            "title": "What is this person’s name?",
+            "stepConfig": "SuperiorLandlordNameStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-name/v1.jpg",
+                    "thumbnail": "img/superior-landlord-name/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-contact-type",
+            "kind": "page",
+            "route": "superior-landlord-contact-type",
+            "title": "Which contact information can you provide for Jane Smith?",
+            "stepConfig": "SuperiorLandlordContactTypeStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-contact-type/v1.jpg",
+                    "thumbnail": "img/superior-landlord-contact-type/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-email",
+            "kind": "page",
+            "route": "superior-landlord-email",
+            "title": "What is Jane Smith’s email address?",
+            "stepConfig": "SuperiorLandlordEmailStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-email/v1.jpg",
+                    "thumbnail": "img/superior-landlord-email/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlords-list",
+            "kind": "page",
+            "route": "superior-landlords-list",
+            "title": "You’ve added 1 person in the ownership chain",
+            "stepConfig": "SuperiorLandlordsListStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlords-list/v1.jpg",
+                    "thumbnail": "img/superior-landlords-list/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/superior-landlords-list/v2.jpg",
+                    "thumbnail": "img/superior-landlords-list/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Can you provide the details of this person in the ownership chain?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/superior-landlords-list/v3.jpg",
+                    "thumbnail": "img/superior-landlords-list/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v4",
+                    "image": "img/superior-landlords-list/v4.jpg",
+                    "thumbnail": "img/superior-landlords-list/v4.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 person in the ownership chain",
+                            "answer": "Add another person in the ownership chain"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v5",
+                    "image": "img/superior-landlords-list/v5.jpg",
+                    "thumbnail": "img/superior-landlords-list/v5.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a superior landlord"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v6",
+                    "image": "img/superior-landlords-list/v6.jpg",
+                    "thumbnail": "img/superior-landlords-list/v6.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a superior landlord"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 person in the ownership chain",
+                            "answer": "Add another person in the ownership chain"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v7",
+                    "image": "img/superior-landlords-list/v7.jpg",
+                    "thumbnail": "img/superior-landlords-list/v7.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a superior landlord"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 person in the ownership chain",
+                            "answer": "Add another person in the ownership chain"
+                        },
+                        {
+                            "step": "Can you provide the details of this person in the ownership chain?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v8",
+                    "image": "img/superior-landlords-list/v8.jpg",
+                    "thumbnail": "img/superior-landlords-list/v8.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a superior landlord"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 person in the ownership chain",
+                            "answer": "Add another person in the ownership chain"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "/error/update-conflict-error",
+            "kind": "terminal",
+            "route": "/error/update-conflict-error",
+            "title": "Sorry, there is a problem with the service",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/error_update-conflict-error/v1.jpg",
+                    "thumbnail": "img/error_update-conflict-error/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-provide-details",
+            "kind": "page",
+            "route": "freeholder-provide-details",
+            "title": "Can you provide this freeholder’s details?",
+            "stepConfig": "ProvideFreeholderDetailsStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask",
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-provide-details/v1.jpg",
+                    "thumbnail": "img/freeholder-provide-details/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-name",
+            "kind": "page",
+            "route": "freeholder-name",
+            "title": "What is this freeholder’s name?",
+            "stepConfig": "FreeholderNameStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask",
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-name/v1.jpg",
+                    "thumbnail": "img/freeholder-name/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-contact-type",
+            "kind": "page",
+            "route": "freeholder-contact-type",
+            "title": "Which contact information can you provide for Jane Smith?",
+            "stepConfig": "FreeholderContactTypeStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask",
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-contact-type/v1.jpg",
+                    "thumbnail": "img/freeholder-contact-type/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-email",
+            "kind": "page",
+            "route": "freeholder-email",
+            "title": "What is Jane Smith’s email address?",
+            "stepConfig": "FreeholderEmailStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask",
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-email/v1.jpg",
+                    "thumbnail": "img/freeholder-email/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "remove-freeholder",
+            "kind": "page",
+            "route": "remove-freeholder",
+            "title": "Are you sure you want to remove this unknown freeholder?",
+            "stepConfig": "ConfirmRemoveFreeholderStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask",
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/remove-freeholder/v1.jpg",
+                    "thumbnail": "img/remove-freeholder/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Remove"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/remove-freeholder/v2.jpg",
+                    "thumbnail": "img/remove-freeholder/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        },
+                        {
+                            "step": "You’ve added 2 freeholders",
+                            "answer": "Remove"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-address/address-in-uk",
+            "kind": "page",
+            "route": "superior-landlord-address/address-in-uk",
+            "title": "Does Jane Smith have a contact address in the UK?",
+            "stepConfig": "AddressInUkStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask",
+                "task:SuperiorLandlordAddressTask/superior-landlord-address"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-address_address-in-uk/v1.jpg",
+                    "thumbnail": "img/superior-landlord-address_address-in-uk/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-address/lookup-address",
+            "kind": "page",
+            "route": "superior-landlord-address/lookup-address",
+            "title": "What is Jane Smith’s contact address?",
+            "stepConfig": "LookupAddressStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask",
+                "task:SuperiorLandlordAddressTask/superior-landlord-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-address_lookup-address/v1.jpg",
+                    "thumbnail": "img/superior-landlord-address_lookup-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-address/select-address",
+            "kind": "page",
+            "route": "superior-landlord-address/select-address",
+            "title": "Select Jane Smith’s contact address",
+            "stepConfig": "SelectAddressStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask",
+                "task:SuperiorLandlordAddressTask/superior-landlord-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-address_select-address/v1.jpg",
+                    "thumbnail": "img/superior-landlord-address_select-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "remove-superior-landlord",
+            "kind": "page",
+            "route": "remove-superior-landlord",
+            "title": "Are you sure you want to remove Jane Smith?",
+            "stepConfig": "ConfirmRemoveSuperiorLandlordStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/remove-superior-landlord/v1.jpg",
+                    "thumbnail": "img/remove-superior-landlord/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 person in the ownership chain",
+                            "answer": "Remove"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v2",
+                    "image": "img/remove-superior-landlord/v2.jpg",
+                    "thumbnail": "img/remove-superior-landlord/v2.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 person in the ownership chain",
+                            "answer": "Add another person in the ownership chain"
+                        },
+                        {
+                            "step": "You’ve added 2 people in the ownership chain",
+                            "answer": "Remove"
+                        }
+                    ],
+                    "origin": "main"
+                },
+                {
+                    "id": "v3",
+                    "image": "img/remove-superior-landlord/v3.jpg",
+                    "thumbnail": "img/remove-superior-landlord/v3.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Starting point",
+                            "answer": "Property has a superior landlord"
+                        },
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 person in the ownership chain",
+                            "answer": "Remove"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-address/address-in-uk",
+            "kind": "page",
+            "route": "freeholder-address/address-in-uk",
+            "title": "Does Jane Smith have a contact address in the UK?",
+            "stepConfig": "AddressInUkStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask",
+                "task:FreeholdersDetailsTask",
+                "task:FreeholderAddressTask/freeholder-address"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-address_address-in-uk/v1.jpg",
+                    "thumbnail": "img/freeholder-address_address-in-uk/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-address/lookup-address",
+            "kind": "page",
+            "route": "freeholder-address/lookup-address",
+            "title": "What is Jane Smith’s contact address?",
+            "stepConfig": "LookupAddressStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask",
+                "task:FreeholdersDetailsTask",
+                "task:FreeholderAddressTask/freeholder-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-address_lookup-address/v1.jpg",
+                    "thumbnail": "img/freeholder-address_lookup-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-address/select-address",
+            "kind": "page",
+            "route": "freeholder-address/select-address",
+            "title": "Select Jane Smith’s contact address",
+            "stepConfig": "SelectAddressStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask",
+                "task:FreeholdersDetailsTask",
+                "task:FreeholderAddressTask/freeholder-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-address_select-address/v1.jpg",
+                    "thumbnail": "img/freeholder-address_select-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-address/manual-address",
+            "kind": "page",
+            "route": "freeholder-address/manual-address",
+            "title": "What is Jane Smith’s contact address?",
+            "stepConfig": "ManualAddressStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask",
+                "task:FreeholdersDetailsTask",
+                "task:FreeholderAddressTask/freeholder-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-address_manual-address/v1.jpg",
+                    "thumbnail": "img/freeholder-address_manual-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-address/non-uk-address",
+            "kind": "page",
+            "route": "superior-landlord-address/non-uk-address",
+            "title": "What is Jane Smith’s contact address?",
+            "stepConfig": "ManualAddressStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask",
+                "task:SuperiorLandlordAddressTask/superior-landlord-address"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-address_non-uk-address/v1.jpg",
+                    "thumbnail": "img/superior-landlord-address_non-uk-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        },
+                        {
+                            "step": "Does Jane Smith have a contact address in the UK?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-address/no-address-found",
+            "kind": "page",
+            "route": "superior-landlord-address/no-address-found",
+            "title": "No matching address in the UK found for ZZ9 9ZZ and 1",
+            "stepConfig": "NoAddressFoundStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask",
+                "task:SuperiorLandlordAddressTask/superior-landlord-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-address_no-address-found/v1.jpg",
+                    "thumbnail": "img/superior-landlord-address_no-address-found/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        },
+                        {
+                            "step": "What is Jane Smith’s contact address?",
+                            "answer": "Postcode: ZZ9 9ZZ"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "superior-landlord-address/manual-address",
+            "kind": "page",
+            "route": "superior-landlord-address/manual-address",
+            "title": "What is Jane Smith’s contact address?",
+            "stepConfig": "ManualAddressStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask",
+                "task:SuperiorLandlordAddressTask/superior-landlord-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/superior-landlord-address_manual-address/v1.jpg",
+                    "thumbnail": "img/superior-landlord-address_manual-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        },
+                        {
+                            "step": "What is Jane Smith’s contact address?",
+                            "answer": "Postcode: ZZ9 9ZZ"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-address/non-uk-address",
+            "kind": "page",
+            "route": "freeholder-address/non-uk-address",
+            "title": "What is Jane Smith’s contact address?",
+            "stepConfig": "ManualAddressStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask",
+                "task:FreeholdersDetailsTask",
+                "task:FreeholderAddressTask/freeholder-address"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-address_non-uk-address/v1.jpg",
+                    "thumbnail": "img/freeholder-address_non-uk-address/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        },
+                        {
+                            "step": "Does Jane Smith have a contact address in the UK?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "freeholder-address/no-address-found",
+            "kind": "page",
+            "route": "freeholder-address/no-address-found",
+            "title": "No matching address in the UK found for ZZ9 9ZZ and 1",
+            "stepConfig": "NoAddressFoundStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask",
+                "task:FreeholdersDetailsTask",
+                "task:FreeholderAddressTask/freeholder-address",
+                "task:AddressTask"
+            ],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/freeholder-address_no-address-found/v1.jpg",
+                    "thumbnail": "img/freeholder-address_no-address-found/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Do you own this property?",
+                            "answer": "No"
+                        },
+                        {
+                            "step": "You’ve added 1 freeholder",
+                            "answer": "Add another freeholder"
+                        },
+                        {
+                            "step": "Which contact information can you provide for Jane Smith?",
+                            "answer": "Postal address"
+                        },
+                        {
+                            "step": "What is Jane Smith’s contact address?",
+                            "answer": "Postcode: ZZ9 9ZZ"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "kind": "decision",
+            "route": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "title": "Ownership structure routing",
+            "stepConfig": "OwnershipStructureRoutingStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask"
+            ],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "internal:HasAnyFreeholdersStep@task:OwnershipStructureTask>task:FreeholdersTask>task:FreeholdersDetailsTask",
+            "kind": "decision",
+            "route": "internal:HasAnyFreeholdersStep@task:OwnershipStructureTask>task:FreeholdersTask>task:FreeholdersDetailsTask",
+            "title": "Has any freeholders",
+            "stepConfig": "HasAnyFreeholdersStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask",
+                "task:FreeholdersDetailsTask"
+            ],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "kind": "decision",
+            "route": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "title": "Freeholders back routing",
+            "stepConfig": "FreeholdersBackRoutingStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:FreeholdersTask"
+            ],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "internal:HasAnySuperiorLandlordsStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "kind": "decision",
+            "route": "internal:HasAnySuperiorLandlordsStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "title": "Has any superior landlords",
+            "stepConfig": "HasAnySuperiorLandlordsStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask",
+                "task:SuperiorLandlordsDetailsTask"
+            ],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "internal:SuperiorLandlordsBackRoutingStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask",
+            "kind": "decision",
+            "route": "internal:SuperiorLandlordsBackRoutingStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask",
+            "title": "Superior landlords back routing",
+            "stepConfig": "SuperiorLandlordsBackRoutingStepConfig",
+            "containers": [
+                "task:OwnershipStructureTask",
+                "task:SuperiorLandlordsTask"
+            ],
+            "variants": [],
+            "origin": "main",
+            "skippedVariants": 0
+        }
+    ],
+    "edges": [
+        {
+            "from": "owns-property",
+            "to": "ownership-kind",
+            "label": "Yes",
+            "mode": "YES",
+            "kind": "observed"
+        },
+        {
+            "from": "owns-property",
+            "to": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "label": "No",
+            "mode": "NO",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "to": "freeholders",
+            "label": "Ask freeholders and superior landlords / Ask freeholders",
+            "mode": "ASK_FREEHOLDERS_AND_SUPERIOR_LANDLORDS",
+            "kind": "observed"
+        },
+        {
+            "from": "ownership-kind",
+            "to": "freehold-type",
+            "label": "Freehold / Freehold, Leasehold",
+            "mode": "FREEHOLD_ONLY",
+            "kind": "observed"
+        },
+        {
+            "from": "ownership-kind",
+            "to": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "label": "Leasehold",
+            "mode": "LEASEHOLD_ONLY",
+            "kind": "observed"
+        },
+        {
+            "from": "freehold-type",
+            "to": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "label": "",
+            "mode": "SOLE_OWNERSHIP",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "to": "check-your-answers",
+            "label": "Skip all",
+            "mode": "SKIP_ALL",
+            "kind": "observed"
+        },
+        {
+            "from": "check-your-answers",
+            "to": "/landlord/property-details/1",
+            "label": "Confirm and submit update",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "check-your-answers",
+            "to": "owns-property",
+            "label": "Change Do you own this property?",
+            "mode": null,
+            "kind": "change"
+        },
+        {
+            "from": "owns-property",
+            "to": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "label": "No",
+            "mode": "NO",
+            "kind": "change"
+        },
+        {
+            "from": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "to": "change:freeholders",
+            "label": "Ask freeholders and superior landlords / Ask freeholders",
+            "mode": "ASK_FREEHOLDERS_AND_SUPERIOR_LANDLORDS",
+            "kind": "change"
+        },
+        {
+            "from": "ownership-kind",
+            "to": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "label": "Leasehold",
+            "mode": "LEASEHOLD_ONLY",
+            "kind": "change"
+        },
+        {
+            "from": "change:freeholders",
+            "to": "internal:HasAnyFreeholdersStep@task:OwnershipStructureTask>task:FreeholdersTask>task:FreeholdersDetailsTask",
+            "label": "Add first freeholder",
+            "mode": "COMPLETE",
+            "kind": "change"
+        },
+        {
+            "from": "internal:HasAnyFreeholdersStep@task:OwnershipStructureTask>task:FreeholdersTask>task:FreeholdersDetailsTask",
+            "to": "change:freeholders-list",
+            "label": "Some members",
+            "mode": "SOME_MEMBERS",
+            "kind": "change"
+        },
+        {
+            "from": "freehold-type",
+            "to": "check-your-answers",
+            "label": "Sole ownership / Commonhold",
+            "mode": "SOLE_OWNERSHIP",
+            "kind": "change"
+        },
+        {
+            "from": "freehold-type",
+            "to": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "label": "Joint tenants / Tenants in common",
+            "mode": "JOINT_TENANTS",
+            "kind": "change"
+        },
+        {
+            "from": "change:freeholders-list",
+            "to": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "label": "Continue",
+            "mode": "COMPLETE",
+            "kind": "change"
+        },
+        {
+            "from": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "to": "change:anyone-in-ownership-chain",
+            "label": "Some members",
+            "mode": "SOME_MEMBERS",
+            "kind": "change"
+        },
+        {
+            "from": "change:freeholders-list",
+            "to": "change:freeholder-provide-details",
+            "label": "Add another freeholder / Change",
+            "mode": null,
+            "kind": "change"
+        },
+        {
+            "from": "change:freeholders-list",
+            "to": "change:remove-freeholder",
+            "label": "Remove",
+            "mode": null,
+            "kind": "change"
+        },
+        {
+            "from": "change:anyone-in-ownership-chain",
+            "to": "internal:HasAnySuperiorLandlordsStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "label": "Yes, add first person in the ownership chain",
+            "mode": "YES",
+            "kind": "change"
+        },
+        {
+            "from": "internal:HasAnySuperiorLandlordsStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "to": "change:superior-landlord-provide-details",
+            "label": "No members",
+            "mode": "NO_MEMBERS",
+            "kind": "change"
+        },
+        {
+            "from": "change:anyone-in-ownership-chain",
+            "to": "check-your-answers",
+            "label": "No",
+            "mode": "NO",
+            "kind": "change"
+        },
+        {
+            "from": "change:freeholder-provide-details",
+            "to": "change:freeholder-name",
+            "label": "Yes",
+            "mode": "YES",
+            "kind": "change"
+        },
+        {
+            "from": "change:freeholder-provide-details",
+            "to": "change:freeholders-list",
+            "label": "No",
+            "mode": null,
+            "kind": "change"
+        },
+        {
+            "from": "change:remove-freeholder",
+            "to": "change:freeholders",
+            "label": "Yes",
+            "mode": null,
+            "kind": "change"
+        },
+        {
+            "from": "change:remove-freeholder",
+            "to": "change:freeholders-list",
+            "label": "No / Cancel",
+            "mode": "SOME_MEMBERS",
+            "kind": "change"
+        },
+        {
+            "from": "check-your-answers",
+            "to": "ownership-kind",
+            "label": "Change Ownership type",
+            "mode": null,
+            "kind": "change"
+        },
+        {
+            "from": "check-your-answers",
+            "to": "freehold-type",
+            "label": "Change Freehold type",
+            "mode": null,
+            "kind": "change"
+        },
+        {
+            "from": "freeholders",
+            "to": "internal:HasAnyFreeholdersStep@task:OwnershipStructureTask>task:FreeholdersTask>task:FreeholdersDetailsTask",
+            "label": "",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:HasAnyFreeholdersStep@task:OwnershipStructureTask>task:FreeholdersTask>task:FreeholdersDetailsTask",
+            "to": "freeholders-list",
+            "label": "Some members",
+            "mode": "SOME_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholders-list",
+            "to": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "label": "Continue",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "to": "anyone-in-ownership-chain",
+            "label": "Some members",
+            "mode": "SOME_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholders-list",
+            "to": "freeholder-provide-details",
+            "label": "Add another freeholder / Change",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholders-list",
+            "to": "remove-freeholder",
+            "label": "Remove",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "anyone-in-ownership-chain",
+            "to": "internal:HasAnySuperiorLandlordsStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "label": "Yes, add first person in the ownership chain",
+            "mode": "YES",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:HasAnySuperiorLandlordsStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "to": "superior-landlord-provide-details",
+            "label": "No members",
+            "mode": "NO_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "anyone-in-ownership-chain",
+            "to": "check-your-answers",
+            "label": "No",
+            "mode": "NO",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-provide-details",
+            "to": "superior-landlord-name",
+            "label": "Yes",
+            "mode": "YES",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-provide-details",
+            "to": "superior-landlords-list",
+            "label": "No",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-name",
+            "to": "superior-landlord-contact-type",
+            "label": "",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-contact-type",
+            "to": "superior-landlord-email",
+            "label": "Email address",
+            "mode": "EMAIL",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-contact-type",
+            "to": "superior-landlord-address/address-in-uk",
+            "label": "Postal address",
+            "mode": "POSTAL_ADDRESS",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-email",
+            "to": "superior-landlords-list",
+            "label": "",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlords-list",
+            "to": "internal:SuperiorLandlordsBackRoutingStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask",
+            "label": "Continue",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:SuperiorLandlordsBackRoutingStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask",
+            "to": "check-your-answers",
+            "label": "Some members",
+            "mode": "SOME_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlords-list",
+            "to": "superior-landlord-provide-details",
+            "label": "Add another person in the ownership chain / Change",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlords-list",
+            "to": "remove-superior-landlord",
+            "label": "Remove",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "check-your-answers",
+            "to": "/error/update-conflict-error",
+            "label": "Confirm and submit update",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "to": "anyone-in-ownership-chain",
+            "label": "Ask superior landlords",
+            "mode": "ASK_SUPERIOR_LANDLORDS",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "to": "check-your-answers",
+            "label": "Some members",
+            "mode": "SOME_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-provide-details",
+            "to": "freeholder-name",
+            "label": "Yes",
+            "mode": "YES",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-provide-details",
+            "to": "freeholders-list",
+            "label": "No",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-name",
+            "to": "freeholder-contact-type",
+            "label": "",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-contact-type",
+            "to": "freeholder-email",
+            "label": "Email address",
+            "mode": "EMAIL",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-contact-type",
+            "to": "freeholder-address/address-in-uk",
+            "label": "Postal address",
+            "mode": "POSTAL_ADDRESS",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-email",
+            "to": "freeholders-list",
+            "label": "",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "remove-freeholder",
+            "to": "freeholders",
+            "label": "Yes",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "remove-freeholder",
+            "to": "freeholders-list",
+            "label": "No / Cancel / Yes",
+            "mode": "SOME_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "check-your-answers",
+            "to": "anyone-in-ownership-chain",
+            "label": "Change Is there anyone else in the property’s ownership chain?",
+            "mode": null,
+            "kind": "change"
+        },
+        {
+            "from": "superior-landlord-address/address-in-uk",
+            "to": "superior-landlord-address/lookup-address",
+            "label": "Yes",
+            "mode": "YES",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/address-in-uk",
+            "to": "superior-landlord-address/non-uk-address",
+            "label": "No",
+            "mode": "NO",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/lookup-address",
+            "to": "superior-landlord-address/select-address",
+            "label": "Find address",
+            "mode": "ADDRESSES_FOUND",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/lookup-address",
+            "to": "superior-landlord-address/no-address-found",
+            "label": "Postcode: ZZ9 9ZZ",
+            "mode": "NO_ADDRESSES_FOUND",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "to": "superior-landlords-list",
+            "label": "1 Fictional Road, FA1 1AA",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "to": "superior-landlord-address/manual-address",
+            "label": "I want to manually enter my address",
+            "mode": "MANUAL_ADDRESS",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "to": "superior-landlord-address/lookup-address",
+            "label": "Search again",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "remove-superior-landlord",
+            "to": "anyone-in-ownership-chain",
+            "label": "Yes",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "remove-superior-landlord",
+            "to": "superior-landlords-list",
+            "label": "No / Cancel / Yes",
+            "mode": "SOME_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/address-in-uk",
+            "to": "freeholder-address/lookup-address",
+            "label": "Yes",
+            "mode": "YES",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/address-in-uk",
+            "to": "freeholder-address/non-uk-address",
+            "label": "No",
+            "mode": "NO",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/lookup-address",
+            "to": "freeholder-address/select-address",
+            "label": "Find address",
+            "mode": "ADDRESSES_FOUND",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/lookup-address",
+            "to": "freeholder-address/no-address-found",
+            "label": "Postcode: ZZ9 9ZZ",
+            "mode": "NO_ADDRESSES_FOUND",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "to": "freeholders-list",
+            "label": "1 Fictional Road, FA1 1AA",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "to": "freeholder-address/manual-address",
+            "label": "I want to manually enter my address",
+            "mode": "MANUAL_ADDRESS",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "to": "freeholder-address/lookup-address",
+            "label": "Search again",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/manual-address",
+            "to": "freeholders-list",
+            "label": "",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/non-uk-address",
+            "to": "superior-landlords-list",
+            "label": "",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/no-address-found",
+            "to": "superior-landlord-address/manual-address",
+            "label": "Enter address manually",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/no-address-found",
+            "to": "superior-landlord-address/lookup-address",
+            "label": "search again",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/manual-address",
+            "to": "superior-landlords-list",
+            "label": "",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/non-uk-address",
+            "to": "freeholders-list",
+            "label": "",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/no-address-found",
+            "to": "freeholder-address/manual-address",
+            "label": "Enter address manually",
+            "mode": "COMPLETE",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/no-address-found",
+            "to": "freeholder-address/lookup-address",
+            "label": "search again",
+            "mode": null,
+            "kind": "observed"
+        },
+        {
+            "from": "internal:HasAnyFreeholdersStep@task:OwnershipStructureTask>task:FreeholdersTask>task:FreeholdersDetailsTask",
+            "to": "freeholder-provide-details",
+            "label": "No members",
+            "mode": "NO_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:HasAnySuperiorLandlordsStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "to": "superior-landlords-list",
+            "label": "Some members",
+            "mode": "SOME_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "remove-freeholder",
+            "to": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "label": "No members",
+            "mode": "NO_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "to": "freeholders-list",
+            "label": "Address already registered",
+            "mode": "ADDRESS_ALREADY_REGISTERED",
+            "kind": "not walked"
+        },
+        {
+            "from": "remove-superior-landlord",
+            "to": "internal:SuperiorLandlordsBackRoutingStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask",
+            "label": "No members",
+            "mode": "NO_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "to": "superior-landlords-list",
+            "label": "Address already registered",
+            "mode": "ADDRESS_ALREADY_REGISTERED",
+            "kind": "not walked"
+        },
+        {
+            "from": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "to": "freeholders",
+            "label": "No members",
+            "mode": "NO_MEMBERS",
+            "kind": "observed"
+        },
+        {
+            "from": "internal:SuperiorLandlordsBackRoutingStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask",
+            "to": "anyone-in-ownership-chain",
+            "label": "No members",
+            "mode": "NO_MEMBERS",
+            "kind": "observed"
+        }
+    ],
+    "gaps": [],
+    "errors": [],
+    "dependencies": [
+        {
+            "decision": "remove-freeholder",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-address/select-address",
+                "freeholder-email",
+                "freeholder-provide-details",
+                "freeholders",
+                "start"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "freeholder-provide-details",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-address/select-address",
+                "freeholder-email",
+                "freeholders-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "freeholder-contact-type",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-address/select-address",
+                "freeholder-email",
+                "freeholder-provide-details",
+                "freeholders-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "freeholder-address/address-in-uk",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-address/select-address",
+                "freeholder-email",
+                "freeholder-provide-details",
+                "freeholders-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "freeholder-address/lookup-address",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-address/select-address",
+                "freeholder-email",
+                "freeholder-provide-details",
+                "freeholders-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "freeholder-address/select-address",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-email",
+                "freeholder-provide-details",
+                "freeholders-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "remove-superior-landlord",
+            "writers": [
+                "start",
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "superior-landlord-provide-details",
+            "writers": [
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlords-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "superior-landlord-contact-type",
+            "writers": [
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details",
+                "superior-landlords-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "superior-landlord-address/address-in-uk",
+            "writers": [
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details",
+                "superior-landlords-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "superior-landlord-address/lookup-address",
+            "writers": [
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details",
+                "superior-landlords-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "superior-landlord-address/select-address",
+            "writers": [
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details",
+                "superior-landlords-list"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "writers": [
+                "freehold-type",
+                "ownership-kind",
+                "owns-property"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "internal:HasAnyFreeholdersStep@task:OwnershipStructureTask>task:FreeholdersTask>task:FreeholdersDetailsTask",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-address/select-address",
+                "freeholder-email",
+                "freeholder-provide-details",
+                "freeholders",
+                "remove-freeholder",
+                "start"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "internal:HasAnySuperiorLandlordsStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "writers": [
+                "remove-superior-landlord",
+                "start",
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "writers": [
+                "freeholder-address/manual-address",
+                "freeholder-address/non-uk-address",
+                "freeholder-address/select-address",
+                "freeholder-email",
+                "freeholder-provide-details",
+                "freeholders",
+                "remove-freeholder",
+                "start"
+            ],
+            "readsAllAnswers": false
+        },
+        {
+            "decision": "internal:SuperiorLandlordsBackRoutingStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask",
+            "writers": [
+                "remove-superior-landlord",
+                "start",
+                "superior-landlord-address/manual-address",
+                "superior-landlord-address/non-uk-address",
+                "superior-landlord-address/select-address",
+                "superior-landlord-email",
+                "superior-landlord-provide-details"
+            ],
+            "readsAllAnswers": false
+        }
+    ],
+    "arrows": [
+        {
+            "from": "owns-property",
+            "mode": "YES",
+            "to": "ownership-kind",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "owns-property",
+            "mode": "NO",
+            "to": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "ownership-kind",
+            "mode": "FREEHOLD_ONLY",
+            "to": "freehold-type",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "ownership-kind",
+            "mode": "LEASEHOLD_ONLY",
+            "to": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "ownership-kind",
+            "mode": "FREEHOLD_AND_LEASEHOLD",
+            "to": "freehold-type",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freehold-type",
+            "mode": "SOLE_OWNERSHIP",
+            "to": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freehold-type",
+            "mode": "JOINT_TENANTS",
+            "to": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freehold-type",
+            "mode": "TENANTS_IN_COMMON",
+            "to": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freehold-type",
+            "mode": "COMMONHOLD",
+            "to": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholders",
+            "mode": "COMPLETE",
+            "to": "internal:HasAnyFreeholdersStep@task:OwnershipStructureTask>task:FreeholdersTask>task:FreeholdersDetailsTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "remove-freeholder",
+            "mode": "NO_MEMBERS",
+            "to": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "remove-freeholder",
+            "mode": "SOME_MEMBERS",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholders-list",
+            "mode": "COMPLETE",
+            "to": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-provide-details",
+            "mode": "YES",
+            "to": "freeholder-name",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-provide-details",
+            "mode": "NO",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-name",
+            "mode": "COMPLETE",
+            "to": "freeholder-contact-type",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-contact-type",
+            "mode": "EMAIL",
+            "to": "freeholder-email",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-contact-type",
+            "mode": "POSTAL_ADDRESS",
+            "to": "freeholder-address/address-in-uk",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-email",
+            "mode": "COMPLETE",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/address-in-uk",
+            "mode": "YES",
+            "to": "freeholder-address/lookup-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/address-in-uk",
+            "mode": "NO",
+            "to": "freeholder-address/non-uk-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/lookup-address",
+            "mode": "ADDRESSES_FOUND",
+            "to": "freeholder-address/select-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/lookup-address",
+            "mode": "NO_ADDRESSES_FOUND",
+            "to": "freeholder-address/no-address-found",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "mode": "MANUAL_ADDRESS",
+            "to": "freeholder-address/manual-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "mode": "ADDRESS_ALREADY_REGISTERED",
+            "to": "freeholders-list",
+            "walked": false,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/select-address",
+            "mode": "ADDRESS_SELECTED",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/no-address-found",
+            "mode": "COMPLETE",
+            "to": "freeholder-address/manual-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/manual-address",
+            "mode": "COMPLETE",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "freeholder-address/non-uk-address",
+            "mode": "COMPLETE",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "anyone-in-ownership-chain",
+            "mode": "YES",
+            "to": "internal:HasAnySuperiorLandlordsStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "anyone-in-ownership-chain",
+            "mode": "NO",
+            "to": "check-your-answers",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "remove-superior-landlord",
+            "mode": "NO_MEMBERS",
+            "to": "internal:SuperiorLandlordsBackRoutingStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "remove-superior-landlord",
+            "mode": "SOME_MEMBERS",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlords-list",
+            "mode": "COMPLETE",
+            "to": "internal:SuperiorLandlordsBackRoutingStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-provide-details",
+            "mode": "YES",
+            "to": "superior-landlord-name",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-provide-details",
+            "mode": "NO",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-name",
+            "mode": "COMPLETE",
+            "to": "superior-landlord-contact-type",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-contact-type",
+            "mode": "EMAIL",
+            "to": "superior-landlord-email",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-contact-type",
+            "mode": "POSTAL_ADDRESS",
+            "to": "superior-landlord-address/address-in-uk",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-email",
+            "mode": "COMPLETE",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/address-in-uk",
+            "mode": "YES",
+            "to": "superior-landlord-address/lookup-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/address-in-uk",
+            "mode": "NO",
+            "to": "superior-landlord-address/non-uk-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/lookup-address",
+            "mode": "ADDRESSES_FOUND",
+            "to": "superior-landlord-address/select-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/lookup-address",
+            "mode": "NO_ADDRESSES_FOUND",
+            "to": "superior-landlord-address/no-address-found",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "mode": "MANUAL_ADDRESS",
+            "to": "superior-landlord-address/manual-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "mode": "ADDRESS_ALREADY_REGISTERED",
+            "to": "superior-landlords-list",
+            "walked": false,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/select-address",
+            "mode": "ADDRESS_SELECTED",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/no-address-found",
+            "mode": "COMPLETE",
+            "to": "superior-landlord-address/manual-address",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/manual-address",
+            "mode": "COMPLETE",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "superior-landlord-address/non-uk-address",
+            "mode": "COMPLETE",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "check-your-answers",
+            "mode": "COMPLETE",
+            "to": "/landlord/property-details/1",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "mode": "SKIP_ALL",
+            "to": "check-your-answers",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "mode": "ASK_FREEHOLDERS",
+            "to": "freeholders",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "mode": "ASK_SUPERIOR_LANDLORDS",
+            "to": "anyone-in-ownership-chain",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+            "mode": "ASK_FREEHOLDERS_AND_SUPERIOR_LANDLORDS",
+            "to": "freeholders",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:HasAnyFreeholdersStep@task:OwnershipStructureTask>task:FreeholdersTask>task:FreeholdersDetailsTask",
+            "mode": "NO_MEMBERS",
+            "to": "freeholder-provide-details",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:HasAnyFreeholdersStep@task:OwnershipStructureTask>task:FreeholdersTask>task:FreeholdersDetailsTask",
+            "mode": "SOME_MEMBERS",
+            "to": "freeholders-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:HasAnySuperiorLandlordsStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "mode": "NO_MEMBERS",
+            "to": "superior-landlord-provide-details",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:HasAnySuperiorLandlordsStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask>task:SuperiorLandlordsDetailsTask",
+            "mode": "SOME_MEMBERS",
+            "to": "superior-landlords-list",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "mode": "NO_MEMBERS",
+            "to": "freeholders",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:FreeholdersBackRoutingStep@task:OwnershipStructureTask>task:FreeholdersTask",
+            "mode": "SOME_MEMBERS",
+            "to": null,
+            "walked": true,
+            "reads": [
+                "outcome:exit:task:OwnershipTypeTask",
+                "outcome:freehold-type",
+                "outcome:internal:OwnershipStructureRoutingStep@task:OwnershipStructureTask",
+                "outcome:ownership-kind",
+                "outcome:owns-property",
+                "outcome:start",
+                "step:owns-property"
+            ]
+        },
+        {
+            "from": "internal:SuperiorLandlordsBackRoutingStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask",
+            "mode": "NO_MEMBERS",
+            "to": "anyone-in-ownership-chain",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "internal:SuperiorLandlordsBackRoutingStep@task:OwnershipStructureTask>task:SuperiorLandlordsTask",
+            "mode": "SOME_MEMBERS",
+            "to": "check-your-answers",
+            "walked": true,
+            "reads": []
+        }
+    ],
+    "entries": [
+        {
+            "node": "owns-property",
+            "label": "Change Do you own this property?"
+        }
+    ],
+    "unlistedLinks": []
+}

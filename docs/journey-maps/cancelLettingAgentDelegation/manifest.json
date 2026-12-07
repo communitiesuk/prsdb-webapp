@@ -1,0 +1,142 @@
+{
+    "journey": {
+        "name": "cancelLettingAgentDelegation",
+        "title": "Remove a property's letting agent",
+        "basePath": "/landlord/property-details/1/remove-letting-agent",
+        "gitCommit": "bab19afe0",
+        "generatedAt": "2026-12-07T17:02:23.286378900Z",
+        "featureFlags": {
+            "failover-test-endpoints": false,
+            "subject-identifier-page": true,
+            "pdjb-939-property-registration-phase-three": true,
+            "pdjb-1664-password-benchmark-endpoint": false,
+            "pdjb-238-gatling-post-endpoint": false,
+            "pdjb-1009-payments": true,
+            "pdjb-1210-multi-user-organisations": true,
+            "pdjb-1894-gas-certificate-14-month-expiry": true,
+            "pdjb-955-associated-parties": true,
+            "pdjb-1666-eic-issue-date": true,
+            "pdjb-973-asynchronous-email-sending": true,
+            "pdjb-844-active-inactive": true,
+            "pdjb-1878-international-addresses": true,
+            "pdjb-2227-passphrase-sms": true,
+            "pdjb-2227-passphrase-email": true,
+            "pdjb-1899-act-as-landlord": false
+        }
+    },
+    "containers": [],
+    "nodes": [
+        {
+            "id": "are-you-sure",
+            "kind": "page",
+            "route": "are-you-sure",
+            "title": "Are you sure you want to remove letting.agent.one@example.com?",
+            "stepConfig": "AreYouSureStepConfig",
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/are-you-sure/v1.jpg",
+                    "thumbnail": "img/are-you-sure/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "/landlord/property-details/1/remove-letting-agent/confirmation",
+            "kind": "terminal",
+            "route": "/landlord/property-details/1/remove-letting-agent/confirmation",
+            "title": "Letting agent or property manager removed",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/landlord_property-details_1_remove-letting-agent_confirmation/v1.jpg",
+                    "thumbnail": "img/landlord_property-details_1_remove-letting-agent_confirmation/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Are you sure you want to remove letting.agent.one@example.com?",
+                            "answer": "Yes"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        },
+        {
+            "id": "/landlord/property-details/1",
+            "kind": "terminal",
+            "route": "/landlord/property-details/1",
+            "title": "1 Example Road EG1 1AA England",
+            "stepConfig": null,
+            "containers": [],
+            "variants": [
+                {
+                    "id": "v1",
+                    "image": "img/landlord_property-details_1/v1.jpg",
+                    "thumbnail": "img/landlord_property-details_1/v1.thumb.jpg",
+                    "mobileImage": null,
+                    "conditions": [
+                        {
+                            "step": "Are you sure you want to remove letting.agent.one@example.com?",
+                            "answer": "No"
+                        }
+                    ],
+                    "origin": "main"
+                }
+            ],
+            "origin": "main",
+            "skippedVariants": 0
+        }
+    ],
+    "edges": [
+        {
+            "from": "are-you-sure",
+            "to": "/landlord/property-details/1/remove-letting-agent/confirmation",
+            "label": "Yes",
+            "mode": "WANTS_TO_PROCEED",
+            "kind": "observed"
+        },
+        {
+            "from": "are-you-sure",
+            "to": "/landlord/property-details/1",
+            "label": "No",
+            "mode": "DOES_NOT_WANT_TO_PROCEED",
+            "kind": "observed"
+        }
+    ],
+    "gaps": [],
+    "errors": [],
+    "dependencies": [],
+    "arrows": [
+        {
+            "from": "are-you-sure",
+            "mode": "WANTS_TO_PROCEED",
+            "to": "/landlord/property-details/1/remove-letting-agent/confirmation",
+            "walked": true,
+            "reads": []
+        },
+        {
+            "from": "are-you-sure",
+            "mode": "DOES_NOT_WANT_TO_PROCEED",
+            "to": "/landlord/property-details/1",
+            "walked": true,
+            "reads": []
+        }
+    ],
+    "entries": [
+        {
+            "node": "are-you-sure",
+            "label": "Remove your letting agent or property manager"
+        }
+    ],
+    "unlistedLinks": []
+}
