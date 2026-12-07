@@ -38,7 +38,7 @@
             </h2>
             <th:block th:if="${hasProvideMissingDetailsStep}">
                 <h3 id="provide-missing-details-step" class="govuk-heading-s"
-                    th:text="#{registerProperty.confirmation.stepsLeft.provideMissingDetails.heading}">
+                    th:text="#{registerProperty.confirmation.stepsLeft.provideMissingDetails.heading(${provideMissingDetailsStepNumber})}">
                     registerProperty.confirmation.stepsLeft.provideMissingDetails.heading
                 </h3>
                 <p class="govuk-body">
@@ -50,12 +50,16 @@
             </th:block>
             <th:block th:if="${delegatedToLettingAgent}">
                 <h3 id="letting-agent-step" class="govuk-heading-s"
-                    th:text="#{registerProperty.confirmation.stepsLeft.lettingAgent.heading}">
+                    th:text="#{registerProperty.confirmation.stepsLeft.lettingAgent.heading(${lettingAgentStepNumber})}">
                     registerProperty.confirmation.stepsLeft.lettingAgent.heading
                 </h3>
                 <p class="govuk-body"
-                   th:utext="#{registerProperty.confirmation.stepsLeft.lettingAgent.paragraph(${completeByDate})}">
-                    registerProperty.confirmation.stepsLeft.lettingAgent.paragraph
+                   th:utext="#{registerProperty.confirmation.stepsLeft.lettingAgent.paragraph.one(${completeByDate})}">
+                    registerProperty.confirmation.stepsLeft.lettingAgent.paragraph.one
+                </p>
+                <p class="govuk-body"
+                   th:text="#{registerProperty.confirmation.stepsLeft.lettingAgent.paragraph.two}">
+                    registerProperty.confirmation.stepsLeft.lettingAgent.paragraph.two
                 </p>
             </th:block>
             <th:block th:if="${hasPendingJointLandlords}">

@@ -233,7 +233,6 @@ class RegisterPropertyControllerTests(
                     .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
             ).andExpect(MockMvcResultMatchers.status().isOk)
             .andExpect(MockMvcResultMatchers.view().name("registerPropertyConfirmation"))
-            .andExpect(MockMvcResultMatchers.model().attribute("hasMissingDetails", true))
             .andExpect(MockMvcResultMatchers.model().attribute("completeByDate", expectedCompleteByDate))
             .andExpect(MockMvcResultMatchers.content().string(containsString("Steps left for this property")))
             .andExpect(MockMvcResultMatchers.content().string(containsString("Provide any missing details")))
@@ -276,7 +275,6 @@ class RegisterPropertyControllerTests(
                     .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
                     .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
             ).andExpect(MockMvcResultMatchers.status().isOk)
-            .andExpect(MockMvcResultMatchers.model().attribute("hasMissingDetails", true))
             .andExpect(MockMvcResultMatchers.model().attribute("delegatedToLettingAgent", true))
             .andExpect(MockMvcResultMatchers.model().attribute("hasProvideMissingDetailsStep", false))
             .andExpect(MockMvcResultMatchers.content().string(containsString("1. Your letting agent or property manager")))

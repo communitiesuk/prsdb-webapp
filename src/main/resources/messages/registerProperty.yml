@@ -12,14 +12,16 @@ confirmation:
   stepsLeft:
     heading: Steps left for this property
     provideMissingDetails:
-      heading: 1. Provide any missing details
+      heading: "{0}. Provide any missing details"
       paragraph:
         beforeLink: Provide anything you marked as <strong>Provide this later</strong> before <strong>{0}</strong>. Add these details by going to the
         link: property registration
         afterLink: .
     lettingAgent:
-      heading: 1. Your letting agent or property manager must provide any missing details"
-      paragraph: They must provide these details by <strong>{0}</strong>. We’ve sent an email asking them to provide these details. We’ll send you an email when they provide any information.
+      heading: "{0}. Your letting agent or property manager must provide any missing details"
+      paragraph:
+        one: They must provide these details by <strong>{0}</strong>.
+        two: We’ve sent an email asking them to provide these details. We’ll send you an email when they provide any information.
     jointLandlords:
       heading: "{0}. Joint landlords must add themselves to this registration"
       paragraph: They need to use the join link we’ve sent them within {0} days.
