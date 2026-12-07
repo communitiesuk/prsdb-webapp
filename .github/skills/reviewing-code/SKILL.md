@@ -185,7 +185,7 @@ The project has several test layers:
   (`IntegrationTest`, `IntegrationTestWithMutableData`, `IntegrationTestWithImmutableData`) handle DB lifecycle.
   Integration tests that do not extend the appropriate base class are a review finding.
 
-Test method names use backtick-quoted descriptive strings (e.g. `` `submitting feedback escapes brackets and redirects` ``).
+Test method names use backtick-quoted descriptive strings (e.g. `` `postFileUploadStep delegates to the certificate upload helper and redirects` ``).
 
 ## Security
 

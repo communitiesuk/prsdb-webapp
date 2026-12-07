@@ -49,13 +49,13 @@ class DelegateToLettingAgentControllerTests(
     private fun mockAuthorizedProperty() {
         doNothing()
             .whenever(propertyOwnershipService)
-            .throwIfCurrentUserNotAuthorizedToEdit(eq(testPropertyOwnershipId))
+            .throwIfCurrentUserIsNotLandlord(eq(testPropertyOwnershipId))
     }
 
     private fun mockUnauthorizedProperty() {
         doThrow(ResponseStatusException(HttpStatus.NOT_FOUND, "not authorised"))
             .whenever(propertyOwnershipService)
-            .throwIfCurrentUserNotAuthorizedToEdit(eq(testPropertyOwnershipId))
+            .throwIfCurrentUserIsNotLandlord(eq(testPropertyOwnershipId))
     }
 
     private fun mockJourneySteps() {
@@ -70,6 +70,15 @@ class DelegateToLettingAgentControllerTests(
             .thenReturn(propertyOwnership)
         whenever(lettingAgentSessionService.getDelegatedPropertyOwnershipEmailsFromSession())
             .thenReturn(mutableMapOf(testPropertyOwnershipId to "agent@example.com"))
+    }
+
+    private fun mockOtherwiseSuccessfulRequests() {
+        mockJourneySteps()
+        whenever(mockStepLifecycleOrchestrator.getStepModelAndView())
+            .thenReturn(ModelAndView("placeholder", mapOf("title" to "placeholder")))
+        whenever(mockStepLifecycleOrchestrator.postStepModelAndView(any()))
+            .thenReturn(ModelAndView("placeholder", mapOf("title" to "placeholder")))
+        mockCompletedDelegation()
     }
 
     @Test
@@ -89,8 +98,9 @@ class DelegateToLettingAgentControllerTests(
 
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = "user")
-    fun `getJourneyStep returns 404 for a landlord not authorised for this property`() {
+    fun `getJourneyStep returns 404 for a user who is not a landlord of this property`() {
         mockUnauthorizedProperty()
+        mockOtherwiseSuccessfulRequests()
 
         mvc.get(getDelegateToLettingAgentPath(testPropertyOwnershipId)).andExpect {
             status { isNotFound() }
@@ -174,8 +184,9 @@ class DelegateToLettingAgentControllerTests(
 
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = "user")
-    fun `postJourneyData returns 404 for a landlord not authorised for this property`() {
+    fun `postJourneyData returns 404 for a user who is not a landlord of this property`() {
         mockUnauthorizedProperty()
+        mockOtherwiseSuccessfulRequests()
 
         mvc
             .post(getDelegateToLettingAgentPath(testPropertyOwnershipId)) {
@@ -275,8 +286,9 @@ class DelegateToLettingAgentControllerTests(
 
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = "user")
-    fun `getConfirmation returns 404 for a landlord not authorised for this property`() {
+    fun `getConfirmation returns 404 for a user who is not a landlord of this property`() {
         mockUnauthorizedProperty()
+        mockOtherwiseSuccessfulRequests()
 
         mvc.get("${getDelegateToLettingAgentBasePath(testPropertyOwnershipId)}/$CONFIRMATION_PATH_SEGMENT").andExpect {
             status { isNotFound() }

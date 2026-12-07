@@ -89,6 +89,35 @@ class CertificateUploadHelperTests {
         }
 
         @Test
+        fun `throws ResponseStatusException and does not upload when the file name is longer than the maximum length`() {
+            val longFileName = "a".repeat(CertificateUploadHelper.MAX_FILE_NAME_LENGTH - 3) + ".png"
+            val fileItemInput = MockFileItemInput(name = longFileName, contentType = "image/png", stream = mock())
+            val fileInputIterator = MockFileItemInputIterator(listOf(fileItemInput))
+
+            val exception =
+                assertThrows<ResponseStatusException> {
+                    certificateUploadHelper.uploadFileAndReturnFormModel(uploadFileName, fileInputIterator, token, mockRequest)
+                }
+
+            assertEquals(HttpStatus.BAD_REQUEST, exception.statusCode)
+            verify(mockUploadService, never()).uploadFile(any(), any(), any(), any())
+        }
+
+        @Test
+        fun `uploads the file when the file name is exactly the maximum length`() {
+            val maxLengthFileName = "a".repeat(CertificateUploadHelper.MAX_FILE_NAME_LENGTH - 4) + ".png"
+            val fileItemInput = MockFileItemInput(name = maxLengthFileName, contentType = "image/png", stream = mock())
+            val fileInputIterator = MockFileItemInputIterator(listOf(fileItemInput))
+            whenever(mockRequest.contentLengthLong).thenReturn(100L)
+            whenever(mockValidator.validateObject(any())).thenReturn(noValidationErrors)
+            whenever(mockUploadService.uploadFile(any(), any(), any(), any())).thenReturn(FileUpload())
+
+            certificateUploadHelper.uploadFileAndReturnFormModel(uploadFileName, fileInputIterator, token, mockRequest)
+
+            verify(mockUploadService).uploadFile(any(), any(), any(), any())
+        }
+
+        @Test
         fun `uploads the file when validation passes`() {
             val fileInputIterator = MockFileItemInputIterator(listOf(validFileItemInput))
             whenever(mockRequest.contentLengthLong).thenReturn(100L)

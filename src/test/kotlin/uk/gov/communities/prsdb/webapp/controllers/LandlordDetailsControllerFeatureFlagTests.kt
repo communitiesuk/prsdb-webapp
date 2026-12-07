@@ -12,6 +12,7 @@ import uk.gov.communities.prsdb.webapp.controllers.LandlordDetailsController.Com
 import uk.gov.communities.prsdb.webapp.models.dataModels.EntityLastModifiedBy
 import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordService
 import uk.gov.communities.prsdb.webapp.services.LandlordService
+import uk.gov.communities.prsdb.webapp.services.PageViewAuditService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 
@@ -25,6 +26,9 @@ class LandlordDetailsControllerFeatureFlagTests : FeatureFlagTestCallingEndpoint
 
     @MockitoBean
     private lateinit var actingAsLandlordService: ActingAsLandlordService
+
+    @MockitoBean
+    private lateinit var pageViewAuditService: PageViewAuditService
 
     private val landlordId = 1L
 

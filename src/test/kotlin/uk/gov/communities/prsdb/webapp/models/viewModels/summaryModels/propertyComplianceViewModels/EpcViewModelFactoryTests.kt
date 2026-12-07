@@ -77,11 +77,11 @@ class EpcViewModelFactoryTests {
         private val mockMessageSource: MessageSource = mock()
         private val epcViewModelFactory = EpcViewModelFactory(mockMessageSource)
 
-        private val lastOccupiedDate = LocalDate.of(2025, 1, 15)
-
-        // A property "occupied when registered" has a lastOccupiedDate matching its registration (created) date.
-        private val occupiedAtRegistrationInstant = lastOccupiedDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant()
-        private val deadlineDate = lastOccupiedDate.plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong())
+        private val occupiedAtRegistrationInstant = LocalDate.of(2025, 1, 15).atStartOfDay(DateTimeHelper.UK_ZONE).toInstant()
+        private val deadlineDate =
+            occupiedAtRegistrationInstant
+                .atZone(DateTimeHelper.UK_ZONE)
+                .plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong())
         private val formattedDeadline = deadlineDate.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK))
         private val expectedDeadlineText = "Provide EPC details later (before $formattedDeadline)"
 
@@ -139,30 +139,23 @@ class EpcViewModelFactoryTests {
                 .build()
         private val exempt = PropertyComplianceBuilder.createWithCertExemptions(epcExemption = EpcExemptionReason.DUE_FOR_DEMOLITION)
         private val missing = PropertyComplianceBuilder.createWithMissingCerts()
-        private val missingOccupied = PropertyComplianceBuilder.createWithMissingCerts(propertyIsOccupied = true)
         private val missingOccupiedProvideLater =
             PropertyComplianceBuilder()
                 .withPropertyOwnership(
-                    MockLandlordData.createOccupiedPropertyOwnership(
-                        createdDate = occupiedAtRegistrationInstant,
-                        lastOccupiedDate = lastOccupiedDate,
-                    ),
+                    MockLandlordData.createOccupiedPropertyOwnership(createdDate = occupiedAtRegistrationInstant),
                 ).withElectricalCertType()
                 .withEpcProvideLater()
                 .build()
         private val missingOccupiedAfterRegistrationProvideLater =
             PropertyComplianceBuilder()
                 .withPropertyOwnership(
-                    MockLandlordData.createOccupiedPropertyOwnership(
-                        createdDate = occupiedAtRegistrationInstant,
-                        lastOccupiedDate = lastOccupiedDate.plusDays(30),
-                    ),
+                    MockLandlordData.createOccupiedPropertyOwnership(hasOccupancyBeenUpdated = true),
                 ).withElectricalCertType()
                 .withEpcProvideLater()
                 .build()
         private val missingOccupiedNoCert =
             PropertyComplianceBuilder()
-                .withOccupiedPropertyOwnership(lastOccupiedDate)
+                .withOccupiedPropertyOwnership()
                 .withElectricalCertType()
                 .build()
         private val meesCompliant = PropertyComplianceBuilder.createWithInDateCertsAndLowEpcRatingAndMeesExemptionReason()

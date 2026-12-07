@@ -96,17 +96,15 @@ const val SECURITY_TXT_REDIRECT = "https://vdp.cabinetoffice.gov.uk/.well-known/
 
 const val GOV_LEGAL_ADVICE_URL = "https://www.gov.uk/find-legal-advice"
 
-const val INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_6QNhSp7yMyX02Ka"
-
 const val INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_8AhryqCNgBWDitg"
-
-const val ORG_LANDLORD_REGISTRATION_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_8DnofanOaK7OK1g"
 
 const val ORG_PROPERTY_REGISTRATION_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_bPC6nNwOlDgb9iu"
 
 const val LOCAL_COUNCIL_REGISTRATION_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_7UkQfXziI6qUQbc"
 
 const val LOCAL_COUNCIL_DASHBOARD_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_eaItOU1N1mExcgu"
+
+const val BETA_FEEDBACK_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_blQNPUFwaoB1zCK"
 
 const val ENGLAND_AND_WALES_CHARITY_REGISTER_URL = "https://register-of-charities.charitycommission.gov.uk/charity-search"
 

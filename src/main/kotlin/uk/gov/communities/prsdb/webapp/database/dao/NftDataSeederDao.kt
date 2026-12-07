@@ -62,8 +62,8 @@ class NftDataSeederDao(
         val query =
             """
             INSERT INTO system_operator 
-            (created_date, last_modified_date, subject_identifier, role) 
-            VALUES (?, ?, ?, ?)
+            (created_date, last_modified_date, subject_identifier, role, name, email) 
+            VALUES (?, ?, ?, ?, ?, ?)
             """
         return connection.prepareStatement(query)
     }

@@ -329,12 +329,8 @@ class PropertyComplianceServiceTests {
     fun `getNonCompliantPropertiesForLandlord anchors the provide-later deadline to the registration date when the property was occupied since registration`() {
         // Arrange
         val landlord = MockLandlordData.createIndividualLandlord()
-        val registrationDate = LocalDate.of(2025, 3, 1)
-        val propertyOwnership =
-            MockLandlordData.createOccupiedPropertyOwnership(
-                createdDate = registrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant(),
-                lastOccupiedDate = registrationDate,
-            )
+        val registrationInstant = LocalDate.of(2025, 3, 1).atStartOfDay(DateTimeHelper.UK_ZONE).toInstant()
+        val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(createdDate = registrationInstant)
         val compliance =
             PropertyComplianceBuilder()
                 .withPropertyOwnership(propertyOwnership)
@@ -353,7 +349,7 @@ class PropertyComplianceServiceTests {
 
         // Assert
         assertEquals(
-            registrationDate.plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()),
+            registrationInstant.atZone(DateTimeHelper.UK_ZONE).toLocalDate().plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()),
             returnedProperties.content.single().provideLaterDeadline,
         )
     }
@@ -362,12 +358,7 @@ class PropertyComplianceServiceTests {
     fun `getNonCompliantPropertiesForLandlord leaves the provide-later deadline null when the property was occupied after registration`() {
         // Arrange
         val landlord = MockLandlordData.createIndividualLandlord()
-        val registrationDate = LocalDate.of(2025, 3, 1)
-        val propertyOwnership =
-            MockLandlordData.createOccupiedPropertyOwnership(
-                createdDate = registrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant(),
-                lastOccupiedDate = registrationDate.plusDays(30),
-            )
+        val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(hasOccupancyBeenUpdated = true)
         val compliance =
             PropertyComplianceBuilder()
                 .withPropertyOwnership(propertyOwnership)

@@ -220,10 +220,6 @@ class EmailTemplateModelsTests {
                     "/emails/IndividualLandlordUpdateConfirmation.md",
                 ),
                 EmailTemplateTestData(
-                    BetaFeedbackEmail("feedback", "email@test.com", "referrer"),
-                    "/emails/BetaFeedbackEmail.md",
-                ),
-                EmailTemplateTestData(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = "landlordName",
                         multiLineAddress = "multi\nline\naddress",

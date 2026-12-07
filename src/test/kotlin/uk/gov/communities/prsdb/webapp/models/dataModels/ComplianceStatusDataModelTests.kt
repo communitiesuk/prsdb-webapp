@@ -148,12 +148,8 @@ class ComplianceStatusDataModelTests {
     @Test
     fun `fromPropertyCompliance sets provideLaterDeadline from the property ownership when occupied since registration`() {
         // Arrange
-        val registrationDate = LocalDate.of(2025, 3, 1)
-        val propertyOwnership =
-            MockLandlordData.createOccupiedPropertyOwnership(
-                createdDate = registrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant(),
-                lastOccupiedDate = registrationDate,
-            )
+        val registrationInstant = LocalDate.of(2025, 3, 1).atStartOfDay(DateTimeHelper.UK_ZONE).toInstant()
+        val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(createdDate = registrationInstant)
         val propertyCompliance = PropertyComplianceBuilder().withPropertyOwnership(propertyOwnership).build()
 
         // Act
@@ -161,7 +157,7 @@ class ComplianceStatusDataModelTests {
 
         // Assert
         assertEquals(
-            registrationDate.plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()),
+            registrationInstant.atZone(DateTimeHelper.UK_ZONE).toLocalDate().plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()),
             complianceStatusDataModel.provideLaterDeadline,
         )
     }
@@ -169,12 +165,7 @@ class ComplianceStatusDataModelTests {
     @Test
     fun `fromPropertyCompliance leaves provideLaterDeadline null when the property was occupied after registration`() {
         // Arrange
-        val registrationDate = LocalDate.of(2025, 3, 1)
-        val propertyOwnership =
-            MockLandlordData.createOccupiedPropertyOwnership(
-                createdDate = registrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant(),
-                lastOccupiedDate = registrationDate.plusDays(30),
-            )
+        val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(hasOccupancyBeenUpdated = true)
         val propertyCompliance = PropertyComplianceBuilder().withPropertyOwnership(propertyOwnership).build()
 
         // Act

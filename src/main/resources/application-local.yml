@@ -134,9 +134,6 @@ gov-uk-pay:
 encoded:
   api-url: http://localhost:${server.port}/local/encoded/api/v1
 
-beta-feedback:
-  team-email-address: Team-PRSDB@Softwire.com
-
 features:
   overrides-enabled: true
   feature-flags:

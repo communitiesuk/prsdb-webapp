@@ -139,7 +139,11 @@ class PaymentServiceTests {
     private val journeyId = "journey-123"
     private val userId = "user-123"
     private val returnUrl = "https://example.test/landlord/register-property/payment-return?journeyId=journey-123"
+    private val crossSiteEntryReturnUrl =
+        "https://example.test/cross-site-entry/landlord/register-property/payment-return?journeyId=journey-123"
     private val reactivationReturnUrl = "https://example.test/landlord/reactivate-property/1/payment-return?journeyId=journey-123"
+    private val crossSiteEntryReactivationReturnUrl =
+        "https://example.test/cross-site-entry/landlord/reactivate-property/1/payment-return?journeyId=journey-123"
     private val reactivationQuote =
         PropertyPaymentQuote(amountInPence = 1234, quoteDate = LocalDate.of(2028, 1, 1), renewalDate = LocalDate.of(2028, 6, 1))
     private val email = "landlord@example.com"
@@ -1092,7 +1096,7 @@ class PaymentServiceTests {
             // Arrange
             setUpIncompleteProperty()
             stubGovUkPayCreateMotoPayment()
-            stubPaymentReturnUrl()
+            stubMotoPaymentReturnUrl()
             stubEncodedPayNowOrder()
 
             // Act
@@ -1113,7 +1117,7 @@ class PaymentServiceTests {
             // Arrange
             val incompleteProperty = setUpIncompleteProperty()
             stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
-            stubPaymentReturnUrl()
+            stubMotoPaymentReturnUrl()
             stubEncodedPayNowOrder()
 
             // Act
@@ -1138,7 +1142,7 @@ class PaymentServiceTests {
             // Arrange
             setUpIncompleteProperty()
             stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
-            stubPaymentReturnUrl()
+            stubMotoPaymentReturnUrl()
             stubEncodedPayNowOrder()
 
             // Act
@@ -1158,7 +1162,7 @@ class PaymentServiceTests {
                 "Register your rental property",
                 "new-payment-id",
                 ONE_TIME_TOKEN,
-                returnUrl,
+                crossSiteEntryReturnUrl,
             )
         }
 
@@ -1183,7 +1187,7 @@ class PaymentServiceTests {
                 .thenReturn(createdPayment)
             whenever(mockPaymentReconciliationService.markForCancellation(OTHER_PAYMENT_ID)).thenReturn(PaymentStatus.CANCELLING)
             stubGovUkPayCreateMotoPayment()
-            stubPaymentReturnUrl()
+            stubMotoPaymentReturnUrl()
             stubEncodedPayNowOrder()
 
             // Act
@@ -1217,7 +1221,7 @@ class PaymentServiceTests {
             // Arrange
             setUpIncompleteProperty()
             stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
-            stubPaymentReturnUrl()
+            stubMotoPaymentReturnUrl()
             val orderFailure = EncodedException("Encoded is unavailable")
             whenever(mockEncodedOrderService.createPayNowOrder(any(), any(), any(), any(), any(), any())).thenThrow(orderFailure)
 
@@ -1235,7 +1239,7 @@ class PaymentServiceTests {
             // Arrange
             setUpIncompleteProperty()
             stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
-            stubPaymentReturnUrl()
+            stubMotoPaymentReturnUrl()
             val orderFailure = EncodedException("Encoded is unavailable")
             val markFailure = IllegalStateException("Payment new-payment-id not found")
             whenever(mockEncodedOrderService.createPayNowOrder(any(), any(), any(), any(), any(), any())).thenThrow(orderFailure)
@@ -1380,7 +1384,7 @@ class PaymentServiceTests {
             stubPayingUser()
             stubGovUkPayCreateMotoPayment()
             whenever(mockPropertyOwnershipService.isPropertyOwnershipInactive(PROPERTY_ID)).thenReturn(true)
-            stubReactivationPaymentReturnUrl()
+            stubReactivationMotoPaymentReturnUrl()
             stubEncodedPayNowOrder()
 
             // Act
@@ -1404,7 +1408,7 @@ class PaymentServiceTests {
             val payingUser = stubPayingUser()
             stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
             whenever(mockPropertyOwnershipService.isPropertyOwnershipInactive(PROPERTY_ID)).thenReturn(true)
-            stubReactivationPaymentReturnUrl()
+            stubReactivationMotoPaymentReturnUrl()
             stubEncodedPayNowOrder()
 
             // Act
@@ -1429,7 +1433,7 @@ class PaymentServiceTests {
             stubPayingUser()
             stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
             whenever(mockPropertyOwnershipService.isPropertyOwnershipInactive(PROPERTY_ID)).thenReturn(true)
-            stubReactivationPaymentReturnUrl()
+            stubReactivationMotoPaymentReturnUrl()
             stubEncodedPayNowOrder()
 
             // Act
@@ -1450,7 +1454,7 @@ class PaymentServiceTests {
                 "Reactivate your rental property",
                 "new-payment-id",
                 ONE_TIME_TOKEN,
-                reactivationReturnUrl,
+                crossSiteEntryReactivationReturnUrl,
             )
         }
 
@@ -1476,7 +1480,7 @@ class PaymentServiceTests {
             whenever(mockPaymentReconciliationService.cancelCreatedPaymentForProperty(PROPERTY_ID)).thenReturn(PaymentStatus.CANCELLED)
             stubGovUkPayCreateMotoPayment()
             whenever(mockPropertyOwnershipService.isPropertyOwnershipInactive(PROPERTY_ID)).thenReturn(true)
-            stubReactivationPaymentReturnUrl()
+            stubReactivationMotoPaymentReturnUrl()
             stubEncodedPayNowOrder()
 
             // Act
@@ -1543,7 +1547,7 @@ class PaymentServiceTests {
             stubPayingUser()
             stubGovUkPayCreateMotoPayment(paymentId = "new-payment-id")
             whenever(mockPropertyOwnershipService.isPropertyOwnershipInactive(PROPERTY_ID)).thenReturn(true)
-            stubReactivationPaymentReturnUrl()
+            stubReactivationMotoPaymentReturnUrl()
             val orderFailure = EncodedException("Encoded is unavailable")
             whenever(mockEncodedOrderService.createPayNowOrder(any(), any(), any(), any(), any(), any())).thenThrow(orderFailure)
 
@@ -2309,6 +2313,11 @@ class PaymentServiceTests {
         whenever(mockAbsoluteUrlProvider.buildPropertyRegistrationPaymentReturnUri(eq(journeyId), any())).thenReturn(URI(returnUrl))
     }
 
+    private fun stubMotoPaymentReturnUrl() {
+        stubPaymentReturnUrl()
+        whenever(mockAbsoluteUrlProvider.buildCrossSiteEntryUri(URI(returnUrl))).thenReturn(URI(crossSiteEntryReturnUrl))
+    }
+
     private fun stubGovUkPayCreateMotoPayment(paymentId: String = "new-payment-id") {
         // GOV.UK Pay echoes the requested amount and reference back in the created payment
         whenever(mockGovUkPayClient.createMotoPayment(any())).thenAnswer { invocation ->
@@ -2330,6 +2339,12 @@ class PaymentServiceTests {
     private fun stubReactivationPaymentReturnUrl() {
         whenever(mockAbsoluteUrlProvider.buildPropertyReactivationPaymentReturnUri(eq(PROPERTY_ID), eq(journeyId), any()))
             .thenReturn(URI(reactivationReturnUrl))
+    }
+
+    private fun stubReactivationMotoPaymentReturnUrl() {
+        stubReactivationPaymentReturnUrl()
+        whenever(mockAbsoluteUrlProvider.buildCrossSiteEntryUri(URI(reactivationReturnUrl)))
+            .thenReturn(URI(crossSiteEntryReactivationReturnUrl))
     }
 
     private fun setUpInactivePropertyForCurrentLandlord(): PropertyOwnership {

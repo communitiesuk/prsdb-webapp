@@ -16,6 +16,20 @@ dependencies before starting the application.
 A running docker daemon is also required to run the integration tests, which make use
 of [testcontainers](https://testcontainers.com/).
 
+### Redis configuration
+
+The `default` profile configures standalone Redis using `ELASTICACHE_URL`, `ELASTICACHE_PORT`, optional
+`ELASTICACHE_USERNAME` and `ELASTICACHE_PASSWORD`, with TLS enabled. Local development uses its own standalone settings.
+
+To use cluster mode, retain `default` and the environment profile, add `redis-cluster` to `SPRING_PROFILES_ACTIVE`,
+and set `ELASTICACHE_CLUSTER_NODES` to one or more comma-separated `host:port` seed nodes, without a URI scheme.
+For example:
+
+```shell
+SPRING_PROFILES_ACTIVE=default,integration,redis-cluster
+ELASTICACHE_CLUSTER_NODES=cache.example.test:6379
+```
+
 ### Running multiple worktrees in parallel
 
 The local build can be run from multiple git worktrees simultaneously. Each worktree
@@ -292,6 +306,11 @@ The project uses Flyway to manage migrations. To add a migration, create a new S
 in `src/main/resources/db.migrations` with a name of the form `V<version number>__<migration name>.sql`. The version
 number is in semvar format with underscores separating the major/minor/fix elements. This determines the order in which
 Flyway runs the migrations.
+
+`B2_0_0__baseline.sql` is a
+[baseline migration](https://documentation.red-gate.com/flyway/flyway-concepts/migrations/baseline-migrations)
+representing all the `V1_*` migrations, which new databases run instead of them. New migrations need a version above
+it, starting at `V2_1_0`.
 
 Database migrations <will be/ are> run at deployment time for all non-local deployments. This is done using
 the `flywayMigrate` Gradle task. When developing locally using the `local` profile the migrations will run at

@@ -22,7 +22,6 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipController
 import uk.gov.communities.prsdb.webapp.controllers.UpdatePropertyManagerController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateSuperiorLandlordsController
 import uk.gov.communities.prsdb.webapp.database.entity.License
-import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.BedroomsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.ownership.InitialiseOwnershipUpdateStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.FreeholderSummaryCardHelper
@@ -34,18 +33,12 @@ import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createSuperiorLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createUnoccupiedPropertyOwnership
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockMessageSource
-import java.time.LocalDate
 import java.util.Locale
 
 class PropertyDetailsViewModelTests {
     private val mockMessageSource = MockMessageSource()
 
     private val yamlMessageSource = YamlMessageSource("classpath:messages")
-
-    // A property "occupied when registered" has a lastOccupiedDate matching its registration (created) date.
-    private val occupiedAtRegistrationDate = LocalDate.of(2025, 1, 1)
-    private val occupiedAtRegistrationInstant =
-        occupiedAtRegistrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant()
 
     @Test
     fun `property details section is in the correct order`() {
@@ -418,7 +411,12 @@ class PropertyDetailsViewModelTests {
         // Assert
         assertTrue(viewModel.showSuperiorLandlordSection)
         assertFalse(viewModel.showSuperiorLandlordSectionUpdateLink)
-        assertTrue(viewModel.superiorLandlordNotUsedRows.single().actions.isEmpty())
+        assertTrue(
+            viewModel.superiorLandlordNotUsedRows
+                .single()
+                .actions
+                .isEmpty(),
+        )
     }
 
     @ParameterizedTest
@@ -571,7 +569,12 @@ class PropertyDetailsViewModelTests {
         // Assert
         assertTrue(viewModel.showPropertyManagerSection)
         assertFalse(viewModel.showPropertyManagerUpdateLink)
-        assertTrue(viewModel.propertyManagerNotUsedRows.single().actions.isEmpty())
+        assertTrue(
+            viewModel.propertyManagerNotUsedRows
+                .single()
+                .actions
+                .isEmpty(),
+        )
     }
 
     // TODO PDJB-2016: delete this test when the legacy ownership section is removed.
@@ -663,7 +666,6 @@ class PropertyDetailsViewModelTests {
         val propertyOwnership =
             createOccupiedPropertyOwnership(
                 license = null,
-                lastOccupiedDate = LocalDate.of(2025, 1, 1),
                 licenseProvideLater = true,
             )
 
@@ -686,8 +688,6 @@ class PropertyDetailsViewModelTests {
         val propertyOwnership =
             createOccupiedPropertyOwnership(
                 license = null,
-                createdDate = occupiedAtRegistrationInstant,
-                lastOccupiedDate = occupiedAtRegistrationDate,
                 licenseProvideLater = true,
             )
 
@@ -710,8 +710,7 @@ class PropertyDetailsViewModelTests {
         val propertyOwnership =
             createOccupiedPropertyOwnership(
                 license = null,
-                createdDate = occupiedAtRegistrationInstant,
-                lastOccupiedDate = occupiedAtRegistrationDate.plusDays(30),
+                hasOccupancyBeenUpdated = true,
                 licenseProvideLater = true,
             )
 
@@ -734,8 +733,7 @@ class PropertyDetailsViewModelTests {
         val propertyOwnership =
             createOccupiedPropertyOwnership(
                 license = null,
-                createdDate = occupiedAtRegistrationInstant,
-                lastOccupiedDate = occupiedAtRegistrationDate.plusDays(30),
+                hasOccupancyBeenUpdated = true,
                 licenseProvideLater = true,
             )
 
@@ -834,7 +832,6 @@ class PropertyDetailsViewModelTests {
         val propertyOwnership =
             createOccupiedPropertyOwnership(
                 currentNumHouseholds = 0,
-                lastOccupiedDate = LocalDate.of(2025, 1, 1),
                 tenancyProvideLater = true,
             )
 
@@ -858,8 +855,6 @@ class PropertyDetailsViewModelTests {
         val propertyOwnership =
             createOccupiedPropertyOwnership(
                 currentNumHouseholds = 0,
-                createdDate = occupiedAtRegistrationInstant,
-                lastOccupiedDate = occupiedAtRegistrationDate,
                 tenancyProvideLater = true,
             )
 
@@ -881,8 +876,7 @@ class PropertyDetailsViewModelTests {
         val propertyOwnership =
             createOccupiedPropertyOwnership(
                 currentNumHouseholds = 0,
-                createdDate = occupiedAtRegistrationInstant,
-                lastOccupiedDate = occupiedAtRegistrationDate.plusDays(30),
+                hasOccupancyBeenUpdated = true,
                 tenancyProvideLater = true,
             )
 
@@ -904,8 +898,6 @@ class PropertyDetailsViewModelTests {
         val propertyOwnership =
             createOccupiedPropertyOwnership(
                 currentNumHouseholds = 0,
-                createdDate = occupiedAtRegistrationInstant,
-                lastOccupiedDate = occupiedAtRegistrationDate,
                 tenancyProvideLater = true,
             )
 
@@ -928,8 +920,7 @@ class PropertyDetailsViewModelTests {
         val propertyOwnership =
             createOccupiedPropertyOwnership(
                 currentNumHouseholds = 0,
-                createdDate = occupiedAtRegistrationInstant,
-                lastOccupiedDate = occupiedAtRegistrationDate.plusDays(30),
+                hasOccupancyBeenUpdated = true,
                 tenancyProvideLater = true,
             )
 
@@ -1188,8 +1179,6 @@ class PropertyDetailsViewModelTests {
         val propertyOwnership =
             createOccupiedPropertyOwnership(
                 license = null,
-                lastOccupiedDate = occupiedAtRegistrationDate,
-                createdDate = occupiedAtRegistrationInstant,
                 licenseProvideLater = true,
                 tenancyProvideLater = true,
             )

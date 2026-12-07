@@ -2,7 +2,7 @@ package uk.gov.communities.prsdb.webapp.validation
 
 import java.net.IDN
 
-open class EmailConstraintValidator : PropertyConstraintValidator {
+class EmailConstraintValidator : PropertyConstraintValidator {
     companion object {
         private const val VALID_LOCAL_CHARS = """a-zA-Z0-9.!#$%&'*+/=?^_`{|}~\-"""
         private val EMAIL_REGEX = Regex("^[$VALID_LOCAL_CHARS]+@([^.@][^@\\s]+)$")
@@ -45,13 +45,5 @@ open class EmailConstraintValidator : PropertyConstraintValidator {
         }
 
         return TLD_PART_REGEX.matches(parts.last())
-    }
-}
-
-class OptionalEmailConstraintValidator : EmailConstraintValidator() {
-    override fun isValid(value: Any?): Boolean {
-        if (value == null) return true
-        if (value is String && value.isBlank()) return true
-        return super.isValid(value)
     }
 }
