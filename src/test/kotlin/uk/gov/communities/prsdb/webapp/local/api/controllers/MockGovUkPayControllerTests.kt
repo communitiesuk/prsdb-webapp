@@ -44,6 +44,7 @@ class MockGovUkPayControllerTests {
         failingCallsFromCapture: Int = 0,
         failingCaptureTakesPayment: Boolean = true,
         mockBaseUrl: String = "http://localhost:8080/local/gov-uk-pay",
+        motoApiKey: String = MOTO_API_KEY,
     ) = MockMvcBuilders
         .standaloneSetup(
             MockGovUkPayController(
@@ -51,6 +52,7 @@ class MockGovUkPayControllerTests {
                 cardEntryDelaySeconds,
                 failingCallsFromCapture,
                 failingCaptureTakesPayment,
+                motoApiKey,
                 objectMapper,
                 mockPaymentRepository,
             ),
@@ -684,6 +686,91 @@ class MockGovUkPayControllerTests {
             .andExpect(jsonPath("$.state.status").value("success"))
     }
 
+    @Test
+    fun `searching payments returns the total of successful Visa payments created in the date range for the online account`() {
+        // Arrange
+        val capturedPaymentId = createCapturablePaymentAndGetId()
+        mvc.perform(post("/local/gov-uk-pay/v1/payments/$capturedPaymentId/capture"))
+        createPaymentAndGetId()
+
+        // Act, Assert
+        mvc
+            .perform(
+                get("/local/gov-uk-pay/v1/payments")
+                    .header("Authorization", "Bearer online-api-key")
+                    .param("state", "success")
+                    .param("card_brand", "visa")
+                    .param("from_date", "2000-01-01T00:00:00Z")
+                    .param("to_date", "2100-01-01T00:00:00Z")
+                    .param("display_size", "1"),
+            ).andExpect(status().isOk)
+            .andExpect(jsonPath("$.total").value(1))
+            .andExpect(jsonPath("$.count").value(1))
+            .andExpect(jsonPath("$.results[0].payment_id").value(capturedPaymentId))
+    }
+
+    @Test
+    fun `searching payments counts no payments created outside the date range or paid with another card brand`() {
+        // Arrange
+        val capturedPaymentId = createCapturablePaymentAndGetId()
+        mvc.perform(post("/local/gov-uk-pay/v1/payments/$capturedPaymentId/capture"))
+
+        // Act, Assert
+        mvc
+            .perform(get("/local/gov-uk-pay/v1/payments").param("state", "success").param("card_brand", "master-card"))
+            .andExpect(jsonPath("$.total").value(0))
+        mvc
+            .perform(get("/local/gov-uk-pay/v1/payments").param("state", "success").param("to_date", "2000-01-01T00:00:00Z"))
+            .andExpect(jsonPath("$.total").value(0))
+    }
+
+    @Test
+    fun `searching payments returns links to the current, first, last and next pages with the search parameters`() {
+        // Arrange
+        repeat(2) {
+            val capturedPaymentId = createCapturablePaymentAndGetId()
+            mvc.perform(post("/local/gov-uk-pay/v1/payments/$capturedPaymentId/capture"))
+        }
+
+        // Act, Assert
+        mvc
+            .perform(get("/local/gov-uk-pay/v1/payments").param("state", "success").param("display_size", "1"))
+            .andExpect(jsonPath("$.total").value(2))
+            .andExpect(
+                jsonPath("$._links.self.href")
+                    .value("http://localhost:8080/local/gov-uk-pay/v1/payments?state=success&display_size=1&page=1"),
+            ).andExpect(jsonPath("$._links.first_page.href").value(matchesPattern(".*\\?state=success&display_size=1&page=1$")))
+            .andExpect(jsonPath("$._links.last_page.href").value(matchesPattern(".*&page=2$")))
+            .andExpect(jsonPath("$._links.next_page.href").value(matchesPattern(".*&page=2$")))
+            .andExpect(jsonPath("$._links.prev_page").doesNotExist())
+    }
+
+    @Test
+    fun `searching payments with the MOTO API key only counts payments saved as MOTO`() {
+        // Arrange
+        whenever(mockPaymentRepository.findAll()).thenReturn(
+            listOf(
+                createPayment(
+                    paymentId = "online-payment",
+                    status = PaymentStatus.SUCCEEDED,
+                    paymentCreatedAt = Instant.parse("2032-03-01T09:00:00Z"),
+                ),
+                createPayment(
+                    paymentId = "moto-payment",
+                    status = PaymentStatus.SUCCEEDED,
+                    paymentCreatedAt = Instant.parse("2032-03-01T09:00:00Z"),
+                    isMoto = true,
+                ),
+            ),
+        )
+
+        // Act, Assert
+        mvc
+            .perform(get("/local/gov-uk-pay/v1/payments").header("Authorization", "Bearer $MOTO_API_KEY").param("state", "success"))
+            .andExpect(jsonPath("$.total").value(1))
+            .andExpect(jsonPath("$.results[0].payment_id").value("moto-payment"))
+    }
+
     private fun createSavedPayment(status: PaymentStatus) =
         createPayment(
             paymentId = SAVED_PAYMENT_ID,
@@ -695,5 +782,6 @@ class MockGovUkPayControllerTests {
 
     companion object {
         private const val SAVED_PAYMENT_ID = "saved-payment"
+        private const val MOTO_API_KEY = "moto-api-key" // pragma: allowlist secret
     }
 }

@@ -11,11 +11,11 @@ The system operator metrics page (`/system-operator/metrics`) shows a single sum
 - **Cost metrics** — account-wide AWS costs from Cost Explorer (`CostExplorerMetricsService`), described
   below. Cost per transaction combines the Cost Explorer cost with the Plausible transaction count.
 - **Infrastructure metrics** — from Amazon CloudWatch (`CloudWatchMetricsService`), described below.
-- **Payment metrics** — payment counts and amounts from the `payment` table (`PaymentMetricsService`),
-  described below.
+- **Payment metrics** — payment counts and amounts from the `payment` table, and successful payments by card
+  type from the GOV.UK Pay search payments API (`PaymentMetricsService`), described below.
 
 The page (`MetricsController`) shows no rows until the operator submits a **reporting period** (From/To
-dates); on submit, six metric queries are run for that period and their results are rendered as one
+dates); on submit, seven metric queries are run for that period and their results are rendered as one
 combined summary list (`getMetricRows`). Counts are formatted as integers, durations via
 `MetricsDurationHelper`, rates/utilisations as `0.00%`, ElastiCache ECPU consumption as a numeric
 `0.00` count, and payment amounts as `£0.00`. Any value that is missing — or whose upstream call failed — renders as **"No data"**
@@ -23,7 +23,7 @@ rather than erroring the page. Row labels come from `messages/metrics.yml` (`met
 
 ## Dashboard rows
 
-The summary list contains 23 rows, in display order:
+The summary list contains 31 rows, in display order:
 
 | # | Dashboard label | Source | Derivation |
 |---|-----------------|--------|------------|
@@ -50,6 +50,7 @@ The summary list contains 23 rows, in display order:
 | 21 | Number of failed payments | Database (`PaymentMetricsService`) | Payments started in the period with status `FAILED`, including abandoned payments. See below. |
 | 22 | Total value of successful payments | Database (`PaymentMetricsService`) | Sum of the amounts of the successful payments; `£0.00` when there are none. |
 | 23 | Average value of successful payments | Database (`PaymentMetricsService`) | Mean amount of the successful payments; **No data** when there are none. |
+| 24–31 | Number of successful payments by card type: Visa, Mastercard, American Express, Maestro, Diners Club, Discover, JCB, UnionPay | GOV.UK Pay search payments API (`PaymentMetricsService.getSuccessfulPaymentCountsByCardBrand`) | Payments started in the period that GOV.UK Pay reports as `success` with that card brand, online and MOTO accounts combined. See [Payments by card type](#payments-by-card-type). |
 
 > **Completion rates** use visitors for landlord and local council user registration but page views for
 > property registration, because a single landlord may register multiple properties. This is surfaced on
@@ -273,3 +274,22 @@ Each payment is counted by its stored `PaymentStatus`:
 The total value is the sum of the successful payments' amounts (`£0.00` when there are none), and the
 average is their mean amount (**No data** when there are none). Amounts are pro-rated, so they vary by
 payment.
+
+### Payments by card type
+
+We don't store the card brand, so these rows come from the GOV.UK Pay search payments API
+(`GovUkPayClient.countPayments`). For each of GOV.UK Pay's 8 card brands and each account (online and
+MOTO), the service searches for `state=success` payments created in the period with `display_size=1`
+and reads the response's `total`, so each refresh makes 16 calls. GOV.UK Pay's `to_date` is exclusive
+and only accurate to the second, so the period's end is rounded down to the second and one second is
+added. Rate-limited calls are retried. If any call fails, the service logs a warning and all 8 rows
+show **"No data"**, rather than a partial breakdown.
+
+These counts can differ slightly from **Number of successful payments**:
+
+- GOV.UK Pay reports a captured payment as successful even when we've stored it as
+  `MANUAL_INTERVENTION`.
+- GOV.UK Pay's search results are eventually consistent, so a very recent payment may be missing.
+
+Locally, GOV.UK Pay is served by `MockGovUkPayController`, which pays every payment with a Visa card and
+treats requests made with the MOTO API key as searches of the MOTO account.

@@ -10,6 +10,7 @@ import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientException
 import org.springframework.web.client.RestClientResponseException
 import org.springframework.web.client.body
+import uk.gov.communities.prsdb.webapp.constants.enums.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.exceptions.GovUkPayException
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
@@ -18,7 +19,12 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreate
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatedPayment
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayErrorResponse
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPayment
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPaySearchPaymentsResponse
 import java.time.Duration
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 /**
  * API reference: https://docs.payments.service.gov.uk/api_reference/
@@ -109,6 +115,35 @@ class GovUkPayClient(
                 throw retryException
             }
         }
+
+    // Search payments: https://docs.payments.service.gov.uk/api_reference/search_payments_reference/
+    // from is inclusive and to is exclusive
+    fun countPayments(
+        state: GovUkPayPaymentStatus,
+        cardBrand: GovUkPayCardBrand,
+        from: Instant,
+        to: Instant,
+        account: GovUkPayAccount = GovUkPayAccount.ONLINE,
+    ): Int =
+        sendWithRateLimitRetries {
+            clientFor(account)
+                .get()
+                .uri { uriBuilder ->
+                    uriBuilder
+                        .path("/v1/payments")
+                        .queryParam("state", state.name.lowercase())
+                        .queryParam("card_brand", cardBrand.apiValue)
+                        .queryParam("from_date", formatSearchDate(from))
+                        .queryParam("to_date", formatSearchDate(to))
+                        .queryParam("display_size", 1)
+                        .build()
+                }.accept(MediaType.APPLICATION_JSON)
+                .retrieve()
+                .body<GovUkPaySearchPaymentsResponse>()
+        }?.total ?: throw GovUkPayException("GOV.UK Pay search payments response had no body")
+
+    // GOV.UK Pay only accepts search dates to the second
+    private fun formatSearchDate(instant: Instant): String = DateTimeFormatter.ISO_INSTANT.format(instant.truncatedTo(ChronoUnit.SECONDS))
 
     private fun postCreatePayment(
         client: RestClient,

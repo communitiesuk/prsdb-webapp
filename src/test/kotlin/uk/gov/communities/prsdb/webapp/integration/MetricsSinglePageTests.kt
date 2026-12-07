@@ -7,13 +7,16 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
 import org.springframework.test.context.bean.override.mockito.MockitoBean
+import uk.gov.communities.prsdb.webapp.clients.GovUkPayClient
 import uk.gov.communities.prsdb.webapp.clients.PlausibleClient
+import uk.gov.communities.prsdb.webapp.constants.enums.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_CONFIRMATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_START_PAGE_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController.Companion.PROPERTY_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.MetricsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.dataModels.plausible.PlausibleQuery
 import uk.gov.communities.prsdb.webapp.models.dataModels.plausible.PlausibleQueryResponse
 import uk.gov.communities.prsdb.webapp.models.dataModels.plausible.PlausibleResultRow
@@ -25,8 +28,21 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
     @MockitoBean
     private lateinit var plausibleClient: PlausibleClient
 
+    @MockitoBean
+    private lateinit var govUkPayClient: GovUkPayClient
+
     @BeforeEach
     fun setUp() {
+        whenever(govUkPayClient.countPayments(any(), any(), any(), any(), any())).thenAnswer { invocation ->
+            val cardBrand = invocation.arguments[1] as GovUkPayCardBrand
+            val account = invocation.arguments[4] as GovUkPayAccount
+            when {
+                cardBrand == GovUkPayCardBrand.VISA && account == GovUkPayAccount.ONLINE -> 2
+                cardBrand == GovUkPayCardBrand.VISA && account == GovUkPayAccount.MOTO -> 1
+                cardBrand == GovUkPayCardBrand.MASTER_CARD && account == GovUkPayAccount.ONLINE -> 1
+                else -> 0
+            }
+        }
         whenever(plausibleClient.query(any())).thenAnswer { invocation ->
             val query = invocation.arguments[0] as PlausibleQuery
             if (query.dimensions.isEmpty()) {
@@ -177,6 +193,21 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         assertThat(reloadedPage.metricsList.rowValue(20)).hasText("2")
         assertThat(reloadedPage.metricsList.rowValue(21)).hasText("£162.50")
         assertThat(reloadedPage.metricsList.rowValue(22)).hasText("£54.17")
+    }
+
+    @Test
+    fun `the 2032 payments cohort renders the successful payments by card type rows from the GOV UK Pay stub`(page: Page) {
+        val metricsPage = navigator.goToMetricsPage()
+
+        metricsPage.submitDateRange("1", "1", "2032", "31", "12", "2032")
+
+        val reloadedPage = assertPageIs(page, MetricsPage::class)
+        assertThat(reloadedPage.metricsList.rowKey(23)).containsText("Number of successful payments by card type: Visa")
+        assertThat(reloadedPage.metricsList.rowValue(23)).hasText("3")
+        assertThat(reloadedPage.metricsList.rowKey(24)).containsText("Number of successful payments by card type: Mastercard")
+        assertThat(reloadedPage.metricsList.rowValue(24)).hasText("1")
+        assertThat(reloadedPage.metricsList.rowKey(30)).containsText("Number of successful payments by card type: UnionPay")
+        assertThat(reloadedPage.metricsList.rowValue(30)).hasText("0")
     }
 
     @Test
