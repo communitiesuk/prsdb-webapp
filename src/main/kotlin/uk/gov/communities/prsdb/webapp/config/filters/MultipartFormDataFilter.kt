@@ -43,6 +43,7 @@ class MultipartFormDataFilter(
             // So the error may be thrown by getCsrfTokenDetails, or later filters/controller code that will bubble up here
             if (!isCausedByMalformedMultipartStream(ex) || response.isCommitted) throw ex
             response.sendError(HttpServletResponse.SC_BAD_REQUEST)
+            println("Malformed MultipartFormData: ${ex.message}")
         }
     }
 
