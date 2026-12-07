@@ -13,6 +13,7 @@ data class JourneyMapManifest(
     val dependencies: List<ManifestDependency> = emptyList(),
     val arrows: List<ManifestArrow> = emptyList(),
     val entries: List<ManifestEntry> = emptyList(),
+    val unlistedLinks: List<ManifestLink> = emptyList(),
 )
 
 @Serializable
@@ -49,6 +50,8 @@ data class ManifestNode(
         const val PAGE = "page"
         const val DECISION = "decision"
         const val TERMINAL = "terminal"
+        const val JOURNEY = "journey"
+        const val SHARED = "shared"
         const val ORIGIN_MAIN = "main"
         const val ORIGIN_CHANGE = "change"
     }
@@ -124,4 +127,12 @@ data class ManifestArrow(
 data class ManifestEntry(
     val node: String,
     val label: String,
+)
+
+// A link from a site map page to a local page the site map does not include
+@Serializable
+data class ManifestLink(
+    val from: String,
+    val href: String,
+    val text: String,
 )

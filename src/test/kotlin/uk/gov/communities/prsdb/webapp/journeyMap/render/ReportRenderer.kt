@@ -2,12 +2,13 @@ package uk.gov.communities.prsdb.webapp.journeyMap.render
 
 import uk.gov.communities.prsdb.webapp.journeyMap.model.JourneyMapManifest
 import uk.gov.communities.prsdb.webapp.journeyMap.model.ManifestNode
+import uk.gov.communities.prsdb.webapp.journeyMap.siteMap.SiteMap
 
 class ReportRenderer {
     fun render(manifest: JourneyMapManifest): String =
         buildString {
             val pages = manifest.nodes.filter { it.kind != ManifestNode.DECISION }
-            appendLine("# ${manifest.journey.title} journey map report")
+            appendLine("# ${SiteMap.mapTitle(manifest.journey)} report")
             appendLine()
             appendLine(ReadmeRenderer.summaryLine(manifest))
             appendLine()
@@ -47,6 +48,19 @@ class ReportRenderer {
                 appendLine("| Node | Variants not captured |")
                 appendLine("|------|-----------------------|")
                 capped.forEach { appendLine("| ${cell(it.id)} | ${it.skippedVariants} |") }
+            }
+            if (manifest.unlistedLinks.isNotEmpty()) {
+                appendLine()
+                appendLine("## Linked pages not in the site map")
+                appendLine()
+                appendLine(
+                    "Local pages linked from the site map that it does not include. Add any that should be mapped to " +
+                        "`SiteMapDescriptors`.",
+                )
+                appendLine()
+                appendLine("| From | Link | Text |")
+                appendLine("|------|------|------|")
+                manifest.unlistedLinks.forEach { appendLine("| ${cell(it.from)} | ${cell(it.href)} | ${cell(it.text)} |") }
             }
             appendRoutingCode(manifest)
             if (manifest.dependencies.isNotEmpty()) {

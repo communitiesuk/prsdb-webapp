@@ -1,5 +1,6 @@
 package uk.gov.communities.prsdb.webapp.journeyMap.render
 
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import uk.gov.communities.prsdb.webapp.journeyMap.model.JourneyInfo
@@ -9,6 +10,7 @@ import uk.gov.communities.prsdb.webapp.journeyMap.model.ManifestCondition
 import uk.gov.communities.prsdb.webapp.journeyMap.model.ManifestDependency
 import uk.gov.communities.prsdb.webapp.journeyMap.model.ManifestError
 import uk.gov.communities.prsdb.webapp.journeyMap.model.ManifestGap
+import uk.gov.communities.prsdb.webapp.journeyMap.model.ManifestLink
 import uk.gov.communities.prsdb.webapp.journeyMap.model.ManifestNode
 import uk.gov.communities.prsdb.webapp.journeyMap.model.ManifestVariant
 
@@ -102,5 +104,16 @@ class MarkdownRenderersTests {
         val report = ReportRenderer().render(manifest)
 
         assertTrue(report.contains("| landlord-type | 3 |"), report)
+    }
+
+    @Test
+    fun `the report lists local links to pages the site map does not include`() {
+        val withUnlistedLinks = manifest.copy(unlistedLinks = listOf(ManifestLink("dashboard", "/landlord/somewhere", "Somewhere")))
+
+        val report = ReportRenderer().render(withUnlistedLinks)
+
+        assertTrue(report.contains("## Linked pages not in the site map"), report)
+        assertTrue(report.contains("| dashboard | /landlord/somewhere | Somewhere |"), report)
+        assertFalse(ReportRenderer().render(manifest).contains("## Linked pages not in the site map"))
     }
 }

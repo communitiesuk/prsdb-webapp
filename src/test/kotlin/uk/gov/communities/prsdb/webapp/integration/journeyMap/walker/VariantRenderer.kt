@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.integration.journeyMap.walker
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.options.ScreenshotType
 import uk.gov.communities.prsdb.webapp.journeyMap.render.MermaidRenderer
+import uk.gov.communities.prsdb.webapp.journeyMap.siteMap.CapturedImages
 import java.awt.Color
 import java.awt.RenderingHints
 import java.awt.image.BufferedImage
@@ -10,12 +11,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import javax.imageio.ImageIO
 import kotlin.math.min
-
-data class CapturedImages(
-    val image: String?,
-    val thumbnail: String?,
-    val mobileImage: String?,
-)
 
 fun interface VariantRenderer {
     fun capture(
