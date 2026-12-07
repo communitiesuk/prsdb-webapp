@@ -1,5 +1,6 @@
 package uk.gov.communities.prsdb.webapp.models.requestModels.formModels
 
+import jakarta.validation.Validation
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Named
@@ -158,6 +159,65 @@ class UploadCertificateFormModelTests {
     }
 
     @Test
+    fun `a metadata-only submission with valid metadata fails validation as an unsuccessful upload`() {
+        val model =
+            bindToGasSafetyFormModel(
+                mapOf(
+                    "name" to "certificate.pdf",
+                    "contentType" to "application/pdf",
+                    "contentLength" to "1000",
+                ),
+            )
+
+        val violations = validator.validate(model)
+
+        assertEquals(listOf("forms.uploadCertificate.error.unsuccessfulUpload"), violations.map { it.message })
+    }
+
+    @Test
+    fun `a metadata-only submission for a file that is too big fails validation as too big`() {
+        val model =
+            bindToGasSafetyFormModel(
+                mapOf(
+                    "name" to "certificate.pdf",
+                    "contentType" to "application/pdf",
+                    "contentLength" to (UploadCertificateFormModel.maxContentLength.toLong() + 1).toString(),
+                    "isUserSubmittedMetadataOnly" to "true",
+                ),
+            )
+
+        val violations = validator.validate(model)
+
+        assertEquals(listOf("forms.uploadCertificate.error.tooBig"), violations.map { it.message })
+    }
+
+    @Test
+    fun `the page data from a successfully uploaded file passes validation`() {
+        val uploadedFileModel =
+            UploadCertificateFormModel.fromUploadedFile(
+                MockFileItemInput(name = "certificate.pdf", contentType = "application/pdf"),
+                1000L,
+                false,
+            )
+
+        val model = bindToGasSafetyFormModel(uploadedFileModel.toPageData())
+
+        assertFalse(model.isUserSubmittedMetadataOnly)
+        assertTrue(validator.validate(model).isEmpty())
+    }
+
+    @Test
+    fun `a submitted fileUploadId is not bound to the form model`() {
+        val binder = WebDataBinder(GasSafetyUploadCertificateFormModel())
+        binder.bind(MutablePropertyValues(mapOf("name" to "certificate.pdf", "fileUploadId" to "123")))
+
+        val boundPropertyNames = (binder.target as GasSafetyUploadCertificateFormModel).toPageData().keys
+
+        assertFalse(binder.bindingResult.hasErrors())
+        assertFalse("fileUploadId" in boundPropertyNames)
+    }
+
+    @Test
     fun `maxFileSizeBytes in javascript matches max size in UploadCertificateFormModel`() {
         val constantsJsonString = File("src/main/js/fileUploadConstants.json").readText()
         val jsConstants = Json.decodeFromString<Map<String, Double>>(constantsJsonString)
@@ -168,7 +228,15 @@ class UploadCertificateFormModelTests {
         assertEquals(ktMaxSizeMB, jsMaxSizeMB, "File size limits must match between Kotlin and JavaScript")
     }
 
+    private fun bindToGasSafetyFormModel(formData: Map<String, Any?>): GasSafetyUploadCertificateFormModel {
+        val binder = WebDataBinder(GasSafetyUploadCertificateFormModel())
+        binder.bind(MutablePropertyValues(formData))
+        return binder.target as GasSafetyUploadCertificateFormModel
+    }
+
     companion object {
+        private val validator = Validation.buildDefaultValidatorFactory().validator
+
         @JvmStatic
         private fun provideUppercaseSupportedFileTypes() =
             listOf(

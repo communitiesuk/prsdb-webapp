@@ -61,7 +61,8 @@ open class UploadCertificateFormModel : FormModel {
 
     fun isContentLengthValid() = name.isBlank() || !isFileTypeValid() || contentLength <= maxContentLength
 
-    fun isUploadSuccessfulOrInvalid() = !hasUploadFailed
+    // A metadata-only submission never uploads a file, so it can only be used to show the earlier validation errors
+    fun isUploadSuccessfulOrInvalid() = !hasUploadFailed && !isUserSubmittedMetadataOnly
 
     companion object {
         private val validExtensions = listOf("pdf", "png", "jpeg", "jpg")
