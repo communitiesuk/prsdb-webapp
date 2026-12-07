@@ -289,7 +289,17 @@ blue and to it in purple, and hovering an item in its "Leads to" or "Reached fro
 | `-PjourneyMapVerbose`             | false   | Set to `true` to print the route taken by each walk through the journey. |
 
 `./gradlew journeyMapSmoke` walks the same journeys without screenshots and fails if any page or branch can no longer
-be reached. Journeys are mapped with the feature flags set in the first document of the main `application.yml`.
+be reached. Journeys are mapped with the feature flags set in the first document of the main `application.yml`, with
+the flags in `GoLiveFeatureFlags` switched on, as they will be when the service goes live. Pages only reached with one
+of those flags off are listed as retired steps in `JourneyMapRegistry` and left off the maps.
+
+The same tasks also draw a site map of the landlord-facing and public pages that are not part of a journey, such as the
+dashboard, property details, your details, cookies and the error pages, in `build/journey-maps/siteMap/`. Use
+`-PjourneyMap=siteMap` to draw only the site map. `SiteMapDescriptors` lists the pages and the data states each is
+captured in, such as a landlord with no properties or an organisation; each tab of a page is captured as its own
+version. Links in a page's content are drawn as arrows to the pages they open, or to a node for the journey they start,
+which opens that journey's map. Links in the header and footer are drawn once, from an "Every page" node. Other local
+pages that the site map pages link to are listed in its `report.md`, so the page list can be extended.
 
 To map another journey, add a `JourneyDescriptor` to `JourneyDescriptors`. Set `startsFromLink` when the journey is
 entered by following a link on the page that `start` opens, such as a change link on a details page; the journey is then
