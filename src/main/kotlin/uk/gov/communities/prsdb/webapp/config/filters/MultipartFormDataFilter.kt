@@ -30,11 +30,11 @@ class MultipartFormDataFilter(
         response: HttpServletResponse,
         chain: FilterChain,
     ) {
-        val upload = JakartaServletFileUpload()
-        val multipartItemIterator = upload.getItemIterator(multipartRequest)
-        multipartRequest.setAttribute(ITERATOR_ATTRIBUTE, multipartItemIterator)
-
         try {
+            val upload = JakartaServletFileUpload()
+            val multipartItemIterator = upload.getItemIterator(multipartRequest)
+            multipartRequest.setAttribute(ITERATOR_ATTRIBUTE, multipartItemIterator)
+
             val tokenDetails = getCsrfTokenDetails(multipartRequest, response, multipartItemIterator)
 
             chain.doFilter(CsrfProvidingRequestWrapper(multipartRequest, tokenDetails), response)
