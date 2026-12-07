@@ -64,4 +64,21 @@ class LinkClassifierTests {
             classifier.classify("http://localhost:8080/landlord/somewhere-else", current),
         )
     }
+
+    @Test
+    fun `pages that are not link targets are never matched`() {
+        val errorPage = SitePage("accessDenied", "Access denied", "/landlord/property-details/1/update-epc", 403, linkable = false)
+        val withErrorPage =
+            LinkClassifier(
+                "http://localhost:8080",
+                listOf(errorPage),
+                listOf(JourneyRef("updateEpc", "Update EPC", "/landlord/property-details/1/update-epc")),
+                emptyList(),
+            )
+
+        assertEquals(
+            LinkTarget.Journey("updateEpc"),
+            withErrorPage.classify("http://localhost:8080/landlord/property-details/1/update-epc", current),
+        )
+    }
 }

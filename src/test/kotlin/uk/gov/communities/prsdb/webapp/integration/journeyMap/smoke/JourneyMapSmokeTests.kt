@@ -6,6 +6,7 @@ import uk.gov.communities.prsdb.webapp.integration.journeyMap.JourneyMapHarness
 import uk.gov.communities.prsdb.webapp.integration.journeyMap.JourneyMapSettings
 import uk.gov.communities.prsdb.webapp.integration.journeyMap.output.JourneyMapGenerator
 import uk.gov.communities.prsdb.webapp.integration.journeyMap.registry.JourneyMapRegistry
+import uk.gov.communities.prsdb.webapp.integration.journeyMap.siteMap.SiteMapGenerator
 import kotlin.test.assertTrue
 
 class JourneyMapSmokeTests : JourneyMapHarness() {
@@ -20,6 +21,11 @@ class JourneyMapSmokeTests : JourneyMapHarness() {
             println("[journey-map] ${result.summary}")
             problems += result.problems
             usedScenarioOptions += result.usedScenarioOptions
+        }
+        if (settings.includesSiteMap) {
+            val result = SiteMapGenerator(this, page, settings).generate(writeOutput = false)
+            println("[journey-map] ${result.summary}")
+            problems += result.problems
         }
         if (settings.journeys == null) {
             val allOptions = JourneyMapRegistry.scenarios.flatMap { scenario -> scenario.options.map { "${scenario.name}: ${it.label}" } }

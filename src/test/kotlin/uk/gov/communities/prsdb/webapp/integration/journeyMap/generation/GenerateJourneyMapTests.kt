@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test
 import uk.gov.communities.prsdb.webapp.integration.journeyMap.JourneyMapHarness
 import uk.gov.communities.prsdb.webapp.integration.journeyMap.JourneyMapSettings
 import uk.gov.communities.prsdb.webapp.integration.journeyMap.output.JourneyMapGenerator
+import uk.gov.communities.prsdb.webapp.integration.journeyMap.siteMap.SiteMapGenerator
+import uk.gov.communities.prsdb.webapp.journeyMap.siteMap.SiteMap
 import kotlin.test.assertTrue
 
 class GenerateJourneyMapTests : JourneyMapHarness() {
@@ -17,6 +19,12 @@ class GenerateJourneyMapTests : JourneyMapHarness() {
             val result = generator.generate(descriptor)
             println("[journey-map] ${result.summary}")
             println("[journey-map] Open ${settings.outputDir.resolve(descriptor.name).resolve("index.html").toAbsolutePath()}")
+            if (settings.strict) problems += result.problems
+        }
+        if (settings.includesSiteMap) {
+            val result = SiteMapGenerator(this, page, settings).generate()
+            println("[journey-map] ${result.summary}")
+            println("[journey-map] Open ${settings.outputDir.resolve(SiteMap.NAME).resolve("index.html").toAbsolutePath()}")
             if (settings.strict) problems += result.problems
         }
         assertTrue(problems.isEmpty(), problems.joinToString("\n"))

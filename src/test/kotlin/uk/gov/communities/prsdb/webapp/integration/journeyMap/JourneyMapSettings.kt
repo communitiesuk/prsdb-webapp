@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.integration.journeyMap
 
 import uk.gov.communities.prsdb.webapp.integration.journeyMap.descriptors.JourneyDescriptor
 import uk.gov.communities.prsdb.webapp.integration.journeyMap.descriptors.JourneyDescriptors
+import uk.gov.communities.prsdb.webapp.journeyMap.siteMap.SiteMap
 import java.nio.file.Path
 import java.nio.file.Paths
 
@@ -18,11 +19,13 @@ data class JourneyMapSettings(
     val maxVariantsPerPage: Int,
     val verbose: Boolean,
 ) {
+    val includesSiteMap get() = journeys == null || SiteMap.NAME in journeys
+
     fun selectedDescriptors(): List<JourneyDescriptor> {
         val selected = JourneyDescriptors.all.filter { journeys == null || it.name in journeys }
-        val unknown = journeys.orEmpty() - JourneyDescriptors.all.map { it.name }.toSet()
+        val unknown = journeys.orEmpty() - JourneyDescriptors.all.map { it.name }.toSet() - SiteMap.NAME
         require(unknown.isEmpty()) {
-            "Unknown journeys $unknown. Known journeys: ${JourneyDescriptors.all.joinToString { it.name }}"
+            "Unknown journeys $unknown. Known journeys: ${SiteMap.NAME}, ${JourneyDescriptors.all.joinToString { it.name }}"
         }
         return selected
     }

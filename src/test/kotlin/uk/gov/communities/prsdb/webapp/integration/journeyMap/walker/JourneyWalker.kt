@@ -11,6 +11,7 @@ import uk.gov.communities.prsdb.webapp.journeyMap.discovery.PageSnapshot
 import uk.gov.communities.prsdb.webapp.journeyMap.introspection.IntrospectionResponse
 import uk.gov.communities.prsdb.webapp.journeyMap.server.JourneyIntrospectionObserver
 import uk.gov.communities.prsdb.webapp.journeyMap.server.JourneyMapSessionController
+import uk.gov.communities.prsdb.webapp.journeyMap.siteMap.SitePageSnapshot
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.function.Predicate
@@ -78,6 +79,13 @@ class JourneyWalker(
     }
 
     fun discover(): PageSnapshot = PageSnapshot.fromJson(page.evaluate(DISCOVER_SCRIPT) as String)
+
+    fun discoverSitePage(): SitePageSnapshot = json.decodeFromString(page.evaluate(SITE_MAP_PAGE_SCRIPT) as String)
+
+    fun selectTab(id: String) {
+        page.locator("a.govuk-tabs__tab[href='#$id']").click()
+        page.locator("#$id").waitFor()
+    }
 
     fun signature(): String {
         val digest = MessageDigest.getInstance("SHA-256").digest((page.evaluate(SIGNATURE_SCRIPT) as String).toByteArray())
@@ -169,6 +177,7 @@ class JourneyWalker(
         private val json = Json { ignoreUnknownKeys = true }
 
         private val DISCOVER_SCRIPT = resource("journey-map/discover-page.js")
+        private val SITE_MAP_PAGE_SCRIPT = resource("journey-map/site-map-page.js")
         private val SIGNATURE_SCRIPT = resource("journey-map/page-signature.js")
         private val STRUCTURE_SCRIPT =
             """

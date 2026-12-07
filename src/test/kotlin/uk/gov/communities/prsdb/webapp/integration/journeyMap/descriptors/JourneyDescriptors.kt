@@ -65,7 +65,7 @@ import uk.gov.communities.prsdb.webapp.journeyMap.discovery.SeededAddress
 object JourneyDescriptors {
     private const val PROPERTY_OWNERSHIP_ID = 1L
     private const val INACTIVE_PROPERTY_ID = 52L
-    private const val LOCAL_SEED = "data-local.sql"
+    private const val LOCAL_SEED = SharedSeeds.LOCAL_SEED
     private const val PROPERTY_WITHOUT_LETTING_AGENT_ID = 4L
     private const val PROPERTY_WITH_PENDING_INVITATIONS_ID = 13L
     private const val JOINT_PROPERTY_ID = 2L
@@ -90,12 +90,9 @@ object JourneyDescriptors {
     // This postcode has both registered and unregistered addresses, so selecting each one reaches every branch
     private val registeredAndUnregisteredAddresses = SeededAddress("AA3 1AB", "Slate House")
 
-    // Name and date of birth can only be changed by landlords whose identity was not verified through One Login
-    private val unverifiedLandlordSeeds = listOf(LOCAL_SEED, "journey-map/seeds/landlord-unverified.sql")
-    private val organisationAdminSeeds =
-        listOf(LOCAL_SEED, "data-overlay-mockuser-is-not-a-landlord.sql", "journey-map/seeds/mockuser-is-org-admin.sql")
-    private val organisationIsTrust =
-        StartingPoint("Organisation is a trust", organisationAdminSeeds + "journey-map/seeds/organisation-is-trust.sql")
+    private val unverifiedLandlordSeeds = SharedSeeds.unverifiedLandlord
+    private val organisationAdminSeeds = SharedSeeds.organisationAdmin
+    private val organisationIsTrust = StartingPoint("Organisation is a trust", SharedSeeds.organisationIsTrust)
 
     val all =
         listOf(

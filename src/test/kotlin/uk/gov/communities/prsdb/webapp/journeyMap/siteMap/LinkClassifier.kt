@@ -7,6 +7,8 @@ data class SitePage(
     val title: String,
     val route: String,
     val expectedStatus: Int = 200,
+    // Error pages are reached by a status, not a link, and their routes can lie inside journeys
+    val linkable: Boolean = true,
 )
 
 data class JourneyRef(
@@ -38,7 +40,7 @@ class LinkClassifier(
     private val ignoredPrefixes: List<String>,
 ) {
     private val host = URI(origin).authority
-    private val pagePatterns = pages.map { it.id to RoutePattern(it.route) }
+    private val pagePatterns = pages.filter { it.linkable }.map { it.id to RoutePattern(it.route) }
     private val journeyPatterns = journeys.map { it.name to RoutePattern.journey(it.basePath) }
 
     fun classify(
