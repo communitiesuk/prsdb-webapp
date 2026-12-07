@@ -1,5 +1,7 @@
 package uk.gov.communities.prsdb.webapp.journeys
 
+import jakarta.validation.Validation
+import jakarta.validation.constraints.NotNull
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -8,13 +10,17 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.http.HttpStatus
 import org.springframework.validation.BindingResult
+import org.springframework.validation.beanvalidation.SpringValidatorAdapter
+import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.exceptions.JourneyInitialisationException
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.FormModel
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysFalseValidator
@@ -25,6 +31,17 @@ import kotlin.test.assertSame
 class JourneyStepTests {
     class TestFormModel : FormModel {
         var field: String = ""
+
+        @NotNull(message = "missing")
+        var number: Int? = null
+    }
+
+    class TestListFormModel : FormModel {
+        var field: String = ""
+
+        var items: MutableList<String?> = mutableListOf()
+
+        var readOnlyItems: List<String> = emptyList()
     }
 
     companion object {
@@ -152,6 +169,106 @@ class JourneyStepTests {
         assertTrue(bindingResult.hasErrors())
         val formModel = bindingResult.target as TestFormModel
         assertEquals("value", formModel.field)
+    }
+
+    @ParameterizedTest
+    @MethodSource("journeyStepProvider")
+    fun `validateSubmittedData replaces a type mismatch with the field's validation error`(
+        step: JourneyStep<TestEnum, TestFormModel, JourneyState>,
+        routeSegment: String?,
+    ) {
+        // Arrange
+        whenever(step.stepConfig.formModelClass).thenReturn(TestFormModel::class)
+        val formData = mapOf("field" to "value", "number" to "not-a-number")
+        step.initialize(
+            routeSegment,
+            mock(),
+            mock(),
+            { Destination.ExternalUrl("redirect") },
+            mock(),
+            { Destination.ExternalUrl("unreachable") },
+            false,
+        )
+        whenever(step.stepConfig.enrichSubmittedDataBeforeValidation(anyOrNull(), any())).thenCallRealMethod()
+        whenever(step.stepConfig.afterPrimaryValidation(anyOrNull(), any())).thenCallRealMethod()
+
+        Validation.buildDefaultValidatorFactory().use { validatorFactory ->
+            whenever(step.stepConfig.validator).thenReturn(SpringValidatorAdapter(validatorFactory.validator))
+
+            // Act
+            val bindingResult = step.validateSubmittedData(formData)
+
+            // Assert
+            assertEquals(1, bindingResult.errorCount)
+            val numberError = bindingResult.getFieldError("number")!!
+            assertEquals("missing", numberError.defaultMessage)
+            assertFalse(numberError.isBindingFailure)
+            assertEquals("value", (bindingResult.target as TestFormModel).field)
+        }
+    }
+
+    @Test
+    fun `validateSubmittedData throws a 400 when a field name is an unbindable property path`() {
+        // Arrange
+        val step = initialisedListFormModelStep()
+
+        val formData = mapOf("field[0]" to "value")
+
+        // Act & Assert
+        val exception = assertThrows<ResponseStatusException> { step.validateSubmittedData(formData) }
+        assertEquals(HttpStatus.BAD_REQUEST, exception.statusCode)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["items[256]", "items[-1]", "items[abc]", "items[0][0]"])
+    fun `validateSubmittedData throws a 400 when a list field has an invalid index`(fieldName: String) {
+        // Arrange
+        val step = initialisedListFormModelStep()
+
+        // Act & Assert
+        val exception = assertThrows<ResponseStatusException> { step.validateSubmittedData(mapOf(fieldName to "value")) }
+        assertEquals(HttpStatus.BAD_REQUEST, exception.statusCode)
+    }
+
+    @Test
+    fun `validateSubmittedData throws a 400 when an indexed field is a read-only list`() {
+        // Arrange
+        val step = initialisedListFormModelStep()
+
+        // Act & Assert
+        val exception = assertThrows<ResponseStatusException> { step.validateSubmittedData(mapOf("readOnlyItems[0]" to "value")) }
+        assertEquals(HttpStatus.BAD_REQUEST, exception.statusCode)
+    }
+
+    @Test
+    fun `validateSubmittedData binds a list field at the highest allowed index`() {
+        // Arrange
+        val step = initialisedListFormModelStep()
+
+        // Act
+        val bindingResult = step.validateSubmittedData(mapOf("items[255]" to "value"))
+
+        // Assert
+        assertEquals("value", (bindingResult.target as TestListFormModel).items[255])
+    }
+
+    private fun initialisedListFormModelStep(): JourneyStep.RequestableStep<TestEnum, TestListFormModel, JourneyState> {
+        val stepConfig: AbstractRequestableStepConfig<TestEnum, TestListFormModel, JourneyState> = mock()
+        whenever(stepConfig.validator).thenReturn(AlwaysTrueValidator())
+        whenever(stepConfig.formModelClass).thenReturn(TestListFormModel::class)
+        whenever(stepConfig.enrichSubmittedDataBeforeValidation(anyOrNull(), any())).thenCallRealMethod()
+        whenever(stepConfig.afterPrimaryValidation(anyOrNull(), any())).thenCallRealMethod()
+        val step = JourneyStep.RequestableStep(stepConfig)
+        step.initialize(
+            "stepId",
+            mock(),
+            mock(),
+            { Destination.ExternalUrl("redirect") },
+            mock(),
+            { Destination.ExternalUrl("unreachable") },
+            false,
+        )
+        return step
     }
 
     @ParameterizedTest
@@ -568,7 +685,7 @@ class JourneyStepTests {
             }
 
         // Assert
-        assertEquals(exception.journeyId, "jid123")
+        assertEquals("jid123", exception.journeyId)
     }
 
     @ParameterizedTest

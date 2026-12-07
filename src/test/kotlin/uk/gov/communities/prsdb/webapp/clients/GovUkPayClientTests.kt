@@ -561,6 +561,35 @@ class GovUkPayClientTests {
     }
 
     @Test
+    fun `createMotoPayment sends the payer's email when one is given`() {
+        // Arrange
+        motoMockServer
+            .expect(requestTo("$BASE_URL/v1/payments"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(
+                content().json(
+                    """
+                    {
+                        "amount": $AMOUNT,
+                        "reference": "$REFERENCE",
+                        "description": "$DESCRIPTION",
+                        "email": "$EMAIL",
+                        "authorisation_mode": "moto_api",
+                        "delayed_capture": true
+                    }
+                    """,
+                    JsonCompareMode.STRICT,
+                ),
+            ).andRespond(createdMotoResponse())
+
+        // Act
+        govUkPayClient.createMotoPayment(createMotoPaymentRequest(email = EMAIL))
+
+        // Assert
+        motoMockServer.verify()
+    }
+
+    @Test
     fun `createMotoPayment returns the created payment and its one-time token`() {
         // Arrange
         motoMockServer.expect(requestTo("$BASE_URL/v1/payments")).andRespond(createdMotoResponse())
@@ -731,8 +760,8 @@ class GovUkPayClientTests {
             """
     }
 
-    private fun createMotoPaymentRequest() =
-        GovUkPayCreateMotoPaymentRequest(amount = AMOUNT, reference = REFERENCE, description = DESCRIPTION)
+    private fun createMotoPaymentRequest(email: String? = null) =
+        GovUkPayCreateMotoPaymentRequest(amount = AMOUNT, reference = REFERENCE, description = DESCRIPTION, email = email)
 
     private fun createdMotoResponse(authUrlPostParams: String? = """{ "one_time_token": "$ONE_TIME_TOKEN" }"""): DefaultResponseCreator {
         val authUrlPostLink =

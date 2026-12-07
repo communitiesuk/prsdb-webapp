@@ -109,6 +109,38 @@ class LandlordUserEmailServiceTests {
     }
 
     @Test
+    fun `getEmailsByBaseUserId includes individual landlords without an email address`() {
+        val user = MockLandlordData.createPrsdbUser("individual-user-without-email")
+        val landlord = MockLandlordData.createIndividualLandlord(baseUser = user, email = null)
+
+        whenever(individualLandlordRepository.findByBaseUser_IdIn(listOf(user.id))).thenReturn(listOf(landlord))
+        whenever(organisationalLandlordUserRepository.findByBaseUser_IdIn(listOf(user.id))).thenReturn(emptyList())
+
+        val result = landlordUserEmailService.getEmailsByBaseUserId(listOf(user.id))
+
+        assertEquals(mapOf(user.id to null), result)
+    }
+
+    @Test
+    fun `getEmailsByBaseUserId distinguishes a landlord without email from an unknown user`() {
+        val withoutEmail = MockLandlordData.createPrsdbUser("without-email")
+        val withEmail = MockLandlordData.createPrsdbUser("with-email")
+        val unknown = MockLandlordData.createPrsdbUser("unknown")
+        val requestedIds = listOf(withoutEmail.id, withEmail.id, unknown.id)
+        val landlords =
+            listOf(
+                MockLandlordData.createIndividualLandlord(baseUser = withoutEmail, email = null),
+                MockLandlordData.createIndividualLandlord(baseUser = withEmail, email = "landlord@example.com"),
+            )
+        whenever(individualLandlordRepository.findByBaseUser_IdIn(requestedIds)).thenReturn(landlords)
+        whenever(organisationalLandlordUserRepository.findByBaseUser_IdIn(requestedIds)).thenReturn(emptyList())
+
+        val result = landlordUserEmailService.getEmailsByBaseUserId(requestedIds)
+
+        assertEquals(mapOf(withoutEmail.id to null, withEmail.id to "landlord@example.com"), result)
+    }
+
+    @Test
     fun `getEmailsByBaseUserId returns an empty map without querying when given no ids`() {
         val result = landlordUserEmailService.getEmailsByBaseUserId(emptyList())
 
@@ -129,6 +161,19 @@ class LandlordUserEmailServiceTests {
         val result = landlordUserEmailService.getUserDetailsByBaseUserId(user.id)
 
         assertEquals(LandlordUserDetails(name = "Individual Person", email = "individual@example.com"), result)
+    }
+
+    @Test
+    fun `getUserDetailsByBaseUserId returns an individual landlord without an email address`() {
+        val user = MockLandlordData.createPrsdbUser("individual-user-without-email")
+        val landlord = MockLandlordData.createIndividualLandlord(baseUser = user, name = "Individual Person", email = null)
+
+        whenever(individualLandlordRepository.findByBaseUser_Id(user.id)).thenReturn(landlord)
+        whenever(organisationalLandlordUserRepository.findByBaseUser_Id(user.id)).thenReturn(emptyList())
+
+        val result = landlordUserEmailService.getUserDetailsByBaseUserId(user.id)
+
+        assertEquals(LandlordUserDetails(name = "Individual Person", email = null), result)
     }
 
     @Test

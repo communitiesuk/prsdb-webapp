@@ -4,16 +4,25 @@ import org.apache.http.HttpException
 import org.json.JSONException
 import org.json.JSONObject
 import uk.gov.communities.prsdb.webapp.exceptions.RateLimitExceededException
+import uk.gov.communities.prsdb.webapp.helpers.extensions.DurationExtensions.Companion.toTimeoutMillis
 import java.io.InputStream
+import java.net.HttpURLConnection
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.net.http.HttpTimeoutException
+import java.time.Duration
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 class OsDownloadsClient(
     private val client: HttpClient,
     private val baseURL: String,
     private val apiKey: String,
+    private val connectTimeout: Duration,
+    private val readTimeout: Duration,
 ) {
     fun getDataPackageVersionHistory(dataPackageId: String): String = getResponse("/dataPackages/$dataPackageId/versions").body()
 
@@ -29,7 +38,7 @@ class OsDownloadsClient(
     ): InputStream {
         val response = getResponse("/dataPackages/$dataPackageId/versions/$versionId/downloads?fileName=$fileName")
         val redirectUri = getRedirectUri(response)
-        return getFileDownloadResponse(redirectUri).body()
+        return getFileDownloadStream(redirectUri)
     }
 
     private fun getResponse(endpoint: String): HttpResponse<String> {
@@ -40,7 +49,7 @@ class OsDownloadsClient(
                 .uri(URI.create(baseURL + endpoint))
                 .build()
 
-        val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+        val response = sendWithTimeout(request, HttpResponse.BodyHandlers.ofString())
 
         return when (response.statusCode()) {
             200 -> response
@@ -50,18 +59,45 @@ class OsDownloadsClient(
         }
     }
 
-    private fun getFileDownloadResponse(uri: URI): HttpResponse<InputStream> {
-        val request: HttpRequest =
-            HttpRequest
-                .newBuilder()
-                .uri(uri)
-                .build()
+    // Uses HttpURLConnection because its read timeout applies to each read, so large files can take longer than the timeout
+    // to download as long as data keeps arriving. HttpClient's timeout either doesn't cover the body or covers all of it.
+    private fun getFileDownloadStream(uri: URI): InputStream {
+        val connection =
+            (uri.toURL().openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = this@OsDownloadsClient.connectTimeout.toTimeoutMillis()
+                readTimeout = this@OsDownloadsClient.readTimeout.toTimeoutMillis()
+            }
+        try {
+            val statusCode = connection.responseCode
+            if (statusCode != HttpURLConnection.HTTP_OK) {
+                throw HttpException("Error $statusCode: Unable to download file from OS Downloads")
+            }
+            return connection.inputStream
+        } catch (exception: Exception) {
+            connection.disconnect()
+            throw exception
+        }
+    }
 
-        val response = client.send(request, HttpResponse.BodyHandlers.ofInputStream())
-
-        return when (response.statusCode()) {
-            200 -> response
-            else -> throw HttpException("Error ${response.statusCode()}: Unable to download file from OS Downloads")
+    // HttpRequest.timeout's coverage differs between JDK versions, so we enforce a deadline for metadata responses.
+    // Unlike file downloads, readTimeout here limits the whole request (connecting, headers and body), not each read.
+    // Metadata responses are small, so this is enough time for a responsive server.
+    private fun <T> sendWithTimeout(
+        request: HttpRequest,
+        bodyHandler: HttpResponse.BodyHandler<T>,
+    ): HttpResponse<T> {
+        val responseFuture = client.sendAsync(request, bodyHandler)
+        return try {
+            responseFuture.get(readTimeout.toMillis(), TimeUnit.MILLISECONDS)
+        } catch (exception: TimeoutException) {
+            responseFuture.cancel(true)
+            throw HttpTimeoutException("No response from OS Downloads within $readTimeout")
+        } catch (exception: InterruptedException) {
+            responseFuture.cancel(true)
+            throw exception
+        } catch (exception: ExecutionException) {
+            throw exception.cause ?: exception
         }
     }
 

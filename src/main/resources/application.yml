@@ -142,16 +142,21 @@ plausible:
   # far-future default keeps the total-transactions metric on the legacy Flow-event counting method.
   transaction-event-start-date: ${PLAUSIBLE_TRANSACTION_EVENT_START_DATE:2099-01-01}
 
+external-http-client:
+  connect-timeout: 5s
+  read-timeout: 10s
+
 gov-uk-pay:
   base-url: https://publicapi.payments.service.gov.uk
   api-key: ${GOV_UK_PAY_API_KEY}
   moto-api-key: ${GOV_UK_PAY_MOTO_API_KEY}
   annual-payment-amount-in-pence: ${ANNUAL_PAYMENT_AMOUNT_IN_PENCE}
   gratis-period-end-date: ${GRATIS_PERIOD_END_DATE:2026-11-01}
-  connect-timeout: 5s
-  read-timeout: 10s
   manual-intervention-email-address: ${GOV_UK_PAY_MANUAL_INTERVENTION_EMAIL_ADDRESS:Team-PRSDB+payment-manual-intervention@softwire.com}
   payment-status-retry-delay: 2s
+
+encoded:
+  api-url: ${ENCODED_BASE_URL}/api/v1
 
 cloudwatch-metrics:
   ecs:
@@ -172,9 +177,6 @@ cloudwatch-metrics:
     server-error-rate-metric: ${CLOUDWATCH_CLOUDFRONT_5XX_METRIC:5xxErrorRate}
     distribution-id: ${CLOUDFRONT_DISTRIBUTION_ID:}
 
-beta-feedback:
-  team-email-address: ${BETA_FEEDBACK_TEAM_EMAIL_ADDRESS}
-
 ff4j:
   web-console:
     enabled: false
@@ -189,7 +191,7 @@ features:
       enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-939-property-registration-phase-three"
-      enabled: false
+      enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-1664-password-benchmark-endpoint"
       enabled: false
@@ -207,13 +209,13 @@ features:
       enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-955-associated-parties"
-      enabled: false
+      enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-1666-eic-issue-date"
-      enabled: false
+      enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-973-asynchronous-email-sending"
-      enabled: false
+      enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-844-active-inactive"
       enabled: false
@@ -222,10 +224,10 @@ features:
       enabled: false
       expiry-date: "2027-01-01"
     - name: "pdjb-2227-passphrase-sms"
-      enabled: false
+      enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-2227-passphrase-email"
-      enabled: false
+      enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-1899-act-as-landlord"
       enabled: false
@@ -259,6 +261,11 @@ spring:
             client-secret: ${EPC_REGISTER_CLIENT_SECRET}
             authorization-grant-type: client_credentials
             scope:
+          encoded:
+            client-id: ${ENCODED_CLIENT_ID}
+            client-secret: ${ENCODED_CLIENT_SECRET}
+            authorization-grant-type: client_credentials
+            scope: read,write
         provider:
           one-login:
             issuer-uri: ${ONE_LOGIN_ISSUER_URL}
@@ -266,6 +273,8 @@ spring:
             issuer-uri: ${INTERNAL_ACCESS_ISSUER_URL}
           epc-register:
             token-uri: ${EPC_REGISTER_TOKEN_URI}
+          encoded:
+            token-uri: ${ENCODED_BASE_URL}/auth2/oauth2/token
 
   data:
     redis:
@@ -281,6 +290,18 @@ spring:
       mode: always
       platform: ${ENVIRONMENT_NAME}
       continue-on-error: true
+
+---
+
+spring:
+  config:
+    activate:
+      on-profile: redis-cluster
+
+  data:
+    redis:
+      cluster:
+        nodes: ${ELASTICACHE_CLUSTER_NODES}
 
 ---
 

@@ -164,7 +164,6 @@ class GasSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() {
         private val DATE_FORMATTER = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)
         private const val PROVIDE_LATER_WITH_DEADLINE_KEY = "checkGasSafety.provideThisLater.occupiedWithDeadline"
 
-        // A property "occupied when registered" has a lastOccupiedDate matching its registration (created) date.
         private val occupiedAtRegistrationDate = LocalDate.of(2025, 1, 1)
         private val occupiedAtRegistrationInstant = occupiedAtRegistrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant()
 
@@ -225,20 +224,14 @@ class GasSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() {
         private val missingOccupiedProvideLater =
             PropertyComplianceBuilder()
                 .withPropertyOwnership(
-                    MockLandlordData.createOccupiedPropertyOwnership(
-                        createdDate = occupiedAtRegistrationInstant,
-                        lastOccupiedDate = occupiedAtRegistrationDate,
-                    ),
+                    MockLandlordData.createOccupiedPropertyOwnership(createdDate = occupiedAtRegistrationInstant),
                 ).withHasGasSupply(true)
                 .withGasSafetyCertProvideLater()
                 .build()
         private val missingOccupiedAfterRegistrationProvideLater =
             PropertyComplianceBuilder()
                 .withPropertyOwnership(
-                    MockLandlordData.createOccupiedPropertyOwnership(
-                        createdDate = occupiedAtRegistrationInstant,
-                        lastOccupiedDate = occupiedAtRegistrationDate.plusDays(30),
-                    ),
+                    MockLandlordData.createOccupiedPropertyOwnership(hasOccupancyBeenUpdated = true),
                 ).withHasGasSupply(true)
                 .withGasSafetyCertProvideLater()
                 .build()

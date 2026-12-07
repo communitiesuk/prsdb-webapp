@@ -21,12 +21,6 @@ serviceProblem:
     two: 'We are working to fix this. You do not need to contact our help desk.'
     three: 'If you were registering a property, we have saved your answers. You’ll be able to finish your registration later.'
 
-passcodeLimit:
-  header: Maximum number of passcodes reached
-  body:
-    one: You have reached the limit for the maximum number of passcodes that can be generated.
-    two: Contact the support team for assistance with generating additional passcodes.
-  cta: Return to dashboard
 notifyAllowlist:
   header: There is a problem sending emails in this environment
   body:

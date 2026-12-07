@@ -21,4 +21,12 @@ interface LandlordRepository :
             ")",
     )
     fun findIdsOfActiveLandlordsWithRegisteredPropertyButNoActiveProperties(): List<Long>
+
+    @Query(
+        "SELECT r.user_subject_identifier FROM landlord_aud a " +
+            "JOIN audit_revision r ON r.id = a.rev " +
+            "WHERE a.id = :landlordId ORDER BY a.rev DESC LIMIT 1",
+        nativeQuery = true,
+    )
+    fun findLastModifiedBySubjectIdentifier(landlordId: Long): String?
 }

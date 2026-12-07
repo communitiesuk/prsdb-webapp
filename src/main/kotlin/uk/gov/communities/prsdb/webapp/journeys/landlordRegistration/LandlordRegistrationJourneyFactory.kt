@@ -68,6 +68,7 @@ class LandlordRegistrationJourney(
     }
 }
 
+// This mirrors AssistedLandlordRegistrationJourneyState and must be kept in sync with it.
 interface LandlordRegistrationJourneyState : JourneyState {
     val landlordRegistrationTask: LandlordRegistrationTask
     val deleteJourneyStep: DeleteJourneyStep

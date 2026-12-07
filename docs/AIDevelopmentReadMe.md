@@ -234,7 +234,8 @@ You can invoke this skill by asking Copilot to prepare a release. For example:
 > "Create a release PR to test"
 
 Copilot will check the commits between `main` and `test`, group them by ticket number, determine the next release number,
-and create (or update) a draft PR with the generated release notes.
+create a `release/main-to-test-N` branch from `test` with `main` merged in, and create (or update) a draft PR from that
+branch with the generated release notes.
 
 ### Updating custom instructions
 

@@ -2,9 +2,10 @@ package uk.gov.communities.prsdb.webapp.journeys
 
 import org.springframework.beans.MutablePropertyValues
 import org.springframework.validation.BindingResult
-import org.springframework.web.bind.WebDataBinder
+import uk.gov.communities.prsdb.webapp.config.binding.SubmittedFormDataBinder
 import uk.gov.communities.prsdb.webapp.constants.BACK_URL_ATTR_NAME
 import uk.gov.communities.prsdb.webapp.exceptions.JourneyInitialisationException
+import uk.gov.communities.prsdb.webapp.helpers.extensions.replaceBindingFailuresWithValidationErrors
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.FormModel
 import kotlin.reflect.cast
 import kotlin.reflect.full.createInstance
@@ -92,13 +93,14 @@ sealed class JourneyStep<out TEnum : Enum<out TEnum>, TFormModel : FormModel, in
     fun validateSubmittedData(submittedData: FormData): BindingResult {
         val enrichedFormData = stepConfig.enrichSubmittedDataBeforeValidation(state, submittedData)
 
-        val binder = WebDataBinder(stepConfig.formModelClass.createInstance())
+        val binder = SubmittedFormDataBinder(stepConfig.formModelClass.createInstance())
         binder.validator = stepConfig.validator
         binder.bind(MutablePropertyValues(enrichedFormData))
         binder.validate()
 
-        stepConfig.afterPrimaryValidation(state, binder.bindingResult)
-        return binder.bindingResult
+        val bindingResult = binder.bindingResult.replaceBindingFailuresWithValidationErrors(stepConfig.validator)
+        stepConfig.afterPrimaryValidation(state, bindingResult)
+        return bindingResult
     }
 
     protected fun addStepData(

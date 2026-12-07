@@ -11,11 +11,8 @@ import org.springframework.security.oauth2.client.userinfo.OAuth2UserService
 import org.springframework.security.oauth2.core.oidc.user.OidcUser
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler
-import org.springframework.security.web.header.HeaderWriterFilter
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
-import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
-import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
-import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
+import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SIGN_OUT_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.LocalCouncilPrivacyNoticeController
@@ -27,6 +24,7 @@ import uk.gov.communities.prsdb.webapp.services.UserRolesService
 class LocalCouncilSecurityConfig(
     val userRolesService: UserRolesService,
     val clientRegistrationRepository: ClientRegistrationRepository,
+    private val externalHttpClientConfig: ExternalHttpClientConfig,
 ) {
     @Bean
     @Order(4)
@@ -52,24 +50,13 @@ class LocalCouncilSecurityConfig(
             }.logout { logout ->
                 logout.logoutSuccessHandler(localCouncilLogoutSuccessHandler())
             }.csrf { }
-            .headers { headers ->
-                headers
-                    .contentSecurityPolicy { csp ->
-                        csp
-                            .policyDirectives(CONTENT_SECURITY_POLICY_DIRECTIVES)
-                    }
-                    .permissionsPolicyHeader {
-                            permissions ->
-                        permissions
-                            .policy(PERMISSIONS_POLICY_DIRECTIVES)
-                    }
-            }.addFilterBefore(CSPNonceFilter(), HeaderWriterFilter::class.java)
+            .applySecurityHeaders()
 
         return http.build()
     }
 
     fun localCouncilOidcUserService(): OAuth2UserService<OidcUserRequest, OidcUser> =
-        UserServiceFactory.create(userRolesService::getLocalCouncilRolesForSubjectId)
+        UserServiceFactory.create(userRolesService::getLocalCouncilRolesForSubjectId, externalHttpClientConfig)
 
     private fun localCouncilLogoutSuccessHandler(): LogoutSuccessHandler {
         val handler = OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository)

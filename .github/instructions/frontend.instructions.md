@@ -42,6 +42,28 @@ each page title is unique and descriptive:
 - Integration tests check every page object's title against its h1, or against `expectedTitleHeading` where the page
   object overrides it (see `integration-tests.instructions.md`).
 
+### Input Labels
+Every single-value input (e.g. text, email, numerical, currency, phone number, password, text area, select, file
+upload) must have an accessible name from a visible label linked to it, so screen readers announce the question and
+clicking the question focuses the input:
+- Pass the question as the input fragment's `label` argument, unless the question is shown as the fieldset heading
+  (usually the page h1).
+- If the question is shown as the fieldset heading and the input's `label` is `null`, link the heading to the
+  input by setting `fieldSetHeadingLabelTo` to the input's id (the field name, since `th:field` uses it as the id).
+  `fieldSet` and `minorFieldSet` both support this. Don't leave a `null` label without a linked heading.
+  - If the fragment is called with named arguments, pass it as an extra named argument. If it is called positionally,
+    wrap the call in `<th:block th:with="fieldSetHeadingLabelTo='fieldName'">`.
+  - `fieldSet` renders the linked heading as an `l`-size `h1` by default; set `fieldSetHeadingLabelSize='m'` for an
+    `m`-size `h2`. `minorFieldSet` always renders an `m`-size label.
+- Put any guidance or details between the question and the input inside the fieldset content, not in a separate
+  `question-content` block, otherwise the question can't be linked as the label.
+- Radios and checkboxes are labelled by the fieldset legend, so they keep a `null` label without
+  `fieldSetHeadingLabelTo`. `dateInput` renders its own fieldset and legend, so it needs no `label` or
+  `fieldSetHeadingLabelTo`.
+- In integration tests, check the label with `assertThat(page.form.someInput).hasAccessibleName("Question text")` on
+  the existing page-object input, using `BaseComponent.Companion.assertThat` (import it alongside Playwright's
+  `assertThat`, or call `BaseComponent.assertThat(...)`).
+
 ### Using Fragments
 ```html
 <!-- Include a fragment -->
@@ -72,7 +94,7 @@ details). Reference them in templates with the `#{...}` syntax:
 
 ```html
 <h1 th:text="#{registerProperty.heading}">registerProperty.heading</h1>
-<p class="govuk-body" th:text="#{betaBannerFeedback.intro}">betaBannerFeedback.intro</p>
+<p class="govuk-body" th:text="#{cookies.paragraph.one}">cookies.paragraph.one</p>
 ```
 
 **Use the message key as the placeholder text.** The static content between the tags should be the same message key

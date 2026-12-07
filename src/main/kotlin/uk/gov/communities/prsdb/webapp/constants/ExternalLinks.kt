@@ -82,8 +82,6 @@ const val INFORMATION_COMMISSIONERS_OFFICE_URL = "https://ico.org.uk/"
 
 const val INFORMATION_COMMISSIONERS_OFFICE_URL_FOR_THE_PUBLIC = "https://ico.org.uk/for-the-public/?"
 
-const val RENTING_OUT_AN_HMO_URL = "https://www.gov.uk/renting-out-a-property/houses-in-multiple-occupation-hmo"
-
 const val GOV_LICENCE_URL = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
 
 const val CROWN_COPYRIGHT_URL =
@@ -109,6 +107,8 @@ const val ORG_PROPERTY_REGISTRATION_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.q
 const val LOCAL_COUNCIL_REGISTRATION_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_7UkQfXziI6qUQbc"
 
 const val LOCAL_COUNCIL_DASHBOARD_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_eaItOU1N1mExcgu"
+
+const val BETA_FEEDBACK_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_blQNPUFwaoB1zCK"
 
 const val ENGLAND_AND_WALES_CHARITY_REGISTER_URL = "https://register-of-charities.charitycommission.gov.uk/charity-search"
 

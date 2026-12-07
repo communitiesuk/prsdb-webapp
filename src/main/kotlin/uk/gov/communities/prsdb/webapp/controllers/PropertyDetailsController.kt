@@ -24,6 +24,7 @@ import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_DETAILS_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.REMOVE_EXPIRED_INVITE_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.enums.PageViewRecordType
 import uk.gov.communities.prsdb.webapp.controllers.DelegateToLettingAgentController.Companion.getDelegateToLettingAgentPath
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.LocalCouncilDashboardController.Companion.LOCAL_COUNCIL_DASHBOARD_URL
@@ -42,15 +43,29 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyD
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyDetailsViewType
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.propertyComplianceViewModels.NotificationBannerViewModelService
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.propertyComplianceViewModels.PropertyComplianceViewModelFactory
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationService
+import uk.gov.communities.prsdb.webapp.services.PageViewAuditService
 import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 
-enum class PropertyDetailsCouncilViewType {
-    LocalCouncilView,
-    SystemOperatorView,
+enum class PropertyDetailsNonLandlordViewType(
+    val dashboardUrl: String,
+    val getLandlordDetailsPath: (landlordId: Long) -> String,
+    val showsSystemOperatorNotes: Boolean,
+) {
+    LocalCouncilView(
+        dashboardUrl = LOCAL_COUNCIL_DASHBOARD_URL,
+        getLandlordDetailsPath = { LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(it) },
+        showsSystemOperatorNotes = false,
+    ),
+    SystemOperatorView(
+        dashboardUrl = SYSTEM_OPERATOR_DASHBOARD_URL,
+        getLandlordDetailsPath = { LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(it) },
+        showsSystemOperatorNotes = true,
+    ),
 }
 
 @PrsdbController
@@ -67,11 +82,13 @@ class PropertyDetailsController(
     private val messageSource: MessageSource,
     private val jointLandlordInvitationService: JointLandlordInvitationService,
     private val userToLandlordService: UserToLandlordService,
+    private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
+    private val pageViewAuditService: PageViewAuditService,
     // TODO PDJB-2016 and PDJB-2149: remove this once the ASSOCIATED_PARTIES and ACTIVE_INACTIVE flags are removed
     private val featureFlagManager: FeatureFlagManager,
 ) {
     @AllowIfLandlord
-    @GetMapping(LANDLORD_PROPERTY_DETAILS_ROUTE)
+    @GetMapping(LANDLORD_PROPERTY_DETAILS_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_PROPERTY_DETAILS_ROUTE")
     fun getPropertyDetails(
         @PathVariable propertyOwnershipId: Long,
     ): ModelAndView {
@@ -149,7 +166,6 @@ class PropertyDetailsController(
         val propertyOwnership = propertyOwnershipService.getInactivePropertyOwnershipForCurrentLandlord(propertyOwnershipId)
         val modelAndView = buildLandlordPropertyDetailsModelAndView(propertyOwnership, PropertyDetailsViewType.DEACTIVATED_LANDLORD)
 
-        modelAndView.addObject("isDeactivated", true)
         modelAndView.addObject(
             "reactivatePropertyUrl",
             ReactivatePropertyController.getPropertyReactivationPath(propertyOwnershipId),
@@ -168,6 +184,8 @@ class PropertyDetailsController(
             propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnership.id)
                 ?: throw PrsdbWebException("Property ownership ${propertyOwnership.id} does not have a compliance record")
         val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
+
+        pageViewAuditService.recordLandlordView(PageViewRecordType.PROPERTY, propertyOwnership.id)
 
         val propertyDetails =
             PropertyDetailsViewModel(
@@ -190,6 +208,7 @@ class PropertyDetailsController(
         modelAndView.addAllObjects(associatedPartySummaryCards(propertyOwnership, propertyDetails))
         modelAndView.addObject("complianceDetails", propertyComplianceDetails)
         modelAndView.addObject("complianceInfoTabId", COMPLIANCE_INFO_FRAGMENT)
+        modelAndView.addObject("isDeactivated", isDeactivated)
         // The notification banner prompts for actions that a deactivated record can't take
         if (!isDeactivated) {
             modelAndView.addObject(
@@ -215,7 +234,7 @@ class PropertyDetailsController(
 
     // TODO: PDJB-1060: We should not be using a GET for editing actions. Replace with a confirmation page.PDJB
     @AllowIfLandlord
-    @GetMapping(REMOVE_EXPIRED_INVITE_ROUTE)
+    @GetMapping(REMOVE_EXPIRED_INVITE_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$REMOVE_EXPIRED_INVITE_ROUTE")
     fun removeExpiredInvite(
         @PathVariable propertyOwnershipId: Long,
         @PathVariable invitationId: Long,
@@ -223,7 +242,8 @@ class PropertyDetailsController(
     ): String {
         jointLandlordInvitationService.hideExpiredInvitation(invitationId)
         redirectAttributes.addFlashAttribute("inviteRemoved", true)
-        return "redirect:${getPropertyDetailsPath(propertyOwnershipId)}#$PEOPLE_RESPONSIBLE_FRAGMENT"
+        val propertyDetailsPath = actingAsLandlordSessionService.getLandlordPathForCurrentUser(getPropertyDetailsPath(propertyOwnershipId))
+        return "redirect:$propertyDetailsPath#$PEOPLE_RESPONSIBLE_FRAGMENT"
     }
 
     @PreAuthorize("hasAnyRole('LOCAL_COUNCIL_USER', 'LOCAL_COUNCIL_ADMIN')")
@@ -235,7 +255,11 @@ class PropertyDetailsController(
         val propertyOwnership =
             propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(propertyOwnershipId)
 
-        return buildLocalCouncilViewOfPropertyDetails(propertyOwnership, model, PropertyDetailsCouncilViewType.LocalCouncilView)
+        return buildLocalCouncilOrSystemOperatorViewOfPropertyDetails(
+            propertyOwnership,
+            model,
+            PropertyDetailsNonLandlordViewType.LocalCouncilView,
+        )
     }
 
     @PreAuthorize("hasRole('SYSTEM_OPERATOR')")
@@ -246,17 +270,22 @@ class PropertyDetailsController(
         @PathVariable propertyOwnershipId: Long,
         model: Model,
     ): String {
-        val propertyOwnership = propertyOwnershipService.getPropertyOwnership(propertyOwnershipId)
+        val propertyOwnership = propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(propertyOwnershipId)
 
-        return buildLocalCouncilViewOfPropertyDetails(propertyOwnership, model, PropertyDetailsCouncilViewType.SystemOperatorView)
+        return buildLocalCouncilOrSystemOperatorViewOfPropertyDetails(
+            propertyOwnership,
+            model,
+            PropertyDetailsNonLandlordViewType.SystemOperatorView,
+        )
     }
 
-    private fun buildLocalCouncilViewOfPropertyDetails(
+    private fun buildLocalCouncilOrSystemOperatorViewOfPropertyDetails(
         propertyOwnership: PropertyOwnership,
         model: Model,
-        viewType: PropertyDetailsCouncilViewType,
+        viewType: PropertyDetailsNonLandlordViewType,
     ): String {
         val propertyOwnershipId = propertyOwnership.id
+        val isDeactivated = !propertyOwnership.isActive
 
         val backUrlKey = backLinkStorageService.storeCurrentUrlReturningKey(PEOPLE_RESPONSIBLE_FRAGMENT)
 
@@ -265,26 +294,30 @@ class PropertyDetailsController(
                 ?: throw PrsdbWebException("Property ownership $propertyOwnershipId does not have a compliance record")
         val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
 
+        when (viewType) {
+            PropertyDetailsNonLandlordViewType.LocalCouncilView -> {
+                pageViewAuditService.recordLocalCouncilUserView(PageViewRecordType.PROPERTY, propertyOwnershipId)
+            }
+
+            PropertyDetailsNonLandlordViewType.SystemOperatorView -> {
+                pageViewAuditService.recordSystemOperatorView(PageViewRecordType.PROPERTY, propertyOwnershipId)
+            }
+        }
+
         val propertyDetails =
             PropertyDetailsViewModel(
                 propertyOwnership = propertyOwnership,
                 viewType = PropertyDetailsViewType.LOCAL_COUNCIL,
                 messageSource = messageSource,
                 associatedPartiesEnabled = featureFlagManager.checkFeature(ASSOCIATED_PARTIES),
+                withSystemOperatorNotes = viewType.showsSystemOperatorNotes,
             )
 
         val landlordSummaryCards =
             PropertyDetailsLandlordViewModelBuilder.buildLocalCouncilSummaryCards(
                 propertyOwnership.landlords,
                 landlordDetailsUrlProvider = { landlord ->
-                    val landlordDetailsPath =
-                        when (viewType) {
-                            PropertyDetailsCouncilViewType.LocalCouncilView ->
-                                LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(landlord.id)
-                            PropertyDetailsCouncilViewType.SystemOperatorView ->
-                                LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(landlord.id)
-                        }
-                    landlordDetailsPath.overrideBackLinkForUrl(backUrlKey)
+                    viewType.getLandlordDetailsPath(landlord.id).overrideBackLinkForUrl(backUrlKey)
                 },
             )
         model.addAttribute("landlordSummaryCards", landlordSummaryCards)
@@ -314,18 +347,16 @@ class PropertyDetailsController(
         model.addAllAttributes(associatedPartySummaryCards(propertyOwnership, propertyDetails))
         model.addAttribute("complianceDetails", propertyComplianceDetails)
         model.addAttribute("complianceInfoTabId", COMPLIANCE_INFO_FRAGMENT)
-        model.addAttribute(
-            "notificationBanner",
-            buildNotificationBanner(isLandlordView = false, propertyDetails, complianceStatus),
-        )
+        model.addAttribute("isDeactivated", isDeactivated)
+        // The notification banner prompts for actions that a deactivated record can't take
+        if (!isDeactivated) {
+            model.addAttribute(
+                "notificationBanner",
+                buildNotificationBanner(isLandlordView = false, propertyDetails, complianceStatus),
+            )
+        }
         model.addAttribute("isLandlordView", false)
-
-        val backUrl =
-            when (viewType) {
-                PropertyDetailsCouncilViewType.LocalCouncilView -> LOCAL_COUNCIL_DASHBOARD_URL
-                PropertyDetailsCouncilViewType.SystemOperatorView -> SYSTEM_OPERATOR_DASHBOARD_URL
-            }
-        model.addAttribute("backUrl", backUrl)
+        model.addAttribute("backUrl", viewType.dashboardUrl)
 
         return PROPERTY_DETAILS_VIEW
     }

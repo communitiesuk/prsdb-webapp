@@ -16,6 +16,7 @@ data class PropertySearchResultViewModel(
         fun fromPropertyOwnership(
             propertyOwnership: PropertyOwnership,
             currentUrlKey: Int? = null,
+            isSystemOperatorView: Boolean = false,
         ) = PropertySearchResultViewModel(
             id = propertyOwnership.id,
             address = propertyOwnership.address.singleLineAddress,
@@ -27,9 +28,11 @@ data class PropertySearchResultViewModel(
                 propertyOwnership.address.localCouncil
                     ?.name,
             recordLink =
-                PropertyDetailsController
-                    .getPropertyDetailsForLocalCouncilUserPath(propertyOwnership.id)
-                    .overrideBackLinkForUrl(currentUrlKey),
+                if (isSystemOperatorView) {
+                    PropertyDetailsController.getPropertyDetailsForSystemOperatorPath(propertyOwnership.id)
+                } else {
+                    PropertyDetailsController.getPropertyDetailsForLocalCouncilUserPath(propertyOwnership.id)
+                }.overrideBackLinkForUrl(currentUrlKey),
         )
     }
 }

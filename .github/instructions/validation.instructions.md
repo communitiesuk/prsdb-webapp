@@ -41,7 +41,7 @@ class MyValidator : PropertyConstraintValidator() {
 ## Common Validators
 - `NotBlankConstraintValidator` — required field (non-blank)
 - `NotNullConstraintValidator` — required field (non-null)
-- `EmailConstraintValidator` — email format (+ `OptionalEmailConstraintValidator` variant)
+- `EmailConstraintValidator` — email format
 - `PhoneNumberConstraintValidator` — UK phone numbers (using libphonenumber)
 - `GasSafeEngineerNumConstraintValidator` — gas safety engineer registration numbers
 - `LengthConstraintValidator` — string length bounds
@@ -70,6 +70,12 @@ override fun isValid(value: String?, context: ConstraintValidatorContext): Boole
     return true
 }
 ```
+
+### Type Conversion Failures
+Spring doesn't run validators on fields that fail type conversion, so their error is Spring's raw "Failed to convert…"
+message. `BindingResult.replaceBindingFailuresWithValidationErrors` (in `helpers/extensions/`) validates the form
+again so these fields show our normal missing-answer error instead. Journeys call it automatically. Controllers that
+bind a model directly must call it themselves (see "Handling Binding Errors" in `controllers.instructions.md`).
 
 ## Page-Level Validation
 ```kotlin

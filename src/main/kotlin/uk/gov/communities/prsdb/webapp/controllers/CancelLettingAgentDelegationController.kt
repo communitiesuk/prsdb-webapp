@@ -16,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_DETAILS_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.REMOVE_LETTING_AGENT_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.CancelLettingAgentDelegationController.Companion.REMOVE_LETTING_AGENT_ROUTE
 import uk.gov.communities.prsdb.webapp.exceptions.PropertyOwnershipMismatchException
 import uk.gov.communities.prsdb.webapp.journeys.FormData
@@ -28,7 +29,7 @@ import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 
 @AllowIfLandlord
 @PrsdbController
-@RequestMapping(REMOVE_LETTING_AGENT_ROUTE)
+@RequestMapping(REMOVE_LETTING_AGENT_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$REMOVE_LETTING_AGENT_ROUTE")
 class CancelLettingAgentDelegationController(
     private val cancelLettingAgentDelegationJourneyFactory: CancelLettingAgentDelegationJourneyFactory,
     private val propertyOwnershipService: PropertyOwnershipService,

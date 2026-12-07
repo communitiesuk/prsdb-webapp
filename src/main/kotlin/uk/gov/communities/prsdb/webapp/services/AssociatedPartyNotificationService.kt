@@ -107,7 +107,8 @@ class AssociatedPartyNotificationService(
 
     private fun landlordsRentingOutProperty(propertyOwnership: PropertyOwnership): List<String> =
         propertyOwnership.landlords.sortedBy { it.name }.map { landlord ->
-            "${landlord.name} (${landlord.getDisplayEmail()})"
+            // TODO PDJB-1952: Decide what contact details to include when a landlord has no email.
+            landlord.getDisplayEmail()?.let { "${landlord.name} ($it)" } ?: landlord.name
         }
 
     fun sendNotificationToPropertyManagerAddedToProperty(
@@ -165,19 +166,29 @@ class AssociatedPartyNotificationService(
         name: String,
         address: AddressDataModel,
     ): LetterAddressDataModel {
-        // TODO PDJB-2280: Decide how country should appear in letter addresses (Notify's last-line and seven-line rules)
-        val addressLines = listOf(name) + address.toMultiLineAddress().lines()
+        val addressLines = listOf(name) + address.toLetterAddressLines()
+        // The postcode must stay on its own line, followed by the country on its own line for international addresses
+        val finalLinesToKeepSeparate = if (address.isInternational) 2 else 1
+        return LetterAddressDataModel(condenseToNotifyLineLimit(addressLines, finalLinesToKeepSeparate))
+    }
 
-        // Notify accepts at most seven lines; condense the middle while keeping the final line separate.
+    // Notify accepts at most seven address lines, so any overflow is joined into a single comma-separated line
+    // just before the final lines that must stay separate
+    private fun condenseToNotifyLineLimit(
+        addressLines: List<String>,
+        finalLinesToKeepSeparate: Int,
+    ): List<String> {
         if (addressLines.size <= LetterAddressDataModel.MAX_ADDRESS_LINES) {
-            return LetterAddressDataModel(addressLines)
+            return addressLines
         }
 
-        val linesToCondense = addressLines.drop(LetterAddressDataModel.MAX_ADDRESS_LINES - 2)
-        val condensedAddressLines =
-            addressLines.take(LetterAddressDataModel.MAX_ADDRESS_LINES - 2) +
-                linesToCondense.dropLast(1).joinToString(", ") +
-                linesToCondense.last()
-        return LetterAddressDataModel(condensedAddressLines)
+        val leadingLinesToKeepSeparate = LetterAddressDataModel.MAX_ADDRESS_LINES - finalLinesToKeepSeparate - 1
+        val linesToCondense =
+            addressLines
+                .drop(leadingLinesToKeepSeparate)
+                .dropLast(finalLinesToKeepSeparate)
+        return addressLines.take(leadingLinesToKeepSeparate) +
+            linesToCondense.joinToString(", ") +
+            addressLines.takeLast(finalLinesToKeepSeparate)
     }
 }
