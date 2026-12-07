@@ -2492,7 +2492,14 @@ class PropertyOwnershipServiceTests {
             // Arrange
             val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(id = 1)
             val originalNumBedrooms = propertyOwnership.numBedrooms
-            val propertyCompliance = PropertyCompliance(propertyOwnership = propertyOwnership, tenancyStartedBeforeEpcExpiry = true)
+            val propertyCompliance =
+                PropertyCompliance(
+                    propertyOwnership = propertyOwnership,
+                    tenancyStartedBeforeEpcExpiry = true,
+                    gasSafetyCertProvideLater = true,
+                    electricalSafetyCertProvideLater = false,
+                    epcProvideLater = null,
+                )
             ReflectionTestUtils.setField(propertyOwnership, "propertyCompliance", propertyCompliance)
             whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(propertyOwnership)
 
@@ -2515,7 +2522,13 @@ class PropertyOwnershipServiceTests {
             assertNull(propertyOwnership.customRentFrequency)
             assertNull(propertyOwnership.rentAmount)
             assertNull(propertyCompliance.tenancyStartedBeforeEpcExpiry)
-            assertEquals(originalNumBedrooms, propertyOwnership.numBedrooms) // Not a tenancy detail so should not be cleared
+
+            // Not tenancy details so should not be cleared
+            assertEquals(originalNumBedrooms, propertyOwnership.numBedrooms)
+            assertTrue(propertyCompliance.gasSafetyCertProvideLater!!)
+            assertFalse(propertyCompliance.electricalSafetyCertProvideLater!!)
+            assertNull(propertyCompliance.epcProvideLater)
+
             verify(mockPropertyOwnershipRepository).save(propertyOwnership)
         }
 
