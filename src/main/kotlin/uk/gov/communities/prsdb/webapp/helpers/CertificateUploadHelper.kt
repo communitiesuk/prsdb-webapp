@@ -36,6 +36,7 @@ class CertificateUploadHelper(
                 ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Not a valid multipart file upload request")
 
         if ((file.name?.length ?: 0) > MAX_FILE_NAME_LENGTH) {
+            println("Rejected file upload with a name longer than $MAX_FILE_NAME_LENGTH characters")
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "File name is longer than $MAX_FILE_NAME_LENGTH characters")
         }
 
