@@ -458,7 +458,7 @@ object JourneyDescriptors {
         title = title,
         basePath = basePath,
         seedScripts = seedScripts,
-        start = { it.navigate(PropertyDetailsController.getPropertyDetailsPath(propertyOwnershipId, isLocalCouncilView = false)) },
+        start = { it.navigate(PropertyDetailsController.getPropertyDetailsPath(propertyOwnershipId)) },
         startingPoints = startingPoints,
         startsFromLink = true,
     )
@@ -476,7 +476,7 @@ object JourneyDescriptors {
         title = title,
         basePath = route.replace("{propertyOwnershipId}", PROPERTY_OWNERSHIP_ID.toString()),
         seedScripts = listOf(LOCAL_SEED) + extraSeeds,
-        start = { it.navigate(PropertyDetailsController.getPropertyDetailsPath(PROPERTY_OWNERSHIP_ID, isLocalCouncilView = false)) },
+        start = { it.navigate(PropertyDetailsController.getPropertyDetailsPath(PROPERTY_OWNERSHIP_ID)) },
         address = address,
         startingPoints = startingPoints,
         startsFromLink = true,

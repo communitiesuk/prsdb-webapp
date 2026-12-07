@@ -25,10 +25,10 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.House
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HouseholdStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.LicensingTypeMode
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.LicensingTypeStepConfig
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PaymentStatusCheckStepConfig
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PaymentSummaryStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.shared.AnyMembers
 import uk.gov.communities.prsdb.webapp.journeys.shared.IdentityVerificationStatus
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentStatusCheckStepConfig
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentSummaryStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.CheckLandlordIdentityVerifiedStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.SelectAddressMode
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.SelectAddressStepConfig
