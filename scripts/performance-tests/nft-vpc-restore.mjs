@@ -24,6 +24,8 @@ const scheduledCluster = 'nft-scheduled-tasks';
 const scheduledClusterArn = `arn:aws:ecs:${region}:${account}:cluster/${scheduledCluster}`;
 const scheduledRoleArn = `arn:aws:iam::${account}:role/nft-scheduled-tasks`;
 const maintenanceSchedules = new Map([
+  ['nft-deactivate-inactive-landlords-scheduled-task', 'prsdb-deactivate-inactive-landlords-scheduled-task-nft'],
+  ['nft-deactivate-missing-detail-properties-scheduled-task', 'prsdb-deactivate-missing-detail-properties-scheduled-task-nft'],
   ['nft-jl-invitation-expiry-email-scheduled-task', 'prsdb-jl-invitation-expiry-email-scheduled-task-nft'],
   ['nft-reconcile-payments-scheduled-task', 'prsdb-reconcile-payments-scheduled-task-nft'],
   ['nft-incomplete-property-reminder-scheduled-task', 'prsdb-incomplete-property-reminder-scheduled-task-nft'],
@@ -311,7 +313,7 @@ export async function pauseMaintenanceSchedules(config, overrides = {}) {
   state.maintenancePaused = true;
   state.maintenancePauseComplete = true;
   await persistMaintenanceProgress(deps);
-  log('All seven NFT maintenance schedules are disabled or preserved disabled; scheduled writers are drained.');
+  log('All NFT maintenance schedules are disabled or preserved disabled; scheduled writers are drained.');
   return state;
 }
 
@@ -391,7 +393,7 @@ export async function restoreMaintenanceSchedules(config, overrides = {}) {
   state.maintenancePaused = false;
   state.maintenanceRestored = true;
   await persistMaintenanceProgress(deps);
-  log('All seven NFT maintenance schedules match their exact snapshotted states.');
+  log('All NFT maintenance schedules match their exact snapshotted states.');
   return state;
 }
 

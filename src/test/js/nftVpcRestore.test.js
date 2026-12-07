@@ -24,6 +24,8 @@ const scheduleGroup = 'nft-scheduled-tasks-group';
 const scheduledClusterArn = `${prefix.replace(':ecs:', ':ecs:')}cluster/nft-scheduled-tasks`;
 const scheduledRoleArn = 'arn:aws:iam::448120078528:role/nft-scheduled-tasks';
 const maintenanceScheduleDefinitions = [
+  ['nft-deactivate-inactive-landlords-scheduled-task', 'prsdb-deactivate-inactive-landlords-scheduled-task-nft'],
+  ['nft-deactivate-missing-detail-properties-scheduled-task', 'prsdb-deactivate-missing-detail-properties-scheduled-task-nft'],
   ['nft-jl-invitation-expiry-email-scheduled-task', 'prsdb-jl-invitation-expiry-email-scheduled-task-nft'],
   ['nft-reconcile-payments-scheduled-task', 'prsdb-reconcile-payments-scheduled-task-nft'],
   ['nft-incomplete-property-reminder-scheduled-task', 'prsdb-incomplete-property-reminder-scheduled-task-nft'],
@@ -392,12 +394,12 @@ async function pausedMaintenanceSchedules({originallyDisabled} = {}) {
   return deps;
 }
 
-test('snapshots all seven validated NFT schedule configurations before pausing them', async () => {
+test('snapshots all validated NFT schedule configurations before pausing them', async () => {
   const deps = dependencies();
   deps.state.maintenancePaused = false;
   await lifecycle.snapshotMaintenanceSchedules(config, deps);
 
-  assert.equal(deps.state.maintenanceScheduleSnapshot.length, 7);
+  assert.equal(deps.state.maintenanceScheduleSnapshot.length, maintenanceScheduleDefinitions.length);
   assert.deepEqual(deps.state.maintenanceScheduleSnapshot.map(schedule => schedule.Name).sort(),
     maintenanceScheduleDefinitions.map(([name]) => name).sort());
   assert.deepEqual(deps.state.maintenanceScheduleSnapshot[0].Target, deps.schedules.get(deps.state.maintenanceScheduleSnapshot[0].Name).Target);
@@ -453,7 +455,7 @@ test('schedule pause preserves originally disabled jobs and drains already-runni
   await lifecycle.pauseMaintenanceSchedules(config, deps);
 
   const updates = deps.calls.filter(([operation]) => operation === 'update-schedule');
-  assert.equal(updates.length, 6);
+  assert.equal(updates.length, maintenanceScheduleDefinitions.length - 1);
   assert.equal(updates.some(([, input]) => input.Name === originallyDisabled), false);
   assert.equal(deps.schedules.get(originallyDisabled).State, 'DISABLED');
   assert.ok(polls >= 3);

@@ -137,7 +137,7 @@ jobs:
           printf 'NFT_RESTORE_TASK_DEFINITION=%s\n' "$NFT_RESTORE_TASK_DEFINITION" >> "$GITHUB_ENV"
       - name: Verify NFT RDS health and storage before maintenance changes
         run: node scripts/performance-tests/nft-vpc-restore.mjs preflight-rds
-      - name: Snapshot all seven maintenance schedules before mutation
+      - name: Snapshot all maintenance schedules before mutation
         run: node scripts/performance-tests/nft-vpc-restore.mjs snapshot-maintenance
       - name: Store schedule snapshot privately before mutation
         run: node scripts/performance-tests/nft-recovery-state.mjs upload restore-checkpoint
