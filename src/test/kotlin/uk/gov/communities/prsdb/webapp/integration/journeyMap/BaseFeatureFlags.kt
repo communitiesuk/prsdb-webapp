@@ -6,6 +6,7 @@ import org.springframework.boot.context.properties.source.ConfigurationPropertyS
 import org.springframework.boot.env.YamlPropertySourceLoader
 import org.springframework.core.io.ClassPathResource
 import org.springframework.core.io.UrlResource
+import uk.gov.communities.prsdb.webapp.journeyMap.flags.GoLiveFeatureFlags
 import uk.gov.communities.prsdb.webapp.models.dataModels.FeatureFlagConfigModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.FeatureReleaseConfigModel
 
@@ -24,9 +25,11 @@ data class BaseFeatureFlags(
             val binder = Binder(ConfigurationPropertySources.from(baseDocument).filterNotNull())
             return BaseFeatureFlags(
                 featureFlags =
-                    binder
-                        .bind("features.feature-flags", Bindable.listOf(FeatureFlagConfigModel::class.java))
-                        .orElse(emptyList()) ?: emptyList(),
+                    GoLiveFeatureFlags.apply(
+                        binder
+                            .bind("features.feature-flags", Bindable.listOf(FeatureFlagConfigModel::class.java))
+                            .orElse(emptyList()) ?: emptyList(),
+                    ),
                 releases =
                     binder
                         .bind("features.releases", Bindable.listOf(FeatureReleaseConfigModel::class.java))
