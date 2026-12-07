@@ -11,7 +11,6 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.FormModel
 import java.time.LocalDate
 
-// Shared by the steps that can start a payment, so continuing from any of them checks the payment can still go ahead
 abstract class AbstractStartPaymentStepConfig<TFormModel : FormModel> :
     AbstractRequestableStepConfig<Complete, TFormModel, PaymentState>() {
     override val changesAnswers = false

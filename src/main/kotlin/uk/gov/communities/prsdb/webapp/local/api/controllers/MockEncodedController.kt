@@ -243,7 +243,6 @@ class MockEncodedController(
             uri.userInfo == null
     }
 
-    // Encoded's customer names are optional, but GOV.UK Pay needs a cardholder name, so the mock requires a surname
     private fun JSONObject.hasValidName(
         key: String,
         isRequired: Boolean,

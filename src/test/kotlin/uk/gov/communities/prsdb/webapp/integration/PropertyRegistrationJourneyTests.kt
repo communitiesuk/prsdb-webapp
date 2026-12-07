@@ -759,7 +759,6 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
     @Test
     fun `a landlord can't reach the cardholder details page`(page: Page) {
-        // Stops the poller redirecting away from the payment return page
         stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
         val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
         checkAnswersPage.confirm()

@@ -37,7 +37,6 @@ class PaymentSummaryStepConfig(
             "summaryInsetText" to dependencies.paymentContentKeys.summaryInsetText,
             "propertyFeeGuidanceUrl" to PROPERTY_FEE_GUIDANCE_URL,
             "quoteDate" to quote.quoteDate.toString(),
-            // System operators enter the cardholder's name before going to payment
             "submitButtonText" to if (isSystemOperatorActingAsLandlord()) "forms.buttons.continue" else "payment.summary.button",
         )
     }
@@ -60,7 +59,6 @@ class PaymentSummaryStepConfig(
     ): Destination =
         resolvePaymentDestination(state, getFormModelFromState(state).getQuoteDateOrNull()) { quote ->
             if (isSystemOperatorActingAsLandlord()) {
-                // MOTO payments are created once the cardholder's name has been entered
                 Destination(state.cardholderDetailsStep)
             } else {
                 state.dependencies.paymentHandler.createPayment(quote).toDestination(state)

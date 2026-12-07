@@ -6,9 +6,7 @@ import uk.gov.communities.prsdb.webapp.validation.DelegatedPropertyConstraintVal
 import uk.gov.communities.prsdb.webapp.validation.IsValidPrioritised
 import uk.gov.communities.prsdb.webapp.validation.ValidatedBy
 
-// The names are validated after trimming them as toCardholderName() does, so a name that passes validation can always be
-// sent. The standard NotBlank validator uses Java's trim(), which keeps non-breaking spaces, and the Length validator
-// doesn't trim at all.
+// Validates the trimmed names, as the NotBlank validator keeps non-breaking spaces
 @IsValidPrioritised
 class CardholderDetailsFormModel : FormModel {
     @ValidatedBy(
@@ -55,7 +53,6 @@ class CardholderDetailsFormModel : FormModel {
     private fun trimmedLastName() = lastName?.trim()?.ifEmpty { null }
 
     companion object {
-        // Encoded's limit for each of a customer's names
         private const val MAX_NAME_LENGTH = 100
     }
 }
