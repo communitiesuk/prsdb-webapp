@@ -59,6 +59,7 @@ org:
     organisationDetails: Organisation details
     organisationContacts: Organisation contacts
   detailsHeading: Organisation details
+  contactsHeading: Organisation contacts
   registrationDate: Registration date
   lrn: Landlord number
   landlordType: Landlord type
@@ -74,7 +75,6 @@ org:
   charityNumber: Charity number
   registeredWithCompaniesHouse: Registered with Companies House
   mainContactHeading: Main contact
-  mainContactName: Name
   mainContactEmail: Email
   mainContactPhone: Phone number
   leadTrusteeHeading: Lead trustee
@@ -102,7 +102,6 @@ org:
       partner: "{0}. Partner"
       other: "{0}. Other"
   registrationContactHeading: Registration contact
-  registrationContactName: Name
   registrationContactDateOfBirth: Date of birth
   registrationContactEmail: Email
   registrationContactPhone: Phone number

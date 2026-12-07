@@ -1,6 +1,5 @@
 package uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels
 
-import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
 import uk.gov.communities.prsdb.webapp.controllers.UpdateGoverningBodyController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateLeadTrusteeController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOrganisationMainContactController
@@ -18,7 +17,7 @@ class OrganisationalLandlordContactsViewModel(
 ) {
     val mainContactCard: SummaryCardViewModel =
         SummaryCardViewModel(
-            title = "landlordDetails.org.mainContactHeading",
+            title = orgLandlord.mainContactName,
             actions =
                 SummaryCardActionViewModel.changeAction(
                     if (withChangeLinks) {
@@ -30,7 +29,6 @@ class OrganisationalLandlordContactsViewModel(
             summaryList =
                 mutableListOf<SummaryListRowViewModel>()
                     .apply {
-                        addRow("landlordDetails.org.mainContactName", orgLandlord.mainContactName)
                         addRow("landlordDetails.org.mainContactEmail", orgLandlord.mainContactEmail)
                         addRow("landlordDetails.org.mainContactPhone", orgLandlord.mainContactPhone)
                     }.toList(),
@@ -41,7 +39,7 @@ class OrganisationalLandlordContactsViewModel(
             null
         } else {
             SummaryCardViewModel(
-                title = "landlordDetails.org.leadTrusteeHeading",
+                title = orgLandlord.leadTrusteeName.orEmpty(),
                 actions =
                     SummaryCardActionViewModel.changeAction(
                         if (withChangeLinks) {
@@ -53,7 +51,6 @@ class OrganisationalLandlordContactsViewModel(
                 summaryList =
                     mutableListOf<SummaryListRowViewModel>()
                         .apply {
-                            addRow("landlordDetails.org.leadTrusteeName", orgLandlord.leadTrusteeName)
                             addRow("landlordDetails.org.leadTrusteeDateOfBirth", orgLandlord.leadTrusteeDateOfBirth)
                             addRow("landlordDetails.org.leadTrusteeEmail", orgLandlord.leadTrusteeEmail)
                             addRow("landlordDetails.org.leadTrusteePhone", orgLandlord.leadTrusteePhone)
@@ -73,15 +70,13 @@ class OrganisationalLandlordContactsViewModel(
     val showGoverningBodyMembersLink: Boolean = orgLandlord.hasGoverningBody && withChangeLinks
 
     val governingBodyMemberCards: List<SummaryCardViewModel> =
-        governingBodyMembers.mapIndexed { index, member ->
+        governingBodyMembers.map { member ->
             SummaryCardViewModel(
-                title = memberCardTitleKey(member.type),
-                cardNumber = (index + 1).toString(),
+                title = member.name,
                 summaryList =
                     mutableListOf<SummaryListRowViewModel>()
                         .apply {
                             addRow("landlordDetails.org.governingBody.role", member.type)
-                            addRow("landlordDetails.org.governingBody.memberName", member.name)
                             addRow("landlordDetails.org.governingBody.memberDateOfBirth", member.dateOfBirth)
                             addRow(
                                 "landlordDetails.org.governingBody.memberAddress",
@@ -93,24 +88,13 @@ class OrganisationalLandlordContactsViewModel(
 
     val registrationContactCard: SummaryCardViewModel =
         SummaryCardViewModel(
-            title = "landlordDetails.org.registrationContactHeading",
+            title = orgLandlord.registrantName,
             summaryList =
                 mutableListOf<SummaryListRowViewModel>()
                     .apply {
-                        addRow("landlordDetails.org.registrationContactName", orgLandlord.registrantName)
                         addRow("landlordDetails.org.registrationContactDateOfBirth", orgLandlord.registrantDateOfBirth)
                         addRow("landlordDetails.org.registrationContactEmail", orgLandlord.registrantEmail)
                         addRow("landlordDetails.org.registrationContactPhone", orgLandlord.registrantPhoneNumber)
                     }.toList(),
         )
-
-    companion object {
-        private fun memberCardTitleKey(type: GoverningBodyMemberType): String =
-            when (type) {
-                GoverningBodyMemberType.DIRECTOR -> "landlordDetails.org.governingBody.memberCardTitle.director"
-                GoverningBodyMemberType.TRUSTEE -> "landlordDetails.org.governingBody.memberCardTitle.trustee"
-                GoverningBodyMemberType.PARTNER -> "landlordDetails.org.governingBody.memberCardTitle.partner"
-                GoverningBodyMemberType.OTHER -> "landlordDetails.org.governingBody.memberCardTitle.other"
-            }
-    }
 }
