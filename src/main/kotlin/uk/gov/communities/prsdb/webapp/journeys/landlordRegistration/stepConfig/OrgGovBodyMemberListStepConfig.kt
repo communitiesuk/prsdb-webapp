@@ -5,6 +5,7 @@ import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep.RequestableStep
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.OrgGovBodyMembersState
+import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.clearGovBodyMemberFormData
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.NoInputFormModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowActionsInputWithDestination
@@ -33,6 +34,7 @@ class OrgGovBodyMemberListStepConfig(
         // ensure that if you ever get to this page we reset any state that is used by one of the buttons.
         // this means we can be certain all the buttons will always work even if you use the browser back buttons.
         state.editingGovBodyMemberId = null
+        state.clearGovBodyMemberFormData()
     }
 
     private fun getMemberRows(state: OrgGovBodyMembersState): List<SummaryListRowViewModel> {

@@ -1125,6 +1125,125 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
     }
 
     @Test
+    fun `Abandoning an edit then editing another member pre-fills their own manual address without overwriting`(page: Page) {
+        var memberListPage =
+            navigator.skipToOrgLandlordRegistrationGovBodyMemberListPage(
+                mapOf(
+                    1 to
+                        createTestGovBodyMember(
+                            name = "Alice Smith",
+                            type = GoverningBodyMemberType.TRUSTEE,
+                            addressInUk = true,
+                            addressSearchPostcode = "EG1 2AA",
+                            addressSearchHouseNameOrNumber = "1",
+                            selectedAddress = MANUAL_ADDRESS_CHOSEN,
+                            manualAddressLineOne = "1 Alice Road",
+                            manualTownOrCity = "London",
+                            manualPostcode = "EG1 2AA",
+                            manualCountry = "England",
+                        ),
+                    2 to
+                        createTestGovBodyMember(
+                            name = "Bob Jones",
+                            type = GoverningBodyMemberType.DIRECTOR,
+                            dateOfBirth = kotlinx.datetime.LocalDate(1990, 7, 20),
+                            addressInUk = true,
+                            addressSearchPostcode = "EG1 2AA",
+                            addressSearchHouseNameOrNumber = "1",
+                            selectedAddress = MANUAL_ADDRESS_CHOSEN,
+                            manualAddressLineOne = "123 Main Street",
+                            manualTownOrCity = "London",
+                            manualPostcode = "EG1 2AA",
+                            manualCountry = "England",
+                        ),
+                ),
+            )
+
+        // Start editing member 1, answer some questions, then go back to the list without saving
+        memberListPage.summaryList
+            .getRowByIndex(0)
+            .actions
+            .getActionLink("Change")
+            .clickAndWait()
+        assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
+        BackLink.default(page).clickAndWait()
+        assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class)
+        BackLink.default(page).clickAndWait()
+        assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
+        BackLink.default(page).clickAndWait()
+
+        // Edit member 2
+        assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class)
+            .summaryList
+            .getRowByIndex(1)
+            .actions
+            .getActionLink("Change")
+            .clickAndWait()
+
+        var whoToProvidePage = assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
+        assertEquals("DIRECTOR", whoToProvidePage.form.radios.selectedValue)
+        whoToProvidePage.form.submit()
+
+        var namePage = assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class)
+        assertThat(namePage.form.nameInput).hasValue("Bob Jones")
+        namePage.form.submit()
+
+        val dobPage = assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
+        assertThat(dobPage.form.yearInput).hasValue("1990")
+        dobPage.form.submit()
+
+        assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class).form.submit()
+
+        var selectAddressPage = assertPageIs(page, OrgGovBodyMemberSelectAddressFormPageLandlordRegistration::class)
+        assertEquals(MANUAL_ADDRESS_CHOSEN, selectAddressPage.form.addressRadios.selectedValue)
+        selectAddressPage.form.submit()
+
+        var manualAddressPage = assertPageIs(page, OrgGovBodyMemberManualAddressFormPageLandlordRegistration::class)
+        assertThat(manualAddressPage.form.addressLineOneInput).hasValue("123 Main Street")
+        assertThat(manualAddressPage.form.townOrCityInput).hasValue("London")
+        assertThat(manualAddressPage.form.postcodeInput).hasValue("EG1 2AA")
+        manualAddressPage.form.addressLineOneInput.fill("456 Updated Street")
+        manualAddressPage.form.submit()
+
+        memberListPage = assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class)
+        assertThat(memberListPage.summaryList.getRowByIndex(0).value).containsText("Alice Smith")
+        assertThat(memberListPage.summaryList.getRowByIndex(1).value).containsText("Bob Jones")
+
+        memberListPage.summaryList.getRowByIndex(0).actions.getActionLink("Change").clickAndWait()
+        whoToProvidePage = assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
+        assertEquals("TRUSTEE", whoToProvidePage.form.radios.selectedValue)
+        whoToProvidePage.form.submit()
+        namePage = assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class)
+        assertThat(namePage.form.nameInput).hasValue("Alice Smith")
+        namePage.form.submit()
+        assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class).form.submit()
+        selectAddressPage = assertPageIs(page, OrgGovBodyMemberSelectAddressFormPageLandlordRegistration::class)
+        assertEquals(MANUAL_ADDRESS_CHOSEN, selectAddressPage.form.addressRadios.selectedValue)
+        selectAddressPage.form.submit()
+        manualAddressPage = assertPageIs(page, OrgGovBodyMemberManualAddressFormPageLandlordRegistration::class)
+        assertThat(manualAddressPage.form.addressLineOneInput).hasValue("1 Alice Road")
+        manualAddressPage.form.submit()
+
+        memberListPage = assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class)
+        memberListPage.summaryList.getRowByIndex(1).actions.getActionLink("Change").clickAndWait()
+        assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberSelectAddressFormPageLandlordRegistration::class).form.submit()
+        manualAddressPage = assertPageIs(page, OrgGovBodyMemberManualAddressFormPageLandlordRegistration::class)
+        assertThat(manualAddressPage.form.addressLineOneInput).hasValue("456 Updated Street")
+        assertThat(manualAddressPage.form.townOrCityInput).hasValue("London")
+        assertThat(manualAddressPage.form.postcodeInput).hasValue("EG1 2AA")
+    }
+
+    @Test
     fun `Editing a governing body member pre-fills all questions including looked-up address`(page: Page) {
         val memberListPage =
             navigator.skipToOrgLandlordRegistrationGovBodyMemberListPage(
@@ -1413,8 +1532,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         type = type,
         dateOfBirth = dateOfBirth,
         address =
-            uk.gov.communities.prsdb.webapp.models.dataModels
-                .AddressDataModel(singleLineAddress = "Test Address"),
+            AddressDataModel(singleLineAddress = "Test Address"),
         addressInUk = addressInUk,
         addressSearchPostcode = addressSearchPostcode,
         addressSearchHouseNameOrNumber = addressSearchHouseNameOrNumber,

@@ -7,6 +7,7 @@ import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.journeys.AbstractInternalStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.OrgGovBodyMembersState
+import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.clearGovBodyMemberFormData
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.LookupAddressFormModel
@@ -84,10 +85,7 @@ class SaveGovBodyMemberStepConfig : AbstractInternalStepConfig<Complete, OrgGovB
         state.editingGovBodyMemberId = null
 
         // Clear the individual step form data so the next member starts fresh
-        state.orgGovBodyWhoToProvideStep.clearFormData()
-        state.orgGovBodyMemberNameStep.clearFormData()
-        state.orgGovBodyMemberDobStep.clearFormData()
-        state.govBodyMemberAddressTask.clearFormData()
+        state.clearGovBodyMemberFormData()
     }
 }
 
