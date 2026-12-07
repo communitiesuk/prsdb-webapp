@@ -163,18 +163,55 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
         @Test
         fun `Submitting a multipart body that ends inside the file part returns a 400 error`() {
             val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
-            val truncatedFilePart =
-                "--$BOUNDARY\r\n" +
-                    "Content-Disposition: form-data; name=\"certificate\"; filename=\"cert.pdf\"\r\n" +
-                    "Content-Type: application/pdf\r\n\r\n" +
-                    "partial file content"
 
-            val response = uploadPage.submitRawMultipartBody(BOUNDARY, csrfPart(uploadPage.form.csrfToken) + truncatedFilePart)
+            val response =
+                uploadPage.submitRawMultipartBody(
+                    BOUNDARY,
+                    csrfPart(uploadPage.form.csrfToken) + filePart("cert.pdf", "partial file content"),
+                )
 
             assertEquals(400, response.status())
         }
 
+        @Test
+        fun `Uploading a file with a name over 255 characters returns a 400 error`() {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+            val fileName = "a".repeat(252) + ".pdf"
+
+            val response =
+                uploadPage.submitRawMultipartBody(
+                    BOUNDARY,
+                    csrfPart(uploadPage.form.csrfToken) + filePart(fileName, "file content\r\n") + "--$BOUNDARY--\r\n",
+                )
+
+            assertEquals(400, response.status())
+        }
+
+        @Test
+        fun `Uploading a file with a name of exactly 255 characters succeeds`(page: Page) {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+            val fileName = "a".repeat(251) + ".pdf"
+
+            val response =
+                uploadPage.submitRawMultipartBody(
+                    BOUNDARY,
+                    csrfPart(uploadPage.form.csrfToken) + filePart(fileName, "file content\r\n") + "--$BOUNDARY--\r\n",
+                )
+
+            assertEquals(200, response.status())
+            page.navigate(response.url())
+            assertPageIs(page, CheckGasCertUploadsFormPagePropertyRegistration::class)
+        }
+
         private fun csrfPart(csrfToken: String) = "--$BOUNDARY\r\nContent-Disposition: form-data; name=\"_csrf\"\r\n\r\n$csrfToken\r\n"
+
+        private fun filePart(
+            fileName: String,
+            content: String,
+        ) = "--$BOUNDARY\r\n" +
+            "Content-Disposition: form-data; name=\"certificate\"; filename=\"$fileName\"\r\n" +
+            "Content-Type: application/pdf\r\n\r\n" +
+            content
     }
 
     @Nested
