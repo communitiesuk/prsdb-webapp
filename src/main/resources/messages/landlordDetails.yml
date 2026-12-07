@@ -84,7 +84,8 @@ org:
   leadTrusteeDateOfBirth: Date of birth
   leadTrusteeAddress: Address
   governingBody:
-    heading: Governing body
+    heading: Members of the governing body
+    checkYourAnswersHeading: Governing body
     membersLink: Add, change or remove members of your governing body
     role: Role
     memberName: Name
