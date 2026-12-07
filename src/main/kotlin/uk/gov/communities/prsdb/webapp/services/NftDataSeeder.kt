@@ -523,10 +523,14 @@ class NftDataSeeder(
         prsdbUserStmt.setTimestamp(2, createdDate)
         prsdbUserStmt.addBatch()
 
+        val name = NftDataFaker.generateName()
+
         systemOperatorStmt.setTimestamp(1, createdDate)
         systemOperatorStmt.setTimestamp(2, NftDataFaker.generateLastModifiedDate(createdDate))
         systemOperatorStmt.setString(3, subjectIdentifier)
         systemOperatorStmt.setInt(4, role.ordinal)
+        systemOperatorStmt.setString(5, name)
+        systemOperatorStmt.setString(6, NftDataFaker.generateEmail(name))
         systemOperatorStmt.addBatch()
     }
 
