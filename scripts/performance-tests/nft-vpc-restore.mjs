@@ -480,8 +480,12 @@ async function suspendAppScaling(deps) {
   }
   requireCondition(validScalingSnapshot(state.appScaling), 'NFT app scaling snapshot is invalid');
   const suspended = suspendedScaling(state.appScaling);
-  requireCondition(isDeepStrictEqual(current, state.appScaling) || isDeepStrictEqual(current, suspended),
-    'NFT app scaling configuration changed outside this run; refusing to continue');
+  // An external change is still frozen at min 0 before refusing, so a failure path never leaves scaling active.
+  const changedExternally = !isDeepStrictEqual(current, state.appScaling) && !isDeepStrictEqual(current, suspended);
+  if (changedExternally) {
+    state.scalingChangedExternally = true;
+    await persist();
+  }
   if (!isDeepStrictEqual(current, suspended)) {
     state.scalingSuspendAttempted = true;
     await persist();
@@ -491,6 +495,8 @@ async function suspendAppScaling(deps) {
     'NFT app scaling suspension could not be verified');
   state.scalingSuspended = true;
   await persist();
+  requireCondition(!changedExternally,
+    'NFT app scaling configuration changed outside this run; suspended it at min 0 and refusing to continue');
 }
 
 async function requireAppScalingSuspended(deps) {
@@ -917,7 +923,8 @@ export function maintenanceRecoveryRequired(state) {
   const appShutdownUnresolved = state.stopAttempted === true && state.appRestored !== true;
   const asyncShutdownUnresolved = state.asyncStopAttempted === true &&
     state.originalAsync?.desiredCount !== 0 && state.asyncRestored !== true;
-  const scalingUnresolved = state.scalingSuspendAttempted === true && state.scalingRestored !== true;
+  const scalingUnresolved = (state.scalingSuspendAttempted === true || state.scalingChangedExternally === true) &&
+    state.scalingRestored !== true;
   return scheduleMutationUnresolved || appShutdownUnresolved || asyncShutdownUnresolved || scalingUnresolved;
 }
 

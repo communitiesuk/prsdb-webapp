@@ -1767,7 +1767,7 @@ test('cleanup after a failed start leaves the stopped app at zero with autoscali
   assert.equal(maintenanceRecoveryRequired(deps.state), true);
 });
 
-test('cleanup refuses externally changed scaling with the app at zero without registering or starting tasks', async () => {
+test('cleanup re-suspends externally resumed scaling at min 0 with the app at zero, then refuses', async () => {
   const deps = scaledAppDependencies();
   await stopNftWriters(config, deps);
   Object.assign(deps.scaling, appScaling(0, 15));
@@ -1776,8 +1776,44 @@ test('cleanup refuses externally changed scaling with the app at zero without re
 
   await assert.rejects(cleanupNftEnvironment(config, async () => null, deps), /changed outside this run/);
 
-  assert.equal(scalingRegistrations(deps).length, registrations);
+  const added = scalingRegistrations(deps).slice(registrations);
+  assert.equal(added.length, 1);
+  assert.equal(added[0][1].MinCapacity, 0);
+  assert.deepEqual(deps.scaling, appScaling(0, 15, suspended));
   assert.equal(appUpdates(deps).length, updates);
+  assert.deepEqual(deps.clamps, []);
+  assert.equal(deps.state.scalingChangedExternally, true);
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+});
+
+test('cleanup re-suspends externally changed bounds at min 0 without moving a running app, then refuses', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  deps.state.restorePassed = true;
+  await startNftApp(deps);
+  Object.assign(deps.scaling, appScaling(1, 10));
+  const updatesBefore = appUpdates(deps).length;
+  const registrations = scalingRegistrations(deps).length;
+
+  await assert.rejects(cleanupNftEnvironment(config, async () => null, deps), /changed outside this run/);
+
+  const [first] = scalingRegistrations(deps).slice(registrations);
+  assert.deepEqual([first[1].MinCapacity, first[1].MaxCapacity], [0, 15]);
+  assert.ok(appUpdates(deps).length >= updatesBefore);
+  assert.deepEqual(deps.clamps, []);
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+});
+
+test('externally changed scaling is not re-registered when the app count is above the original max', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  deps.setDesired(20);
+  Object.assign(deps.scaling, appScaling(2, 25));
+  const registrations = scalingRegistrations(deps).length;
+
+  await assert.rejects(cleanupNftEnvironment(config, async () => null, deps), /outside the autoscaling bounds/);
+
+  assert.equal(scalingRegistrations(deps).length, registrations);
   assert.deepEqual(deps.clamps, []);
   assert.equal(maintenanceRecoveryRequired(deps.state), true);
 });
