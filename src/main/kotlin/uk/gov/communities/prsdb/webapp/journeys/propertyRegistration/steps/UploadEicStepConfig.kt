@@ -1,5 +1,6 @@
 package uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps
 
+import org.springframework.validation.BindingResult
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
 import uk.gov.communities.prsdb.webapp.constants.FILE_UPLOAD_URL_SUBSTRING
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
@@ -37,6 +38,19 @@ class UploadEicStepConfig(
     override fun chooseTemplate(state: ElectricalSafetyDetailState): String = "forms/registrationCertificateForm"
 
     override fun mode(state: ElectricalSafetyDetailState) = if (state.eicUploadMap.isNotEmpty()) Complete.COMPLETE else null
+
+    // Checked here rather than on the form model so that whether a file was uploaded can't be set by the submitted form data
+    override fun afterPrimaryValidation(
+        state: ElectricalSafetyDetailState,
+        bindingResult: BindingResult,
+    ) {
+        if (!bindingResult.hasErrors() && uploadedFileIdService.getUploadedFileIdOrNull() == null) {
+            bindingResult.rejectValueWithMessageKey(
+                ElectricalUploadCertificateFormModel::certificate.name,
+                "forms.uploadCertificate.error.unsuccessfulUpload",
+            )
+        }
+    }
 
     override fun afterStepDataIsAdded(state: ElectricalSafetyDetailState) {
         uploadedFileIdService.getUploadedFileIdOrNull()?.let { fileUploadId ->

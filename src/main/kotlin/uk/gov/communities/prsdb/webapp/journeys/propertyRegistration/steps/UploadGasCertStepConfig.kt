@@ -1,5 +1,6 @@
 package uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps
 
+import org.springframework.validation.BindingResult
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
 import uk.gov.communities.prsdb.webapp.constants.FILE_UPLOAD_URL_SUBSTRING
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
@@ -37,6 +38,19 @@ class UploadGasCertStepConfig(
     override fun chooseTemplate(state: GasSafetyDetailState): String = "forms/registrationCertificateForm"
 
     override fun mode(state: GasSafetyDetailState) = if (state.gasUploadMap.isNotEmpty()) Complete.COMPLETE else null
+
+    // Checked here rather than on the form model so that whether a file was uploaded can't be set by the submitted form data
+    override fun afterPrimaryValidation(
+        state: GasSafetyDetailState,
+        bindingResult: BindingResult,
+    ) {
+        if (!bindingResult.hasErrors() && uploadedFileIdService.getUploadedFileIdOrNull() == null) {
+            bindingResult.rejectValueWithMessageKey(
+                GasSafetyUploadCertificateFormModel::certificate.name,
+                "forms.uploadCertificate.error.unsuccessfulUpload",
+            )
+        }
+    }
 
     override fun afterStepDataIsAdded(state: GasSafetyDetailState) {
         uploadedFileIdService.getUploadedFileIdOrNull()?.let { fileUploadId ->

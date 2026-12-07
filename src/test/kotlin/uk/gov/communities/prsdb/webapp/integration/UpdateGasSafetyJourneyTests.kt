@@ -148,7 +148,7 @@ class UpdateGasSafetyJourneyTests : IntegrationTestWithMutableData("data-local.s
     }
 
     @Test
-    fun `A metadata-only gas cert upload with valid metadata and a forged file upload id is rejected and nothing is stored`(page: Page) {
+    fun `A metadata-only gas cert upload with valid metadata and forged upload fields is rejected and nothing is stored`(page: Page) {
         val propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId)
         propertyDetailsPage.tabs.goToComplianceInformation()
         propertyDetailsPage.gasSafetyCard.getAction("Change").link.clickAndWait()
@@ -163,7 +163,8 @@ class UpdateGasSafetyJourneyTests : IntegrationTestWithMutableData("data-local.s
         val uploadPage = assertPageIs(page, UploadGasCertFormPageUpdateGasSafety::class, urlArguments)
         val virusScanCallbackCountBeforeSubmission = virusScanCallbackRepository.count()
 
-        // An ordinary URL-encoded POST with no file, valid metadata and another user's file upload id
+        // An ordinary URL-encoded POST with no file, valid metadata, another user's file upload id and forged upload
+        // flags, including capitalised spellings that Spring's binder would also match
         val response =
             page.request().post(
                 page.url(),
@@ -174,7 +175,11 @@ class UpdateGasSafetyJourneyTests : IntegrationTestWithMutableData("data-local.s
                         .set("name", FORGED_FILE_NAME)
                         .set("contentType", "application/pdf")
                         .set("contentLength", "1000")
-                        .set("fileUploadId", OTHER_USERS_FILE_UPLOAD_ID.toString()),
+                        .set("fileUploadId", OTHER_USERS_FILE_UPLOAD_ID.toString())
+                        .set("FileUploadId", OTHER_USERS_FILE_UPLOAD_ID.toString())
+                        .set("hasUploadFailed", "false")
+                        .set("isUserSubmittedMetadataOnly", "a")
+                        .set("IsUserSubmittedMetadataOnly", "false"),
                 ),
             )
 

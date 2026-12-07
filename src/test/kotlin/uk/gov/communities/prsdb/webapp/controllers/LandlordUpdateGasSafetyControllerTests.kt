@@ -2,12 +2,10 @@ package uk.gov.communities.prsdb.webapp.controllers
 
 import com.github.dockerjava.zerodep.shaded.org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder
 import jakarta.servlet.http.Cookie
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
@@ -25,7 +23,6 @@ import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
 import uk.gov.communities.prsdb.webapp.helpers.CertificateUploadHelper
-import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasGasSupplyStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.UploadGasCertStep
@@ -70,26 +67,6 @@ class LandlordUpdateGasSafetyControllerTests(
             "/${UploadGasCertStep.ROUTE_SEGMENT}?journeyId=$journeyId"
 
     private val validFileUploadCookie = Cookie(FILE_UPLOAD_COOKIE_NAME, "valid-token")
-
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = LANDLORD_USER)
-    fun `postUpdateStep marks the submitted form data as metadata only`() {
-        stubCreateJourneySteps()
-        val formDataCaptor = argumentCaptor<FormData>()
-        whenever(stepLifecycleOrchestrator.postStepModelAndView(formDataCaptor.capture()))
-            .thenReturn(ModelAndView("redirect:$redirectUrl"))
-
-        mvc
-            .post(updateStepRoute) {
-                contentType = MediaType.APPLICATION_FORM_URLENCODED
-                content = "$formContent&isUserSubmittedMetadataOnly=false"
-                with(csrf())
-            }.andExpect {
-                status { is3xxRedirection() }
-            }
-
-        assertEquals(true, formDataCaptor.firstValue["isUserSubmittedMetadataOnly"])
-    }
 
     @Nested
     inner class PostFileUploadStep {

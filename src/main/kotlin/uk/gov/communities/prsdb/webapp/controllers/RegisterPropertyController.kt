@@ -213,11 +213,7 @@ class RegisterPropertyController(
         @PathVariable stepPath: String,
         @RequestParam formData: FormData,
         principal: Principal,
-    ): ModelAndView {
-        val annotatedFormData = CertificateUploadHelper.annotateFormDataForMetadataOnlyFileUpload(formData)
-
-        return dispatchJourneyStep(stepPath, principal) { postStepModelAndView(annotatedFormData) }
-    }
+    ): ModelAndView = dispatchJourneyStep(stepPath, principal) { postStepModelAndView(formData) }
 
     @PostMapping("/{*stepPath}", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun postFileUploadJourneyData(

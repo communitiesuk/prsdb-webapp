@@ -10,6 +10,7 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.internal.matchers.apachecommons.ReflectionEquals
+import org.springframework.beans.BeanWrapperImpl
 import org.springframework.beans.MutablePropertyValues
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.web.bind.WebDataBinder
@@ -107,15 +108,12 @@ class UploadCertificateFormModelTests {
                 this.name = fileName
                 this.contentType = contentType
                 this.contentLength = contentLength
-                this.hasUploadFailed = false
-                this.isUserSubmittedMetadataOnly = false
             }
 
         val returnedModel =
             UploadCertificateFormModel.fromUploadedFile(
                 fileItemInput,
                 contentLength,
-                false,
             )
 
         assertTrue(ReflectionEquals(returnedModel).matches(expectedModel))
@@ -136,15 +134,12 @@ class UploadCertificateFormModelTests {
                 this.name = fileName
                 this.contentType = contentType
                 this.contentLength = contentLength
-                this.hasUploadFailed = false
-                this.isUserSubmittedMetadataOnly = false
             }
 
         val baseModel =
             UploadCertificateFormModel.fromUploadedFile(
                 fileItemInput,
                 contentLength,
-                false,
             )
 
         val session = MockHttpSession()
@@ -158,31 +153,27 @@ class UploadCertificateFormModelTests {
         assertTrue(ReflectionEquals(binder.bindingResult.target).matches(expectedModel))
     }
 
-    @Test
-    fun `a metadata-only submission with valid metadata fails validation as an unsuccessful upload`() {
-        val model =
-            bindToGasSafetyFormModel(
-                mapOf(
-                    "name" to "certificate.pdf",
-                    "contentType" to "application/pdf",
-                    "contentLength" to "1000",
-                ),
-            )
+    @ParameterizedTest(name = "for the {0} class")
+    @MethodSource("provideAllUploadCertificateFormModelClasses")
+    fun `only the user-submitted file metadata can be bound to the form model`(formModelClass: KClass<out UploadCertificateFormModel>) {
+        val writablePropertyNames =
+            BeanWrapperImpl(formModelClass.java)
+                .propertyDescriptors
+                .filter { it.writeMethod != null }
+                .map { it.name }
+                .toSet()
 
-        val violations = validator.validate(model)
-
-        assertEquals(listOf("forms.uploadCertificate.error.unsuccessfulUpload"), violations.map { it.message })
+        assertEquals(setOf("name", "contentType", "contentLength"), writablePropertyNames)
     }
 
     @Test
-    fun `a metadata-only submission for a file that is too big fails validation as too big`() {
+    fun `a submission for a file that is too big fails validation as too big`() {
         val model =
             bindToGasSafetyFormModel(
                 mapOf(
                     "name" to "certificate.pdf",
                     "contentType" to "application/pdf",
                     "contentLength" to (UploadCertificateFormModel.maxContentLength.toLong() + 1).toString(),
-                    "isUserSubmittedMetadataOnly" to "true",
                 ),
             )
 
@@ -192,29 +183,13 @@ class UploadCertificateFormModelTests {
     }
 
     @Test
-    fun `the page data from a successfully uploaded file passes validation`() {
-        val uploadedFileModel =
-            UploadCertificateFormModel.fromUploadedFile(
-                MockFileItemInput(name = "certificate.pdf", contentType = "application/pdf"),
-                1000L,
-                false,
+    fun `a submission with valid metadata passes form model validation`() {
+        val model =
+            bindToGasSafetyFormModel(
+                mapOf("name" to "certificate.pdf", "contentType" to "application/pdf", "contentLength" to "1000"),
             )
 
-        val model = bindToGasSafetyFormModel(uploadedFileModel.toPageData())
-
-        assertFalse(model.isUserSubmittedMetadataOnly)
         assertTrue(validator.validate(model).isEmpty())
-    }
-
-    @Test
-    fun `a submitted fileUploadId is not bound to the form model`() {
-        val binder = WebDataBinder(GasSafetyUploadCertificateFormModel())
-        binder.bind(MutablePropertyValues(mapOf("name" to "certificate.pdf", "fileUploadId" to "123")))
-
-        val boundPropertyNames = (binder.target as GasSafetyUploadCertificateFormModel).toPageData().keys
-
-        assertFalse(binder.bindingResult.hasErrors())
-        assertFalse("fileUploadId" in boundPropertyNames)
     }
 
     @Test
@@ -245,6 +220,11 @@ class UploadCertificateFormModelTests {
                 Arguments.of("certificate.JPEG", "image/jpeg"),
                 Arguments.of("certificate.JPG", "image/jpeg"),
             )
+
+        @JvmStatic
+        private fun provideAllUploadCertificateFormModelClasses() =
+            provideUploadCertificateFormModelClasses() +
+                Named.of(UploadCertificateFormModel::class.java.simpleName, UploadCertificateFormModel::class)
 
         @JvmStatic
         private fun provideUploadCertificateFormModelClasses() =

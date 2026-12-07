@@ -3,13 +3,11 @@ package uk.gov.communities.prsdb.webapp.controllers
 import com.github.dockerjava.zerodep.shaded.org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder
 import jakarta.servlet.ServletException
 import jakarta.servlet.http.Cookie
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.kotlin.any
-import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -41,7 +39,6 @@ import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController.
 import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController.Companion.getPropertyReactivationPath
 import uk.gov.communities.prsdb.webapp.exceptions.PropertyOwnershipMismatchException
 import uk.gov.communities.prsdb.webapp.helpers.CertificateUploadHelper
-import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.NoSuchJourneyException
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.PropertyReactivationJourneyFactory
@@ -233,25 +230,6 @@ class ReactivatePropertyControllerTests(
             }.andExpect {
                 status { isOk() }
             }
-    }
-
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `postJourneyData marks the submitted form data as metadata only`() {
-        mockJourneySteps()
-        val formDataCaptor = argumentCaptor<FormData>()
-        whenever(mockStepLifecycleOrchestrator.postStepModelAndView(formDataCaptor.capture())).thenReturn(placeholderModelAndView)
-
-        mvc
-            .post(getPropertyReactivationPath(propertyOwnershipId)) {
-                contentType = MediaType.APPLICATION_FORM_URLENCODED
-                content = "isUserSubmittedMetadataOnly=false"
-                with(csrf())
-            }.andExpect {
-                status { isOk() }
-            }
-
-        assertEquals(true, formDataCaptor.firstValue["isUserSubmittedMetadataOnly"])
     }
 
     @Test
