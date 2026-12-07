@@ -25,22 +25,28 @@
     <link rel="stylesheet" th:href="@{/assets/css/accessible-autocomplete.min.css}"/>
     <link rel="stylesheet" th:href="@{/assets/css/moj-frontend.min.css}">
     <link rel="stylesheet" th:href="@{/assets/css/custom.css}">
+    <meta name="plausible-referrer" th:content="${plausibleEventReferrer}">
+    <meta name="plausible-current-url" th:content="${plausibleEventCurrentUrl}">
     <script async th:src="${plausibleUrl}"></script>
     <script th:nonce="${serverGeneratedNonce}">
         window.plausible = window.plausible || function () { (plausible.q = plausible.q || []).push(arguments) }
         plausible.init = plausible.init || function (overrides) { plausible.o = overrides || {} }
         plausible.init({
             transformRequest: function (payload) {
-                payload.u = location.href.split('?')[0]
+                // The server-side current URL has letting agent access tokens replaced, unlike location.href
+                const currentUrl = document.querySelector('meta[name="plausible-current-url"]').content
+                payload.u = currentUrl ? location.origin + currentUrl : location.href.split('?')[0]
+                // Plausible ignores same-site referrers, and they can contain letting agent access tokens
+                if (payload.r && payload.r.startsWith(location.origin + '/')) {
+                    payload.r = null
+                }
                 return payload
             }
         })
     </script>
-    <meta name="plausible-flow-referrer" th:content="${plausibleEventReferrer}">
-    <meta name="plausible-flow-current-url" th:content="${plausibleEventCurrentUrl}">
     <script th:nonce="${serverGeneratedNonce}">
-        const plausibleEventReferrer = document.querySelector('meta[name="plausible-flow-referrer"]').content
-        const plausibleEventCurrentUrl = document.querySelector('meta[name="plausible-flow-current-url"]').content
+        const plausibleEventReferrer = document.querySelector('meta[name="plausible-referrer"]').content
+        const plausibleEventCurrentUrl = document.querySelector('meta[name="plausible-current-url"]').content
         if (plausibleEventReferrer && plausibleEventCurrentUrl) {
             plausible('Flow', {
                 props: {

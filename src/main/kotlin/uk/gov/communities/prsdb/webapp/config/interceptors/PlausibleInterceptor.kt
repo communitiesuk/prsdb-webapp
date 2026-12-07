@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletResponse
 import org.springframework.web.servlet.HandlerInterceptor
 import org.springframework.web.servlet.ModelAndView
 import org.springframework.web.servlet.view.RedirectView
+import uk.gov.communities.prsdb.webapp.controllers.LettingAgentPropertyDetailsController.Companion.LETTING_AGENT_PROPERTY_DETAILS_ROUTE
 import java.net.URI
 import java.net.URISyntaxException
 
@@ -24,9 +25,13 @@ class PlausibleInterceptor : HandlerInterceptor {
             return
         }
 
-        modelAndView.modelMap.addAttribute(CURRENT_URL_ATTR, resolveCurrentUrl(request))
-        modelAndView.modelMap.addAttribute(REFERRER_ATTR, resolveReferrer(request))
+        // A letting agent access token grants access to a property record, so it must not be sent to Plausible
+        modelAndView.modelMap.addAttribute(CURRENT_URL_ATTR, redactLettingAgentToken(resolveCurrentUrl(request)))
+        modelAndView.modelMap.addAttribute(REFERRER_ATTR, redactLettingAgentToken(resolveReferrer(request)))
     }
+
+    private fun redactLettingAgentToken(path: String): String =
+        LETTING_AGENT_TOKEN_ROUTE_REGEX.replace(path, REDACTED_LETTING_AGENT_PROPERTY_DETAILS_ROUTE)
 
     private fun resolveCurrentUrl(request: HttpServletRequest): String {
         val errorUri = request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI) as? String
@@ -58,5 +63,10 @@ class PlausibleInterceptor : HandlerInterceptor {
         const val CURRENT_URL_ATTR = "plausibleEventCurrentUrl"
         const val REFERRER_ATTR = "plausibleEventReferrer"
         private const val EXTERNAL = "external"
+        private const val LETTING_AGENT_TOKEN_PLACEHOLDER = ":token"
+
+        private val LETTING_AGENT_TOKEN_ROUTE_REGEX = Regex("^" + LETTING_AGENT_PROPERTY_DETAILS_ROUTE.replace("{token}", "[^/]+"))
+        private val REDACTED_LETTING_AGENT_PROPERTY_DETAILS_ROUTE =
+            LETTING_AGENT_PROPERTY_DETAILS_ROUTE.replace("{token}", LETTING_AGENT_TOKEN_PLACEHOLDER)
     }
 }
