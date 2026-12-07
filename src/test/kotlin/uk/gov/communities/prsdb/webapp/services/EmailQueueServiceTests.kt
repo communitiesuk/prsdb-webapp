@@ -7,12 +7,14 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import uk.gov.communities.prsdb.webapp.exceptions.TransientEmailSentException
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.BetaFeedbackEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.VirusScanUnsuccessfulEmail
 
 class EmailQueueServiceTests {
     private val sqsTemplate: SqsTemplate = mock()
     private val emailQueueService = EmailQueueService(sqsTemplate, "test-email-queue")
-    private val email = BetaFeedbackEmail("feedback", "sender@example.com", "/referrer")
+
+    // This only tests the general email functionality, so any email will do. Replace it if VirusScanUnsuccessfulEmail is ever removed.
+    private val email = VirusScanUnsuccessfulEmail("Gas safety certificate", "1 Example Street, Example Town, EX1 1EX")
 
     @Test
     fun `enqueue throws a TransientEmailSentException when sending fails`() {

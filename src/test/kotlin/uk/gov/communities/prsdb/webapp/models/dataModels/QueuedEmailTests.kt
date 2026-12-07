@@ -3,10 +3,11 @@ package uk.gov.communities.prsdb.webapp.models.dataModels
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.BetaFeedbackEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.VirusScanUnsuccessfulEmail
 
 class QueuedEmailTests {
-    private val email = BetaFeedbackEmail("feedback", "sender@example.com", "/referrer")
+    // This only tests the general email functionality, so any email will do. Replace it if VirusScanUnsuccessfulEmail is ever removed.
+    private val email = VirusScanUnsuccessfulEmail("Gas safety certificate", "1 Example Street, Example Town, EX1 1EX")
 
     @Test
     fun `from captures the recipient, template and personalisation of an email`() {

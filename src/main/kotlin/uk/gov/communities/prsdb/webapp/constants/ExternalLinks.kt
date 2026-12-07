@@ -108,6 +108,8 @@ const val LOCAL_COUNCIL_REGISTRATION_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.
 
 const val LOCAL_COUNCIL_DASHBOARD_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_eaItOU1N1mExcgu"
 
+const val BETA_FEEDBACK_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_blQNPUFwaoB1zCK"
+
 const val ENGLAND_AND_WALES_CHARITY_REGISTER_URL = "https://register-of-charities.charitycommission.gov.uk/charity-search"
 
 const val SCOTLAND_CHARITY_REGISTER_URL = "https://www.oscr.org.uk/"

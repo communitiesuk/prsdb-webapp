@@ -94,7 +94,7 @@ details). Reference them in templates with the `#{...}` syntax:
 
 ```html
 <h1 th:text="#{registerProperty.heading}">registerProperty.heading</h1>
-<p class="govuk-body" th:text="#{betaBannerFeedback.intro}">betaBannerFeedback.intro</p>
+<p class="govuk-body" th:text="#{cookies.paragraph.one}">cookies.paragraph.one</p>
 ```
 
 **Use the message key as the placeholder text.** The static content between the tags should be the same message key
