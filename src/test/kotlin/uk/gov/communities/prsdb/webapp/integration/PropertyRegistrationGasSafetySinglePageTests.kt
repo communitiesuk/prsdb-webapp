@@ -18,6 +18,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.ProvideGasCertLaterFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyStateSessionBuilder
 import java.util.regex.Pattern
+import kotlin.test.assertEquals
 
 class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutableData("data-local.sql") {
     @Nested
@@ -136,6 +137,44 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
 
             assertThat(issueDatePage.heading).containsText("What’s the issue date on the gas safety certificate?")
         }
+    }
+
+    @Nested
+    inner class UploadGasCertStepTests {
+        @Test
+        fun `Submitting a multipart body that ends inside the CSRF part headers returns a 400 error`() {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+            val truncatedCsrfPartHeaders = "--$BOUNDARY\r\nContent-Disposition: form-data; name=\"_csrf\""
+
+            val response = uploadPage.submitRawMultipartBody(BOUNDARY, truncatedCsrfPartHeaders)
+
+            assertEquals(400, response.status())
+        }
+
+        @Test
+        fun `Submitting a multipart body that ends inside the CSRF part returns a 400 error`() {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+
+            val response = uploadPage.submitRawMultipartBody(BOUNDARY, csrfPart(uploadPage.form.csrfToken))
+
+            assertEquals(400, response.status())
+        }
+
+        @Test
+        fun `Submitting a multipart body that ends inside the file part returns a 400 error`() {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+            val truncatedFilePart =
+                "--$BOUNDARY\r\n" +
+                    "Content-Disposition: form-data; name=\"certificate\"; filename=\"cert.pdf\"\r\n" +
+                    "Content-Type: application/pdf\r\n\r\n" +
+                    "partial file content"
+
+            val response = uploadPage.submitRawMultipartBody(BOUNDARY, csrfPart(uploadPage.form.csrfToken) + truncatedFilePart)
+
+            assertEquals(400, response.status())
+        }
+
+        private fun csrfPart(csrfToken: String) = "--$BOUNDARY\r\nContent-Disposition: form-data; name=\"_csrf\"\r\n\r\n$csrfToken\r\n"
     }
 
     @Nested
@@ -282,5 +321,9 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
             cyaPage.gasSupplySummaryList.gasCertRow.clickFirstActionLinkAndWait()
             assertPageIs(page, HasGasCertFormPagePropertyRegistration::class)
         }
+    }
+
+    companion object {
+        private const val BOUNDARY = "boundary"
     }
 }
