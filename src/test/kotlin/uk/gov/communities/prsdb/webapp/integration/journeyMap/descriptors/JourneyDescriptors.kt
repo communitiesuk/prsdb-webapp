@@ -37,6 +37,7 @@ import uk.gov.communities.prsdb.webapp.controllers.SwitchToIndividualController
 import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateBedroomsController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateCompaniesHouseController
+import uk.gov.communities.prsdb.webapp.controllers.UpdateFreeholdersController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateGoverningBodyController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateLandlordAddressController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateLandlordDateOfBirthController
@@ -52,7 +53,10 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdateOrganisationLandlordPho
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOrganisationMainContactController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOrganisationTypeController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOrganisationalLandlordAddressController
+import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipTypeController
+import uk.gov.communities.prsdb.webapp.controllers.UpdatePropertyManagerController
+import uk.gov.communities.prsdb.webapp.controllers.UpdateSuperiorLandlordsController
 import uk.gov.communities.prsdb.webapp.integration.journeyMap.JourneyMapHarness
 import uk.gov.communities.prsdb.webapp.journeyMap.discovery.SeededAddress
 
@@ -77,6 +81,8 @@ object JourneyDescriptors {
     private val propertyIsVacant = StartingPoint("Property is vacant", listOf(LOCAL_SEED, "journey-map/seeds/property-vacant.sql"))
     private val propertyHasLicence =
         StartingPoint("Property has a licence", listOf(LOCAL_SEED, "journey-map/seeds/property-licensed.sql"))
+    private val propertyHasSuperiorLandlord =
+        StartingPoint("Property has a superior landlord", listOf(LOCAL_SEED, "journey-map/seeds/superior-landlord.sql"))
 
     // This postcode has both registered and unregistered addresses, so selecting each one reaches every branch
     private val registeredAndUnregisteredAddresses = SeededAddress("AA3 1AB", "Slate House")
@@ -205,6 +211,30 @@ object JourneyDescriptors {
                 "Update licensing",
                 LandlordUpdateLicensingController.UPDATE_LICENSING_ROUTE,
                 startingPoints = listOf(propertyHasLicence),
+            ),
+            propertyUpdate("updateFreeholders", "Update a property's freeholders", UpdateFreeholdersController.UPDATE_FREEHOLDERS_ROUTE),
+            propertyUpdate(
+                "updateOwnership",
+                "Update a property's ownership",
+                UpdateOwnershipController.UPDATE_OWNERSHIP_ROUTE,
+                startingPoints =
+                    listOf(
+                        StartingPoint("Property is a sole freehold", listOf(LOCAL_SEED, "journey-map/seeds/sole-freehold.sql")),
+                        propertyHasSuperiorLandlord,
+                    ),
+            ),
+            propertyUpdate(
+                "updatePropertyManager",
+                "Update a property's manager",
+                UpdatePropertyManagerController.UPDATE_PROPERTY_MANAGER_ROUTE,
+                startingPoints =
+                    listOf(StartingPoint("Property has a manager", listOf(LOCAL_SEED, "journey-map/seeds/property-manager.sql"))),
+            ),
+            propertyUpdate(
+                "updateSuperiorLandlords",
+                "Update a property's superior landlords",
+                UpdateSuperiorLandlordsController.UPDATE_SUPERIOR_LANDLORDS_ROUTE,
+                startingPoints = listOf(propertyHasSuperiorLandlord),
             ),
             landlordUpdate(
                 "updateLandlordName",

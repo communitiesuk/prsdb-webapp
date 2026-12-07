@@ -11,8 +11,10 @@ import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.IdentityVerifyingStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.RemoveGovBodyMemberStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.AnyLandlordsInvited
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.ConfirmRemoveFreeholderStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EpcLookupByUprnStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FindYourEpcStepConfig
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasAnyFreeholdersStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasAnyInCollectionStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasAnyJointLandlordsInvitedStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasElectricalCertMode
@@ -209,6 +211,18 @@ object JourneyMapRegistry {
                 stepConfig = RemoveGovBodyMemberStepConfig::class,
                 mode = AnyMembers.NO_MEMBERS.name,
                 reason = "The last governing body member cannot be removed when updating the governing body",
+            ),
+            Exemption(
+                journey = "updateFreeholders",
+                stepConfig = ConfirmRemoveFreeholderStepConfig::class,
+                mode = AnyMembers.NO_MEMBERS.name,
+                reason = "The last freeholder cannot be removed when updating the freeholders",
+            ),
+            Exemption(
+                journey = "updateFreeholders",
+                stepConfig = HasAnyFreeholdersStepConfig::class,
+                mode = AnyMembers.NO_MEMBERS.name,
+                reason = "Properties whose ownership type needs freeholder records always have at least one",
             ),
         ) + provideLaterExemptions() + verifiedIdentityExemptions()
 
