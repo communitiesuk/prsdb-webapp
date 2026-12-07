@@ -54,11 +54,7 @@ class RegisterLandlordController(
         @PathVariable stepPath: String,
         principal: Principal,
     ): ModelAndView =
-        if (stepPath.trimStart('/') == PrivacyNoticeStep.ROUTE_SEGMENT &&
-            userRolesService.getUserHasLandlordRole(principal.name)
-        ) {
-            ModelAndView("redirect:$LANDLORD_DASHBOARD_URL")
-        } else {
+        redirectToDashboardIfAlreadyLandlord(principal) {
             dispatchJourneyStep(stepPath, principal) { getStepModelAndView() }
         }
 
@@ -67,7 +63,10 @@ class RegisterLandlordController(
         @PathVariable stepPath: String,
         @RequestParam formData: FormData,
         principal: Principal,
-    ): ModelAndView = dispatchJourneyStep(stepPath, principal) { postStepModelAndView(formData) }
+    ): ModelAndView =
+        redirectToDashboardIfAlreadyLandlord(principal) {
+            dispatchJourneyStep(stepPath, principal) { postStepModelAndView(formData) }
+        }
 
     // This follows very similar logic to RegisterAssistedLandlordController, and must be kept in sync with it.
     @GetMapping("/$CONFIRMATION_PATH_SEGMENT")
@@ -104,6 +103,16 @@ class RegisterLandlordController(
 
         return "registerAsALandlordConfirmation"
     }
+
+    private fun redirectToDashboardIfAlreadyLandlord(
+        principal: Principal,
+        handleRequest: () -> ModelAndView,
+    ): ModelAndView =
+        if (userRolesService.getUserHasLandlordRole(principal.name)) {
+            ModelAndView("redirect:$LANDLORD_DASHBOARD_URL")
+        } else {
+            handleRequest()
+        }
 
     private fun dispatchJourneyStep(
         stepPath: String,
