@@ -43,7 +43,7 @@ data class JourneyMapSettings(
                 screenshots = screenshots,
                 mobile = property("viewports")?.split(",")?.any { it.trim().equals("mobile", ignoreCase = true) } ?: false,
                 changeFlows = property("changeFlows")?.toBoolean() ?: true,
-                maxActions = property("maxActions")?.toInt() ?: 3000,
+                maxActions = property("maxActions")?.toInt() ?: 6000,
                 maxVariantsPerPage = property("maxVariantsPerPage")?.toInt() ?: 12,
                 verbose = property("verbose")?.toBoolean() ?: false,
             )

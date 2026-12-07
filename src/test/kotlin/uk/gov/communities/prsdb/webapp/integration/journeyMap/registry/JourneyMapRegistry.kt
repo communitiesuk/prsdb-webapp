@@ -18,6 +18,7 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FindY
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasAnyFreeholdersStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasAnyInCollectionStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasAnyJointLandlordsInvitedStepConfig
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasAnySuperiorLandlordsStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasElectricalCertMode
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasElectricalCertStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasEpcMode
@@ -222,6 +223,12 @@ object JourneyMapRegistry {
                 stepConfig = RemoveGovBodyMemberStepConfig::class,
                 mode = AnyMembers.NO_MEMBERS.name,
                 reason = "The last governing body member cannot be removed when updating the governing body",
+            ),
+            Exemption(
+                journey = "propertyRegistration",
+                stepConfig = HasAnySuperiorLandlordsStepConfig::class,
+                mode = AnyMembers.SOME_MEMBERS.name,
+                reason = "Only reached by going back to an earlier page after adding superior landlords",
             ),
             Exemption(
                 journey = "updateFreeholders",

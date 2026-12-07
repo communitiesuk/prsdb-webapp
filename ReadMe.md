@@ -283,7 +283,7 @@ blue and to it in purple, and hovering an item in its "Leads to" or "Reached fro
 | `-PjourneyMapViewports`           | desktop | Set to `desktop,mobile` to capture mobile screenshots too.               |
 | `-PjourneyMapChangeFlows`         | true    | Set to `false` to skip following check your answers change links.        |
 | `-PjourneyMapStages`              | all     | Set to `structure` to map the journey's structure without walking it.    |
-| `-PjourneyMapMaxActions`          | 3000    | The most submissions and link clicks to make in each journey.            |
+| `-PjourneyMapMaxActions`          | 6000    | The most submissions and link clicks to make in each journey.            |
 | `-PjourneyMapMaxVariantsPerPage`  | 12      | The most versions of each page to capture.                               |
 | `-PjourneyMapStrict`              | false   | Set to `true` to fail the task when there are coverage gaps or errors.   |
 | `-PjourneyMapVerbose`             | false   | Set to `true` to print the route taken by each walk through the journey. |
