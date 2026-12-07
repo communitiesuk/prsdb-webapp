@@ -18,8 +18,7 @@ running the seed scripts. Migrations run once per JVM at Spring context startup 
 reset. Two tables are deliberately preserved:
 
 * `flyway_schema_history` - Flyway's own bookkeeping. Dropping it would make every migration re-run.
-* `local_council` - reference data inserted by `V1_0_0__la_and_address_tables.sql` (as `local_authority`, renamed by
-  `V1_6_0`). No seed script writes to it.
+* `local_council` - reference data inserted by `B2_0_0__baseline.sql`. No seed script writes to it.
 
 These are the only two tables with rows after a bare migrate. If you add a migration that inserts reference data, add
 its table to `PRESERVED_TABLES` in `IntegrationTestHelper` and to the list above, or the data will be wiped before
