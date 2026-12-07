@@ -59,7 +59,7 @@ class MetricsControllerTests(
     @BeforeEach
     fun setUpDefaultStubs() {
         whenever(costExplorerMetricsService.getMetrics(any(), any())).thenReturn(CostMetricsDataModel())
-        whenever(paymentMetricsService.getMetrics(any())).thenReturn(PaymentMetricsDataModel(0L, 0L, null))
+        whenever(paymentMetricsService.getMetrics(any())).thenReturn(PaymentMetricsDataModel(0L, 0L, 0L, null))
     }
 
     @Test
@@ -201,7 +201,7 @@ class MetricsControllerTests(
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `submitMetrics populates twenty-two metric rows for a valid date range`() {
+    fun `submitMetrics populates twenty-three metric rows for a valid date range`() {
         whenever(metricsService.getMetrics(any())).thenReturn(
             MetricsDataModel(
                 numberOfLandlordRegistrations = 5L,
@@ -243,7 +243,7 @@ class MetricsControllerTests(
                 status { isOk() }
                 view { name("metrics") }
                 model {
-                    attribute("metricRows", hasSize<Any>(22))
+                    attribute("metricRows", hasSize<Any>(23))
                 }
                 content {
                     string(
@@ -382,9 +382,9 @@ class MetricsControllerTests(
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `submitMetrics renders the successful and failed payment counts and the average successful payment amount`() {
+    fun `submitMetrics renders the successful and failed payment counts and the total and average successful payment amounts`() {
         stubNonCostMetricsServices()
-        whenever(paymentMetricsService.getMetrics(any())).thenReturn(PaymentMetricsDataModel(1234L, 5L, 5416.67))
+        whenever(paymentMetricsService.getMetrics(any())).thenReturn(PaymentMetricsDataModel(1234L, 5L, 6683915L, 5416.67))
 
         mvc
             .post(METRICS_URL) {
@@ -405,6 +405,8 @@ class MetricsControllerTests(
                             "1,234",
                             "Number of failed payments",
                             "5",
+                            "Total value of successful payments",
+                            "£66,839.15",
                             "Average successful payment amount",
                             "£54.17",
                         ),

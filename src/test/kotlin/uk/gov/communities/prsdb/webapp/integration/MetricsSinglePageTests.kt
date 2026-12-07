@@ -165,7 +165,9 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
     }
 
     @Test
-    fun `the 2032 payments cohort renders the successful and failed payment counts and the average successful amount`(page: Page) {
+    fun `the 2032 payments cohort renders the successful and failed payment counts and the total and average successful amounts`(
+        page: Page,
+    ) {
         val metricsPage = navigator.goToMetricsPage()
 
         metricsPage.submitDateRange("1", "1", "2032", "31", "12", "2032")
@@ -173,7 +175,8 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         val reloadedPage = assertPageIs(page, MetricsPage::class)
         assertThat(reloadedPage.metricsList.rowValue(19)).hasText("3")
         assertThat(reloadedPage.metricsList.rowValue(20)).hasText("2")
-        assertThat(reloadedPage.metricsList.rowValue(21)).hasText("£54.17")
+        assertThat(reloadedPage.metricsList.rowValue(21)).hasText("£162.50")
+        assertThat(reloadedPage.metricsList.rowValue(22)).hasText("£54.17")
     }
 
     @Test

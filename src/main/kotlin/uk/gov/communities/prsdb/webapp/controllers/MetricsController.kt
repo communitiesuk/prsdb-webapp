@@ -126,6 +126,7 @@ class MetricsController(
             costRow("metrics.rows.costPerTransaction", costMetrics.costPerTransaction, costMetrics),
             countRow("metrics.rows.successfulPayments", paymentMetrics.numberOfSuccessfulPayments),
             countRow("metrics.rows.failedPayments", paymentMetrics.numberOfFailedPayments),
+            amountInPenceRow("metrics.rows.totalSuccessfulPaymentValue", paymentMetrics.totalSuccessfulPaymentAmountInPence),
             amountInPenceRow("metrics.rows.averageSuccessfulPaymentAmount", paymentMetrics.averageSuccessfulPaymentAmountInPence),
         )
 
@@ -204,7 +205,7 @@ class MetricsController(
 
     private fun amountInPenceRow(
         headingKey: String,
-        amountInPence: Double?,
+        amountInPence: Number?,
     ): SummaryListRowViewModel =
         SummaryListRowViewModel(
             fieldHeading = headingKey,
@@ -212,7 +213,7 @@ class MetricsController(
                 amountInPence?.let {
                     NumberFormat
                         .getCurrencyInstance(Locale.UK)
-                        .format(BigDecimal.valueOf(it).movePointLeft(2).setScale(2, RoundingMode.HALF_UP))
+                        .format(BigDecimal(it.toString()).movePointLeft(2).setScale(2, RoundingMode.HALF_UP))
                 } ?: "metrics.saveAndReturn.noData",
         )
 

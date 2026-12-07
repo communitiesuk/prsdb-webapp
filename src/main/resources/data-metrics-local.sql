@@ -256,7 +256,8 @@ WHERE EXISTS (SELECT 1 FROM ownership_link ol WHERE ol.landlord_id = l.id);
 -- =============================================================================
 -- Anchored in 2032 so it is isolated from the other cohorts. Query 1/1/2032 to
 -- 31/12/2032 to expect 3 successful payments (one of them MOTO), 2 failed payments
--- (cancelled, manual intervention and created payments are not counted) and an
+-- (cancelled, manual intervention and created payments are not counted), a total
+-- successful value of 6500 + 6500 + 3250 = 16250p = £162.50 and an
 -- average successful amount of (6500 + 6500 + 3250) / 3 = 5416.67p = £54.17.
 -- The 2031 payment is just outside the period, at 23:59 UK time on 31/12/2031.
 -- Payments are linked to the cohort 3 property 2202 and paid by its first joint landlord.

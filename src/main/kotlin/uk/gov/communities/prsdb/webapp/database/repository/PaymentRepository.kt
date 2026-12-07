@@ -53,6 +53,16 @@ interface PaymentRepository : JpaRepository<Payment, String> {
     ): Long
 
     @Query(
+        "SELECT COALESCE(SUM(p.amountInPence), 0) FROM Payment p " +
+            "WHERE p.status = :status AND p.paymentCreatedAt BETWEEN :start AND :end",
+    )
+    fun sumAmountInPenceByStatusAndPaymentCreatedAtBetween(
+        status: PaymentStatus,
+        start: Instant,
+        end: Instant,
+    ): Long
+
+    @Query(
         "SELECT AVG(p.amountInPence) FROM Payment p " +
             "WHERE p.status = :status AND p.paymentCreatedAt BETWEEN :start AND :end",
     )

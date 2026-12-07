@@ -16,6 +16,8 @@ class PaymentMetricsService(
                 paymentRepository.countByStatusAndPaymentCreatedAtBetween(PaymentStatus.SUCCEEDED, period.start, period.end),
             numberOfFailedPayments =
                 paymentRepository.countByStatusAndPaymentCreatedAtBetween(PaymentStatus.FAILED, period.start, period.end),
+            totalSuccessfulPaymentAmountInPence =
+                paymentRepository.sumAmountInPenceByStatusAndPaymentCreatedAtBetween(PaymentStatus.SUCCEEDED, period.start, period.end),
             averageSuccessfulPaymentAmountInPence =
                 paymentRepository.findAverageAmountInPenceByStatusAndPaymentCreatedAtBetween(
                     PaymentStatus.SUCCEEDED,
