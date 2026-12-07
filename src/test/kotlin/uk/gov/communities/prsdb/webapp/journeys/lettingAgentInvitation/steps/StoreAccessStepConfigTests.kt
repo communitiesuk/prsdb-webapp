@@ -39,7 +39,7 @@ class StoreAccessStepConfigTests {
 
         setupStepConfig().afterStepIsReached(mockState)
 
-        verify(mockLettingAgentSessionService).addAuthorisedTokenToSession(token.toString())
+        verify(mockLettingAgentSessionService).addAuthorisedTokenAndChangeSessionId(token.toString())
     }
 
     @Test
@@ -52,7 +52,7 @@ class StoreAccessStepConfigTests {
 
         setupStepConfig().afterStepIsReached(mockState)
 
-        verify(mockLettingAgentSessionService, never()).addAuthorisedTokenToSession(token.toString())
+        verify(mockLettingAgentSessionService, never()).addAuthorisedTokenAndChangeSessionId(token.toString())
     }
 
     @Test
@@ -63,7 +63,7 @@ class StoreAccessStepConfigTests {
 
         setupStepConfig().afterStepIsReached(mockState)
 
-        verify(mockLettingAgentSessionService, never()).addAuthorisedTokenToSession(any())
+        verify(mockLettingAgentSessionService, never()).addAuthorisedTokenAndChangeSessionId(any())
     }
 
     private fun setupStepConfig() =

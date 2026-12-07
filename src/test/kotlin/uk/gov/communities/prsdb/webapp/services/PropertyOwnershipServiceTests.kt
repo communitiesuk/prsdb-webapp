@@ -18,6 +18,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.ArgumentCaptor.captor
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Spy
 import org.mockito.internal.matchers.apachecommons.ReflectionEquals
@@ -1192,6 +1193,53 @@ class PropertyOwnershipServiceTests {
                     propertyOwnershipService.isCurrentUserLandlord(1)
                 }
             assertEquals(HttpStatus.NOT_FOUND, errorThrown.statusCode)
+        }
+    }
+
+    @Nested
+    inner class ThrowIfCurrentUserIsNotLandlord {
+        @Test
+        fun `does not throw when the current user is a landlord of the property`() {
+            val landlord = MockLandlordData.createIndividualLandlord(baseUser = MockLandlordData.createPrsdbUser("baseUserId"))
+            val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(landlord)
+            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(propertyOwnership)
+
+            assertDoesNotThrow { propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnership.id) }
+        }
+
+        @Test
+        fun `throws not found when the current user is not a landlord of the property`() {
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
+
+            val errorThrown =
+                assertThrows<ResponseStatusException> {
+                    propertyOwnershipService.throwIfCurrentUserIsNotLandlord(1L)
+                }
+            assertEquals(HttpStatus.NOT_FOUND, errorThrown.statusCode)
+        }
+
+        @Test
+        fun `throws not found for another landlord even if the property's letting agent token is authorised in the session`() {
+            // Arrange
+            val otherLandlord = MockLandlordData.createIndividualLandlord(baseUser = MockLandlordData.createPrsdbUser("other-user"))
+            val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(id = 1L)
+            val access = MockLettingAgentData.createLettingAgentAccess(propertyOwnership = propertyOwnership)
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(otherLandlord)
+            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(propertyOwnership)
+            // Lenient because the landlord-only check must never consult letting agent access
+            lenient().`when`(mockLettingAgentAccessRepository.findByPropertyOwnershipId(propertyOwnership.id)).thenReturn(access)
+            lenient().`when`(mockLettingAgentSessionService.isTokenAuthorisedInSession(access.token.toString())).thenReturn(true)
+
+            // Act
+            val errorThrown =
+                assertThrows<ResponseStatusException> {
+                    propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnership.id)
+                }
+
+            // Assert
+            assertEquals(HttpStatus.NOT_FOUND, errorThrown.statusCode)
+            verify(mockLettingAgentSessionService, never()).isTokenAuthorisedInSession(any())
         }
     }
 

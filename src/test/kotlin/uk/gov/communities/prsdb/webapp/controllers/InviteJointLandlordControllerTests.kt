@@ -64,6 +64,11 @@ class InviteJointLandlordControllerTests(
             .thenReturn(mapOf(InviteJointLandlordStep.INVITE_FIRST_ROUTE_SEGMENT to stepLifecycleOrchestrator))
     }
 
+    override fun mockCurrentUserNotAuthorisedForProperty() {
+        doThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
+            .whenever(propertyOwnershipService).throwIfCurrentUserIsNotLandlord(eq(propertyOwnershipId))
+    }
+
     @Test
     fun `getConfirmation returns a redirect for unauthenticated user`() {
         mvc.get(confirmationRoute).andExpect {
@@ -81,9 +86,8 @@ class InviteJointLandlordControllerTests(
 
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = LANDLORD_USER)
-    fun `getConfirmation returns 404 for a landlord user not authorised to edit the property`() {
-        doThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
-            .whenever(propertyOwnershipService).throwIfCurrentUserNotAuthorizedToEdit(eq(propertyOwnershipId))
+    fun `getConfirmation returns 404 for a user who is not a landlord of the property`() {
+        mockCurrentUserNotAuthorisedForProperty()
 
         mvc.get(confirmationRoute).andExpect {
             status { isNotFound() }
@@ -120,9 +124,8 @@ class InviteJointLandlordControllerTests(
 
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = LANDLORD_USER)
-    fun `resendInvitation returns 404 for a landlord user not authorised to edit the property`() {
-        doThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
-            .whenever(propertyOwnershipService).throwIfCurrentUserNotAuthorizedToEdit(eq(propertyOwnershipId))
+    fun `resendInvitation returns 404 for a user who is not a landlord of the property`() {
+        mockCurrentUserNotAuthorisedForProperty()
 
         mvc
             .get(resendRoute)
