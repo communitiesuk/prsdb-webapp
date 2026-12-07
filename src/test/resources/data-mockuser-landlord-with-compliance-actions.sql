@@ -28,13 +28,13 @@ VALUES (1, '09/13/24', '09/13/24', 1, 1, '09/13/2000', true, 07111111111, 'urn:f
 SELECT setval(pg_get_serial_sequence('landlord', 'id'), (SELECT MAX(id) FROM landlord));
 
 INSERT INTO property_ownership (id, is_active, ownership_type_before_pdjb955, ownership_type, current_num_households, current_num_tenants, registration_number_id, address_id, created_date, property_build_type,
-                                num_bedrooms, bills_included_list, custom_bills_included, furnished_status, rent_frequency, custom_rent_frequency, rent_amount, last_occupied_date, is_occupied, correspondence_email, correspondence_address_id, renewal_date, paid_for_until)
-VALUES (1, true, 1, 1, 1, 2, 2, 2, current_date, 1, 1, null, null, 2, 1, null, 123.12, current_date, true, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (2, true, 1, 1, 0, 0, 3, 3, current_date, 1, null, null, null, null, null, null, null, null, false, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (3, true, 1, 1, 1, 2, 4, 4, current_date, 1, 1, null, null, 2, 1, null, 123.12, current_date, true, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (4, true, 1, 1, 0, 0, 5, 5, current_date, 1, null, null, null, null, null, null, null, null, false, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (5, true, 1, 1, 1, 2, 6, 6, current_date, 1, 1, null, null, 2, 1, null, 123.12, current_date, true, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (6, true, 1, 1, 1, 2, 7, 7, current_date, 1, 1, null, null, 2, 1, null, 123.12, current_date, true, 'email@example.com', 1, current_date + 365, current_date + 365);
+                                num_bedrooms, bills_included_list, custom_bills_included, furnished_status, rent_frequency, custom_rent_frequency, rent_amount, is_occupied, correspondence_email, correspondence_address_id, renewal_date, paid_for_until)
+VALUES (1, true, 1, 1, 1, 2, 2, 2, current_date, 1, 1, null, null, 2, 1, null, 123.12, true, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (2, true, 1, 1, 0, 0, 3, 3, current_date, 1, null, null, null, null, null, null, null, false, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (3, true, 1, 1, 1, 2, 4, 4, current_date, 1, 1, null, null, 2, 1, null, 123.12, true, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (4, true, 1, 1, 0, 0, 5, 5, current_date, 1, null, null, null, null, null, null, null, false, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (5, true, 1, 1, 1, 2, 6, 6, current_date, 1, 1, null, null, 2, 1, null, 123.12, true, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (6, true, 1, 1, 1, 2, 7, 7, current_date, 1, 1, null, null, 2, 1, null, 123.12, true, 'email@example.com', 1, current_date + 365, current_date + 365);
 
 INSERT INTO ownership_link (landlord_id, landlordship_id, created_date)
 VALUES (1, 1, '2025-01-15'),
@@ -50,5 +50,5 @@ VALUES
        (2, 4, '01/01/25', '01/01/25', null, true, null, null, '0000-0000-0000-1050-2867', '2013-02-28', false, 'c', null, null, true, true, true, null, null),
        (3, 1, '01/01/25', '01/01/25', current_date, true, null, null, '0000-0000-0000-1050-2867', current_date+30, null, 'g', null, null, true, true, true, null, null),
        (4, 2, '01/01/25', '01/01/25', current_date, true, null, null, '0000-0000-0000-1050-2867', current_date+30, null, 'g', null, null, true, true, true, null, null),
-       (5, 5, '01/01/25', '01/01/25', null, true, current_date + 365, 0, '0000-0000-0000-1050-2867', current_date+30, null, 'c', null, null, true, true, true, true, true),
+       (5, 5, '01/01/25', '01/01/25', null, true, null, null, '0000-0000-0000-1050-2867', current_date+30, null, 'c', null, null, true, true, true, true, true),
        (6, 6, '01/01/25', '01/01/25', (current_date - interval '14 months 1 day')::date, true, current_date - 1, 0, '0000-0000-0000-1050-2867', current_date+30, null, 'c', null, null, true, true, true, null, null);

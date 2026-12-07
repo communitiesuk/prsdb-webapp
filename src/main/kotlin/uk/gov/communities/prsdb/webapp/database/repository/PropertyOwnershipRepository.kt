@@ -43,6 +43,7 @@ interface PropertyOwnershipRepository :
         "SELECT po.id FROM PropertyOwnership po " +
             "LEFT JOIN po.propertyCompliance pc " +
             "WHERE po.isActive AND po.createdDate < :cutoff " +
+            "AND po.isOccupied AND NOT po.hasOccupancyBeenUpdated " +
             "AND (po.licenseProvideLater OR po.tenancyProvideLater " +
             "OR pc.gasSafetyCertProvideLater OR pc.electricalSafetyCertProvideLater " +
             "OR pc.epcProvideLater)",

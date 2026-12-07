@@ -399,31 +399,32 @@ VALUES (1, true, 1, 1, 1, 2, 6, 6, '01/15/25', '02/02/25', null, 1, 1, null, nul
        (58, true, 2, 3, 0, 0, 95, 71, '08/25/26', '08/25/26', null, 1, null, null, null, null, null, null, null, null, true, false, 'email@example.com', 1, current_date + 365, current_date + 365);
 
 INSERT INTO property_ownership (id, is_active, ownership_type_before_pdjb955, ownership_type, current_num_households, current_num_tenants, registration_number_id, address_id, created_date, last_modified_date, license_id, property_build_type,
-                                num_bedrooms, bills_included_list, custom_bills_included, furnished_status, rent_frequency, custom_rent_frequency, rent_amount, custom_property_type, marked_joint_landlord, is_occupied, last_occupied_date, license_provide_later, tenancy_provide_later, correspondence_email, correspondence_address_id, renewal_date, paid_for_until)
-VALUES (39, true, 1, 1, 0, 0, 79, 47, current_date - INTERVAL '7 days', current_date - INTERVAL '7 days', null, 1, 1, null, null, null, null, null, null, null, false, true, current_date - INTERVAL '7 days', true, true, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (40, true, 1, 1, 1, 2, 80, 48, '05/02/25', '05/02/25', 9, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, current_date - INTERVAL '7 days', null, null, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (41, true, 1, 1, 0, 0, 73, 49, '05/02/25', '05/02/25', 10, 1, 1, null, null, null, null, null, null, null, false, true, current_date - INTERVAL '7 days', null, true, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (42, true, 1, 1, 1, 2, 74, 50, '05/02/25', '05/02/25', null, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, current_date - INTERVAL '7 days', true, null, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (43, true, 1, 1, 0, 0, 75, 51, '05/02/25', '05/02/25', null, 1, 1, null, null, null, null, null, null, null, false, true, current_date - INTERVAL '7 days', true, true, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (44, true, 1, 1, 1, 2, 76, 52, '05/02/25', '05/02/25', null, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, current_date - INTERVAL '7 days', false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (45, true, 1, 1, 1, 2, 77, 53, '05/02/25', '05/02/25', null, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, current_date - INTERVAL '7 days', false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (46, true, 1, 1, 1, 2, 78, 54, '05/02/25', '05/02/25', null, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, current_date - INTERVAL '7 days', false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (47, true, 1, 1, 0, 0, 82, 55, '07/23/26', '07/23/26', null, 1, null, null, null, null, null, null, null, null, false, false, null, false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (48, true, 1, 1, 0, 0, 83, 56, '07/23/26', '07/23/26', null, 1, null, null, null, null, null, null, null, null, true, false, null, false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (49, true, 1, 1, 1, 2, 84, 57, '08/19/26', '08/19/26', null, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, null, false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (50, true, 1, 1, 0, 0, 86, 58, current_date - INTERVAL '7 days', current_date - INTERVAL '7 days', null, 1, 1, null, null, null, null, null, null, null, false, true, current_date - INTERVAL '7 days', true, true, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (51, true, 1, 1, 1, 2, 87, 59, '01/15/25', '01/15/25', null, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, null, false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
+                                num_bedrooms, bills_included_list, custom_bills_included, furnished_status, rent_frequency, custom_rent_frequency, rent_amount, custom_property_type, marked_joint_landlord, is_occupied, license_provide_later, tenancy_provide_later, correspondence_email, correspondence_address_id, renewal_date, paid_for_until)
+VALUES (39, true, 1, 1, 0, 0, 79, 47, current_date - INTERVAL '7 days', current_date - INTERVAL '7 days', null, 1, 1, null, null, null, null, null, null, null, false, true, true, true, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (40, true, 1, 1, 1, 2, 80, 48, '05/02/25', '05/02/25', 9, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, null, null, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (41, true, 1, 1, 0, 0, 73, 49, '05/02/25', '05/02/25', 10, 1, 1, null, null, null, null, null, null, null, false, true, null, true, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (42, true, 1, 1, 1, 2, 74, 50, '05/02/25', '05/02/25', null, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, true, null, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (43, true, 1, 1, 0, 0, 75, 51, '05/02/25', '05/02/25', null, 1, 1, null, null, null, null, null, null, null, false, true, true, true, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (44, true, 1, 1, 1, 2, 76, 52, '05/02/25', '05/02/25', null, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (45, true, 1, 1, 1, 2, 77, 53, '05/02/25', '05/02/25', null, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (46, true, 1, 1, 1, 2, 78, 54, '05/02/25', '05/02/25', null, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (47, true, 1, 1, 0, 0, 82, 55, '07/23/26', '07/23/26', null, 1, null, null, null, null, null, null, null, null, false, false, false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (48, true, 1, 1, 0, 0, 83, 56, '07/23/26', '07/23/26', null, 1, null, null, null, null, null, null, null, null, true, false, false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (49, true, 1, 1, 1, 2, 84, 57, '08/19/26', '08/19/26', null, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (50, true, 1, 1, 0, 0, 86, 58, current_date - INTERVAL '7 days', current_date - INTERVAL '7 days', null, 1, 1, null, null, null, null, null, null, null, false, true, true, true, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (51, true, 1, 1, 1, 2, 87, 59, '01/15/25', '01/15/25', null, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, false, false, 'email@example.com', 1, current_date + 365, current_date + 365),
        -- PDJB-844: inactive, occupied property with every detail marked "provide later", for the reactivation journey
-       (52, false, 1, 1, 1, 2, 88, 60, '01/15/25', '01/15/25', null, 1, 1, null, null, 2, 1, null, 123.12, null, false, true, current_date - INTERVAL '7 days', true, true, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (52, false, 1, 1, 0, 0, 88, 60, '01/15/25', '01/15/25', null, 1, 1, null, null, null, null, null, null, null, false, true, true, true, 'email@example.com', 1, current_date + 365, current_date + 365),
        -- PDJB-2046: inactive property whose address has since been registered again by another landlord (property 3)
-       (53, false, 1, 1, 0, 0, 89, 8, '01/15/25', '01/15/25', null, 1, null, null, null, null, null, null, null, null, false, false, null, false, false, 'email@example.com', 1, current_date + 365, current_date + 365);
+       (53, false, 1, 1, 0, 0, 89, 8, '01/15/25', '01/15/25', null, 1, null, null, null, null, null, null, null, null, false, false, false, false, 'email@example.com', 1, current_date + 365, current_date + 365);
 
 SELECT setval(pg_get_serial_sequence('property_ownership', 'id'), (SELECT MAX(id) FROM property_ownership));
 
--- Provide-later flags (PDJB-990) for the pre-existing skipped-licensing properties. Property 1 is occupied, so
--- it also needs a last_occupied_date to render the provide-later deadline.
-UPDATE property_ownership SET license_provide_later = true, last_occupied_date = current_date - INTERVAL '7 days' WHERE id = 1;
-UPDATE property_ownership SET license_provide_later = true WHERE id = 9;
+-- Provide-later flags (PDJB-990) for the pre-existing skipped-licensing properties.
+UPDATE property_ownership SET license_provide_later = true WHERE id IN (1, 9);
+
+-- Occupied properties whose occupancy has changed since registration
+UPDATE property_ownership SET has_occupancy_been_updated = true WHERE id IN (1, 40, 41, 42, 43, 44, 45, 46, 49, 51, 52);
 
 -- PDJB-1998: property 37 has a property manager, shown on the property record's people responsible tab
 INSERT INTO property_manager (id, created_date, name, email)
@@ -684,16 +685,16 @@ INSERT INTO property_ownership (id, is_active, ownership_type_before_pdjb955, ow
                                 current_num_tenants, registration_number_id, address_id, created_date, last_modified_date,
                                 license_id, property_build_type, num_bedrooms, bills_included_list, custom_bills_included,
                                 furnished_status, rent_frequency, custom_rent_frequency, rent_amount, custom_property_type,
-                                marked_joint_landlord, is_occupied, last_occupied_date, license_provide_later,
+                                marked_joint_landlord, is_occupied, license_provide_later,
                                 tenancy_provide_later, correspondence_email, correspondence_address_id, renewal_date, paid_for_until)
 VALUES (54, true, 2, 3, 0, 0, 90, 61, current_timestamp, NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL,
-        NULL, NULL, false, false, NULL, false, false, 'email@example.com', 61, current_date + 365, current_date + 365),
+        NULL, NULL, false, false, false, false, 'email@example.com', 61, current_date + 365, current_date + 365),
        (55, true, 1, 1, 0, 0, 91, 62, current_timestamp, NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL,
-        NULL, NULL, false, false, NULL, false, false, 'email@example.com', 62, current_date + 365, current_date + 365),
+        NULL, NULL, false, false, false, false, 'email@example.com', 62, current_date + 365, current_date + 365),
        (56, true, 0, 2, 0, 0, 92, 65, current_timestamp, NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL,
-        NULL, NULL, false, false, NULL, false, false, 'email@example.com', 65, current_date + 365, current_date + 365),
+        NULL, NULL, false, false, false, false, 'email@example.com', 65, current_date + 365, current_date + 365),
        (57, true, 1, 1, 0, 0, 93, 66, current_timestamp, NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL,
-        NULL, NULL, false, false, NULL, false, false, 'email@example.com', 66, current_date + 365, current_date + 365)
+        NULL, NULL, false, false, false, false, 'email@example.com', 66, current_date + 365, current_date + 365)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO ownership_link (landlord_id, landlordship_id, created_date)
@@ -753,11 +754,11 @@ INSERT INTO property_ownership (id, is_active, ownership_type_before_pdjb955, ow
                                 current_num_tenants, registration_number_id, address_id, created_date, last_modified_date,
                                 license_id, property_build_type, num_bedrooms, bills_included_list, custom_bills_included,
                                 furnished_status, rent_frequency, custom_rent_frequency, rent_amount, custom_property_type,
-                                marked_joint_landlord, is_occupied, last_occupied_date, license_provide_later,
+                                marked_joint_landlord, is_occupied, license_provide_later,
                                 tenancy_provide_later, correspondence_email, correspondence_address_id, renewal_date,
                                 paid_for_until, last_deactivated_date)
 VALUES (59, false, 1, 1, 0, 0, 96, 72, '2025-01-15', '2026-10-30', NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL,
-        NULL, NULL, false, false, NULL, false, false, 'email@example.com', 1, '2026-10-02', '2026-10-02', '2026-10-30')
+        NULL, NULL, false, false, false, false, 'email@example.com', 1, '2026-10-02', '2026-10-02', '2026-10-30')
 ON CONFLICT DO NOTHING;
 
 INSERT INTO ownership_link (landlord_id, landlordship_id, created_date)

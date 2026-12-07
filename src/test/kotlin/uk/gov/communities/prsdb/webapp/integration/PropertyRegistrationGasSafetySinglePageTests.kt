@@ -18,6 +18,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.ProvideGasCertLaterFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyStateSessionBuilder
 import java.util.regex.Pattern
+import kotlin.test.assertEquals
 
 class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutableData("data-local.sql") {
     @Nested
@@ -136,6 +137,81 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
 
             assertThat(issueDatePage.heading).containsText("What’s the issue date on the gas safety certificate?")
         }
+    }
+
+    @Nested
+    inner class UploadGasCertStepTests {
+        @Test
+        fun `Submitting a multipart body that ends inside the CSRF part headers returns a 400 error`() {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+            val truncatedCsrfPartHeaders = "--$BOUNDARY\r\nContent-Disposition: form-data; name=\"_csrf\""
+
+            val response = uploadPage.submitRawMultipartBody(BOUNDARY, truncatedCsrfPartHeaders)
+
+            assertEquals(400, response.status())
+        }
+
+        @Test
+        fun `Submitting a multipart body that ends inside the CSRF part returns a 400 error`() {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+
+            val response = uploadPage.submitRawMultipartBody(BOUNDARY, csrfPart(uploadPage.form.csrfToken))
+
+            assertEquals(400, response.status())
+        }
+
+        @Test
+        fun `Submitting a multipart body that ends inside the file part returns a 400 error`() {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+
+            val response =
+                uploadPage.submitRawMultipartBody(
+                    BOUNDARY,
+                    csrfPart(uploadPage.form.csrfToken) + filePart("cert.pdf", "partial file content"),
+                )
+
+            assertEquals(400, response.status())
+        }
+
+        @Test
+        fun `Uploading a file with a name over 255 characters returns a 400 error`() {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+            val fileName = "a".repeat(252) + ".pdf"
+
+            val response =
+                uploadPage.submitRawMultipartBody(
+                    BOUNDARY,
+                    csrfPart(uploadPage.form.csrfToken) + filePart(fileName, "file content\r\n") + "--$BOUNDARY--\r\n",
+                )
+
+            assertEquals(400, response.status())
+        }
+
+        @Test
+        fun `Uploading a file with a name of exactly 255 characters succeeds`(page: Page) {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+            val fileName = "a".repeat(251) + ".pdf"
+
+            val response =
+                uploadPage.submitRawMultipartBody(
+                    BOUNDARY,
+                    csrfPart(uploadPage.form.csrfToken) + filePart(fileName, "file content\r\n") + "--$BOUNDARY--\r\n",
+                )
+
+            assertEquals(200, response.status())
+            page.navigate(response.url())
+            assertPageIs(page, CheckGasCertUploadsFormPagePropertyRegistration::class)
+        }
+
+        private fun csrfPart(csrfToken: String) = "--$BOUNDARY\r\nContent-Disposition: form-data; name=\"_csrf\"\r\n\r\n$csrfToken\r\n"
+
+        private fun filePart(
+            fileName: String,
+            content: String,
+        ) = "--$BOUNDARY\r\n" +
+            "Content-Disposition: form-data; name=\"certificate\"; filename=\"$fileName\"\r\n" +
+            "Content-Type: application/pdf\r\n\r\n" +
+            content
     }
 
     @Nested
@@ -282,5 +358,9 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
             cyaPage.gasSupplySummaryList.gasCertRow.clickFirstActionLinkAndWait()
             assertPageIs(page, HasGasCertFormPagePropertyRegistration::class)
         }
+    }
+
+    companion object {
+        private const val BOUNDARY = "boundary"
     }
 }

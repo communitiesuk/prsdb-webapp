@@ -22,7 +22,7 @@ import uk.gov.communities.prsdb.webapp.annotations.taskAnnotations.PrsdbTaskServ
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ASYNCHRONOUS_EMAIL_SENDING
 import uk.gov.communities.prsdb.webapp.local.services.EmailDeliveryStubService
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.BetaFeedbackEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.VirusScanUnsuccessfulEmail
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 
 // A dedicated queue keeps this test independent of emails other tests leave on the shared email queue
@@ -39,8 +39,9 @@ class PrsdbEmailWorkerApplicationTests {
     @Autowired
     lateinit var featureFlagManager: FeatureFlagManager
 
+    // This only tests the general email functionality, so any email will do. Replace it if VirusScanUnsuccessfulEmail is ever removed.
     @Autowired
-    lateinit var emailNotificationService: EmailNotificationService<BetaFeedbackEmail>
+    lateinit var emailNotificationService: EmailNotificationService<VirusScanUnsuccessfulEmail>
 
     @Autowired
     lateinit var context: ApplicationContext
@@ -48,7 +49,7 @@ class PrsdbEmailWorkerApplicationTests {
     @Test
     fun `an email sent with asynchronous sending enabled is delivered by the email queue listener`() {
         featureFlagManager.enableFeature(ASYNCHRONOUS_EMAIL_SENDING)
-        val email = BetaFeedbackEmail("feedback", "sender@example.com", "/referrer")
+        val email = VirusScanUnsuccessfulEmail("Gas safety certificate", "1 Example Street, Example Town, EX1 1EX")
 
         emailNotificationService.sendEmail("round-trip@example.com", email)
 

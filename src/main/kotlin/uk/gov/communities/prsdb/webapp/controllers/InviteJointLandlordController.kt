@@ -44,7 +44,7 @@ class InviteJointLandlordController(
         @PathVariable propertyOwnershipId: Long,
         @PathVariable stepPath: String,
     ): ModelAndView {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
         return dispatchJourneyStep(stepPath, propertyOwnershipId, principal) { getStepModelAndView() }
     }
 
@@ -56,7 +56,7 @@ class InviteJointLandlordController(
         @PathVariable stepPath: String,
         @RequestParam formData: FormData,
     ): ModelAndView {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
         return dispatchJourneyStep(stepPath, propertyOwnershipId, principal) { postStepModelAndView(formData) }
     }
 
@@ -80,7 +80,7 @@ class InviteJointLandlordController(
         @PathVariable invitationId: Long,
         redirectAttributes: RedirectAttributes,
     ): String {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
         val propertyOwnership = propertyOwnershipService.getPropertyOwnership(propertyOwnershipId)
         val invitingLandlord = userToLandlordService.getCurrentLandlordForUser()
         val email = jointLandlordInvitationService.resendInvitation(invitationId, propertyOwnership, invitingLandlord)
@@ -94,7 +94,7 @@ class InviteJointLandlordController(
         model: Model,
         @PathVariable propertyOwnershipId: Long,
     ): String {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
         model.addAttribute(
             "propertyDetailsUrl",
             PropertyDetailsController.getPropertyDetailsPath(propertyOwnershipId) + "#$PEOPLE_RESPONSIBLE_FRAGMENT",

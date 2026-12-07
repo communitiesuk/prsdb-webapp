@@ -24,12 +24,22 @@ class SystemOperator(
     lateinit var role: SystemOperatorRole
         private set
 
+    @Column(nullable = false)
+    var name: String = ""
+
+    @Column(nullable = false)
+    var email: String = ""
+
     constructor(
         id: Long,
         baseUser: PrsdbUser,
         role: SystemOperatorRole = SystemOperatorRole.STANDARD,
+        name: String = "",
+        email: String = "",
     ) : this(id) {
         this.baseUser = baseUser
         this.role = role
+        this.name = name
+        this.email = email
     }
 }
