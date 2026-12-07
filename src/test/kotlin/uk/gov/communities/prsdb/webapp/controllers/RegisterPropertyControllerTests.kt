@@ -249,6 +249,7 @@ class RegisterPropertyControllerTests(
         val compliance =
             mock<PropertyCompliance> {
                 on { isGasSafetyCertMissing } doReturn null
+                on { hasGasSupply } doReturn null
                 on { epcHasFaults } doReturn false
                 on { gasSafetyCertProvideLater } doReturn true
                 on { electricalSafetyCertProvideLater } doReturn true

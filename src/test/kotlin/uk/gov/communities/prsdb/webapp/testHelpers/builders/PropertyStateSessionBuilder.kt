@@ -390,6 +390,8 @@ class PropertyStateSessionBuilder(
 
         fun beforePropertyRegistrationGasCertIssueDate() = beforePropertyRegistrationHasGasCert().withGasCertificate()
 
+        fun beforePropertyRegistrationUploadGasCert() = beforePropertyRegistrationGasCertIssueDate().withGasCertIssueDate()
+
         fun beforePropertyRegistrationCheckGasSafetyAnswersNoGasSupply() = beforePropertyRegistrationHasGasSupply().withNoGasSupply()
 
         fun beforePropertyRegistrationCheckGasSafetyAnswersUploadedCert() =

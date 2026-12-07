@@ -215,6 +215,7 @@ class MockLandlordData {
             currentNumHouseholds: Int = 0,
             currentNumTenants: Int = 0,
             isOccupied: Boolean = currentNumTenants > 0,
+            hasOccupancyBeenUpdated: Boolean = false,
             registrationNumber: RegistrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, 1233456),
             landlords: MutableSet<Landlord> = mutableSetOf(createIndividualLandlord()),
             propertyBuildType: PropertyType = PropertyType.SEMI_DETACHED_HOUSE,
@@ -271,6 +272,7 @@ class MockLandlordData {
 
             ReflectionTestUtils.setField(propertyOwnership, "id", id)
             ReflectionTestUtils.setField(propertyOwnership, "createdDate", createdDate)
+            propertyOwnership.hasOccupancyBeenUpdated = hasOccupancyBeenUpdated
 
             val newOwnershipLinks = ReflectionTestUtils.getField(propertyOwnership, "ownershipLinks") as Set<*>
             landlords.forEach { landlord ->
@@ -337,41 +339,36 @@ class MockLandlordData {
             customRentFrequency: String? = "Fortnightly",
             rentAmount: BigDecimal = BigDecimal(200),
             id: Long = 1,
-            lastOccupiedDate: LocalDate? = LocalDate.of(2025, 1, 1),
+            hasOccupancyBeenUpdated: Boolean = false,
             createdDate: Instant = Instant.now(),
             licenseProvideLater: Boolean = false,
             tenancyProvideLater: Boolean = false,
-        ): PropertyOwnership {
-            val propertyOwnership =
-                createPropertyOwnership(
-                    id = id,
-                    ownershipTypeBeforePdjb955 = ownershipTypeBeforePdjb955,
-                    ownershipType = ownershipType,
-                    currentNumHouseholds = currentNumHouseholds,
-                    currentNumTenants = currentNumTenants,
-                    isOccupied = true,
-                    registrationNumber = registrationNumber,
-                    landlords = landlords,
-                    propertyBuildType = propertyBuildType,
-                    address = address,
-                    license = license,
-                    isActive = isActive,
-                    numberOfBedrooms = numberOfBedrooms,
-                    billsIncludedList = billsIncludedList,
-                    customBillsIncluded = customBillsIncluded,
-                    furnishedStatus = furnishedStatus,
-                    rentFrequency = rentFrequency,
-                    customRentFrequency = customRentFrequency,
-                    rentAmount = rentAmount,
-                    createdDate = createdDate,
-                    licenseProvideLater = licenseProvideLater,
-                    tenancyProvideLater = tenancyProvideLater,
-                )
-            if (lastOccupiedDate != null) {
-                propertyOwnership.lastOccupiedDate = lastOccupiedDate
-            }
-            return propertyOwnership
-        }
+        ): PropertyOwnership =
+            createPropertyOwnership(
+                id = id,
+                ownershipTypeBeforePdjb955 = ownershipTypeBeforePdjb955,
+                ownershipType = ownershipType,
+                currentNumHouseholds = currentNumHouseholds,
+                currentNumTenants = currentNumTenants,
+                isOccupied = true,
+                hasOccupancyBeenUpdated = hasOccupancyBeenUpdated,
+                registrationNumber = registrationNumber,
+                landlords = landlords,
+                propertyBuildType = propertyBuildType,
+                address = address,
+                license = license,
+                isActive = isActive,
+                numberOfBedrooms = numberOfBedrooms,
+                billsIncludedList = billsIncludedList,
+                customBillsIncluded = customBillsIncluded,
+                furnishedStatus = furnishedStatus,
+                rentFrequency = rentFrequency,
+                customRentFrequency = customRentFrequency,
+                rentAmount = rentAmount,
+                createdDate = createdDate,
+                licenseProvideLater = licenseProvideLater,
+                tenancyProvideLater = tenancyProvideLater,
+            )
 
         fun createUnoccupiedPropertyOwnership(
             id: Long = 1,

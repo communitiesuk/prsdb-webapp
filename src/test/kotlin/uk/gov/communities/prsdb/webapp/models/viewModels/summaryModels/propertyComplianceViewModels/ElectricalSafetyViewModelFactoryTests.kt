@@ -199,8 +199,9 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
         // Arrange
         val propertyCompliance =
             PropertyComplianceBuilder()
-                .withOccupiedPropertyOwnership()
-                .withElectricalCertType(CertificateType.Eic)
+                .withPropertyOwnership(
+                    MockLandlordData.createOccupiedPropertyOwnership(hasOccupancyBeenUpdated = true),
+                ).withElectricalCertType(CertificateType.Eic)
                 .withElectricalSafetyCertProvideLater()
                 .build()
 
@@ -239,7 +240,6 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
         private val DATE_FORMATTER = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)
         private const val PROVIDE_LATER_WITH_DEADLINE_KEY = "checkElectricalSafety.provideThisLater.occupiedWithDeadline"
 
-        // A property "occupied when registered" has a lastOccupiedDate matching its registration (created) date.
         private val occupiedAtRegistrationDate = LocalDate.of(2025, 1, 1)
         private val occupiedAtRegistrationInstant = occupiedAtRegistrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant()
 
@@ -320,20 +320,14 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
         private val missingOccupiedProvideLater =
             PropertyComplianceBuilder()
                 .withPropertyOwnership(
-                    MockLandlordData.createOccupiedPropertyOwnership(
-                        createdDate = occupiedAtRegistrationInstant,
-                        lastOccupiedDate = occupiedAtRegistrationDate,
-                    ),
+                    MockLandlordData.createOccupiedPropertyOwnership(createdDate = occupiedAtRegistrationInstant),
                 ).withElectricalCertType()
                 .withElectricalSafetyCertProvideLater()
                 .build()
         private val missingOccupiedAfterRegistrationProvideLater =
             PropertyComplianceBuilder()
                 .withPropertyOwnership(
-                    MockLandlordData.createOccupiedPropertyOwnership(
-                        createdDate = occupiedAtRegistrationInstant,
-                        lastOccupiedDate = occupiedAtRegistrationDate.plusDays(30),
-                    ),
+                    MockLandlordData.createOccupiedPropertyOwnership(hasOccupancyBeenUpdated = true),
                 ).withElectricalCertType()
                 .withElectricalSafetyCertProvideLater()
                 .build()
