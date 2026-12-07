@@ -12,12 +12,14 @@ import uk.gov.communities.prsdb.webapp.controllers.HealthCheckController.Compani
 @PrsdbController
 @RequestMapping(HEALTHCHECK_ROUTE)
 class HealthCheckController(
-    private val environment: Environment,
+    environment: Environment,
 ) {
+    private val isMaintenanceMode = environment.acceptsProfiles(Profiles.of("maintenance-mode"))
+
     @GetMapping
     fun healthCheck(response: HttpServletResponse) {
         // Omitted in maintenance mode so the uptime monitor counts planned maintenance as downtime
-        if (!environment.acceptsProfiles(Profiles.of("maintenance-mode"))) {
+        if (!isMaintenanceMode) {
             response.setHeader(HEALTHCHECK_HEADER_NAME, HEALTHCHECK_HEADER_VALUE)
         }
         response.status = HttpServletResponse.SC_OK
