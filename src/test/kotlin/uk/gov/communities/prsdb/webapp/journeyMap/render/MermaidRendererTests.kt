@@ -185,9 +185,38 @@ class MermaidRendererTests {
         assertTrue(mermaid.contains("    n0 e1@-.->|\"Change type\"| n2"), mermaid)
     }
 
+    @Test
+    fun `journey nodes and the shared node have their own shapes and classes`() {
+        val siteMap =
+            manifest.copy(
+                containers = emptyList(),
+                nodes =
+                    listOf(
+                        ManifestNode("journey:updateEpc", ManifestNode.JOURNEY, "/update-epc", EPC_TITLE, null, emptyList(), emptyList()),
+                        ManifestNode("shared:every-page", ManifestNode.SHARED, null, SHARED_TITLE, null, emptyList(), emptyList()),
+                    ),
+                edges = emptyList(),
+            )
+
+        val mermaid = MermaidRenderer().render(siteMap)
+
+        assertTrue(mermaid.contains("    n0[[\"Update EPC\"]]"), mermaid)
+        assertTrue(mermaid.contains("    n1{{\"Every page: header and footer\"}}"), mermaid)
+        assertTrue(mermaid.contains("    classDef journey fill:#d2e2f1,stroke:#1d70b8,stroke-width:2px"), mermaid)
+        assertTrue(mermaid.contains("    classDef shared fill:#f3f2f1,stroke:#505a5f"), mermaid)
+        assertTrue(mermaid.contains("    class n0 journey"), mermaid)
+        assertTrue(mermaid.contains("    class n1 shared"), mermaid)
+        assertFalse(mermaid.contains("class n0 gap"), mermaid)
+    }
+
     private fun page(
         id: String,
         containers: List<String>,
         origin: String = ManifestNode.ORIGIN_MAIN,
     ) = ManifestNode(id, ManifestNode.PAGE, id, id, null, containers, emptyList(), origin)
+
+    companion object {
+        private const val EPC_TITLE = "Update EPC"
+        private const val SHARED_TITLE = "Every page: header and footer"
+    }
 }

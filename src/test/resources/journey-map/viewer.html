@@ -98,9 +98,9 @@
         const entries = manifest.entries || [];
         const entryLabels = new Map(entries.map((entry) => [entry.node, entry.label]));
         const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-        const kindLabels = { page: "Page", decision: "Decision", terminal: "Leaves the journey" };
+        const kindLabels = { page: "Page", decision: "Decision", terminal: "Leaves the journey", journey: "Journey", shared: "Header and footer" };
 
-        const pageCount = nodes.filter((node) => node.kind !== "decision").length;
+        const pageCount = nodes.filter((node) => node.kind === "page" || node.kind === "terminal").length;
         const screenshotCount = nodes.reduce((total, node) => total + node.variants.length, 0);
         document.getElementById("meta").textContent =
             `${pageCount} pages · ${screenshotCount} screenshots · ${manifest.gaps.length} gaps · ${manifest.errors.length} errors · ` +
@@ -239,7 +239,8 @@
             const other = nodes[otherIndex];
             const thumbnail = other && other.variants[0] && other.variants[0].thumbnail;
             if (thumbnail) return `<img class="thumb" src="${escapeHtml(thumbnail)}" alt="" loading="lazy">`;
-            const text = !other ? "Elsewhere" : other.kind === "decision" ? "Decision" : other.kind === "terminal" ? "Leaves the journey" : "Not reached";
+            const placeholders = { decision: "Decision", terminal: "Leaves the journey", journey: "Journey", shared: "Every page" };
+            const text = !other ? "Elsewhere" : placeholders[other.kind] || "Not reached";
             return `<span class="thumb placeholder">${text}</span>`;
         };
         const linkItem = (id, otherIndex, title, label, badge) =>
@@ -307,6 +308,19 @@
             const tabs = node.variants.length > 1
                 ? '<div class="tabs">' + node.variants.map((variant, i) => `<button type="button" data-variant="${i}" class="${i === 0 ? "active" : ""}">Version ${i + 1}</button>`).join("") + "</div>"
                 : "";
+            if (node.kind === "journey" || node.kind === "shared") {
+                const journeyName = node.id.replace(/^journey:/, "");
+                details.innerHTML =
+                    `<h2>${escapeHtml(node.title)}</h2>` +
+                    `<p class="meta">${kindLabels[node.kind]}${node.route ? ` · <code>${escapeHtml(node.route)}</code>` : ""}</p>` +
+                    (node.kind === "journey"
+                        ? `<p><a href="../${encodeURIComponent(journeyName)}/index.html">Open the ${escapeHtml(node.title)} journey map</a></p>` +
+                          (incoming.length ? `<h3>Reached from</h3><ul class="link-list">${edgeItems(incoming, "from")}</ul>` : "")
+                        : "<p>Links in the header and footer, which appear on every page. Each arrow from here is a link available everywhere.</p>" +
+                          (outgoing.length ? `<h3>Leads to</h3><ul class="link-list">${edgeItems(outgoing, "to")}</ul>` : ""));
+                bindLinks();
+                return;
+            }
             details.innerHTML =
                 `<h2>${escapeHtml(node.title)}</h2>` +
                 (entryLabels.has(node.id) ? `<p class="entry-note">Entry point${entryLabel ? ": " + escapeHtml(entryLabel) : ""}</p>` : "") +
@@ -353,7 +367,7 @@
 
         const gallery = document.getElementById("gallery");
         nodes.forEach((node, index) => {
-            if (node.kind === "decision") return;
+            if (node.kind === "decision" || node.kind === "journey" || node.kind === "shared") return;
             const card = document.createElement("div");
             card.className = "card";
             card.dataset.index = index;

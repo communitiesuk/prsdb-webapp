@@ -2,13 +2,14 @@ package uk.gov.communities.prsdb.webapp.journeyMap.render
 
 import uk.gov.communities.prsdb.webapp.journeyMap.model.JourneyMapManifest
 import uk.gov.communities.prsdb.webapp.journeyMap.model.ManifestNode
+import uk.gov.communities.prsdb.webapp.journeyMap.siteMap.SiteMap
 
 class ReadmeRenderer(
     private val mermaidRenderer: MermaidRenderer = MermaidRenderer(),
 ) {
     fun render(manifest: JourneyMapManifest): String =
         buildString {
-            appendLine("# ${manifest.journey.title} journey map")
+            appendLine("# ${SiteMap.mapTitle(manifest.journey)}")
             appendLine()
             appendLine(summaryLine(manifest))
             appendLine()

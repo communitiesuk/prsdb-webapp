@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.journeyMap.render
 
 import kotlinx.serialization.json.Json
 import uk.gov.communities.prsdb.webapp.journeyMap.model.JourneyMapManifest
+import uk.gov.communities.prsdb.webapp.journeyMap.siteMap.SiteMap
 
 class HtmlViewerWriter(
     private val template: String = loadTemplate(),
@@ -12,7 +13,7 @@ class HtmlViewerWriter(
     ): String {
         val manifestJson = json.encodeToString(manifest).replace("</", "<\\/")
         return template
-            .replace("__TITLE__", escapeHtml("${manifest.journey.title} journey map"))
+            .replace("__TITLE__", escapeHtml(SiteMap.mapTitle(manifest.journey)))
             .replace("/*__MANIFEST__*/null", manifestJson)
             .replace("<!--__SVG__-->", svg ?: "")
     }

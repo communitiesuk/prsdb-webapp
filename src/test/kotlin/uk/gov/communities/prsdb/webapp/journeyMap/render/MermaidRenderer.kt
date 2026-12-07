@@ -73,6 +73,8 @@ class MermaidRenderer {
         lines += "    classDef decision fill:#fff7bf,stroke:#b58840"
         lines += "    classDef terminal fill:#cce2d8,stroke:#00703c"
         lines += "    classDef change stroke:#1d70b8,stroke-width:3px"
+        lines += "    classDef journey fill:#d2e2f1,stroke:#1d70b8,stroke-width:2px"
+        lines += "    classDef shared fill:#f3f2f1,stroke:#505a5f"
         if (manifest.entries.isNotEmpty()) {
             lines += "    classDef $START_CLASS fill:#00703c,stroke:#00703c,color:#ffffff"
             lines += "    classDef $ENTRY_CLASS stroke:#00703c,stroke-width:4px"
@@ -85,6 +87,8 @@ class MermaidRenderer {
                 when {
                     node.kind == ManifestNode.DECISION -> "decision"
                     node.kind == ManifestNode.TERMINAL -> "terminal"
+                    node.kind == ManifestNode.JOURNEY -> "journey"
+                    node.kind == ManifestNode.SHARED -> "shared"
                     node.variants.isEmpty() -> "gap"
                     node.origin == ManifestNode.ORIGIN_CHANGE -> "change"
                     else -> null
@@ -129,6 +133,8 @@ class MermaidRenderer {
         when (node.kind) {
             ManifestNode.DECISION -> "{\"$label\"}"
             ManifestNode.TERMINAL -> "([\"$label\"])"
+            ManifestNode.JOURNEY -> "[[\"$label\"]]"
+            ManifestNode.SHARED -> "{{\"$label\"}}"
             else -> "[\"$label\"]"
         }
 
