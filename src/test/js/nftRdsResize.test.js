@@ -252,7 +252,7 @@ test('times out without claiming resize completion', async () => {
   assert.notEqual(deps.state.database.upComplete, true);
 });
 
-for (const [completionMs, succeeds] of [[31 * 60000, true], [41 * 60000, false]]) {
+for (const [completionMs, succeeds] of [[41 * 60000, true], [51 * 60000, false]]) {
   test(`resize timeout handles completion after ${completionMs / 60000} minutes`, async () => {
     const deps = fixture();
     const originalAws = deps.aws;
@@ -281,7 +281,7 @@ for (const [completionMs, succeeds] of [[31 * 60000, true], [41 * 60000, false]]
       assert.equal(time, completionMs);
     } else {
       await assert.rejects(resize, /timeout/i);
-      assert.equal(time, 40 * 60000);
+      assert.equal(time, 50 * 60000);
       assert.notEqual(deps.state.database.upComplete, true);
     }
     assert.equal(deps.timeoutMs, 1800000);

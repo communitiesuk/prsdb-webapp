@@ -16,7 +16,9 @@ const baseline = 'db.t4g.small';
 const performance = 'db.m8g.2xlarge';
 const minimumStorageGb = 100;
 const maximumStorageGb = 500;
-const resizeTimeoutMs = 40 * 60 * 1000;
+// Multi-AZ class changes modify the standby, fail over, then modify the old primary. Each resize step runs
+// under a freshly assumed one-hour orchestrator session, so the wait must finish well inside that session.
+const resizeTimeoutMs = 50 * 60 * 1000;
 
 export function withResizeTimeout(deps) {
   return {...deps, timeoutMs: resizeTimeoutMs};

@@ -90,7 +90,7 @@ jobs:
       recovery-required: ${{ steps.recovery_status.outputs.recovery_required }}
     environment: nft
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       NFT_RESTORE_TASK_DEFINITION: ${{ inputs.restore-task-definition }}
       EXPECTED_NFT_SHA: ${{ inputs.expected-app-sha || needs.changes.outputs.sha }}
@@ -262,6 +262,8 @@ jobs:
           FAIL_READINESS_SMOKE: ${{ inputs.fail-smoke == true }}
           READINESS_STATE_PATH: ${{ runner.temp }}/nft-state.json
         run: node scripts/performance-tests/nft-prepare.mjs
+      - name: Resume NFT app autoscaling for the load test
+        run: node scripts/performance-tests/nft-vpc-restore.mjs resume-scaling
       - name: Export distinct owners and saved registrations through read-only SSM tunnel
         id: exportOwners
         continue-on-error: true
@@ -1092,7 +1094,7 @@ jobs:
       needs.reset-database.result == 'success'
     environment: nft
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 70
     permissions:
       contents: read
       id-token: write

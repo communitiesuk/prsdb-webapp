@@ -143,3 +143,19 @@ test('workflow token matchers select current prepared invitations and reject mis
     assert.throws(() => execute(index, broken, ...args), /invitations? .*match/i);
   }
 });
+
+test('autoscaling resumes only after preparation and before load, with Multi-AZ resize job headroom', async () => {
+  const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
+  const performance = workflow.split('\n  performance-tests:\n')[1].split('\n  stop-writers-for-reset:\n')[0];
+  const resume = performance.indexOf('nft-vpc-restore.mjs resume-scaling');
+  assert.equal(workflow.split('nft-vpc-restore.mjs resume-scaling').length, 2);
+  assert.ok(performance.indexOf('nft-vpc-restore.mjs start\n') < resume);
+  assert.ok(performance.indexOf('run: node scripts/performance-tests/nft-prepare.mjs') < resume);
+  assert.ok(resume < performance.indexOf('id: exportOwners\n'));
+  assert.ok(resume < performance.indexOf('- name: Run basic Gatling journeys'));
+  const resumeStep = performance.slice(performance.lastIndexOf('- name:', resume), resume);
+  assert.doesNotMatch(resumeStep, /continue-on-error|if:/);
+  const jobTimeout = job => Number(workflow.split(`\n  ${job}:\n`)[1].match(/timeout-minutes: (\d+)/)[1]);
+  assert.equal(jobTimeout('restore-dataset'), 120);
+  assert.equal(jobTimeout('resize-database-after-reset'), 70);
+});
