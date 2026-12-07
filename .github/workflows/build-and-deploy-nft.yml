@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - nft
+      - feat/PDJB-553-nft-latency-gates-and-harness-fixes
 
 permissions:
   id-token: write
