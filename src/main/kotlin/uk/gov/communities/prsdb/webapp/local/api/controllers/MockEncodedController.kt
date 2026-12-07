@@ -145,7 +145,7 @@ class MockEncodedController(
             order.findOrProcessTransaction {
                 Transaction(
                     id = UUID.randomUUID().toString(),
-                    authorisation = payNowScenario.cardNumber?.let { authoriseGovUkPayPayment(order.oneTimeToken, it) },
+                    authorisation = payNowScenario.cardNumber?.let { authoriseGovUkPayPayment(order, it) },
                 )
             }
         // Only the first time the page is shown, so going back to it doesn't return the agent again
@@ -157,16 +157,16 @@ class MockEncodedController(
     }
 
     private fun authoriseGovUkPayPayment(
-        oneTimeToken: String,
+        order: StoredOrder,
         cardNumber: String,
     ): GovUkPayAuthorisation {
         val authorisation =
             JSONObject()
-                .put("one_time_token", oneTimeToken)
+                .put("one_time_token", order.oneTimeToken)
                 .put("card_number", cardNumber)
                 .put("cvc", "123")
                 .put("expiry_date", YearMonth.now().plusYears(1).format(EXPIRY_DATE_FORMAT))
-                .put("cardholder_name", "Mock Encoded cardholder")
+                .put("cardholder_name", order.cardholderName)
         val response =
             govUkPayClient
                 .post()
@@ -203,6 +203,7 @@ class MockEncodedController(
         val totalAmount = order.opt("totalAmount") as? Number
         val oneTimeToken = order.optJSONObject("attributes")?.optJSONObject("govUkPay")?.optStringOrNull("oneTimeToken")
         val returnUrl = order.optJSONObject("paynow")?.optStringOrNull("returnUrl")
+        val billingCustomer = order.optJSONObject("billingCustomer")?.takeIf { it.optStringOrNull("object") == "customer" }
         return when {
             order.optStringOrNull("object") != "order" -> InvalidField("object", "must be \"order\"")
             order.optStringOrNull("ref").isNullOrBlank() -> InvalidField("ref", "cannot be blank")
@@ -213,6 +214,11 @@ class MockEncodedController(
                 InvalidField("totalAmount", "must be a number greater than zero")
 
             oneTimeToken.isNullOrBlank() -> InvalidField("attributes.govUkPay.oneTimeToken", "cannot be blank")
+            billingCustomer == null -> InvalidField("billingCustomer", "must be a customer object")
+            !billingCustomer.hasValidName("forename", isRequired = false) ->
+                InvalidField("billingCustomer.forename", "must be a non-blank string of at most $MAX_NAME_LENGTH characters")
+            !billingCustomer.hasValidName("surname", isRequired = true) ->
+                InvalidField("billingCustomer.surname", "must be a non-blank string of at most $MAX_NAME_LENGTH characters")
             returnUrl != null && !isValidReturnUrl(returnUrl) ->
                 InvalidField(
                     "paynow.returnUrl",
@@ -237,9 +243,20 @@ class MockEncodedController(
             uri.userInfo == null
     }
 
+    // Encoded's customer names are optional, but GOV.UK Pay needs a cardholder name, so the mock requires a surname
+    private fun JSONObject.hasValidName(
+        key: String,
+        isRequired: Boolean,
+    ): Boolean {
+        if (!has(key)) return !isRequired
+        val name = opt(key) as? String ?: return false
+        return name.isNotBlank() && name.length <= MAX_NAME_LENGTH
+    }
+
     private fun storeOrder(order: JSONObject): StoredOrder {
         val attributes = order.getJSONObject("attributes")
         val payNowOptions = order.optJSONObject("paynow")
+        val billingCustomer = order.getJSONObject("billingCustomer")
         val storedOrder =
             StoredOrder(
                 id = UUID.randomUUID().toString(),
@@ -252,6 +269,9 @@ class MockEncodedController(
                 payNowOptions = payNowOptions,
                 oneTimeToken = attributes.getJSONObject("govUkPay").getString("oneTimeToken"),
                 returnUrl = payNowOptions?.optStringOrNull("returnUrl"),
+                cardholderName =
+                    listOfNotNull(billingCustomer.optStringOrNull("forename"), billingCustomer.getString("surname"))
+                        .joinToString(" ") { it.trim() },
             )
         orders[storedOrder.id] = storedOrder
         return storedOrder
@@ -379,6 +399,7 @@ class MockEncodedController(
         val payNowOptions: JSONObject?,
         val oneTimeToken: String,
         val returnUrl: String?,
+        val cardholderName: String,
     ) {
         private var transaction: Transaction? = null
 
@@ -431,6 +452,7 @@ class MockEncodedController(
         const val ACCESS_TOKEN = "local-encoded-access-token"
         const val TOKEN_LIFETIME_SECONDS = 3600
         const val MAX_RETURN_URL_LENGTH = 2048
+        const val MAX_NAME_LENGTH = 100
         const val PAGE_SANDBOX = "sandbox allow-forms"
         const val ACCEPTED_RESULT = "accepted"
         const val DECLINED_RESULT = "declined"

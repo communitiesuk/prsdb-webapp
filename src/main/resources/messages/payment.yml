@@ -15,6 +15,18 @@ summary:
     paymentDate: Payment date
     renewalDate: Renewal date
   button: Go to payment
+cardholderDetails:
+  heading: Enter the cardholder’s name
+  hint: Enter the name as it’s shown on the card
+  firstName:
+    label: First name (optional)
+  lastName:
+    label: Last name
+  button: Go to payment
+  error:
+    lastNameMissing: Enter the cardholder’s last name
+    firstNameTooLong: First name must be 100 characters or less
+    lastNameTooLong: Last name must be 100 characters or less
 processing:
   heading: Your payment is processing
   js:

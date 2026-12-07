@@ -28,6 +28,7 @@ import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.EIC_VALIDITY_YEARS
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
@@ -51,6 +52,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.L
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.UploadCertificateFormPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.AlreadyRegisteredPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.BillsIncludedFormPagePropertyReactivation
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.CardholderDetailsFormPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.CheckAnswersPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.CheckEicUploadsFormPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.CheckEicrUploadsFormPagePropertyReactivation
@@ -91,9 +93,11 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRea
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.UploadEicrFormPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.UploadGasCertFormPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.journeys.JourneyIdProvider
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.CardholderDetailsStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentFailedStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentReturnStep
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCreateOrderRequest
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCustomer
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedGovUkPayAttributes
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
@@ -831,7 +835,7 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
             listOf("data-local.sql", "data-overlay-payment-due-property-belongs-to-landlord-2.sql"),
         ) {
         @Test
-        fun `submitting the payment summary creates a MOTO payment and redirects to Encoded`(page: Page) {
+        fun `submitting the cardholder's name creates a MOTO payment and redirects to Encoded`(page: Page) {
             featureFlagManager.enableFeature(ACT_AS_LANDLORD)
             MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
             val actedAsLandlordId = 2L
@@ -846,8 +850,19 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
                     mapOf("propertyOwnershipId" to INACTIVE_PROPERTY_WITH_PAYMENT_DUE.toString()),
                 )
 
+            paymentSummaryPage.form.submit()
+            val cardholderDetailsPage =
+                assertPageIs(
+                    page,
+                    CardholderDetailsFormPagePropertyReactivation::class,
+                    mapOf("propertyOwnershipId" to INACTIVE_PROPERTY_WITH_PAYMENT_DUE.toString()),
+                )
+            val basePath = ReactivatePropertyController.getPropertyReactivationBasePath(INACTIVE_PROPERTY_WITH_PAYMENT_DUE)
+            assertContains(page.url(), "/$SYSTEM_OPERATOR_PATH_SEGMENT$basePath/${CardholderDetailsStep.ROUTE_SEGMENT}")
+            verify(govUkPayClient, never()).createMotoPayment(any())
+
             // Playwright can't route redirected requests, so this checks the browser is sent to the PayNow page (which doesn't resolve)
-            page.waitForRequest(MotoPaymentTestHelper.PAY_NOW_URL) { paymentSummaryPage.form.submit() }
+            page.waitForRequest(MotoPaymentTestHelper.PAY_NOW_URL) { cardholderDetailsPage.submitName("Arthur", "Dent") }
 
             verify(govUkPayClient, never()).createPayment(any())
             val motoRequestCaptor = argumentCaptor<GovUkPayCreateMotoPaymentRequest>()
@@ -863,11 +878,11 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
                 EncodedGovUkPayAttributes(MotoPaymentTestHelper.MOTO_PAYMENT_ID, MotoPaymentTestHelper.MOTO_ONE_TIME_TOKEN),
                 orderRequest.attributes.govUkPay,
             )
-            val basePath = ReactivatePropertyController.getPropertyReactivationBasePath(INACTIVE_PROPERTY_WITH_PAYMENT_DUE)
             assertContains(orderRequest.paynow.returnUrl, "$CROSS_SITE_ENTRY_ROUTE$basePath/${PaymentReturnStep.ROUTE_SEGMENT}?")
             assertTrue(
                 orderRequest.paynow.returnUrl.endsWith("&${PaymentReferenceParameterService.PARAMETER_NAME}=${motoRequest.reference}"),
             )
+            assertEquals(EncodedCustomer("Arthur", "Dent"), orderRequest.billingCustomer)
             val payment = paymentRepository.findAll().single { it.reference == motoRequest.reference }
             assertTrue(payment.isMoto)
             assertEquals(PaymentStatus.CREATED, payment.status)
