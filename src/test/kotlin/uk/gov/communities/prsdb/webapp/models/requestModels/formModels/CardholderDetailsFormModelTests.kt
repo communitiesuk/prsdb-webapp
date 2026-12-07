@@ -30,9 +30,20 @@ class CardholderDetailsFormModelTests {
         assertEquals(emptyList<String>(), validator.validate(formModel).map { it.message })
     }
 
+    @Test
+    fun `names of 100 characters with surrounding spaces are valid`() {
+        val formModel =
+            CardholderDetailsFormModel().apply {
+                firstName = " ${"a".repeat(100)} "
+                lastName = " ${"b".repeat(100)} "
+            }
+
+        assertEquals(emptyList<String>(), validator.validate(formModel).map { it.message })
+    }
+
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = ["", "   "])
+    @ValueSource(strings = ["", "   ", "\u00A0\u00A0"])
     fun `a missing last name is invalid`(lastName: String?) {
         val formModel = CardholderDetailsFormModel().apply { this.lastName = lastName }
 

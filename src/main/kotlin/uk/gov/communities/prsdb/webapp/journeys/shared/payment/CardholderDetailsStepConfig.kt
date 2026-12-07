@@ -36,9 +36,14 @@ class CardholderDetailsStepConfig(
         state: PaymentState,
         defaultDestination: Destination,
     ): Destination {
-        val cardholderName = getFormModelFromState(state).toCardholderName()
-        // The name is only needed to create the payment, so it's cleared before the journey state can be saved
+        // The name is only needed to create the payment, so it's cleared from the journey state before anything else can
+        // fail. Spring Session saves the session at the end of a request even if it fails, and a later savable() step
+        // would save the whole journey state to the database. Keeping the name out of the database relies on:
+        // - this step not being savable(), as savable steps save the journey state before resolveNextDestination runs
+        // - afterStepDataIsAdded clearing the name if it fails, as resolveNextDestination doesn't run then
+        val formModel = getFormModelFromState(state)
         state.clearStepData(stepDataKey)
+        val cardholderName = formModel.toCardholderName()
 
         return resolvePaymentDestination(state, state.paymentSummaryStep.formModelOrNull?.getQuoteDateOrNull()) { quote ->
             state.dependencies.paymentHandler.createMotoPayment(quote, cardholderName).toDestination(state)

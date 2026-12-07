@@ -104,6 +104,31 @@ class CardholderDetailsStepConfigTests {
     }
 
     @Test
+    fun `afterStepDataIsAdded keeps the cardholder name in journey state for creating the payment when the checks succeed`() {
+        // Arrange
+        whenever(mockPaymentHandler.isPropertyAlreadyRegistered()).thenReturn(false)
+
+        // Act
+        stepConfig.afterStepDataIsAdded(mockState)
+
+        // Assert
+        verify(mockState, never()).clearStepData(any())
+    }
+
+    @Test
+    fun `resolveNextDestination clears the cardholder name from journey state even if the name can't be used`() {
+        // Arrange
+        whenever(mockState.getStepData(CardholderDetailsStep.ROUTE_SEGMENT)).thenReturn(mapOf("lastName" to "\u00A0"))
+
+        // Act
+        assertThrows<IllegalStateException> { stepConfig.resolveNextDestination(mockState, defaultDestination) }
+
+        // Assert
+        verify(mockState).clearStepData(CardholderDetailsStep.ROUTE_SEGMENT)
+        verify(mockPaymentHandler, never()).createMotoPayment(any(), any())
+    }
+
+    @Test
     fun `resolveNextDestination creates a MOTO payment for the trimmed cardholder name and redirects to Encoded PayNow`() {
         // Arrange
         whenever(mockDependencies.isPropertyAlreadyRegistered).thenReturn(false)

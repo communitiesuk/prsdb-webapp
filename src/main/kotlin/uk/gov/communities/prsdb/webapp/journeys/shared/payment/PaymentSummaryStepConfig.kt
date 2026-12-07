@@ -37,6 +37,8 @@ class PaymentSummaryStepConfig(
             "summaryInsetText" to dependencies.paymentContentKeys.summaryInsetText,
             "propertyFeeGuidanceUrl" to PROPERTY_FEE_GUIDANCE_URL,
             "quoteDate" to quote.quoteDate.toString(),
+            // System operators enter the cardholder's name before going to payment
+            "submitButtonText" to if (isSystemOperatorActingAsLandlord()) "forms.buttons.continue" else "payment.summary.button",
         )
     }
 
@@ -57,13 +59,15 @@ class PaymentSummaryStepConfig(
         defaultDestination: Destination,
     ): Destination =
         resolvePaymentDestination(state, getFormModelFromState(state).getQuoteDateOrNull()) { quote ->
-            if (actingAsLandlordSessionService.getActingSystemOperatorId() != null) {
+            if (isSystemOperatorActingAsLandlord()) {
                 // MOTO payments are created once the cardholder's name has been entered
                 Destination(state.cardholderDetailsStep)
             } else {
                 state.dependencies.paymentHandler.createPayment(quote).toDestination(state)
             }
         }
+
+    private fun isSystemOperatorActingAsLandlord() = actingAsLandlordSessionService.getActingSystemOperatorId() != null
 
     companion object {
         private val DATE_FORMATTER = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)

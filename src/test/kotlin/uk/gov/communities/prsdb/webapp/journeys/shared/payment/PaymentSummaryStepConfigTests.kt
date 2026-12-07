@@ -136,6 +136,32 @@ class PaymentSummaryStepConfigTests {
     }
 
     @Test
+    fun `getStepSpecificContent shows a go to payment button to a landlord`() {
+        // Arrange
+        stubSummaryContent(createQuote(today), firstChargeableDate = today)
+        whenever(mockActingAsLandlordSessionService.getActingSystemOperatorId()).thenReturn(null)
+
+        // Act
+        val content = stepConfig.getStepSpecificContent(mockState)
+
+        // Assert
+        assertEquals("payment.summary.button", content["submitButtonText"])
+    }
+
+    @Test
+    fun `getStepSpecificContent shows a continue button to a system operator acting as a landlord`() {
+        // Arrange
+        stubSummaryContent(createQuote(today), firstChargeableDate = today)
+        whenever(mockActingAsLandlordSessionService.getActingSystemOperatorId()).thenReturn(SYSTEM_OPERATOR_ID)
+
+        // Act
+        val content = stepConfig.getStepSpecificContent(mockState)
+
+        // Assert
+        assertEquals("forms.buttons.continue", content["submitButtonText"])
+    }
+
+    @Test
     fun `getStepSpecificContent uses the chargeable period start date for the first chargeable date`() {
         // Arrange
         val chargeablePeriodStartDate = today.plusDays(30)
