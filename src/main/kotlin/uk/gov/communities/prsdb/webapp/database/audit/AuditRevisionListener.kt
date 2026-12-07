@@ -6,6 +6,7 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.context.request.RequestAttributes
 import org.springframework.web.context.request.RequestContextHolder
 import uk.gov.communities.prsdb.webapp.config.interceptors.LettingAgentAccessInterceptor
+import uk.gov.communities.prsdb.webapp.config.security.ActingAsLandlordAuthenticationToken
 import uk.gov.communities.prsdb.webapp.database.entity.AuditRevision
 
 class AuditRevisionListener : RevisionListener {
@@ -16,12 +17,15 @@ class AuditRevisionListener : RevisionListener {
         revision.taskName = currentTaskName
     }
 
-    private fun currentUserSubjectIdentifier(): String? =
-        SecurityContextHolder
-            .getContext()
-            .authentication
-            ?.takeIf { it.isAuthenticated && it !is AnonymousAuthenticationToken }
-            ?.name
+    private fun currentUserSubjectIdentifier(): String? {
+        val authentication =
+            SecurityContextHolder
+                .getContext()
+                .authentication
+                ?.takeIf { it.isAuthenticated && it !is AnonymousAuthenticationToken }
+        // While acting, the authentication's name is the landlord's, but the change was made by the system operator
+        return (authentication as? ActingAsLandlordAuthenticationToken)?.systemOperatorId ?: authentication?.name
+    }
 
     private fun currentLettingAgentAccessId(): Long? =
         RequestContextHolder

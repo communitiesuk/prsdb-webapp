@@ -9,8 +9,11 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseCo
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.ConfirmRemoveFreeholderFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholdTypeFormPagePropertyRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholderAddressInUkFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholderContactTypeFormPagePropertyRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholderLookupAddressFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholderNameFormPagePropertyRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholderNonUkAddressFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholderProvideDetailsFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholdersInfoFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.FreeholdersListFormPagePropertyRegistration
@@ -297,18 +300,72 @@ class PropertyRegistrationFreeholdersSinglePageTests : IntegrationTestWithImmuta
     }
 
     @Nested
-    inner class FreeholderLookupAddressStep {
+    inner class FreeholderAddressInUkStep {
         @Test
         fun `The heading includes the freeholder name`() {
-            val lookupAddressPage = navigator.skipToPropertyRegistrationFreeholderLookupAddressPage(freeholderName = "James Hassan")
-            assertThat(lookupAddressPage.heading).containsText("What is James Hassan’s address?")
+            val addressInUkPage = navigator.skipToPropertyRegistrationFreeholderAddressInUkPage(freeholderName = "James Hassan")
+            assertThat(addressInUkPage.heading).containsText("Does James Hassan have a contact address in the UK?")
+        }
+
+        @Test
+        fun `Submitting with no option selected returns an error`() {
+            val addressInUkPage = navigator.skipToPropertyRegistrationFreeholderAddressInUkPage()
+            addressInUkPage.form.submit()
+            assertThat(addressInUkPage.form.getErrorMessage())
+                .containsText("Select if their contact address is in the UK")
         }
 
         @Test
         fun `Back link returns to the freeholder contact type page`(page: Page) {
+            val addressInUkPage = navigator.skipToPropertyRegistrationFreeholderAddressInUkPage()
+            addressInUkPage.backLink.clickAndWait()
+            assertPageIs(page, FreeholderContactTypeFormPagePropertyRegistration::class)
+        }
+
+        @Test
+        fun `Selecting yes goes to the freeholder lookup address page`(page: Page) {
+            val addressInUkPage = navigator.skipToPropertyRegistrationFreeholderAddressInUkPage()
+            addressInUkPage.submitYes()
+            assertPageIs(page, FreeholderLookupAddressFormPagePropertyRegistration::class)
+        }
+
+        @Test
+        fun `Selecting no goes to the freeholder non-UK address page`(page: Page) {
+            val addressInUkPage = navigator.skipToPropertyRegistrationFreeholderAddressInUkPage()
+            addressInUkPage.submitNo()
+            assertPageIs(page, FreeholderNonUkAddressFormPagePropertyRegistration::class)
+        }
+    }
+
+    @Nested
+    inner class FreeholderNonUkAddressStep {
+        @Test
+        fun `The heading includes the freeholder name`() {
+            val nonUkAddressPage = navigator.skipToPropertyRegistrationFreeholderNonUkAddressPage(freeholderName = "James Hassan")
+            assertThat(nonUkAddressPage.heading).containsText("What is James Hassan’s contact address?")
+        }
+
+        @Test
+        fun `Back link returns to the freeholder address in UK page`(page: Page) {
+            val nonUkAddressPage = navigator.skipToPropertyRegistrationFreeholderNonUkAddressPage()
+            nonUkAddressPage.backLink.clickAndWait()
+            assertPageIs(page, FreeholderAddressInUkFormPagePropertyRegistration::class)
+        }
+    }
+
+    @Nested
+    inner class FreeholderLookupAddressStep {
+        @Test
+        fun `The heading includes the freeholder name`() {
+            val lookupAddressPage = navigator.skipToPropertyRegistrationFreeholderLookupAddressPage(freeholderName = "James Hassan")
+            assertThat(lookupAddressPage.heading).containsText("What is James Hassan’s contact address?")
+        }
+
+        @Test
+        fun `Back link returns to the freeholder address in UK page`(page: Page) {
             val lookupAddressPage = navigator.skipToPropertyRegistrationFreeholderLookupAddressPage()
             lookupAddressPage.backLink.clickAndWait()
-            assertPageIs(page, FreeholderContactTypeFormPagePropertyRegistration::class)
+            assertPageIs(page, FreeholderAddressInUkFormPagePropertyRegistration::class)
         }
     }
 
@@ -317,7 +374,7 @@ class PropertyRegistrationFreeholdersSinglePageTests : IntegrationTestWithImmuta
         @Test
         fun `The heading includes the freeholder name`() {
             val selectAddressPage = navigator.skipToPropertyRegistrationFreeholderSelectAddressPage(freeholderName = "James Hassan")
-            assertThat(selectAddressPage.heading).containsText("Select James Hassan’s address")
+            assertThat(selectAddressPage.heading).containsText("Select James Hassan’s contact address")
         }
     }
 
@@ -326,7 +383,7 @@ class PropertyRegistrationFreeholdersSinglePageTests : IntegrationTestWithImmuta
         @Test
         fun `The heading includes the freeholder name`() {
             val manualAddressPage = navigator.skipToPropertyRegistrationFreeholderManualAddressPage(freeholderName = "James Hassan")
-            assertThat(manualAddressPage.heading).containsText("What is James Hassan’s address?")
+            assertThat(manualAddressPage.heading).containsText("What is James Hassan’s contact address?")
         }
     }
 

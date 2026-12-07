@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.journeys.propertyReactivation.steps
 
 import jakarta.persistence.EntityExistsException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
+import uk.gov.communities.prsdb.webapp.exceptions.ReactivationPaymentRequiredException
 import uk.gov.communities.prsdb.webapp.journeys.AbstractInternalStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
@@ -19,13 +20,14 @@ class CompleteReactivationStepConfig(
 
     override fun afterStepIsReached(state: PropertyReactivationJourneyState) {
         try {
-            propertyReactivationService.reactivatePropertyIfAddressAvailable(
+            propertyReactivationService.reactivatePropertyWithoutPayment(
                 state.propertyOwnershipId,
-                state.uprn,
                 propertyReactivationDataModelFactory.fromJourneyState(state),
             )
         } catch (_: EntityExistsException) {
             state.isPropertyAlreadyRegistered = true
+        } catch (_: ReactivationPaymentRequiredException) {
+            state.isPaymentRequired = true
         }
     }
 
@@ -33,7 +35,9 @@ class CompleteReactivationStepConfig(
         state: PropertyReactivationJourneyState,
         defaultDestination: Destination,
     ): Destination =
-        if (state.isPropertyAlreadyRegistered == true) {
+        if (state.isPaymentRequired == true) {
+            Destination(state.paymentTask.firstStep)
+        } else if (state.isPropertyAlreadyRegistered == true) {
             Destination(state.alreadyRegisteredStep)
         } else {
             state.deleteJourney()

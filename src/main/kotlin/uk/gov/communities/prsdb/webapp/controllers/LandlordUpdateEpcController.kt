@@ -11,6 +11,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfLandlor
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_DETAILS_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.LandlordUpdateEpcController.Companion.UPDATE_EPC_ROUTE
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import uk.gov.communities.prsdb.webapp.journeys.FormData
@@ -22,7 +23,7 @@ import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import java.security.Principal
 
 @PrsdbController
-@RequestMapping(UPDATE_EPC_ROUTE)
+@RequestMapping(UPDATE_EPC_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$UPDATE_EPC_ROUTE")
 @AllowIfLandlord
 class LandlordUpdateEpcController(
     private val journeyFactory: UpdateEpcJourneyFactory,

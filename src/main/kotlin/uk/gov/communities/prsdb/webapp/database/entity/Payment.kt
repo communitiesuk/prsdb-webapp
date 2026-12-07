@@ -5,6 +5,7 @@ import jakarta.persistence.Entity
 import jakarta.persistence.Id
 import jakarta.persistence.ManyToOne
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPayment
 import java.time.Instant
 import java.time.LocalDate
@@ -32,6 +33,13 @@ class Payment() : ModifiableAuditableEntity() {
     @Column(nullable = false)
     lateinit var status: PaymentStatus
 
+    @Column(nullable = false)
+    var isMoto: Boolean = false
+        private set
+
+    val govUkPayAccount: GovUkPayAccount
+        get() = GovUkPayAccount.fromIsMoto(isMoto)
+
     @ManyToOne
     var payingUser: PrsdbUser? = null
 
@@ -57,6 +65,7 @@ class Payment() : ModifiableAuditableEntity() {
         forPeriodEnding: LocalDate,
         status: PaymentStatus,
         incompleteProperty: LandlordIncompleteProperty,
+        isMoto: Boolean = false,
     ) : this() {
         this.paymentId = paymentId
         this.amountInPence = amountInPence
@@ -65,8 +74,33 @@ class Payment() : ModifiableAuditableEntity() {
         this.quoteDate = quoteDate
         this.forPeriodEnding = forPeriodEnding
         this.status = status
+        this.isMoto = isMoto
         associatedIncompleteProperty = incompleteProperty
         this.payingUser = incompleteProperty.user
+    }
+
+    constructor(
+        paymentId: String,
+        amountInPence: Int,
+        reference: String,
+        paymentCreatedAt: Instant,
+        quoteDate: LocalDate,
+        forPeriodEnding: LocalDate,
+        status: PaymentStatus,
+        propertyOwnership: PropertyOwnership,
+        payingUser: PrsdbUser,
+        isMoto: Boolean = false,
+    ) : this() {
+        this.paymentId = paymentId
+        this.amountInPence = amountInPence
+        this.reference = reference
+        this.paymentCreatedAt = paymentCreatedAt
+        this.quoteDate = quoteDate
+        this.forPeriodEnding = forPeriodEnding
+        this.status = status
+        this.isMoto = isMoto
+        associatedProperty = propertyOwnership
+        this.payingUser = payingUser
     }
 
     companion object {
@@ -75,6 +109,7 @@ class Payment() : ModifiableAuditableEntity() {
             quoteDate: LocalDate,
             periodEnding: LocalDate,
             incompleteProperty: LandlordIncompleteProperty,
+            isMoto: Boolean = false,
         ): Payment =
             Payment(
                 payment.paymentId,
@@ -85,6 +120,28 @@ class Payment() : ModifiableAuditableEntity() {
                 periodEnding,
                 PaymentStatus.fromGovUKPayStatus(payment.state.status),
                 incompleteProperty,
+                isMoto = isMoto,
+            )
+
+        fun fromGovUkPayForReactivation(
+            payment: GovUkPayPayment,
+            quoteDate: LocalDate,
+            periodEnding: LocalDate,
+            propertyOwnership: PropertyOwnership,
+            payingUser: PrsdbUser,
+            isMoto: Boolean = false,
+        ): Payment =
+            Payment(
+                payment.paymentId,
+                payment.amount,
+                payment.reference,
+                payment.createdDate,
+                quoteDate,
+                periodEnding,
+                PaymentStatus.fromGovUKPayStatus(payment.state.status),
+                propertyOwnership,
+                payingUser,
+                isMoto = isMoto,
             )
     }
 }

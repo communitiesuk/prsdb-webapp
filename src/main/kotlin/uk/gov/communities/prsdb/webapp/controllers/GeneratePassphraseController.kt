@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.ui.Model
 import org.springframework.validation.BindingResult
+import org.springframework.validation.Validator
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PostMapping
@@ -26,6 +27,7 @@ import uk.gov.communities.prsdb.webapp.exceptions.NotificationSendFailureReason
 import uk.gov.communities.prsdb.webapp.exceptions.PersistentEmailSendException
 import uk.gov.communities.prsdb.webapp.exceptions.SmsSendException
 import uk.gov.communities.prsdb.webapp.exceptions.TransientEmailSentException
+import uk.gov.communities.prsdb.webapp.helpers.extensions.replaceBindingFailuresWithValidationErrors
 import uk.gov.communities.prsdb.webapp.models.dataModels.PendingPassphrase
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.SendPassphraseEmailFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.SendPassphraseSmsFormModel
@@ -44,6 +46,7 @@ class GeneratePassphraseController(
     private val smsNotificationService: SmsNotificationService<PassphraseSms>,
     private val emailNotificationService: EmailNotificationService<PassphraseEmail>,
     private val featureFlagManager: FeatureFlagManager,
+    private val validator: Validator,
 ) {
     @GetMapping
     fun generatePassphrase(
@@ -129,6 +132,10 @@ class GeneratePassphraseController(
         }
         val passphrase = pendingPassphrase.passphrase
         if (bindingResult.hasErrors()) {
+            model.addAttribute(
+                BindingResult.MODEL_KEY_PREFIX + bindingResult.objectName,
+                bindingResult.replaceBindingFailuresWithValidationErrors(validator),
+            )
             return renderPage(model, passphrase, token, hasErrors = true)
         }
 

@@ -39,7 +39,7 @@ class CompleteInvitationAcceptanceStepConfig(
             )
         invitationService.clearJourneyIdInvitationTokenPairsForTokenFromSession(acceptedToken)
         securityContextService.refreshContext()
-        invitationService.storeAcceptedInvitationEmailInSession(email)
+        invitationService.storeInvitationAcceptedInSession()
     }
 
     override fun resolveNextDestination(

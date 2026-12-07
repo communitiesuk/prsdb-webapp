@@ -15,20 +15,12 @@ class EmailStepConfig : AbstractRequestableStepConfig<Complete, EmailFormModel, 
         mapOf(
             "fieldSetHeading" to "forms.email.fieldSetHeading",
             "fieldSetHint" to "forms.email.fieldSetHint",
-            "label" to "forms.email.label",
             "submitButtonText" to "forms.buttons.continue",
         )
 
-    override fun chooseTemplate(state: JourneyState) = template
+    override fun chooseTemplate(state: JourneyState) = "forms/emailForm"
 
     override fun mode(state: JourneyState) = getFormModelFromStateOrNull(state)?.let { Complete.COMPLETE }
-
-    private var template: String = EmailStep.DEFAULT_TEMPLATE
-
-    fun withCorrespondenceTemplate(): EmailStepConfig {
-        this.template = EmailStep.CORRESPONDENCE_TEMPLATE
-        return this
-    }
 }
 
 @JourneyFrameworkComponent
@@ -37,7 +29,5 @@ final class EmailStep(
 ) : RequestableStep<Complete, EmailFormModel, JourneyState>(stepConfig) {
     companion object {
         const val ROUTE_SEGMENT = "email"
-        const val DEFAULT_TEMPLATE = "forms/emailForm"
-        const val CORRESPONDENCE_TEMPLATE = "forms/updateEmailForm"
     }
 }

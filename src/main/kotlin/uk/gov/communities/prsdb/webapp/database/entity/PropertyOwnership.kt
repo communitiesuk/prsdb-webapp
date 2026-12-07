@@ -14,6 +14,7 @@ import org.hibernate.envers.Audited
 import org.hibernate.envers.NotAudited
 import org.hibernate.envers.RelationTargetAuditMode
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_NOTES_MAX_LENGTH
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
@@ -59,7 +60,10 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
     lateinit var registrationNumber: RegistrationNumber
         private set
 
+    // Link changes are audited in ownership_link_aud; auditing them here too would record property ownership revisions
+    // where the property ownership's own details didn't change
     @OneToMany(mappedBy = "propertyOwnership", orphanRemoval = true, cascade = [CascadeType.ALL])
+    @NotAudited
     private lateinit var ownershipLinks: MutableSet<OwnershipLink>
 
     val landlords: Set<Landlord> get() = ownershipLinks.map { it.landlord }.toSet()
@@ -160,7 +164,8 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
     @Column(nullable = false)
     var markedJointLandlord: Boolean = false
 
-    var lastOccupiedDate: LocalDate? = null
+    @Column(nullable = false)
+    var hasOccupancyBeenUpdated: Boolean = false
 
     var licenseProvideLater: Boolean? = null
 
@@ -177,6 +182,10 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
     // Only changes when a payment is taken, whereas renewalDate can also change at other times (e.g. reactivation).
     @Column(name = "paid_for_until", nullable = false)
     lateinit var paidForUntil: LocalDate
+        private set
+
+    @Column(name = "system_operator_notes", length = SYSTEM_OPERATOR_NOTES_MAX_LENGTH)
+    var systemOperatorNotes: String? = null
         private set
 
     constructor(
@@ -202,7 +211,6 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
         customRentFrequency: String? = null,
         rentAmount: BigDecimal? = null,
         customPropertyType: String? = null,
-        lastOccupiedDate: LocalDate? = null,
         markedJointLandlord: Boolean = false,
         licenseProvideLater: Boolean? = null,
         tenancyProvideLater: Boolean? = null,
@@ -231,7 +239,6 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
         this.customRentFrequency = customRentFrequency
         this.rentAmount = rentAmount
         this.customPropertyType = customPropertyType
-        this.lastOccupiedDate = lastOccupiedDate
         this.markedJointLandlord = markedJointLandlord
         this.licenseProvideLater = licenseProvideLater
         this.tenancyProvideLater = tenancyProvideLater
@@ -251,7 +258,7 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
         get() = createdDate.atZone(DateTimeHelper.UK_ZONE).toLocalDate()
 
     val hasBeenOccupiedSinceRegistration: Boolean
-        get() = isOccupied && lastOccupiedDate?.isEqual(registrationDate) == true
+        get() = isOccupied && !hasOccupancyBeenUpdated
 
     val provideLaterDeadline: LocalDate?
         get() =
@@ -264,6 +271,9 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
     val rentIncludesBills: Boolean
         get() = billsIncludedList != null
 
+    fun isOwnedBy(landlord: Landlord): Boolean = ownershipLinks.any { it.landlord.id == landlord.id }
+
+    // TODO PDJB-2149: Remove this function when the ACTIVE_INACTIVE flag is removed
     fun isSolelyOwnedBy(landlord: Landlord): Boolean = ownershipLinks.singleOrNull()?.landlord?.id == landlord.id
 
     fun removeLandlord(landlord: Landlord) {
@@ -290,5 +300,9 @@ class PropertyOwnership() : ModifiableAuditableEntity() {
 
     fun updateRenewalDate(newRenewalDate: LocalDate) {
         renewalDate = newRenewalDate
+    }
+
+    fun updateSystemOperatorNotes(notes: String?) {
+        systemOperatorNotes = notes
     }
 }

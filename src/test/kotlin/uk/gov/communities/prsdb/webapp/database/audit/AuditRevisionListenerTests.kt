@@ -13,6 +13,7 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
 import uk.gov.communities.prsdb.webapp.config.interceptors.LettingAgentAccessInterceptor
+import uk.gov.communities.prsdb.webapp.config.security.ActingAsLandlordAuthenticationToken
 import uk.gov.communities.prsdb.webapp.database.entity.AuditRevision
 
 class AuditRevisionListenerTests {
@@ -36,6 +37,21 @@ class AuditRevisionListenerTests {
 
         assertEquals("urn:fdc:gov.uk:2022:USER", revision.userSubjectIdentifier)
         assertNull(revision.lettingAgentAccessId)
+    }
+
+    @Test
+    fun `newRevision records the system operator while acting as a landlord`() {
+        SecurityContextHolder.getContext().authentication =
+            ActingAsLandlordAuthenticationToken(
+                actingAsUserId = "urn:fdc:gov.uk:2022:LANDLORD",
+                landlordRoles = listOf("ROLE_LANDLORD"),
+                systemOperatorId = "urn:fdc:gov.uk:2022:SYSTEM_OPERATOR",
+            )
+        val revision = AuditRevision()
+
+        listener.newRevision(revision)
+
+        assertEquals("urn:fdc:gov.uk:2022:SYSTEM_OPERATOR", revision.userSubjectIdentifier)
     }
 
     @Test

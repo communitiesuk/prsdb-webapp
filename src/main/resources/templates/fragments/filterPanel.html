@@ -1,4 +1,5 @@
-<div th:fragment="filterPanel(searchRequest, filterPanelViewModel, filteredContent)"
+<th:block th:fragment="filterPanel(searchRequest, filterPanelViewModel, filteredContent)">
+<div th:unless="${filterPanelViewModel.filters.isEmpty()}"
      class="moj-filter-layout govuk-!-margin-bottom-6">
 
     <div class="moj-filter-layout__filter" th:if="${searchRequest.showFilter}">
@@ -112,3 +113,7 @@
     </div>
 
 </div>
+<th:block th:if="${filterPanelViewModel.filters.isEmpty()}">
+    <div th:replace="${filteredContent}"></div>
+</th:block>
+</th:block>

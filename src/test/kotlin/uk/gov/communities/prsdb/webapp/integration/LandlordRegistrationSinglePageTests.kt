@@ -25,10 +25,11 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LookupAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.ManualAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.NoAddressFoundFormPageLandlordRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.NonEnglandOrWalesAddressFormPageLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.NonUkAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.ServiceInformationStartPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.testHelpers.extensions.getFormattedInternationalPhoneNumber
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("data-mockuser-not-landlord.sql") {
     private val phoneNumberUtil = PhoneNumberUtil.getInstance()
@@ -88,6 +89,12 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
     @Nested
     inner class LandlordRegistrationStepName {
         @Test
+        fun `The name input has the name autocomplete attribute`() {
+            val namePage = navigator.skipToLandlordRegistrationNamePage()
+            assertThat(namePage.form.nameInput.locator).hasAttribute("autocomplete", "name")
+        }
+
+        @Test
         fun `Submitting an empty name returns an error`() {
             val namePage = navigator.skipToLandlordRegistrationNamePage()
             namePage.submitName("")
@@ -97,6 +104,14 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
 
     @Nested
     inner class LandlordRegistrationStepDateOfBirth {
+        @Test
+        fun `The date inputs have the date of birth autocomplete attributes`() {
+            val dateOfBirthPage = navigator.skipToLandlordRegistrationDateOfBirthPage()
+            assertThat(dateOfBirthPage.form.dayInput.locator).hasAttribute("autocomplete", "bday-day")
+            assertThat(dateOfBirthPage.form.monthInput.locator).hasAttribute("autocomplete", "bday-month")
+            assertThat(dateOfBirthPage.form.yearInput.locator).hasAttribute("autocomplete", "bday-year")
+        }
+
         @ParameterizedTest
         @CsvSource(
             "'','','',Enter a date",
@@ -259,24 +274,40 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
     }
 
     @Nested
-    inner class LandlordRegistrationStepCountryOfResidence {
+    inner class LandlordRegistrationStepAddressInUk {
         @Test
         fun `Submitting with no option selected returns an error`(page: Page) {
-            val countryOfResidencePage = navigator.skipToLandlordRegistrationCountryOfResidencePage()
-            countryOfResidencePage.form.submit()
-            assertThat(countryOfResidencePage.form.getErrorMessage()).containsText("Select an option")
+            val addressInUkPage = navigator.skipToLandlordRegistrationAddressInUkPage()
+            addressInUkPage.form.submit()
+            assertThat(addressInUkPage.form.getErrorMessage()).containsText("Select if you live in the UK")
         }
 
         @Test
-        fun `Submitting the no radio redirects to the non-England or Wales address page`(page: Page) {
-            val countryOfResidencePage = navigator.skipToLandlordRegistrationCountryOfResidencePage()
-            countryOfResidencePage.submitNonUk()
-            assertPageIs(page, NonEnglandOrWalesAddressFormPageLandlordRegistration::class)
+        fun `Submitting the yes radio redirects to the lookup address page`(page: Page) {
+            val addressInUkPage = navigator.skipToLandlordRegistrationAddressInUkPage()
+            addressInUkPage.submitYes()
+            assertPageIs(page, LookupAddressFormPageLandlordRegistration::class)
+        }
+
+        @Test
+        fun `Submitting the no radio redirects to the non-UK address page`(page: Page) {
+            val addressInUkPage = navigator.skipToLandlordRegistrationAddressInUkPage()
+            addressInUkPage.submitNo()
+            assertPageIs(page, NonUkAddressFormPageLandlordRegistration::class)
         }
     }
 
     @Nested
     inner class LandlordRegistrationStepLookupAddressAndNoAddressFound {
+        // This tests the shared lookup address template's autocomplete behaviour through LandlordAddressTask. If that
+        // task is removed, move this test to another task that collects the user's own address.
+        @Test
+        fun `The postcode input has the postal code autocomplete attribute`() {
+            val lookupAddressPage = navigator.skipToLandlordRegistrationLookupAddressPage()
+            assertThat(lookupAddressPage.form.postcodeInput.locator).hasAttribute("autocomplete", "postal-code")
+            assertNull(lookupAddressPage.form.houseNameOrNumberInput.locator.getAttribute("autocomplete"))
+        }
+
         @Test
         fun `Submitting with empty data fields returns an error`(page: Page) {
             val lookupAddressPage = navigator.skipToLandlordRegistrationLookupAddressPage()
@@ -330,6 +361,18 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
 
     @Nested
     inner class LandlordRegistrationStepManualAddress {
+        // This tests the shared manual address template's autocomplete behaviour through LandlordAddressTask. If that
+        // task is removed, move this test to another task that collects the user's own address.
+        @Test
+        fun `The address inputs have the address autocomplete attributes`() {
+            val manualAddressPage = navigator.skipToLandlordRegistrationManualAddressPage()
+            assertThat(manualAddressPage.form.addressLineOneInput.locator).hasAttribute("autocomplete", "address-line1")
+            assertThat(manualAddressPage.form.addressLineTwoInput.locator).hasAttribute("autocomplete", "address-line2")
+            assertThat(manualAddressPage.form.townOrCityInput.locator).hasAttribute("autocomplete", "address-level2")
+            assertNull(manualAddressPage.form.countyInput.locator.getAttribute("autocomplete"))
+            assertThat(manualAddressPage.form.postcodeInput.locator).hasAttribute("autocomplete", "postal-code")
+        }
+
         @Test
         fun `Submitting empty data fields returns errors`(page: Page) {
             val manualAddressPage = navigator.skipToLandlordRegistrationManualAddressPage()
@@ -340,6 +383,36 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
             assertThat(
                 manualAddressPage.form.getErrorMessage("postcode"),
             ).containsText("Enter postcode — if your address does not have a postcode, enter ‘none’")
+        }
+    }
+
+    @Nested
+    inner class LandlordRegistrationStepNonUkManualAddress {
+        // This tests the shared manual address template's autocomplete behaviour for non-UK addresses through
+        // LandlordAddressTask. If that task is removed, move this test to another task that collects the user's own
+        // address.
+        @Test
+        fun `The address inputs have the address autocomplete attributes, including country`() {
+            val nonUkManualAddressPage = navigator.skipToLandlordRegistrationNonUkManualAddressPage()
+            assertThat(nonUkManualAddressPage.form.addressLineOneInput.locator).hasAttribute("autocomplete", "address-line1")
+            assertThat(nonUkManualAddressPage.form.addressLineTwoInput.locator).hasAttribute("autocomplete", "address-line2")
+            assertThat(nonUkManualAddressPage.form.townOrCityInput.locator).hasAttribute("autocomplete", "address-level2")
+            assertNull(nonUkManualAddressPage.form.countyInput.locator.getAttribute("autocomplete"))
+            assertThat(nonUkManualAddressPage.form.postcodeInput.locator).hasAttribute("autocomplete", "postal-code")
+            assertThat(nonUkManualAddressPage.form.countryInput.locator).hasAttribute("autocomplete", "country-name")
+        }
+
+        @Test
+        fun `Submitting empty data fields returns errors`(page: Page) {
+            val nonUkManualAddressPage = navigator.skipToLandlordRegistrationNonUkManualAddressPage()
+            nonUkManualAddressPage.submitAddress(country = "")
+            assertThat(nonUkManualAddressPage.form.getErrorMessage("addressLineOne"))
+                .containsText("Enter the first line of an address, typically the building and street")
+            assertThat(nonUkManualAddressPage.form.getErrorMessage("townOrCity")).containsText("Enter town or city")
+            assertThat(
+                nonUkManualAddressPage.form.getErrorMessage("postcode"),
+            ).containsText("Enter postcode — if your address does not have a postcode, enter ‘none’")
+            assertThat(nonUkManualAddressPage.form.getErrorMessage("country")).containsText("Enter country")
         }
     }
 

@@ -24,6 +24,7 @@ import uk.gov.communities.prsdb.webapp.application.ReconcilePaymentsTaskLogic
 import uk.gov.communities.prsdb.webapp.clients.GovUkPayClient
 import uk.gov.communities.prsdb.webapp.clients.OsDownloadsClient
 import uk.gov.communities.prsdb.webapp.config.AuditingConfig
+import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
 import uk.gov.communities.prsdb.webapp.config.FeatureFlagConfig
 import uk.gov.communities.prsdb.webapp.config.FeatureFlipStrategyInitialiser
 import uk.gov.communities.prsdb.webapp.config.GovUkPayConfig
@@ -133,6 +134,7 @@ class PrsdbTaskApplicationTests {
                 DeleteExpiredOrganisationalLandlordInvitationsTaskLogic::class.simpleBeanName,
                 LandlordUserEmailService::class.simpleBeanName,
                 GovUkPayConfig::class.simpleBeanName,
+                ExternalHttpClientConfig::class.simpleBeanName,
                 GovUkPayClient::class.simpleBeanName,
                 PaymentReconciliationService::class.simpleBeanName,
                 ReconcilePaymentsTaskLogic::class.simpleBeanName,

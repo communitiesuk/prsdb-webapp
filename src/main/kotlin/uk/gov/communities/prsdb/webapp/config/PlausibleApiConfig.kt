@@ -6,7 +6,9 @@ import org.springframework.web.client.RestClient
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 
 @PrsdbWebConfiguration
-class PlausibleApiConfig {
+class PlausibleApiConfig(
+    private val externalHttpClientConfig: ExternalHttpClientConfig,
+) {
     @Value("\${plausible.base-url}")
     lateinit var baseUrl: String
 
@@ -18,6 +20,7 @@ class PlausibleApiConfig {
         RestClient
             .builder()
             .baseUrl(baseUrl)
+            .requestFactory(externalHttpClientConfig.createRequestFactory())
             .requestInterceptor { request, body, execution ->
                 request.headers.setBearerAuth(apiKey)
                 execution.execute(request, body)

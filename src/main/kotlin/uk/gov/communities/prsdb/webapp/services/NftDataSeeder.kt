@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Profile
 import uk.gov.communities.prsdb.webapp.annotations.taskAnnotations.PrsdbTaskService
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
 import uk.gov.communities.prsdb.webapp.constants.enums.RegistrationNumberType
+import uk.gov.communities.prsdb.webapp.constants.enums.SystemOperatorRole
 import uk.gov.communities.prsdb.webapp.database.dao.NftDataSeederDao
 import uk.gov.communities.prsdb.webapp.database.entity.Address
 import uk.gov.communities.prsdb.webapp.database.repository.LocalCouncilRepository
@@ -36,8 +37,6 @@ import kotlin.math.min
 class NftDataSeeder(
     private val sessionFactory: SessionFactory,
     private val localCouncilRepository: LocalCouncilRepository,
-    @Value("\${epc.certificate-base-url}")
-    private val epcCertificateBaseUrl: String,
     @Value("\${nft-seed.system-operators}")
     private val numOfSystemOperators: Int,
     @Value("\${nft-seed.local-council-users}")
@@ -214,7 +213,12 @@ class NftDataSeeder(
         val systemOperatorStmt = nftDataSeederDao.prepareSystemOperatorStatement()
 
         try {
-            repeat(numOfSystemOperators) { addSystemOperatorToBatch(prsdbUserStmt, systemOperatorStmt) }
+            // The first system operator is an admin so that each seeded environment has one
+            // TODO PDJB-1934: regenerate the NFT seed dump so it includes an SO admin
+            repeat(numOfSystemOperators) { index ->
+                val role = if (index == 0) SystemOperatorRole.ADMIN else SystemOperatorRole.STANDARD
+                addSystemOperatorToBatch(prsdbUserStmt, systemOperatorStmt, role)
+            }
 
             prsdbUserStmt.executeBatch()
             systemOperatorStmt.executeBatch()
@@ -510,6 +514,7 @@ class NftDataSeeder(
     private fun addSystemOperatorToBatch(
         prsdbUserStmt: PreparedStatement,
         systemOperatorStmt: PreparedStatement,
+        role: SystemOperatorRole,
     ) {
         val subjectIdentifier = NftDataFaker.generateSubjectIdentifier()
         val createdDate = NftDataFaker.generateCreatedDate()
@@ -518,9 +523,14 @@ class NftDataSeeder(
         prsdbUserStmt.setTimestamp(2, createdDate)
         prsdbUserStmt.addBatch()
 
+        val name = NftDataFaker.generateName()
+
         systemOperatorStmt.setTimestamp(1, createdDate)
         systemOperatorStmt.setTimestamp(2, NftDataFaker.generateLastModifiedDate(createdDate))
         systemOperatorStmt.setString(3, subjectIdentifier)
+        systemOperatorStmt.setInt(4, role.ordinal)
+        systemOperatorStmt.setString(5, name)
+        systemOperatorStmt.setString(6, NftDataFaker.generateEmail(name))
         systemOperatorStmt.addBatch()
     }
 
@@ -996,9 +1006,7 @@ class NftDataSeeder(
         propertyComplianceStmt.setIntOrNull(9, complianceData.electricalCertType?.ordinal)
         propertyComplianceStmt.setStringOrNull(
             10,
-            complianceData.epcNumber?.let {
-                "$epcCertificateBaseUrl/${EpcDataModel.parseCertificateNumberOrNull(it)}"
-            },
+            complianceData.epcNumber?.let { EpcDataModel.parseCertificateNumberOrNull(it) },
         )
         propertyComplianceStmt.setDateOrNull(11, complianceData.epcExpiryDate)
         propertyComplianceStmt.setBooleanOrNull(12, complianceData.tenancyStartedBeforeEpcExpiry)

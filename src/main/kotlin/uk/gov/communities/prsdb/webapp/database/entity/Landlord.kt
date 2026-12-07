@@ -14,7 +14,9 @@ import jakarta.persistence.OneToMany
 import jakarta.persistence.OneToOne
 import jakarta.persistence.Transient
 import org.hibernate.envers.Audited
+import org.hibernate.envers.NotAudited
 import org.hibernate.envers.RelationTargetAuditMode
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_NOTES_MAX_LENGTH
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
 import java.time.LocalDate
 import java.time.MonthDay
@@ -44,7 +46,10 @@ abstract class Landlord : ModifiableAuditableEntity() {
     open lateinit var registrationNumber: RegistrationNumber
         protected set
 
+    // Link changes are audited in ownership_link_aud; auditing them here too would record landlord revisions where the
+    // landlord's own details didn't change
     @OneToMany(mappedBy = "landlord", orphanRemoval = true)
+    @NotAudited
     private var ownershipLinks: MutableSet<OwnershipLink> = mutableSetOf()
 
     val landlordships: Set<PropertyOwnership> get() = ownershipLinks.map { it.propertyOwnership }.toSet()
@@ -67,6 +72,10 @@ abstract class Landlord : ModifiableAuditableEntity() {
 
     @Column(name = "last_deactivated_date")
     open var lastDeactivatedDate: LocalDate? = null
+        protected set
+
+    @Column(name = "system_operator_notes", length = SYSTEM_OPERATOR_NOTES_MAX_LENGTH)
+    open var systemOperatorNotes: String? = null
         protected set
 
     val anniversary: MonthDay?
@@ -101,5 +110,9 @@ abstract class Landlord : ModifiableAuditableEntity() {
     fun reactivate() {
         isActive = true
         lastDeactivatedDate = null
+    }
+
+    fun updateSystemOperatorNotes(notes: String?) {
+        systemOperatorNotes = notes
     }
 }

@@ -1,6 +1,8 @@
 package uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages
 
+import com.microsoft.playwright.APIResponse
 import com.microsoft.playwright.Page
+import com.microsoft.playwright.options.RequestOptions
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.FormWithSectionHeader
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Heading
 import java.nio.file.Path
@@ -16,4 +18,16 @@ open class UploadCertFormBasePage(
         page.setInputFiles("input[type=\"file\"]", filePath)
         form.submit()
     }
+
+    fun submitRawMultipartBody(
+        boundary: String,
+        body: String,
+    ): APIResponse =
+        page.request().post(
+            page.url(),
+            RequestOptions
+                .create()
+                .setHeader("Content-Type", "multipart/form-data; boundary=$boundary")
+                .setData(body.toByteArray()),
+        )
 }

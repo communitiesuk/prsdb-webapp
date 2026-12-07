@@ -17,6 +17,7 @@ import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEREGISTER_PROPERTY_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.DeregisterPropertyController.Companion.PROPERTY_DEREGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.exceptions.PropertyOwnershipMismatchException
@@ -31,7 +32,7 @@ import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 // TODO PDJB-2149: Remove this controller when the ACTIVE_INACTIVE flag is removed
 @AllowIfLandlord
 @PrsdbController
-@RequestMapping(PROPERTY_DEREGISTRATION_ROUTE)
+@RequestMapping(PROPERTY_DEREGISTRATION_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$PROPERTY_DEREGISTRATION_ROUTE")
 class DeregisterPropertyController(
     private val propertyDeregistrationJourneyFactory: PropertyDeregistrationJourneyFactory,
     private val propertyOwnershipService: PropertyOwnershipService,

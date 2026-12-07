@@ -118,7 +118,8 @@ fun JourneyBuilder<*>.useContinueButtons(task: FreeholdersDetailsTask) {
         task.freeholderProvideDetailsStep,
         task.freeholderNameStep,
         task.freeholderEmailStep,
-        task.freeholderAddressTask.manualAddressStep,
+        task.freeholderAddressTask.addressTask.manualAddressStep,
+        task.freeholderAddressTask.internationalManualAddressStep,
         task.freeholdersListStep,
         task.confirmRemoveFreeholderStep,
     )
@@ -129,7 +130,8 @@ fun JourneyBuilder<*>.useContinueButtons(task: SuperiorLandlordsDetailsTask) {
         task.superiorLandlordProvideDetailsStep,
         task.superiorLandlordNameStep,
         task.superiorLandlordEmailStep,
-        task.superiorLandlordAddressTask.manualAddressStep,
+        task.superiorLandlordAddressTask.addressTask.manualAddressStep,
+        task.superiorLandlordAddressTask.internationalManualAddressStep,
         task.superiorLandlordsListStep,
         task.confirmRemoveSuperiorLandlordStep,
     )

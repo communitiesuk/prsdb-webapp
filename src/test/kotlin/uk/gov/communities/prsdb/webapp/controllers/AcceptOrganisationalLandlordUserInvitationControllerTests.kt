@@ -116,7 +116,7 @@ class AcceptOrganisationalLandlordUserInvitationControllerTests(
 
         private fun assertConfirmationModel(isAdmin: Boolean) {
             // Arrange
-            whenever(invitationService.getAcceptedInvitationEmailFromSession()).thenReturn("invitee@example.com")
+            whenever(invitationService.isAcceptedInvitationInSession()).thenReturn(true)
             whenever(userToLandlordService.getCurrentOrganisationLandlordForUser())
                 .thenReturn(MockLandlordData.createOrgLandlord(name = "Test Organisation"))
             whenever(organisationPermissionsProvider.canCurrentUserPerformOrgAdminActions()).thenReturn(isAdmin)
@@ -127,7 +127,6 @@ class AcceptOrganisationalLandlordUserInvitationControllerTests(
                 view { name("acceptOrganisationInvitationConfirmation") }
                 model {
                     attribute("organisationName", "Test Organisation")
-                    attribute("emailAddress", "invitee@example.com")
                     attribute("isAdmin", isAdmin)
                     attribute("dashboardUrl", LANDLORD_DASHBOARD_URL)
                 }

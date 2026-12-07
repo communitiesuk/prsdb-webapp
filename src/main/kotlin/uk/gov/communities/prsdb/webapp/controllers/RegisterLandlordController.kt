@@ -69,6 +69,7 @@ class RegisterLandlordController(
         principal: Principal,
     ): ModelAndView = dispatchJourneyStep(stepPath, principal) { postStepModelAndView(formData) }
 
+    // This follows very similar logic to RegisterAssistedLandlordController, and must be kept in sync with it.
     @GetMapping("/$CONFIRMATION_PATH_SEGMENT")
     fun getConfirmation(model: Model): String {
         val landlord = userToLandlordService.getCurrentLandlordForUser()
@@ -77,7 +78,7 @@ class RegisterLandlordController(
             "registrationNumber",
             RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
         )
-        model.addAttribute("landlordDashboardUrl", LANDLORD_DASHBOARD_URL)
+        model.addAttribute("dashboardUrl", LANDLORD_DASHBOARD_URL)
 
         val isOrganisation = landlord.landlordType == LandlordType.ORGANISATION
         model.addAttribute("isOrganisation", isOrganisation)

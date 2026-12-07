@@ -13,6 +13,14 @@ import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.
 @RequestMapping
 class FailoverTestController {
     @AvailableWhenFeatureEnabled(FAILOVER_TEST_ENDPOINTS)
+    @GetMapping(ERROR_500_URL_ROUTE)
+    fun failover500(): Unit =
+        throw ResponseStatusException(
+            HttpStatus.INTERNAL_SERVER_ERROR,
+            "Endpoint should throw 500 error",
+        )
+
+    @AvailableWhenFeatureEnabled(FAILOVER_TEST_ENDPOINTS)
     @GetMapping(ERROR_501_URL_ROUTE)
     fun failover501(): Unit =
         throw ResponseStatusException(
@@ -45,6 +53,7 @@ class FailoverTestController {
         )
 
     companion object {
+        const val ERROR_500_URL_ROUTE = "${LANDLORD_BASE_URL}/throw-500"
         const val ERROR_501_URL_ROUTE = "${LANDLORD_BASE_URL}/throw-501"
         const val ERROR_502_URL_ROUTE = "${LANDLORD_BASE_URL}/throw-502"
         const val ERROR_503_URL_ROUTE = "${LANDLORD_BASE_URL}/throw-503"

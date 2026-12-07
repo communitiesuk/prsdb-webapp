@@ -14,13 +14,16 @@ import org.springframework.web.filter.UrlHandlerFilter
 import uk.gov.communities.prsdb.webapp.PrsdbWebMvcRegistration
 import uk.gov.communities.prsdb.webapp.config.BackLinkInterceptorConfig
 import uk.gov.communities.prsdb.webapp.config.CustomErrorConfig
+import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
 import uk.gov.communities.prsdb.webapp.config.RobotsTagInterceptorConfig
 import uk.gov.communities.prsdb.webapp.config.filters.TrailingSlashFilterConfiguration
 import uk.gov.communities.prsdb.webapp.config.security.ActingAsLandlordSecurityConfig
+import uk.gov.communities.prsdb.webapp.config.security.CrossSiteEntrySecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.LandlordSecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.LettingAgentSecurityConfig
 import uk.gov.communities.prsdb.webapp.config.security.LocalCouncilSecurityConfig
+import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordBannerService
 import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordSessionService
 import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 import uk.gov.communities.prsdb.webapp.services.DashboardUrlProvider
@@ -37,11 +40,13 @@ import uk.gov.communities.prsdb.webapp.services.UserRolesService
     LettingAgentSecurityConfig::class,
     LocalCouncilSecurityConfig::class,
     ActingAsLandlordSecurityConfig::class,
+    CrossSiteEntrySecurityConfig::class,
     ActingAsLandlordSessionService::class,
     CustomErrorConfig::class,
     TrailingSlashFilterConfiguration::class,
     BackLinkInterceptorConfig::class,
     RobotsTagInterceptorConfig::class,
+    ExternalHttpClientConfig::class,
 )
 abstract class ControllerTest(
     private val context: WebApplicationContext,
@@ -90,4 +95,7 @@ abstract class ControllerTest(
 
     @MockitoBean
     lateinit var landlordActiveStatusService: LandlordActiveStatusService
+
+    @MockitoBean
+    lateinit var actingAsLandlordBannerService: ActingAsLandlordBannerService
 }

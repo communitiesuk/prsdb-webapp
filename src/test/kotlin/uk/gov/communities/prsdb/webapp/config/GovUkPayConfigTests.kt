@@ -125,11 +125,9 @@ class GovUkPayConfigTests {
         // Arrange
         ServerSocket(0).use { unresponsiveServer ->
             val client =
-                createConfig()
-                    .apply {
-                        baseUrl = "http://127.0.0.1:${unresponsiveServer.localPort}"
-                        readTimeout = Duration.ofMillis(100)
-                    }.govUkPayRestClient()
+                createConfig(readTimeout = Duration.ofMillis(100))
+                    .apply { baseUrl = "http://127.0.0.1:${unresponsiveServer.localPort}" }
+                    .govUkPayRestClient()
 
             // Act
             val exception =
@@ -148,13 +146,16 @@ class GovUkPayConfigTests {
         }
     }
 
-    private fun createConfig() =
-        GovUkPayConfig().apply {
+    private fun createConfig(readTimeout: Duration = Duration.ofSeconds(1)) =
+        GovUkPayConfig(
+            ExternalHttpClientConfig().apply {
+                connectTimeout = Duration.ofSeconds(1)
+                this.readTimeout = readTimeout
+            },
+        ).apply {
             baseUrl = BASE_URL
             apiKey = API_KEY
             motoApiKey = MOTO_API_KEY
-            connectTimeout = Duration.ofSeconds(1)
-            readTimeout = Duration.ofSeconds(1)
         }
 
     companion object {
