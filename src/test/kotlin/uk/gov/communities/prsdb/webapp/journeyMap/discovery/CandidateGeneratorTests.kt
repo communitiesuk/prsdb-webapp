@@ -69,14 +69,22 @@ class CandidateGeneratorTests {
     }
 
     @Test
-    fun `checkbox groups produce one candidate per option using their indexed names`() {
+    fun `checkbox groups produce one candidate per option and one with every option ticked`() {
         val page = page(checkbox("orgType[0]", "CHARITY", "Charity"), checkbox("orgType[1]", "TRUST", "Trust"))
 
         val candidates = generator.generate(page)
 
-        assertEquals(listOf("Charity", "Trust"), candidates.map { it.label })
+        assertEquals(listOf("Charity", "Trust", "Charity, Trust"), candidates.map { it.label })
         assertTrue(candidates[1].params.contains("orgType[1]" to "TRUST"))
         assertTrue(candidates[1].params.none { it.first == "orgType[0]" })
+        assertTrue(candidates[2].params.containsAll(listOf("orgType[0]" to "CHARITY", "orgType[1]" to "TRUST")))
+    }
+
+    @Test
+    fun `a single checkbox produces one candidate`() {
+        val candidates = generator.generate(page(checkbox("agree[0]", "YES", "I agree")))
+
+        assertEquals(listOf("I agree"), candidates.map { it.label })
     }
 
     @Test

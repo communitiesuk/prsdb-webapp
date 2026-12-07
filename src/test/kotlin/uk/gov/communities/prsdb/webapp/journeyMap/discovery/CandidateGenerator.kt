@@ -114,8 +114,10 @@ class CandidateGenerator(
         return Candidate(key, label, choices, valueIndices, params, page.hasFileInput)
     }
 
-    private fun choiceGroups(page: PageSnapshot): List<List<Choice>> {
+    // Each group's options, where an option is the choices it submits together, such as every checkbox in a group ticked
+    private fun choiceGroups(page: PageSnapshot): List<List<List<Choice>>> {
         val groups = linkedMapOf<String, MutableList<Choice>>()
+        val checkboxGroups = mutableSetOf<String>()
         page.fields.forEach { field ->
             val name = field.name ?: return@forEach
             when (field.type) {
@@ -125,6 +127,7 @@ class CandidateGenerator(
                 }
                 "checkbox" -> {
                     val baseName = name.substringBefore('[')
+                    checkboxGroups += baseName
                     groups.getOrPut(baseName) { mutableListOf() } +=
                         Choice(baseName, name, field.value ?: "", field.label.ifBlank { field.value ?: "" }, field.controls)
                 }
@@ -145,10 +148,15 @@ class CandidateGenerator(
             } else {
                 emptyList()
             }
-        return groups.values.filter { it.isNotEmpty() } + listOfNotNull(buttonGroup.ifEmpty { null })
+        val options =
+            groups.map { (group, choices) ->
+                val single = choices.map { listOf(it) }
+                if (group in checkboxGroups && choices.size > 1) single + listOf(choices.toList()) else single
+            }
+        return options.filter { it.isNotEmpty() } + listOfNotNull(buttonGroup.map { listOf(it) }.ifEmpty { null })
     }
 
-    private fun combinations(groups: List<List<Choice>>): Sequence<List<Choice>> =
+    private fun combinations(groups: List<List<List<Choice>>>): Sequence<List<Choice>> =
         groups.fold(sequenceOf(emptyList())) { partials, group ->
             partials.flatMap { partial -> group.asSequence().map { partial + it } }
         }
