@@ -50,7 +50,7 @@ abstract class BasePropertyDetailsUpdateControllerTests(
 
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = LANDLORD_USER)
-    fun `getUpdateStep returns 404 for a landlord user not authorised to edit the property`() {
+    fun `getUpdateStep returns 404 for a user not authorised for the property`() {
         mockCurrentUserNotAuthorisedForProperty()
         stubCreateJourneySteps()
         whenever(stepLifecycleOrchestrator.getStepModelAndView())
@@ -100,7 +100,7 @@ abstract class BasePropertyDetailsUpdateControllerTests(
 
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = LANDLORD_USER)
-    fun `postUpdateStep returns 404 for a landlord user not authorised to edit the property`() {
+    fun `postUpdateStep returns 404 for a user not authorised for the property`() {
         mockCurrentUserNotAuthorisedForProperty()
         stubCreateJourneySteps()
         whenever(stepLifecycleOrchestrator.postStepModelAndView(any()))
