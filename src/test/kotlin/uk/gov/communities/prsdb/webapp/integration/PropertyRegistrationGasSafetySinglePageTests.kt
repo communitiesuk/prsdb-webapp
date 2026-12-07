@@ -188,6 +188,20 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
         }
 
         @Test
+        fun `Uploading a file with a name too long for the multipart part headers returns a 400 error`() {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+            val fileName = "a".repeat(3000) + ".pdf"
+
+            val response =
+                uploadPage.submitRawMultipartBody(
+                    BOUNDARY,
+                    csrfPart(uploadPage.form.csrfToken) + filePart(fileName, "file content\r\n") + "--$BOUNDARY--\r\n",
+                )
+
+            assertEquals(400, response.status())
+        }
+
+        @Test
         fun `Uploading a file with a name of exactly 255 characters succeeds`(page: Page) {
             val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
             val fileName = "a".repeat(251) + ".pdf"
