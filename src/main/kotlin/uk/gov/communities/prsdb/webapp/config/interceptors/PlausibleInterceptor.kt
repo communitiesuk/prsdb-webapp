@@ -6,9 +6,11 @@ import jakarta.servlet.http.HttpServletResponse
 import org.springframework.web.servlet.HandlerInterceptor
 import org.springframework.web.servlet.ModelAndView
 import org.springframework.web.servlet.view.RedirectView
+import org.springframework.web.util.UriUtils
 import uk.gov.communities.prsdb.webapp.controllers.LettingAgentPropertyDetailsController.Companion.LETTING_AGENT_PROPERTY_DETAILS_ROUTE
 import java.net.URI
 import java.net.URISyntaxException
+import java.nio.charset.StandardCharsets
 
 class PlausibleInterceptor : HandlerInterceptor {
     override fun postHandle(
@@ -35,7 +37,13 @@ class PlausibleInterceptor : HandlerInterceptor {
 
     private fun resolveCurrentUrl(request: HttpServletRequest): String {
         val errorUri = request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI) as? String
-        return errorUri ?: request.requestURI
+        val rawPath = errorUri ?: request.requestURI
+        // Spring routes on the decoded path, so a percent-encoded letting agent route must be decoded to be redacted
+        return try {
+            UriUtils.decode(rawPath, StandardCharsets.UTF_8)
+        } catch (_: IllegalArgumentException) {
+            rawPath
+        }
     }
 
     private fun resolveReferrer(request: HttpServletRequest): String {
@@ -65,7 +73,8 @@ class PlausibleInterceptor : HandlerInterceptor {
         private const val EXTERNAL = "external"
         private const val LETTING_AGENT_TOKEN_PLACEHOLDER = ":token"
 
-        private val LETTING_AGENT_TOKEN_ROUTE_REGEX = Regex("^" + LETTING_AGENT_PROPERTY_DETAILS_ROUTE.replace("{token}", "[^/]+"))
+        private val LETTING_AGENT_TOKEN_ROUTE_REGEX =
+            Regex("^" + LETTING_AGENT_PROPERTY_DETAILS_ROUTE.split("{token}").joinToString("[^/]+") { Regex.escape(it) })
         private val REDACTED_LETTING_AGENT_PROPERTY_DETAILS_ROUTE =
             LETTING_AGENT_PROPERTY_DETAILS_ROUTE.replace("{token}", LETTING_AGENT_TOKEN_PLACEHOLDER)
     }
