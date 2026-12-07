@@ -117,7 +117,7 @@ class CandidateGenerator(
     // Each group's options, where an option is the choices it submits together, such as every checkbox in a group ticked
     private fun choiceGroups(page: PageSnapshot): List<List<List<Choice>>> {
         val groups = linkedMapOf<String, MutableList<Choice>>()
-        val checkboxGroups = mutableSetOf<String>()
+        val combinableCheckboxes = linkedMapOf<String, MutableList<Choice>>()
         page.fields.forEach { field ->
             val name = field.name ?: return@forEach
             when (field.type) {
@@ -127,9 +127,9 @@ class CandidateGenerator(
                 }
                 "checkbox" -> {
                     val baseName = name.substringBefore('[')
-                    checkboxGroups += baseName
-                    groups.getOrPut(baseName) { mutableListOf() } +=
-                        Choice(baseName, name, field.value ?: "", field.label.ifBlank { field.value ?: "" }, field.controls)
+                    val choice = Choice(baseName, name, field.value ?: "", field.label.ifBlank { field.value ?: "" }, field.controls)
+                    groups.getOrPut(baseName) { mutableListOf() } += choice
+                    if (!field.exclusive) combinableCheckboxes.getOrPut(baseName) { mutableListOf() } += choice
                 }
                 "select" -> {
                     val options = field.options.filter { it.value.isNotBlank() }
@@ -151,7 +151,8 @@ class CandidateGenerator(
         val options =
             groups.map { (group, choices) ->
                 val single = choices.map { listOf(it) }
-                if (group in checkboxGroups && choices.size > 1) single + listOf(choices.toList()) else single
+                val combinable = combinableCheckboxes[group].orEmpty()
+                if (combinable.size > 1) single + listOf(combinable.toList()) else single
             }
         return options.filter { it.isNotEmpty() } + listOfNotNull(buttonGroup.map { listOf(it) }.ifEmpty { null })
     }

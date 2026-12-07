@@ -88,6 +88,18 @@ class CandidateGeneratorTests {
     }
 
     @Test
+    fun `an exclusive checkbox is left out of the option with every checkbox ticked`() {
+        val page =
+            page(
+                checkbox("orgType[0]", "CHARITY", "Charity"),
+                checkbox("orgType[1]", "TRUST", "Trust"),
+                checkbox("orgType[2]", "NONE", "None of these").copy(exclusive = true),
+            )
+
+        assertEquals(listOf("Charity", "Trust", "None of these", "Charity, Trust"), generator.generate(page).map { it.label })
+    }
+
+    @Test
     fun `a page with no choices produces a single default candidate with generated text`() {
         val page = page(FormField(name = "emailAddress", id = "emailAddress", type = "email"))
 

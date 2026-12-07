@@ -9,6 +9,16 @@
         return label ? clean(label.textContent) : "";
     };
 
+    // GOV.UK checkboxes after an "or" divider, such as "None of these", cannot be ticked with the others
+    const isExclusive = (element) => {
+        if (element.getAttribute("data-behaviour") === "exclusive") return true;
+        const item = element.closest(".govuk-checkboxes__item");
+        for (let sibling = item && item.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+            if (sibling.classList.contains("govuk-checkboxes__divider")) return true;
+        }
+        return false;
+    };
+
     const result = {
         url: window.location.href,
         title: clean(document.title),
@@ -44,6 +54,7 @@
                 inputmode: element.getAttribute("inputmode"),
                 controls: element.getAttribute("aria-controls") || element.getAttribute("data-aria-controls"),
                 conditional: conditional ? conditional.id : null,
+                exclusive: isExclusive(element),
                 dateGroup: dateGroup ? dateGroup.id || "date" : null,
                 options: tag === "select" ? Array.from(element.options).map((option) => ({ value: option.value, label: clean(option.textContent) })) : [],
             });

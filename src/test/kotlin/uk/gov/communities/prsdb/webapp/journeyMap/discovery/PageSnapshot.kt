@@ -41,6 +41,8 @@ data class FormField(
     val inputmode: String? = null,
     val controls: String? = null,
     val conditional: String? = null,
+    // A checkbox, such as "None of these", that unticks the others in its group
+    val exclusive: Boolean = false,
     val dateGroup: String? = null,
     val options: List<SelectOption> = emptyList(),
 )
