@@ -1148,8 +1148,8 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
                             addressSearchHouseNameOrNumber = "1",
                             selectedAddress = MANUAL_ADDRESS_CHOSEN,
                             manualAddressLineOne = "123 Main Street",
-                            manualTownOrCity = "London",
-                            manualPostcode = "EG1 2AA",
+                            manualTownOrCity = "Bristol",
+                            manualPostcode = "BS1 2AB",
                             manualCountry = "England",
                         ),
                 ),
@@ -1200,8 +1200,8 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
 
         var manualAddressPage = assertPageIs(page, OrgGovBodyMemberManualAddressFormPageLandlordRegistration::class)
         assertThat(manualAddressPage.form.addressLineOneInput).hasValue("123 Main Street")
-        assertThat(manualAddressPage.form.townOrCityInput).hasValue("London")
-        assertThat(manualAddressPage.form.postcodeInput).hasValue("EG1 2AA")
+        assertThat(manualAddressPage.form.townOrCityInput).hasValue("Bristol")
+        assertThat(manualAddressPage.form.postcodeInput).hasValue("BS1 2AB")
         manualAddressPage.form.addressLineOneInput.fill("456 Updated Street")
         manualAddressPage.form.submit()
 
@@ -1228,6 +1228,8 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         selectAddressPage.form.submit()
         manualAddressPage = assertPageIs(page, OrgGovBodyMemberManualAddressFormPageLandlordRegistration::class)
         assertThat(manualAddressPage.form.addressLineOneInput).hasValue("1 Alice Road")
+        assertThat(manualAddressPage.form.townOrCityInput).hasValue("London")
+        assertThat(manualAddressPage.form.postcodeInput).hasValue("EG1 2AA")
         manualAddressPage.form.submit()
 
         memberListPage = assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class)
@@ -1248,8 +1250,8 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         assertPageIs(page, OrgGovBodyMemberSelectAddressFormPageLandlordRegistration::class).form.submit()
         manualAddressPage = assertPageIs(page, OrgGovBodyMemberManualAddressFormPageLandlordRegistration::class)
         assertThat(manualAddressPage.form.addressLineOneInput).hasValue("456 Updated Street")
-        assertThat(manualAddressPage.form.townOrCityInput).hasValue("London")
-        assertThat(manualAddressPage.form.postcodeInput).hasValue("EG1 2AA")
+        assertThat(manualAddressPage.form.townOrCityInput).hasValue("Bristol")
+        assertThat(manualAddressPage.form.postcodeInput).hasValue("BS1 2AB")
     }
 
     @Test
