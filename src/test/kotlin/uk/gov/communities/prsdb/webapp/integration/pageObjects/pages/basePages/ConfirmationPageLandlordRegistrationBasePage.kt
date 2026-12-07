@@ -5,7 +5,6 @@ import com.microsoft.playwright.options.AriaRole
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Button
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.ConfirmationBanner
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Heading
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Link
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Paragraph
 
 abstract class ConfirmationPageLandlordRegistrationBasePage(
@@ -13,8 +12,7 @@ abstract class ConfirmationPageLandlordRegistrationBasePage(
     urlSegment: String,
 ) : BasePage(page, urlSegment) {
     val confirmationBanner = LandlordRegistrationConfirmationBanner(page)
-    val surveyLink = Button.byText(page, "Go to survey")
-    val goToDashboardLink = Link.byText(page, "Go to dashboard")
+    val goToDashboardButton = Button.byText(page, "Go to dashboard")
     val whatYouCanDoNowHeading =
         Heading(page.getByRole(AriaRole.HEADING, Page.GetByRoleOptions().setName("What you can do now")))
     val deactivationParagraph = Paragraph.byTestId(page, "deactivation-paragraph")

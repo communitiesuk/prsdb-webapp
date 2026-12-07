@@ -15,9 +15,7 @@ import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.
 import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.Companion.X_ROBOTS_TAG_VALUE
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
-import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
-import uk.gov.communities.prsdb.webapp.constants.ORG_LANDLORD_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_CONFIRMATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_ROUTE
@@ -136,44 +134,6 @@ class RegisterLandlordControllerTests(
             .get(LANDLORD_REGISTRATION_CONFIRMATION_ROUTE)
             .andExpect {
                 status { isBadRequest() }
-            }
-    }
-
-    @Test
-    @WithMockUser
-    fun `getConfirmation includes individual survey URL in model for individual landlord`() {
-        val landlord = MockLandlordData.createIndividualLandlord()
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-
-        mvc
-            .get(LANDLORD_REGISTRATION_CONFIRMATION_ROUTE)
-            .andExpect {
-                status { isOk() }
-                model {
-                    attribute(
-                        "landlordRegistrationSurveyUrl",
-                        INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL,
-                    )
-                }
-            }
-    }
-
-    @Test
-    @WithMockUser
-    fun `getConfirmation includes org survey URL in model for org landlord`() {
-        val landlord = MockLandlordData.createOrgLandlord()
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-
-        mvc
-            .get(LANDLORD_REGISTRATION_CONFIRMATION_ROUTE)
-            .andExpect {
-                status { isOk() }
-                model {
-                    attribute(
-                        "landlordRegistrationSurveyUrl",
-                        ORG_LANDLORD_REGISTRATION_SURVEY_URL,
-                    )
-                }
             }
     }
 
