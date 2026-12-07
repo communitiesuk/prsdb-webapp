@@ -25,7 +25,7 @@ class PaymentSummaryViewModelTests {
         // Assert
         assertEquals(
             listOf(
-                SummaryListRowViewModel("registerProperty.confirmation.paymentSummary.payment", "£0.61"),
+                SummaryListRowViewModel("registerProperty.confirmation.paymentSummary.amount", "£0.61"),
                 SummaryListRowViewModel("registerProperty.confirmation.paymentSummary.paymentDate", KotlinLocalDate(2026, 12, 16)),
                 SummaryListRowViewModel("registerProperty.confirmation.paymentSummary.renewalDate", renewalDate),
             ),
