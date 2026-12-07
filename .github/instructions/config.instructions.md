@@ -31,7 +31,10 @@ The application uses OAuth2 security filter chains with GOV.UK One Login, ordere
 
 **Key features:**
 - `@EnableMethodSecurity` enables `@PreAuthorize` annotations on controllers
-- `UserServiceFactory.create(roleIssuer)` provides pluggable role mapping per user type
+- `UserServiceFactory.create(roleIssuer, ...)` provides pluggable role mapping per user type. Pass `requiredRegistrationId`
+  to only grant roles to users who signed in through that client registration (see `OAuthRegistrationIds.kt`)
+- The local council chain only accepts Internal Access (`internal-access`) sign-ins: sessions signed in through One Login
+  are treated as signed out there (`RegistrationIdFilteringSecurityContextRepository`)
 - Public endpoints (assets, health, error, cookies) are explicitly permitted
 
 ## Filters

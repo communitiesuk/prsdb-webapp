@@ -31,6 +31,7 @@ import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Com
 import uk.gov.communities.prsdb.webapp.constants.ASSETS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.ERROR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.MAINTENANCE_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.ONE_LOGIN_REGISTRATION_ID
 import uk.gov.communities.prsdb.webapp.constants.PLAUSIBLE_URL
 import uk.gov.communities.prsdb.webapp.constants.SIGN_OUT_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.AwsSecurityAgentDomainVerificationController.Companion.AWS_SECURITY_AGENT_DOMAIN_VERIFICATION_ROUTE
@@ -84,7 +85,7 @@ class DefaultSecurityConfig(
                     .anyRequest()
                     .authenticated()
             }.oauth2Login { oauth ->
-                oauth.loginPage("/oauth2/authorization/one-login")
+                oauth.loginPage("/oauth2/authorization/$ONE_LOGIN_REGISTRATION_ID")
             }.logout { logout ->
                 logout.logoutSuccessHandler(oidcLogoutSuccessHandler())
             }.csrf { requests ->

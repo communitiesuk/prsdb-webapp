@@ -11,8 +11,10 @@ import org.springframework.security.oauth2.client.userinfo.OAuth2UserService
 import org.springframework.security.oauth2.core.oidc.user.OidcUser
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.logout.LogoutSuccessHandler
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
+import uk.gov.communities.prsdb.webapp.constants.INTERNAL_ACCESS_REGISTRATION_ID
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SIGN_OUT_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.LocalCouncilPrivacyNoticeController
@@ -31,6 +33,7 @@ class LocalCouncilSecurityConfig(
     fun localCouncilSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
             .securityMatcher("/$LOCAL_COUNCIL_PATH_SEGMENT/**")
+            .acceptOnlyInternalAccessSignIns()
             .authorizeHttpRequests { requests ->
                 requests
                     .requestMatchers(LocalCouncilPrivacyNoticeController.LOCAL_COUNCIL_PRIVACY_NOTICE_ROUTE)
@@ -40,12 +43,12 @@ class LocalCouncilSecurityConfig(
                     .anyRequest()
                     .authenticated()
             }.oauth2Login { oauth ->
-                oauth.loginPage("/oauth2/authorization/internal-access")
+                oauth.loginPage("/oauth2/authorization/$INTERNAL_ACCESS_REGISTRATION_ID")
                 oauth.userInfoEndpoint { userInfo ->
                     userInfo.oidcUserService(localCouncilOidcUserService())
                 }
                 oauth.redirectionEndpoint { redirection ->
-                    redirection.baseUri("/$LOCAL_COUNCIL_PATH_SEGMENT/login/oauth2/code/internal-access")
+                    redirection.baseUri("/$LOCAL_COUNCIL_PATH_SEGMENT/login/oauth2/code/$INTERNAL_ACCESS_REGISTRATION_ID")
                 }
             }.logout { logout ->
                 logout.logoutSuccessHandler(localCouncilLogoutSuccessHandler())
@@ -55,8 +58,20 @@ class LocalCouncilSecurityConfig(
         return http.build()
     }
 
+    // Treats sessions signed in through One Login as signed out, so council users must use Internal Access
+    private fun HttpSecurity.acceptOnlyInternalAccessSignIns(): HttpSecurity =
+        securityContext {
+            it.securityContextRepository(
+                RegistrationIdFilteringSecurityContextRepository(HttpSessionSecurityContextRepository(), INTERNAL_ACCESS_REGISTRATION_ID),
+            )
+        }
+
     fun localCouncilOidcUserService(): OAuth2UserService<OidcUserRequest, OidcUser> =
-        UserServiceFactory.create(userRolesService::getLocalCouncilRolesForSubjectId, externalHttpClientConfig)
+        UserServiceFactory.create(
+            userRolesService::getLocalCouncilRolesForSubjectId,
+            externalHttpClientConfig,
+            requiredRegistrationId = INTERNAL_ACCESS_REGISTRATION_ID,
+        )
 
     private fun localCouncilLogoutSuccessHandler(): LogoutSuccessHandler {
         val handler = OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository)

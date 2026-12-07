@@ -19,6 +19,7 @@ import uk.gov.communities.prsdb.webapp.constants.CROWN_COPYRIGHT_URL
 import uk.gov.communities.prsdb.webapp.constants.GOV_LICENCE_URL
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.MHCLG_URL
+import uk.gov.communities.prsdb.webapp.constants.ONE_LOGIN_REGISTRATION_ID
 import uk.gov.communities.prsdb.webapp.constants.PLAUSIBLE_URL
 import uk.gov.communities.prsdb.webapp.constants.PRIVACY_NOTICE_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PRSD_EMAIL
@@ -81,7 +82,7 @@ class GlobalModelAttributes(
         model.addAttribute("confirmSignOutUrl", "/$CONFIRM_SIGN_OUT_PATH_SEGMENT")
         val principal = request.userPrincipal
         val isOneLoginUser =
-            principal is OAuth2AuthenticationToken && principal.authorizedClientRegistrationId == "one-login"
+            principal is OAuth2AuthenticationToken && principal.authorizedClientRegistrationId == ONE_LOGIN_REGISTRATION_ID
         model.addAttribute("showOneLoginNav", isOneLoginUser)
 
         // Footer attributes

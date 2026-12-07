@@ -23,6 +23,7 @@ import uk.gov.communities.prsdb.webapp.config.filters.InvalidCoreIdentityFilter
 import uk.gov.communities.prsdb.webapp.config.filters.OauthTokenSecondaryValidatingFilter
 import uk.gov.communities.prsdb.webapp.config.resolvers.AdditionalParameterAddingOAuth2RequestResolver
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.ONE_LOGIN_REGISTRATION_ID
 import uk.gov.communities.prsdb.webapp.constants.OneLoginClaimKeys
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrRejectJointLandlordInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrRejectJointLandlordInvitationController.Companion.INVITATION_REJECTED_PATH_SEGMENT
@@ -97,12 +98,12 @@ class LandlordSecurityConfig(
                     .anyRequest()
                     .authenticated()
             }.oauth2Login { oauth ->
-                oauth.loginPage("/oauth2/authorization/one-login")
+                oauth.loginPage("/oauth2/authorization/$ONE_LOGIN_REGISTRATION_ID")
                 oauth.userInfoEndpoint { userInfo ->
                     userInfo.oidcUserService(landlordOidcUserService())
                 }
                 oauth.redirectionEndpoint { redirection ->
-                    redirection.baseUri("${LANDLORD_LOGIN_ROUTE_PREFIX}oauth2/code/one-login")
+                    redirection.baseUri("${LANDLORD_LOGIN_ROUTE_PREFIX}oauth2/code/$ONE_LOGIN_REGISTRATION_ID")
                 }
             }.addFilterAfter(ActingAsLandlordRedirectFilter(actingAsLandlordSessionService), SecurityContextHolderFilter::class.java)
 
@@ -123,7 +124,7 @@ class LandlordSecurityConfig(
                     .anyRequest()
                     .authenticated()
             }.oauth2Login { oauth ->
-                oauth.loginPage("/id-verification/oauth2/authorize/one-login")
+                oauth.loginPage("/id-verification/oauth2/authorize/$ONE_LOGIN_REGISTRATION_ID")
                 oauth.authorizationEndpoint { auth ->
                     auth.addIdVerificationParametersToAuthorizationWithBaseUri("/id-verification/oauth2/authorize")
                 }
