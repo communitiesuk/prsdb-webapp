@@ -24,11 +24,15 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.util.HtmlUtils
 import org.springframework.web.util.UriComponentsBuilder
+import tools.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.readValue
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbRestController
+import uk.gov.communities.prsdb.webapp.local.api.MockServiceStateStore
 import java.net.URI
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.util.Base64
 import java.util.Date
@@ -45,6 +49,7 @@ class MockInternalAccessController(
     private val publicOrigin: String,
     @Value("\${performance-test.internal-access.client-secret:performance-test}")
     private val clientSecret: String,
+    private val stateStore: MockServiceStateStore,
 ) {
     companion object {
         val keyId: String = UUID.randomUUID().toString()
@@ -58,9 +63,13 @@ class MockInternalAccessController(
 
         private const val CALLBACK_PATH = "/local-council/login/oauth2/code/internal-access"
         private const val CODE_LIFETIME_SECONDS = 300L
-        private const val MAX_PENDING = 10_000
+        private const val KEY_PREFIX = "prsdb:performance-test:internal-access"
         private const val MAX_VALUE_LENGTH = 1024
         private const val MAX_SUBJECT_LENGTH = 128
+
+        private fun authorizationKey(code: String) = "$KEY_PREFIX:{$code}:authorization"
+
+        private fun accessGrantKey(accessToken: String) = "$KEY_PREFIX:{$accessToken}:access-grant"
     }
 
     private val userId = "ia-mock-user-12345"
@@ -75,7 +84,10 @@ class MockInternalAccessController(
 
     internal var clock: Clock = Clock.systemUTC()
 
-    private class Identity(
+    // Pending logins are shared through Redis, as the browser's authorize requests and the app's token request can each
+    // reach a different app task. Tokens are signed with this task's key, but the token, userinfo and JWKS requests
+    // are all made by the app to its own task through localhost.
+    private data class Identity(
         val subject: String,
         val email: String,
         val phoneNumber: String,
@@ -83,24 +95,22 @@ class MockInternalAccessController(
         val phoneNumberVerified: Boolean,
     )
 
-    private class Authorization(
+    private data class Authorization(
         val redirectUri: String,
         val state: String,
         val nonce: String,
         val requestId: String,
         val expiresAt: Instant,
-        var identity: Identity? = null,
+        val identity: Identity? = null,
     )
 
-    private class AccessGrant(
+    private data class AccessGrant(
         val identity: Identity,
         val expiresAt: Instant,
     )
 
     private val performanceMode = environment.acceptsProfiles(Profiles.of("performance-test & nft & !production"))
-    private val lock = Any()
-    private val authorizations = HashMap<String, Authorization>()
-    private val accessGrants = HashMap<String, AccessGrant>()
+    private val stateMapper = jacksonObjectMapper()
 
     private val issuerBaseUrl get() = if (performanceMode) "${publicOrigin.trimEnd('/')}/local/internal-access" else loopbackUrl
     private val loopbackUrl get() = "http://localhost:$serverPort/local/internal-access"
@@ -198,17 +208,19 @@ class MockInternalAccessController(
                 (phoneNumberVerified ?: phoneVerified).toBoolean(),
             )
 
-        val authorization =
-            synchronized(lock) {
-                val pending = authorizations[authCode]
-                if (pending == null || pending.identity != null || pending.isExpired() ||
-                    !constantTimeEquals(pending.state, state) || !constantTimeEquals(pending.requestId, authRequestParams)
-                ) {
-                    return badRequest()
-                }
-                pending.identity = identity
-                pending
-            }
+        if (!MockServiceStateStore.isSafeKeyPart(authCode)) return badRequest()
+        val key = authorizationKey(authCode)
+        val stored = stateStore.get(key) ?: return badRequest()
+        val pending = stateMapper.readValue<Authorization>(stored)
+        if (pending.identity != null || pending.isExpired() ||
+            !constantTimeEquals(pending.state, state) || !constantTimeEquals(pending.requestId, authRequestParams)
+        ) {
+            return badRequest()
+        }
+        val authorization = pending.copy(identity = identity)
+        if (!stateStore.replace(key, stored, stateMapper.writeValueAsString(authorization), authorization.remainingLifetime())) {
+            return badRequest()
+        }
 
         val location =
             UriComponentsBuilder
@@ -287,13 +299,9 @@ class MockInternalAccessController(
 
         val code = UUID.randomUUID().toString()
         val requestId = UUID.randomUUID().toString()
-        synchronized(lock) {
-            evictExpired()
-            if (authorizations.size >= MAX_PENDING) {
-                return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build()
-            }
-            authorizations[code] =
-                Authorization(redirectUri, state, nonce, requestId, clock.instant().plusSeconds(CODE_LIFETIME_SECONDS))
+        val authorization = Authorization(redirectUri, state, nonce, requestId, clock.instant().plusSeconds(CODE_LIFETIME_SECONDS))
+        if (!stateStore.create(authorizationKey(code), stateMapper.writeValueAsString(authorization), authorization.remainingLifetime())) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build()
         }
 
         return ResponseEntity
@@ -319,7 +327,11 @@ class MockInternalAccessController(
         }
         if (grantType != "authorization_code") return tokenError(HttpStatus.BAD_REQUEST, "unsupported_grant_type")
 
-        val authorization = synchronized(lock) { authorizations.remove(code) }
+        val authorization =
+            code
+                .takeIf { MockServiceStateStore.isSafeKeyPart(it) }
+                ?.let { stateStore.take(authorizationKey(it)) }
+                ?.let { stateMapper.readValue<Authorization>(it) }
         val identity = authorization?.identity
         if (authorization == null || identity == null || authorization.isExpired() ||
             !constantTimeEquals(authorization.redirectUri, redirectUri)
@@ -328,10 +340,9 @@ class MockInternalAccessController(
         }
 
         val accessToken = UUID.randomUUID().toString()
-        val expiresAt = clock.instant().plusSeconds(CODE_LIFETIME_SECONDS)
-        synchronized(lock) {
-            if (accessGrants.size >= MAX_PENDING) return tokenError(HttpStatus.SERVICE_UNAVAILABLE, "temporarily_unavailable")
-            accessGrants[accessToken] = AccessGrant(identity, expiresAt)
+        val grant = AccessGrant(identity, clock.instant().plusSeconds(CODE_LIFETIME_SECONDS))
+        if (!stateStore.create(accessGrantKey(accessToken), stateMapper.writeValueAsString(grant), lifetimeUntil(grant.expiresAt))) {
+            return tokenError(HttpStatus.SERVICE_UNAVAILABLE, "temporarily_unavailable")
         }
 
         val body =
@@ -346,7 +357,11 @@ class MockInternalAccessController(
 
     private fun performanceUserInfo(authorizationHeader: String?): ResponseEntity<Any> {
         val token = authorizationHeader?.takeIf { it.startsWith("Bearer ") }?.substring("Bearer ".length)
-        val grant = synchronized(lock) { token?.let { accessGrants[it] } }
+        val grant =
+            token
+                ?.takeIf { MockServiceStateStore.isSafeKeyPart(it) }
+                ?.let { stateStore.get(accessGrantKey(it)) }
+                ?.let { stateMapper.readValue<AccessGrant>(it) }
         if (grant == null || !grant.expiresAt.isAfter(clock.instant())) return tokenError(HttpStatus.UNAUTHORIZED, "invalid_token")
         return ResponseEntity.ok(mapOf("sub" to grant.identity.subject) + identityClaims(grant.identity))
     }
@@ -412,11 +427,10 @@ class MockInternalAccessController(
 
     private fun Authorization.isExpired() = !expiresAt.isAfter(clock.instant())
 
-    private fun evictExpired() {
-        val now = clock.instant()
-        authorizations.values.removeIf { !it.expiresAt.isAfter(now) }
-        accessGrants.values.removeIf { !it.expiresAt.isAfter(now) }
-    }
+    private fun Authorization.remainingLifetime() = lifetimeUntil(expiresAt)
+
+    // Expiry is checked against the controller's clock; the store's TTL only removes abandoned entries.
+    private fun lifetimeUntil(expiresAt: Instant) = Duration.between(clock.instant(), expiresAt)
 
     private fun constantTimeEquals(
         first: String,

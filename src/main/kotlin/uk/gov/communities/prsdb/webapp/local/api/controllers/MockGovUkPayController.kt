@@ -13,10 +13,13 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import tools.jackson.databind.ObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.readValue
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbRestController
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.database.entity.Payment
 import uk.gov.communities.prsdb.webapp.database.repository.PaymentRepository
+import uk.gov.communities.prsdb.webapp.local.api.MockServiceStateStore
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayErrorResponse
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
 import java.net.URI
@@ -25,7 +28,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 
 /**
@@ -39,15 +41,15 @@ import kotlin.random.Random
  * exemptions, recurring payment agreements, corporate card surcharges, 3D Secure, digital wallets) are omitted, as they
  * would be for a real payment made using a test (sandbox) account.
  *
- * GOV.UK Pay's own record of each payment is mocked in memory, so it only covers payments created through this mock
- * since the app started. Any other payment (e.g. seeded by data-local.sql) is rebuilt from our payment table, using
- * the status we last recorded for it.
+ * GOV.UK Pay's own record of each payment is mocked in Redis for [PAYMENT_LIFETIME], so that a payment can be made
+ * across app tasks. Any other payment (e.g. seeded by data-local.sql) is rebuilt from our payment table, using the
+ * status we last recorded for it.
  *
  * A `moto_api` payment is authorised by POSTing its card details and one-time token to `/v1/auth`. The payment moves
  * straight to capturable (delayed capture) or success, to failed if using [DECLINED_CARD_NUMBER], or to error if using
  * [ERROR_CARD_NUMBER]. With [TIMEOUT_CARD_NUMBER], the request times out with a `500`, as it can with GOV.UK Pay, but
  * the payment carries on and is authorised after `gov-uk-pay.mock-card-entry-delay-seconds`. Only payments created
- * through this mock since the app started can be authorised, because one-time tokens aren't stored in our payment table.
+ * through this mock can be authorised, because one-time tokens aren't stored in our payment table.
  *
  * After the mock card page, a payment stays in progress for `gov-uk-pay.mock-card-entry-delay-seconds`, as a real
  * payment can while GOV.UK Pay finishes processing it, so that our payment processing page can be seen locally.
@@ -66,8 +68,9 @@ class MockGovUkPayController(
     @Value("\${gov-uk-pay.mock-failing-capture-takes-payment}") private val failingCaptureTakesPayment: Boolean,
     private val objectMapper: ObjectMapper,
     private val paymentRepository: PaymentRepository,
+    private val stateStore: MockServiceStateStore,
 ) {
-    private val payments = ConcurrentHashMap<String, StoredPayment>()
+    private val stateMapper = jacksonObjectMapper()
 
     @PostMapping("/v1/payments")
     fun createPayment(
@@ -98,14 +101,17 @@ class MockGovUkPayController(
                 delayedCapture = request.optBoolean("delayed_capture", false),
                 moto = request.optBoolean("moto", false),
                 authorisationMode = authorisationMode,
-                metadata = request.optJSONObject("metadata"),
+                metadata = request.optJSONObject("metadata")?.toString(),
                 cardholderName = prefilledDetails?.optStringOrNull("cardholder_name"),
-                billingAddress = prefilledDetails?.optJSONObject("billing_address"),
+                billingAddress = prefilledDetails?.optJSONObject("billing_address")?.toString(),
                 providerId = generateProviderId(),
                 chargeToken = UUID.randomUUID().toString(),
                 createdDate = Instant.now().toString(),
             )
-        payments[payment.paymentId] = payment
+        check(stateStore.create(paymentKey(payment.paymentId), payment.serialise(), PAYMENT_LIFETIME)) { "Payment ID collision" }
+        if (authorisationMode == MOTO_API_AUTHORISATION_MODE) {
+            check(stateStore.create(chargeTokenKey(payment.chargeToken), payment.paymentId, PAYMENT_LIFETIME)) { "Token collision" }
+        }
         return jsonResponse(HttpStatus.CREATED, payment.toResponseJson())
     }
 
@@ -121,29 +127,31 @@ class MockGovUkPayController(
         }
 
         val oneTimeToken = request.getString("one_time_token")
-        val payment =
-            payments.values.firstOrNull { it.authorisationMode == MOTO_API_AUTHORISATION_MODE && it.chargeToken == oneTimeToken }
-                ?: return jsonResponse(HttpStatus.BAD_REQUEST, errorJson("P1211", "No payment matches the one_time_token"))
-        if (!payment.useOneTimeToken()) {
-            return jsonResponse(HttpStatus.BAD_REQUEST, errorJson("P1212", "The one_time_token has already been used"))
-        }
-
-        val cardNumber = request.getString("card_number")
-        payment.cardholderName = request.getString("cardholder_name")
-        if (cardNumber == DECLINED_CARD_NUMBER) {
-            payment.markFailed()
-            return jsonResponse(HttpStatus.PAYMENT_REQUIRED, errorJson("P0010", "The payment was rejected"))
-        }
-        if (cardNumber == ERROR_CARD_NUMBER) {
-            payment.markErrored()
-            return jsonResponse(HttpStatus.INTERNAL_SERVER_ERROR, errorJson("P0050", "Downstream system error"))
-        }
-        if (cardNumber == TIMEOUT_CARD_NUMBER) {
-            payment.enterCardDetails(completesAt = Instant.now().plus(Duration.ofSeconds(cardEntryDelaySeconds)))
-            return jsonResponse(HttpStatus.INTERNAL_SERVER_ERROR, errorJson("P0050", "Downstream system error"))
-        }
-        payment.authorise()
-        return ResponseEntity.noContent().build()
+        val unknownToken = { jsonResponse(HttpStatus.BAD_REQUEST, errorJson("P1211", "No payment matches the one_time_token")) }
+        val paymentId =
+            oneTimeToken.takeIf { MockServiceStateStore.isSafeKeyPart(it) }?.let { stateStore.get(chargeTokenKey(it)) }
+                ?: return unknownToken()
+        return updatePayment(paymentId) { payment ->
+            if (payment.authorisationMode != MOTO_API_AUTHORISATION_MODE || payment.chargeToken != oneTimeToken) {
+                return@updatePayment payment to unknownToken()
+            }
+            // A payment can't be authorised once it's been cancelled, so its token counts as used
+            if (payment.oneTimeTokenUsed || payment.status != GovUkPayPaymentStatus.CREATED) {
+                return@updatePayment payment to
+                    jsonResponse(HttpStatus.BAD_REQUEST, errorJson("P1212", "The one_time_token has already been used"))
+            }
+            val withToken = payment.copy(oneTimeTokenUsed = true, cardholderName = request.getString("cardholder_name"))
+            when (request.getString("card_number")) {
+                DECLINED_CARD_NUMBER ->
+                    withToken.markFailed() to jsonResponse(HttpStatus.PAYMENT_REQUIRED, errorJson("P0010", "The payment was rejected"))
+                ERROR_CARD_NUMBER ->
+                    withToken.markErrored() to jsonResponse(HttpStatus.INTERNAL_SERVER_ERROR, errorJson("P0050", "Downstream system error"))
+                TIMEOUT_CARD_NUMBER ->
+                    withToken.enterCardDetails(cardEntryCompletesAt()) to
+                        jsonResponse(HttpStatus.INTERNAL_SERVER_ERROR, errorJson("P0050", "Downstream system error"))
+                else -> withToken.authorise() to ResponseEntity.noContent().build()
+            }
+        } ?: unknownToken()
     }
 
     // Stands in for GOV.UK Pay's hosted card page: handed to the client as next_url, it "completes" card entry and
@@ -152,63 +160,84 @@ class MockGovUkPayController(
     @GetMapping("/mock-card-page/{paymentId}")
     fun mockCardPage(
         @PathVariable paymentId: String,
-    ): ResponseEntity<String> {
-        val payment = findPayment(paymentId) ?: return notFound()
-        payment.enterCardDetails(completesAt = Instant.now().plus(Duration.ofSeconds(cardEntryDelaySeconds)))
-        val redirect = payment.returnUrl.ifBlank { "$baseUrl/v1/payments/$paymentId" }
-        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(redirect)).build()
-    }
+    ): ResponseEntity<String> =
+        updatePayment(paymentId) { payment ->
+            val redirect = payment.returnUrl.ifBlank { "$baseUrl/v1/payments/$paymentId" }
+            payment.enterCardDetails(cardEntryCompletesAt()) to
+                ResponseEntity.status(HttpStatus.FOUND).location(URI.create(redirect)).build()
+        } ?: notFound()
 
     @GetMapping("/v1/payments/{paymentId}")
     fun getPayment(
         @PathVariable paymentId: String,
-    ): ResponseEntity<String> {
-        val payment = findPayment(paymentId) ?: return notFound()
-        if (payment.consumeFailingCall()) return unavailable()
-        return jsonResponse(HttpStatus.OK, payment.toResponseJson())
-    }
+    ): ResponseEntity<String> =
+        updatePayment(paymentId) { payment ->
+            payment.consumeFailingCall()?.let { return@updatePayment it to unavailable() }
+            payment to jsonResponse(HttpStatus.OK, payment.toResponseJson())
+        } ?: notFound()
 
     @PostMapping("/v1/payments/{paymentId}/capture")
     fun capturePayment(
         @PathVariable paymentId: String,
-    ): ResponseEntity<String> {
-        val payment = findPayment(paymentId) ?: return notFound()
-        payment.startFailingCalls(failingCallsFromCapture)
-        if (payment.consumeFailingCall()) {
-            if (failingCaptureTakesPayment && payment.status == GovUkPayPaymentStatus.CAPTURABLE) {
-                payment.markCaptured()
+    ): ResponseEntity<String> =
+        updatePayment(paymentId) { current ->
+            val payment = current.startFailingCalls(failingCallsFromCapture)
+            payment.consumeFailingCall()?.let { failed ->
+                val taken =
+                    if (failingCaptureTakesPayment && failed.status == GovUkPayPaymentStatus.CAPTURABLE) failed.markCaptured() else failed
+                return@updatePayment taken to unavailable()
             }
-            return unavailable()
-        }
-        when (payment.status) {
-            GovUkPayPaymentStatus.CAPTURABLE -> payment.markCaptured()
-            GovUkPayPaymentStatus.SUCCESS -> {}
-            else -> return jsonResponse(HttpStatus.CONFLICT, errorJson("P1003", "GOV.UK Pay could not capture this payment"))
-        }
-        return ResponseEntity.noContent().build()
-    }
+            when (payment.status) {
+                GovUkPayPaymentStatus.CAPTURABLE -> payment.markCaptured() to ResponseEntity.noContent().build()
+                GovUkPayPaymentStatus.SUCCESS -> payment to ResponseEntity.noContent().build()
+                else -> payment to jsonResponse(HttpStatus.CONFLICT, errorJson("P1003", "GOV.UK Pay could not capture this payment"))
+            }
+        } ?: notFound()
 
     @PostMapping("/v1/payments/{paymentId}/cancel")
     fun cancelPayment(
         @PathVariable paymentId: String,
-    ): ResponseEntity<String> {
-        val payment = findPayment(paymentId) ?: return notFound()
-        if (payment.consumeFailingCall()) return unavailable()
-        if (payment.finished) {
-            return jsonResponse(HttpStatus.BAD_REQUEST, errorJson("P0501", "Cancellation of payment failed"))
+    ): ResponseEntity<String> =
+        updatePayment(paymentId) { payment ->
+            payment.consumeFailingCall()?.let { return@updatePayment it to unavailable() }
+            if (payment.finished) {
+                payment to jsonResponse(HttpStatus.BAD_REQUEST, errorJson("P0501", "Cancellation of payment failed"))
+            } else {
+                payment.markCancelled() to ResponseEntity.noContent().build()
+            }
+        } ?: notFound()
+
+    private fun cardEntryCompletesAt() = Instant.now().plus(Duration.ofSeconds(cardEntryDelaySeconds))
+
+    /**
+     * Applies [change] to the payment's latest shared state, retrying if another request changed it first. Returns null
+     * if there is no such payment.
+     */
+    private fun updatePayment(
+        paymentId: String,
+        change: (StoredPayment) -> Pair<StoredPayment, ResponseEntity<String>>,
+    ): ResponseEntity<String>? {
+        if (!MockServiceStateStore.isSafeKeyPart(paymentId)) return null
+        val key = paymentKey(paymentId)
+        repeat(MAX_UPDATE_ATTEMPTS) {
+            val stored = findStoredPayment(paymentId, key) ?: return null
+            val (updated, response) = change(stateMapper.readValue<StoredPayment>(stored).completeCardEntryIfDue())
+            val serialised = updated.serialise()
+            if (serialised == stored || stateStore.replace(key, stored, serialised, PAYMENT_LIFETIME)) return response
         }
-        payment.markCancelled()
-        return ResponseEntity.noContent().build()
+        throw IllegalStateException("Payment $paymentId kept changing during an update")
     }
 
-    private fun findPayment(paymentId: String): StoredPayment? {
-        val payment =
-            payments[paymentId]
-                ?: paymentRepository.findByIdOrNull(paymentId)?.let { savedPayment ->
-                    payments.computeIfAbsent(paymentId) { savedPayment.toStoredPayment() }
-                }
-        return payment?.also { it.completeCardEntryIfDue() }
+    private fun findStoredPayment(
+        paymentId: String,
+        key: String,
+    ): String? {
+        stateStore.get(key)?.let { return it }
+        val restored = paymentRepository.findByIdOrNull(paymentId)?.toStoredPayment()?.serialise() ?: return null
+        return if (stateStore.create(key, restored, PAYMENT_LIFETIME)) restored else stateStore.get(key)
     }
+
+    private fun StoredPayment.serialise(): String = stateMapper.writeValueAsString(this)
 
     private fun Payment.toStoredPayment(): StoredPayment {
         val storedPayment =
@@ -230,15 +259,14 @@ class MockGovUkPayController(
                 chargeToken = UUID.randomUUID().toString(),
                 createdDate = paymentCreatedAt.toString(),
             )
-        when (status) {
-            PaymentStatus.CREATED -> {}
+        return when (status) {
+            PaymentStatus.CREATED -> storedPayment
             PaymentStatus.CAPTURABLE -> storedPayment.markCapturable()
             PaymentStatus.SUCCEEDED -> storedPayment.markCaptured(lastModifiedDate ?: paymentCreatedAt)
             PaymentStatus.FAILED -> storedPayment.markFailed()
             PaymentStatus.CANCELLED, PaymentStatus.CANCELLING -> storedPayment.markCancelled()
             PaymentStatus.MANUAL_INTERVENTION -> storedPayment.markCaptured(lastModifiedDate ?: paymentCreatedAt)
         }
-        return storedPayment
     }
 
     private fun validateCreatePaymentRequest(
@@ -315,7 +343,7 @@ class MockGovUkPayController(
 
     private fun StoredPayment.cardDetailsJson(): String {
         val billing =
-            billingAddress?.toString()
+            billingAddress
                 ?: """{ "line1": "10 Downing Street", "postcode": "SW1A 2AA", "city": "London", "country": "GB" }"""
         return """
             {
@@ -390,7 +418,7 @@ class MockGovUkPayController(
 
     private fun generateProviderId(): String = Random.nextLong(1_000_000_000L, 9_999_999_999L).toString()
 
-    private class StoredPayment(
+    private data class StoredPayment(
         val paymentId: String,
         val amount: Int,
         val reference: String,
@@ -401,105 +429,66 @@ class MockGovUkPayController(
         val delayedCapture: Boolean,
         val moto: Boolean,
         val authorisationMode: String,
-        val metadata: JSONObject?,
-        var cardholderName: String?,
-        val billingAddress: JSONObject?,
+        val metadata: String?,
+        val cardholderName: String?,
+        val billingAddress: String?,
         val providerId: String,
         val chargeToken: String,
         val createdDate: String,
+        val status: GovUkPayPaymentStatus = GovUkPayPaymentStatus.CREATED,
+        val cardEntered: Boolean = false,
+        val capturedAt: Instant? = null,
+        val cardEntryCompletesAt: Instant? = null,
+        val oneTimeTokenUsed: Boolean = false,
+        val haveFailingCallsStarted: Boolean = false,
+        val failingCallsRemaining: Int = 0,
     ) {
-        var status: GovUkPayPaymentStatus = GovUkPayPaymentStatus.CREATED
-            private set
-
-        var cardEntered: Boolean = false
-            private set
-
-        var capturedAt: Instant? = null
-            private set
-
         val finished: Boolean
             get() = status in GovUkPayPaymentStatus.FINISHED_STATUSES
 
-        private var cardEntryCompletesAt: Instant? = null
+        fun authorise() = if (delayedCapture) markCapturable() else markCaptured()
 
-        private var isOneTimeTokenUsed = false
+        fun startFailingCalls(calls: Int) =
+            if (haveFailingCallsStarted) this else copy(haveFailingCallsStarted = true, failingCallsRemaining = calls)
 
-        private var haveFailingCallsStarted = false
-        private var failingCallsRemaining = 0
+        /** Returns the payment with one failing call used up, or null if it has none left. */
+        fun consumeFailingCall() = if (failingCallsRemaining <= 0) null else copy(failingCallsRemaining = failingCallsRemaining - 1)
 
-        // A payment can't be authorised once it's been cancelled, so its token counts as used
-        @Synchronized
-        fun useOneTimeToken(): Boolean {
-            if (isOneTimeTokenUsed || status != GovUkPayPaymentStatus.CREATED) return false
-            isOneTimeTokenUsed = true
-            return true
-        }
+        fun enterCardDetails(completesAt: Instant) = copy(cardEntryCompletesAt = completesAt).completeCardEntryIfDue()
 
-        @Synchronized
-        fun authorise() {
-            if (delayedCapture) markCapturable() else markCaptured()
-        }
-
-        @Synchronized
-        fun startFailingCalls(calls: Int) {
-            if (haveFailingCallsStarted) return
-            haveFailingCallsStarted = true
-            failingCallsRemaining = calls
-        }
-
-        @Synchronized
-        fun consumeFailingCall(): Boolean {
-            if (failingCallsRemaining <= 0) return false
-            failingCallsRemaining--
-            return true
-        }
-
-        @Synchronized
-        fun enterCardDetails(completesAt: Instant) {
-            cardEntryCompletesAt = completesAt
-            completeCardEntryIfDue()
-        }
-
-        @Synchronized
-        fun completeCardEntryIfDue() {
-            val completesAt = cardEntryCompletesAt ?: return
+        fun completeCardEntryIfDue(): StoredPayment {
+            val completesAt = cardEntryCompletesAt ?: return this
             if (Instant.now().isBefore(completesAt)) {
-                return
+                return this
             }
-            cardEntryCompletesAt = null
+            val completed = copy(cardEntryCompletesAt = null)
             // The payment may have been cancelled while card entry was completing
-            if (status != GovUkPayPaymentStatus.CREATED) {
-                return
-            }
-            authorise()
+            return if (status == GovUkPayPaymentStatus.CREATED) completed.authorise() else completed
         }
 
-        fun markCapturable() {
-            status = GovUkPayPaymentStatus.CAPTURABLE
-            cardEntered = true
-        }
+        fun markCapturable() = copy(status = GovUkPayPaymentStatus.CAPTURABLE, cardEntered = true)
 
-        fun markCaptured(at: Instant = Instant.now()) {
-            status = GovUkPayPaymentStatus.SUCCESS
-            cardEntered = true
-            capturedAt = at
-        }
+        fun markCaptured(at: Instant = Instant.now()) = copy(status = GovUkPayPaymentStatus.SUCCESS, cardEntered = true, capturedAt = at)
 
-        fun markFailed() {
-            status = GovUkPayPaymentStatus.FAILED
-        }
+        fun markFailed() = copy(status = GovUkPayPaymentStatus.FAILED)
 
-        fun markErrored() {
-            status = GovUkPayPaymentStatus.ERROR
-        }
+        fun markErrored() = copy(status = GovUkPayPaymentStatus.ERROR)
 
-        fun markCancelled() {
-            status = GovUkPayPaymentStatus.CANCELLED
-        }
+        fun markCancelled() = copy(status = GovUkPayPaymentStatus.CANCELLED)
     }
 
     companion object {
         private const val MOTO_API_AUTHORISATION_MODE = "moto_api"
+
+        private val PAYMENT_LIFETIME: Duration = Duration.ofHours(24)
+
+        private const val MAX_UPDATE_ATTEMPTS = 20
+
+        private const val KEY_PREFIX = "prsdb:mock-gov-uk-pay"
+
+        private fun paymentKey(paymentId: String) = "$KEY_PREFIX:payment:{$paymentId}"
+
+        private fun chargeTokenKey(chargeToken: String) = "$KEY_PREFIX:charge-token:{$chargeToken}"
 
         private val MOTO_AUTH_REQUIRED_FIELDS = listOf("one_time_token", "card_number", "cvc", "expiry_date", "cardholder_name")
 
