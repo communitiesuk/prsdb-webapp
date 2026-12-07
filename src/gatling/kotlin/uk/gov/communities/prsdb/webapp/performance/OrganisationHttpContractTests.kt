@@ -56,6 +56,22 @@ class OrganisationHttpContractTests {
     }
 
     @Test
+    fun `organisation address updates accept England after the full address`() {
+        OrganisationServer(addressSuffix = ", England").use { server ->
+            val result = runSimulation(server)
+            assertEquals(0, result.exitCode, result.output)
+        }
+    }
+
+    @Test
+    fun `organisation address updates reject a different country`() {
+        OrganisationServer(addressSuffix = ", Wales").use { server ->
+            val result = runSimulation(server)
+            assertEquals(2, result.exitCode, result.output)
+        }
+    }
+
+    @Test
     fun `missing CSRF or a redirect outside the organisation update stops before posting`() {
         for (missingCsrf in listOf(false, true)) {
             OrganisationServer(includeCsrf = !missingCsrf, wrongRoute = !missingCsrf).use { server ->
@@ -96,6 +112,7 @@ class OrganisationHttpContractTests {
         private val wrongRoute: Boolean = false,
         private val save: Boolean = true,
         private val wrongIdentity: Boolean = false,
+        private val addressSuffix: String = "",
     ) : AutoCloseable {
         private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val baseUrl = "http://127.0.0.1:${server.address.port}"
@@ -134,7 +151,7 @@ class OrganisationHttpContractTests {
                     <dd class="govuk-summary-list__value">$value</dd>"""
 
                 fun addressRow() =
-                    row("Organisation address", address.replace(", ", "<br>")) +
+                    row("Organisation address", (address + addressSuffix).replace(", ", "<br>")) +
                         """<a href="$details/$addressRoute/address-in-uk">Change</a>"""
 
                 fun contactRows() =

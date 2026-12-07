@@ -255,7 +255,7 @@ object OrganisationProfileJourney {
                 .disableFollowRedirect()
                 .check(status().`is`(200))
                 .check(css("h1").transform { it.trim() }.`is`(NAME))
-                .check(css(row("Organisation address")).transform { compactAddress(it) }.`is`(compactAddress(addressValue))),
+                .check(css(row("Organisation address")).transform { matchesAddressWithOptionalEngland(it, addressValue) }.`is`(true)),
         ).exitHereIfFailed()
     }
 
@@ -387,9 +387,6 @@ object OrganisationProfileJourney {
                     }.saveAs(nextKey),
                 ),
         ).exitHereIfFailed()
-
-    // Organisation addresses render as one paragraph per line, so compare without separators.
-    private fun compactAddress(value: String) = value.replace(Regex("[\\s,]+"), "")
 
     private fun row(label: String) = ".govuk-summary-list__key:contains('$label') + .govuk-summary-list__value"
 

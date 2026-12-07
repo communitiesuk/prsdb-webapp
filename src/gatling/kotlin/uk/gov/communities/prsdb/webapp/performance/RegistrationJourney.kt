@@ -488,7 +488,7 @@ object RegistrationJourney {
 
     private fun licensingLabel(value: String): String =
         when (value) {
-            "NO_LICENSING" -> "None"
+            "NO_LICENSING" -> "This property does not need a licence"
             "SELECTIVE_LICENCE" -> "Selective licence"
             "HMO_MANDATORY_LICENCE" -> "HMO mandatory licence"
             "HMO_ADDITIONAL_LICENCE" -> "HMO additional licence"

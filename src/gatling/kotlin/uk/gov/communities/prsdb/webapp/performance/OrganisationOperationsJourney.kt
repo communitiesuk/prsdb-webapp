@@ -159,7 +159,7 @@ object OrganisationOperationsJourney {
                     .disableFollowRedirect()
                     .check(status().`is`(200))
                     .check(css("#joined-organisation").transform { normalise(fixture.name) in normalise(it) }.`is`(true))
-                    .check(css("#confirmation-email").transform { email in it }.`is`(true)),
+                    .check(css("#confirmation-email").transform { it.trim() }.`is`("We’ve sent you a confirmation email.")),
             ).exitHereIfFailed()
             .exec(detailsPage(config, names.next(), registration))
             .exitHereIfFailed()

@@ -27,6 +27,22 @@ class PropertyBranchHttpContractTests {
     }
 
     @Test
+    fun `correspondence address checks accept the complete address followed by England`() {
+        BranchServer(addressSuffix = ", England").use { server ->
+            val result = run(server)
+            assertEquals(0, result.exitCode, result.output)
+        }
+    }
+
+    @Test
+    fun `correspondence address checks reject a different country`() {
+        BranchServer(addressSuffix = ", Wales").use { server ->
+            val result = run(server)
+            assertEquals(2, result.exitCode, result.output)
+        }
+    }
+
+    @Test
     fun `extra property branches reject missing CSRF and wrong property identity before mutation`() {
         for (csrf in listOf(false, true)) {
             BranchServer(includeCsrf = csrf, correctIdentity = !csrf).use { server ->
@@ -53,6 +69,7 @@ class PropertyBranchHttpContractTests {
     private class BranchServer(
         private val includeCsrf: Boolean = true,
         private val correctIdentity: Boolean = true,
+        private val addressSuffix: String = "",
     ) : AutoCloseable {
         private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val baseUrl = "http://127.0.0.1:${server.address.port}"
@@ -94,7 +111,7 @@ class PropertyBranchHttpContractTests {
                                 "24 Gatling Correspondence Road, Exampleton, EG1 2AA"
                             } else {
                                 "1 PRSDB Performance Square, EG1 2AA"
-                            },
+                            } + addressSuffix,
                     )
 
                 "update-rent-includes-bills" ->

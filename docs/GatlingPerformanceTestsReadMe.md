@@ -99,6 +99,19 @@ Run the basic journeys with a fresh registration subject prefix for each run:
   -Dgatling.basic.registrationSubject=urn:fdc:gov.uk:2026:PERF-REGISTRATION-001
 ```
 
+For an NFT-equivalent local check, explicitly align the local feature flags with the intended NFT
+configuration. In particular, the local profile enables active/inactive and international addresses,
+which can change the pages used by these journeys. The profile-update fixture must be an unverified
+landlord with an active registered property whose list address matches its detail address apart from
+an optional `England` suffix. The default
+`UVWXY` local fixture does not necessarily meet these requirements; use a disposable, appropriately
+prepared dataset rather than changing a shared development database.
+
+The completed-property ownership update exercises the `ASSOCIATED_PARTIES` journey, retaining
+existing freeholders and superior landlords while selecting leasehold. The current offboarding
+journey uses the legacy deregistration route and requires `ACTIVE_INACTIVE` to be disabled.
+Confirm the NFT flags before running; these paths do not cover the alternative flag states.
+
 For locally restored seeded property fixtures, export the matching SQL through a read-only database
 connection, then prepare synthetic file bodies in an existing isolated storage root outside the
 repository and its ancestors:

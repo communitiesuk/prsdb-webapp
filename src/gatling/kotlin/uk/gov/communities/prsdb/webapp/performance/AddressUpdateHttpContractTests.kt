@@ -27,6 +27,15 @@ class AddressUpdateHttpContractTests {
     }
 
     @Test
+    fun `selected and manual address updates validate multiline saved addresses`() {
+        AddressServer(multilineAddress = true).use { server ->
+            val result = runSimulation(server)
+
+            assertEquals(0, result.exitCode, result.output)
+        }
+    }
+
+    @Test
     fun `missing CSRF on lookup stops address mutation`() {
         AddressServer(includeCsrf = false).use { server ->
             val result = runSimulation(server)
@@ -66,6 +75,7 @@ class AddressUpdateHttpContractTests {
     private class AddressServer(
         private val includeCsrf: Boolean = true,
         private val saveAddress: Boolean = true,
+        private val multilineAddress: Boolean = false,
     ) : AutoCloseable {
         val requests = ConcurrentLinkedQueue<Pair<String, String>>()
         private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -107,7 +117,13 @@ class AddressUpdateHttpContractTests {
 
                     path == "/landlord/landlord-details" -> {
                         exchange.responseHeaders.add("Set-Cookie", "SESSION=address-session; Path=/")
-                        body = """<div class="govuk-summary-list__row"><span class="govuk-summary-list__value">$address</span>
+                        val renderedAddress =
+                            if (multilineAddress) {
+                                (address.split(", ") + "England").joinToString("") { "<p>$it</p>" }
+                            } else {
+                                address
+                            }
+                        body = """<div class="govuk-summary-list__row"><span class="govuk-summary-list__value">$renderedAddress</span>
                             <a href="/landlord/landlord-details/update-address/address-in-uk">Change</a></div>"""
                     }
 

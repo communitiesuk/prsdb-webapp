@@ -99,7 +99,7 @@ object JointLandlordJourney {
                         .get("#{jointNext}")
                         .disableFollowRedirect()
                         .check(status().`is`(200))
-                        .check(bodyString().transform { it.contains(invitedEmail) }.`is`(true))
+                        .check(css("main").transform { it.contains(invitedEmail) }.`is`(true))
                         .check(css("form[method=post]", "action").saveAs("jointAction"))
                         .check(css("form input[name=_csrf]", "value").exists())
                         .check(css("form input[type=hidden]", "name").findAll().saveAs("jointHiddenNames"))
@@ -111,7 +111,7 @@ object JointLandlordJourney {
                         .get("#{jointNext}")
                         .disableFollowRedirect()
                         .check(status().`is`(200))
-                        .check(bodyString().transform { it.contains(invitedEmail) }.`is`(true))
+                        .check(css("main").transform { it.contains(invitedEmail) }.`is`(true))
                         .check(css("form[method=post]", "action").saveAs("jointAction"))
                         .check(css("form input[name=_csrf]", "value").exists())
                         .check(css("form input[type=hidden]", "name").findAll().saveAs("jointHiddenNames"))
@@ -131,7 +131,7 @@ object JointLandlordJourney {
                         .get { session -> HttpDestination.withCacheBuster(config.baseUrl + detailsPath) }
                         .disableFollowRedirect()
                         .check(status().`is`(200))
-                        .check(bodyString().transform { it.contains(invitedEmail) }.`is`(true)),
+                        .check(css("main").transform { it.contains(invitedEmail) }.`is`(true)),
                 ).exitHereIfFailed()
         return invitationSent
     }

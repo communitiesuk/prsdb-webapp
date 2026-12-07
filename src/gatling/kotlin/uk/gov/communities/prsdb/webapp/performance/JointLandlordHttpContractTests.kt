@@ -28,6 +28,25 @@ class JointLandlordHttpContractTests {
     }
 
     @Test
+    fun `joint invitation checks the decoded email shown in the page`() {
+        JointServer("escaped-email").use { server ->
+            val email = "invitee.o'connell@example.test"
+            val result = run(server, mapOf("gatling.test.invitedEmail" to email))
+            assertEquals(0, result.exitCode, result.output)
+            assertEquals(email, server.pendingInvitationEmail(102))
+        }
+    }
+
+    @Test
+    fun `joint invitation rejects a different displayed email`() {
+        JointServer("wrong-email").use { server ->
+            val result = run(server)
+            assertEquals(2, result.exitCode, result.output)
+            assertTrue(result.output.contains("Joint landlord: review invited email"))
+        }
+    }
+
+    @Test
     fun `joint landlord flow rejects missing csrf and an out of journey form action before posting`() {
         for (scenario in listOf("missing-csrf", "wrong-action")) {
             JointServer(scenario).use { server ->
@@ -95,6 +114,13 @@ class JointLandlordHttpContractTests {
                     location = target
                 }
 
+                fun displayEmail(email: String) =
+                    when (scenario) {
+                        "escaped-email" -> email.replace("'", "&#39;")
+                        "wrong-email" -> "different@example.test"
+                        else -> email
+                    }
+
                 if (id == null) {
                     code = 404
                 } else if (isPropertyRoute && parts.size <= 4) {
@@ -107,7 +133,7 @@ class JointLandlordHttpContractTests {
                         ${if (email != null && id !in cancelled) {
                             val invitationIdValue = 200 + id
                             invitations[invitationIdValue] = id
-                            """<p>$email</p>
+                            """<p>${displayEmail(email)}</p>
                             <a href="/landlord/property-details/$id/invite-joint-landlord/resend/$invitationIdValue">Resend</a>
                             <a href="/landlord/cancel-joint-landlord-invitation/$invitationIdValue/are-you-sure">Cancel</a>"""
                         } else {
@@ -197,7 +223,7 @@ class JointLandlordHttpContractTests {
                                     }
                                 }
                             }
-                        body = htmlStep.replace("</form>", """<p>${emails[id].orEmpty()}</p></form>""")
+                        body = htmlStep.replace("</form>", """<p>${displayEmail(emails[id].orEmpty())}</p></form>""")
                     }
                 } else {
                     code = 404
