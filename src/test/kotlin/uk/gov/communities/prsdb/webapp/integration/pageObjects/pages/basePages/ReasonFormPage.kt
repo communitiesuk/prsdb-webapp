@@ -19,5 +19,6 @@ open class ReasonFormPage(
         page: Page,
     ) : PostForm(page) {
         val textAreaInput = TextArea.default(locator)
+        val fieldsetLegend = FieldsetLegend(locator)
     }
 }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html th:replace="~{fragments/layout :: layout(#{teamMembers.heading}, ~{::main/content()}, false, null, null)}">
+<html th:replace="~{fragments/layout :: layout(${organisationName != null} ? #{teamMembers.systemOperatorView.heading(${organisationName})} : #{teamMembers.heading}, ~{::main/content()}, false, ${backUrl}, null)}">
 <main>
     <th:block id="page-contents"
               th:replace="~{fragments/layouts/twoThirdsLayout :: twoThirdsLayout(~{::#page-contents/content()})}">
@@ -47,9 +47,12 @@
             </div>
         </th:block>
 
-        <h1 class="govuk-heading-l" th:text="#{teamMembers.heading}">teamMembers.heading</h1>
+        <h1 class="govuk-heading-l"
+            th:text="${organisationName != null} ? #{teamMembers.systemOperatorView.heading(${organisationName})} : #{teamMembers.heading}">teamMembers.heading</h1>
 
-        <a th:replace="~{fragments/buttons/primaryButtonLink :: primaryButtonLink(${inviteTeamMemberUrl}, #{teamMembers.inviteTeamMemberButton})}"></a>
+        <th:block th:if="${inviteTeamMemberUrl != null}">
+            <a th:replace="~{fragments/buttons/primaryButtonLink :: primaryButtonLink(${inviteTeamMemberUrl}, #{teamMembers.inviteTeamMemberButton})}"></a>
+        </th:block>
 
         <div id="tabs" th:replace="~{fragments/tabs/tabs :: tabs(~{::#tabs/content()})}">
             <ul id="tab-headings" th:replace="~{fragments/tabs/tabsHeadingList :: tabsHeadingList(~{::#tab-headings/content()})}">

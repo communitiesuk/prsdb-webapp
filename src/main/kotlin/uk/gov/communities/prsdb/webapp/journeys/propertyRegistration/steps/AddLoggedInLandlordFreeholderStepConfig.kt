@@ -30,6 +30,7 @@ class AddLoggedInLandlordFreeholderStepConfig(
                     FreeholderDataModel(
                         detailsKnown = true,
                         name = landlord.name,
+                        // TODO PDJB-1952: Decide what contact details to record when the landlord has no email.
                         email = landlord.getDisplayEmail(),
                         suppressNotification = true,
                     ),

@@ -19,12 +19,14 @@ import uk.gov.communities.prsdb.webapp.exceptions.NotifyAllowlistException
 import uk.gov.communities.prsdb.webapp.exceptions.PersistentEmailSendException
 import uk.gov.communities.prsdb.webapp.exceptions.TransientEmailSentException
 import uk.gov.communities.prsdb.webapp.models.dataModels.QueuedEmail
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.BetaFeedbackEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.VirusScanUnsuccessfulEmail
 
 class EmailQueueListenerTests {
     private val emailDeliveryService: EmailDeliveryService = mock()
-    private val email = BetaFeedbackEmail("feedback", "sender@example.com", "/referrer")
+
+    // This only tests the general email functionality, so any email will do. Replace it if VirusScanUnsuccessfulEmail is ever removed.
+    private val email = VirusScanUnsuccessfulEmail("Gas safety certificate", "1 Example Street, Example Town, EX1 1EX")
     private val payload = Json.encodeToString(QueuedEmail.from("recipient@example.com", email))
 
     private fun listener(fallbackAddress: String = "fallback@example.com") = EmailQueueListener(emailDeliveryService, fallbackAddress)

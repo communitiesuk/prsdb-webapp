@@ -12,6 +12,7 @@ import uk.gov.communities.prsdb.webapp.constants.CANCEL_JOINT_LANDLORD_INVITATIO
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.CancelJointLandlordInvitationController.Companion.CANCEL_JOINT_LANDLORD_INVITATION_ROUTE
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import uk.gov.communities.prsdb.webapp.journeys.FormData
@@ -23,7 +24,7 @@ import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationService
 
 @PrsdbController
 @AllowIfLandlord
-@RequestMapping(CANCEL_JOINT_LANDLORD_INVITATION_ROUTE)
+@RequestMapping(CANCEL_JOINT_LANDLORD_INVITATION_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$CANCEL_JOINT_LANDLORD_INVITATION_ROUTE")
 class CancelJointLandlordInvitationController(
     private val journeyFactory: CancelJointLandlordInvitationJourneyFactory,
     private val jointLandlordInvitationService: JointLandlordInvitationService,

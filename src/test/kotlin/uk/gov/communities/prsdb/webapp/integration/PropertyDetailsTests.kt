@@ -979,7 +979,7 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
         @Nested
         inner class OccupiedWithLicensingAndTenancySkipped {
             // Property 39: occupied (0 tenants, 0 households), no licence, no tenancy details.
-            // created_date and last_occupied_date are both seeded to 7 days ago (occupied at registration),
+            // created_date is seeded to 7 days ago and its occupancy hasn't changed since registration,
             // so the provide-later deadline is (7 days ago + PROVIDE_LATER_DEADLINE_DAYS) days from today.
             private val expectedDeadline =
                 LocalDate
@@ -1014,9 +1014,8 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
 
         @Nested
         inner class OccupiedAfterRegistrationWithLicensingAndTenancySkipped {
-            // Property 43: occupied with licensing and tenancy skipped, but created_date (05/02/25) is earlier
-            // than last_occupied_date (7 days ago), i.e. it became occupied after registration. Such properties
-            // show a provide-later prompt with no deadline date.
+            // Property 43: occupied with licensing and tenancy skipped, but has_occupancy_been_updated is true,
+            // i.e. it became occupied after registration. Such properties show a provide-later prompt with no deadline date.
             @Test
             fun `landlord view shows no-deadline provide later rows for both licensing and tenancy`() {
                 val detailsPage = navigator.goToPropertyDetailsLandlordView(43)

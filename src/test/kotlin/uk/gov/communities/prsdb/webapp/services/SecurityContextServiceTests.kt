@@ -2,6 +2,8 @@ package uk.gov.communities.prsdb.webapp.services
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.mock.web.MockHttpSession
@@ -20,7 +22,8 @@ import kotlin.test.assertTrue
 
 class SecurityContextServiceTests {
     private val securityContextRepository = HttpSessionSecurityContextRepository()
-    private val securityContextService = SecurityContextService(securityContextRepository)
+    private val mockActingAsLandlordSessionService = mock<ActingAsLandlordSessionService>()
+    private val securityContextService = SecurityContextService(securityContextRepository, mockActingAsLandlordSessionService)
 
     private lateinit var request: MockHttpServletRequest
     private lateinit var response: MockHttpServletResponse
@@ -41,6 +44,33 @@ class SecurityContextServiceTests {
     fun tearDown() {
         RequestContextHolder.resetRequestAttributes()
         SecurityContextHolder.clearContext()
+    }
+
+    @Test
+    fun `refreshContext replaces the saved security context with an empty one`() {
+        // Arrange
+        securityContextRepository.saveContext(SecurityContextHolder.getContext(), request, response)
+
+        // Act
+        securityContextService.refreshContext()
+
+        // Assert
+        val savedContext = securityContextRepository.loadDeferredContext(request).get()
+        assertNull(savedContext.authentication)
+    }
+
+    @Test
+    fun `refreshContext leaves the saved security context unchanged while acting as a landlord`() {
+        // Arrange
+        securityContextRepository.saveContext(SecurityContextHolder.getContext(), request, response)
+        whenever(mockActingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
+
+        // Act
+        securityContextService.refreshContext()
+
+        // Assert
+        val savedContext = securityContextRepository.loadDeferredContext(request).get()
+        assertEquals(authentication, savedContext.authentication)
     }
 
     @Test

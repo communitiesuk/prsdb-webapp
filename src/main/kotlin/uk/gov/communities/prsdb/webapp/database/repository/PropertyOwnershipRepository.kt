@@ -1,6 +1,7 @@
 package uk.gov.communities.prsdb.webapp.database.repository
 
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
@@ -13,6 +14,13 @@ interface PropertyOwnershipRepository :
     PropertyOwnershipSearchRepository {
     fun existsByIsActiveTrueAndAddress_Uprn(uprn: Long): Boolean
 
+    fun existsByIsActiveTrueAndAddress_UprnAndIdNot(
+        uprn: Long,
+        id: Long,
+    ): Boolean
+
+    fun findAllByOwnershipLinks_Landlord_Id(landlordId: Long): List<PropertyOwnership>
+
     fun findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlordId: Long): List<PropertyOwnership>
 
     fun findAllByOwnershipLinks_Landlord_IdAndIsActiveFalse(landlordId: Long): List<PropertyOwnership>
@@ -23,10 +31,19 @@ interface PropertyOwnershipRepository :
 
     fun findByIdAndIsActiveFalse(id: Long): PropertyOwnership?
 
+    fun existsByIdAndIsActiveFalse(id: Long): Boolean
+
+    @Modifying
+    @Query("UPDATE PropertyOwnership po SET po.isActive = true WHERE po.id = :id AND po.isActive = false")
+    fun claimForReactivation(
+        @Param("id") id: Long,
+    ): Int
+
     @Query(
         "SELECT po.id FROM PropertyOwnership po " +
             "LEFT JOIN po.propertyCompliance pc " +
             "WHERE po.isActive AND po.createdDate < :cutoff " +
+            "AND po.isOccupied AND NOT po.hasOccupancyBeenUpdated " +
             "AND (po.licenseProvideLater OR po.tenancyProvideLater " +
             "OR pc.gasSafetyCertProvideLater OR pc.electricalSafetyCertProvideLater " +
             "OR pc.epcProvideLater)",

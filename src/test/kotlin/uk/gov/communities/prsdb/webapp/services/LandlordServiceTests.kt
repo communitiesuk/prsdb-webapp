@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.ArgumentCaptor.captor
 import org.mockito.Mock
 import org.mockito.Mockito.lenient
@@ -41,7 +42,9 @@ import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRep
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationLandlordRepository
 import uk.gov.communities.prsdb.webapp.exceptions.RepositoryQueryTimeoutException
+import uk.gov.communities.prsdb.webapp.exceptions.UpdateConflictException
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.EntityLastModifiedBy
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.LandlordSearchResultDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
@@ -54,6 +57,7 @@ import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createIndividualLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createLandlordSearchResultDataModel
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOrgLandlord
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPrsdbUser
 import java.net.URI
 import java.time.LocalDate
 import java.time.MonthDay
@@ -99,6 +103,9 @@ class LandlordServiceTests {
     @Mock
     private lateinit var mockCurrentUserService: CurrentUserService
 
+    @Mock
+    private lateinit var mockSystemOperatorService: SystemOperatorService
+
     private lateinit var landlordService: LandlordService
 
     @BeforeEach
@@ -117,6 +124,7 @@ class LandlordServiceTests {
                 absoluteUrlProvider,
                 mockOrganisationGoverningBodyMemberService,
                 mockCurrentUserService,
+                mockSystemOperatorService,
             )
     }
 
@@ -341,6 +349,34 @@ class LandlordServiceTests {
 
     @Nested
     inner class SearchForLandlordsTests {
+        @Test
+        fun `searchForLandlords returns results linking to the system operator view when isSystemOperatorView is true`() {
+            // Arrange
+            val searchTerm = "searchTerm"
+            val systemOperatorBaseUserId = "systemOperatorBaseUserId"
+            val pageRequest = PageRequest.of(0, 25)
+            val matchingLandlords = listOf(createLandlordSearchResultDataModel())
+            whenever(mockIndividualLandlordRepository.searchMatching(searchTerm, systemOperatorBaseUserId, pageable = pageRequest))
+                .thenReturn(PageImpl(matchingLandlords))
+            val currentUrlKey = 77
+            whenever(mockBackUrlStorageService.storeCurrentUrlReturningKey()).thenReturn(currentUrlKey)
+
+            // Act
+            val searchResults =
+                landlordService.searchForLandlords(
+                    searchTerm,
+                    systemOperatorBaseUserId,
+                    requestedPageIndex = 0,
+                    pageSize = 25,
+                    isSystemOperatorView = true,
+                )
+
+            // Assert
+            val expectedSearchResults =
+                matchingLandlords.map { LandlordSearchResultViewModel.fromDataModel(it, currentUrlKey, isSystemOperatorView = true) }
+            assertEquals(expectedSearchResults, searchResults.content)
+        }
+
         @Test
         fun `searchForLandlords returns a corresponding list of LandlordSearchResultViewModels`() {
             // Arrange
@@ -998,6 +1034,7 @@ class LandlordServiceTests {
     fun `updateOrganisationalLandlordToRegisteredCompany sets the companyNumber and clears governing body members`() {
         val orgLandlord = createOrgLandlord(isCompany = false, companyNumber = null)
         whenever(mockUserToLandlordService.getCurrentOrganisationLandlordForUser()).thenReturn(orgLandlord)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("admin@example.com")
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("example.com/landlord-dashboard"))
 
         landlordService.updateOrganisationalLandlordToRegisteredCompany("12345678")
@@ -1010,6 +1047,7 @@ class LandlordServiceTests {
     fun `updateOrganisationalLandlordToRegisteredCompany does not change the organisation type flag`() {
         val orgLandlord = createOrgLandlord(isCompany = true, companyNumber = null)
         whenever(mockUserToLandlordService.getCurrentOrganisationLandlordForUser()).thenReturn(orgLandlord)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("admin@example.com")
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("example.com/landlord-dashboard"))
 
         landlordService.updateOrganisationalLandlordToRegisteredCompany("12345678")
@@ -1046,6 +1084,7 @@ class LandlordServiceTests {
     fun `updateOrganisationalLandlordToNonRegisteredCompany clears the companyNumber and sets governing body members`() {
         val orgLandlord = createOrgLandlord(isCompany = true, companyNumber = "12345678")
         whenever(mockUserToLandlordService.getCurrentOrganisationLandlordForUser()).thenReturn(orgLandlord)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("admin@example.com")
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("example.com/landlord-dashboard"))
         val governingBodyMembers = listOf(mock<GoverningBodyMemberDataModel>())
 
@@ -1059,6 +1098,7 @@ class LandlordServiceTests {
     fun `updateOrganisationalLandlordToNonRegisteredCompany does not change the organisation type flag`() {
         val orgLandlord = createOrgLandlord(isCompany = true, companyNumber = "12345678")
         whenever(mockUserToLandlordService.getCurrentOrganisationLandlordForUser()).thenReturn(orgLandlord)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("admin@example.com")
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("example.com/landlord-dashboard"))
 
         landlordService.updateOrganisationalLandlordToNonRegisteredCompany(emptyList())
@@ -1170,6 +1210,7 @@ class LandlordServiceTests {
         orgLandlord.charityRegisteredWith = CharityRegulator.ENGLAND_AND_WALES
         orgLandlord.charityNumber = "1234567"
         whenever(mockUserToLandlordService.getCurrentOrganisationLandlordForUser()).thenReturn(orgLandlord)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("admin@example.com")
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("example.com/landlord-dashboard"))
 
         landlordService.updateOrganisationLandlordAsNotARegisteredCharity()
@@ -1184,6 +1225,7 @@ class LandlordServiceTests {
         orgLandlord.charityRegisteredWith = CharityRegulator.ENGLAND_AND_WALES
         orgLandlord.charityNumber = "1234567"
         whenever(mockUserToLandlordService.getCurrentOrganisationLandlordForUser()).thenReturn(orgLandlord)
+        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("admin@example.com")
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("example.com/landlord-dashboard"))
 
         landlordService.updateOrganisationLandlordAsRegisteredCharityWithNoRegulator()
@@ -1278,6 +1320,95 @@ class LandlordServiceTests {
                 ),
             ),
         )
+    }
+
+    @Nested
+    inner class GetLastModifiedByTests {
+        private val landlord = createIndividualLandlord(baseUser = createPrsdbUser("landlord-user-id"), name = "Viewed Landlord")
+
+        @Test
+        fun `getLastModifiedBy returns system operator when a system operator made the latest change`() {
+            whenever(mockLandlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)).thenReturn("system-operator-id")
+            whenever(mockSystemOperatorService.isSystemOperator("system-operator-id")).thenReturn(true)
+
+            assertEquals(EntityLastModifiedBy.SystemOperator, landlordService.getLastModifiedBy(landlord))
+        }
+
+        @Test
+        fun `getLastModifiedBy returns the other landlord's name when another landlord made the latest change`() {
+            whenever(mockLandlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)).thenReturn("joint-landlord-id")
+            whenever(mockSystemOperatorService.isSystemOperator("joint-landlord-id")).thenReturn(false)
+            whenever(mockUserToLandlordService.getLandlordForBaseUserIdOrNull("joint-landlord-id"))
+                .thenReturn(createIndividualLandlord(name = "Joint Landlord"))
+
+            assertEquals(EntityLastModifiedBy.Landlord("Joint Landlord"), landlordService.getLastModifiedBy(landlord))
+        }
+
+        @Test
+        fun `getLastModifiedBy returns the landlord's name when a user who isn't a landlord or system operator made the change`() {
+            whenever(mockLandlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)).thenReturn("other-user-id")
+            whenever(mockSystemOperatorService.isSystemOperator("other-user-id")).thenReturn(false)
+            whenever(mockUserToLandlordService.getLandlordForBaseUserIdOrNull("other-user-id")).thenReturn(null)
+
+            assertEquals(EntityLastModifiedBy.Landlord("Viewed Landlord"), landlordService.getLastModifiedBy(landlord))
+        }
+
+        @Test
+        fun `getLastModifiedBy returns the landlord's name without checking for a system operator when the landlord made the change`() {
+            whenever(mockLandlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)).thenReturn("landlord-user-id")
+
+            assertEquals(EntityLastModifiedBy.Landlord("Viewed Landlord"), landlordService.getLastModifiedBy(landlord))
+            verify(mockSystemOperatorService, never()).isSystemOperator(any())
+        }
+
+        @Test
+        fun `getLastModifiedBy returns the landlord's name when no user is recorded for the latest change`() {
+            whenever(mockLandlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)).thenReturn(null)
+
+            assertEquals(EntityLastModifiedBy.Landlord("Viewed Landlord"), landlordService.getLastModifiedBy(landlord))
+        }
+    }
+
+    @Nested
+    inner class UpdateSystemOperatorNotesTests {
+        @Test
+        fun `updateSystemOperatorNotes saves the notes on the landlord`() {
+            val landlord = createIndividualLandlord()
+            whenever(mockLandlordRepository.findById(landlord.id)).thenReturn(Optional.of(landlord))
+
+            landlordService.updateSystemOperatorNotes(landlord.id, "Changed email at landlord's request", landlord.getMostRecentlyUpdated())
+
+            assertEquals("Changed email at landlord's request", landlord.systemOperatorNotes)
+            verify(mockLandlordRepository).save(landlord)
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["", "   ", "\n\t"])
+        fun `updateSystemOperatorNotes stores blank notes as null`(notes: String) {
+            val landlord = createIndividualLandlord()
+            landlord.updateSystemOperatorNotes("Existing notes")
+            whenever(mockLandlordRepository.findById(landlord.id)).thenReturn(Optional.of(landlord))
+
+            landlordService.updateSystemOperatorNotes(landlord.id, notes, landlord.getMostRecentlyUpdated())
+
+            assertNull(landlord.systemOperatorNotes)
+        }
+
+        @Test
+        fun `updateSystemOperatorNotes throws an UpdateConflictException if the landlord has been updated since the journey started`() {
+            val landlord = createIndividualLandlord()
+            whenever(mockLandlordRepository.findById(landlord.id)).thenReturn(Optional.of(landlord))
+
+            assertThrows<UpdateConflictException> {
+                landlordService.updateSystemOperatorNotes(landlord.id, "notes", landlord.getMostRecentlyUpdated().minusSeconds(60))
+            }
+            verify(mockLandlordRepository, never()).save(any())
+        }
+
+        @Test
+        fun `updateSystemOperatorNotes is annotated with @Transactional`() {
+            assertTrue(landlordService::updateSystemOperatorNotes.hasAnnotation<Transactional>())
+        }
     }
 
     companion object {

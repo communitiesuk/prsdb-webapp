@@ -30,7 +30,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.constants.ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION_EMAIL
+import uk.gov.communities.prsdb.webapp.constants.ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION
 import uk.gov.communities.prsdb.webapp.constants.ORGANISATIONAL_LANDLORD_INVITATION_LIFETIME_IN_DAYS
 import uk.gov.communities.prsdb.webapp.constants.ORGANISATIONAL_LANDLORD_INVITATION_TOKEN_WITH_JOURNEY_IDS
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordInvitationStatus
@@ -110,27 +110,27 @@ class OrganisationalLandlordInvitationServiceTests {
     }
 
     @Test
-    fun `storeAcceptedInvitationEmailInSession records the submitted email`() {
+    fun `storeInvitationAcceptedInSession records that an invitation was accepted`() {
         // Act
-        invitationService.storeAcceptedInvitationEmailInSession("invitee@example.com")
+        invitationService.storeInvitationAcceptedInSession()
 
         // Assert
-        verify(mockHttpSession).setAttribute(ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION_EMAIL, "invitee@example.com")
+        verify(mockHttpSession).setAttribute(ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION, true)
     }
 
     @Test
-    fun `getAcceptedInvitationEmailFromSession returns null without an accepted invitation`() {
+    fun `isAcceptedInvitationInSession returns false without an accepted invitation`() {
         // Act & Assert
-        assertNull(invitationService.getAcceptedInvitationEmailFromSession())
+        assertFalse(invitationService.isAcceptedInvitationInSession())
     }
 
     @Test
-    fun `getAcceptedInvitationEmailFromSession returns the saved email`() {
+    fun `isAcceptedInvitationInSession returns true when an invitation was accepted`() {
         // Arrange
-        whenever(mockHttpSession.getAttribute(ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION_EMAIL)).thenReturn("invitee@example.com")
+        whenever(mockHttpSession.getAttribute(ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION)).thenReturn(true)
 
         // Act & Assert
-        assertEquals("invitee@example.com", invitationService.getAcceptedInvitationEmailFromSession())
+        assertTrue(invitationService.isAcceptedInvitationInSession())
     }
 
     @Test

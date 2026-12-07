@@ -36,7 +36,6 @@ class UpdateNameJourneyFactory(
                 nextStep { journey.completeNameUpdateStep }
                 withAdditionalContentProperties {
                     mapOf(
-                        "fieldSetHeading" to "forms.update.name.fieldSetHeading",
                         "submitButtonText" to "forms.buttons.confirmAndSubmitUpdate",
                         "submitButton" to "transactionSubmitButton",
                         "showWarning" to true,

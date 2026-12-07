@@ -5,7 +5,6 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyD
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyDetailsNotificationBannerViewModel.NotificationMessage
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData.Companion.statusDerivingService
-import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -323,7 +322,7 @@ class NotificationBannerViewModelServiceTests {
         fun `returns missing banner when occupied property has provide-later certs`() {
             val propertyCompliance =
                 PropertyComplianceBuilder()
-                    .withOccupiedPropertyOwnership(LocalDate.now().minusDays(7))
+                    .withOccupiedPropertyOwnership()
                     .withGasSafetyCertProvideLater()
                     .withElectricalSafetyCertProvideLater()
                     .withEpcProvideLater()

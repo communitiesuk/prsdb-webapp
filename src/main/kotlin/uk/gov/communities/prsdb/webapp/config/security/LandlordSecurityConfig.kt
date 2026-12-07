@@ -17,6 +17,7 @@ import org.springframework.security.web.context.SecurityContextRepository
 import org.springframework.security.web.csrf.CsrfTokenRepository
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
+import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
 import uk.gov.communities.prsdb.webapp.config.filters.ActingAsLandlordRedirectFilter
 import uk.gov.communities.prsdb.webapp.config.filters.InvalidCoreIdentityFilter
 import uk.gov.communities.prsdb.webapp.config.filters.OauthTokenSecondaryValidatingFilter
@@ -26,9 +27,7 @@ import uk.gov.communities.prsdb.webapp.constants.OneLoginClaimKeys
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrRejectJointLandlordInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrRejectJointLandlordInvitationController.Companion.INVITATION_REJECTED_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrganisationalLandlordUserInvitationController
-import uk.gov.communities.prsdb.webapp.controllers.BetaFeedbackController
 import uk.gov.communities.prsdb.webapp.controllers.LandlordPrivacyNoticeController
-import uk.gov.communities.prsdb.webapp.controllers.PasscodeEntryController
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController
 import uk.gov.communities.prsdb.webapp.journeys.acceptOrRejectJointLandlordInvitation.steps.AcceptOrRejectStep
 import uk.gov.communities.prsdb.webapp.journeys.acceptOrRejectJointLandlordInvitation.steps.InviteUnavailableStep
@@ -46,6 +45,7 @@ class LandlordSecurityConfig(
     val securityContextRepository: SecurityContextRepository,
     val userRolesService: UserRolesService,
     private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
+    private val externalHttpClientConfig: ExternalHttpClientConfig,
 ) {
     @Bean
     @Order(3)
@@ -59,15 +59,9 @@ class LandlordSecurityConfig(
                 requests
                     .requestMatchers(RegisterLandlordController.LANDLORD_REGISTRATION_ROUTE)
                     .permitAll()
-                    .requestMatchers(PasscodeEntryController.PASSCODE_ENTRY_ROUTE)
-                    .permitAll()
-                    .requestMatchers(PasscodeEntryController.INVALID_PASSCODE_ROUTE)
-                    .permitAll()
                     .requestMatchers(RegisterLandlordController.LANDLORD_REGISTRATION_START_PAGE_ROUTE)
                     .permitAll()
                     .requestMatchers(LandlordPrivacyNoticeController.LANDLORD_PRIVACY_NOTICE_ROUTE)
-                    .permitAll()
-                    .requestMatchers("${BetaFeedbackController.LANDLORD_FEEDBACK_URL}/**")
                     .permitAll()
                     .requestMatchers(AcceptOrRejectJointLandlordInvitationController.ACCEPT_OR_REJECT_JOINT_LANDLORD_INVITATION_ROUTE)
                     .permitAll()
@@ -134,6 +128,7 @@ class LandlordSecurityConfig(
                     userInfo.oidcUserService(landlordOidcUserService())
                 }
             }.csrf { }
+            .applySecurityHeaders()
             .addFilterAfter(
                 OauthTokenSecondaryValidatingFilter(
                     ::doesTokenContainAnyIdVerificationClaims,
@@ -194,7 +189,7 @@ class LandlordSecurityConfig(
     }
 
     fun landlordOidcUserService(): OAuth2UserService<OidcUserRequest, OidcUser> =
-        UserServiceFactory.create(userRolesService::getLandlordRolesForSubjectId)
+        UserServiceFactory.create(userRolesService::getLandlordRolesForSubjectId, externalHttpClientConfig)
 
     @Bean
     fun csrfTokenRepository(): CsrfTokenRepository = HttpSessionCsrfTokenRepository()

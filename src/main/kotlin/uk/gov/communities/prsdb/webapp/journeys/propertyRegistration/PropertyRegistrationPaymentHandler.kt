@@ -19,6 +19,9 @@ class PropertyRegistrationPaymentHandler(
     override fun createPayment(quote: PropertyPaymentQuote) =
         paymentService.createPropertyRegistrationPayment(state.journeyId, state.loggedInLandlordEmailAtStartOfJourney, quote)
 
+    override fun createMotoPayment(quote: PropertyPaymentQuote) =
+        paymentService.createPropertyRegistrationMotoPayment(state.journeyId, state.loggedInLandlordEmailAtStartOfJourney, quote)
+
     override fun getStoredPaymentStatus(paymentReference: String) =
         paymentService.getStoredPropertyRegistrationPaymentStatus(state.journeyId, paymentReference)
 

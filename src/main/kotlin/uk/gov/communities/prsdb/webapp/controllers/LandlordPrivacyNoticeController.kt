@@ -11,10 +11,15 @@ import uk.gov.communities.prsdb.webapp.constants.INFORMATION_COMMISSIONERS_OFFIC
 import uk.gov.communities.prsdb.webapp.constants.INFORMATION_COMMISSIONERS_OFFICE_URL_FOR_THE_PUBLIC
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PRIVACY_NOTICE_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.LandlordPrivacyNoticeController.Companion.LANDLORD_PRIVACY_NOTICE_ROUTE
 
 @PrsdbController
-@RequestMapping(LANDLORD_PRIVACY_NOTICE_ROUTE, "/$PRIVACY_NOTICE_PATH_SEGMENT")
+@RequestMapping(
+    LANDLORD_PRIVACY_NOTICE_ROUTE,
+    "/$PRIVACY_NOTICE_PATH_SEGMENT",
+    "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_PRIVACY_NOTICE_ROUTE",
+)
 class LandlordPrivacyNoticeController {
     @GetMapping
     fun getPrivacyNoticePage(model: Model): String {

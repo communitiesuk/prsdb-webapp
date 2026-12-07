@@ -5,7 +5,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
 import java.time.LocalDate
 
 data class EpcDetailsDataModel(
-    val certificateUrl: String?,
+    val certificateNumber: String?,
     val expiryDate: LocalDate?,
     val energyRating: String?,
     val tenancyStartedBeforeExpiry: Boolean?,

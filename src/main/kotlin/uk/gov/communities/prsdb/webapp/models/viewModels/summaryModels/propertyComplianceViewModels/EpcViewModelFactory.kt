@@ -72,7 +72,7 @@ class EpcViewModelFactory(
     fun fromEntity(propertyCompliance: PropertyCompliance): List<SummaryListRowViewModel> =
         mutableListOf<SummaryListRowViewModel>()
             .apply {
-                if (propertyCompliance.epcExemptionReason != null) {
+                if (propertyCompliance.hasEpcExemption) {
                     addRow(
                         key = "propertyDetails.complianceInformation.energyPerformance.hasEpc",
                         value = "commonText.no",
@@ -90,7 +90,7 @@ class EpcViewModelFactory(
 
                 val status = getStatus(propertyCompliance)
 
-                if (!propertyCompliance.hasEpcUrl) {
+                if (!propertyCompliance.hasEpcNumber) {
                     addRow(
                         key = "propertyDetails.complianceInformation.energyPerformance.hasEpc",
                         value = getMissingCertValue(status, propertyCompliance),
@@ -128,7 +128,7 @@ class EpcViewModelFactory(
                 )
                 addRow(
                     key = "propertyDetails.complianceInformation.energyPerformance.certificateNumber",
-                    value = propertyCompliance.epcUrl!!.substringAfterLast("/"),
+                    value = propertyCompliance.epcNumber,
                 )
             }.toList()
 
@@ -152,7 +152,7 @@ private val PropertyCompliance.isEpcNonExpiredButLowRating: Boolean
     get() = isEpcExpired != true && isEpcRatingLow == true
 
 private val PropertyCompliance.hasNoEpcAndNotProvidingLater: Boolean
-    get() = !hasEpcUrl && !hasEpcExemption && epcProvideLater != true
+    get() = !hasEpcNumber && !hasEpcExemption && epcProvideLater != true
 
 private val PropertyCompliance.shouldShowCouncilWillSeeEpcInset: Boolean
     get() =

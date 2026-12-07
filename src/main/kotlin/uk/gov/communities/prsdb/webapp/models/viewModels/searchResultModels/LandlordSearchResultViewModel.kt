@@ -11,7 +11,7 @@ data class LandlordSearchResultViewModel(
     val name: String,
     val registrationNumber: String,
     val contactAddress: String,
-    val email: String,
+    val email: String?,
     val phoneNumber: String,
     val recordLink: String,
     val propertyCount: Int,
@@ -20,6 +20,7 @@ data class LandlordSearchResultViewModel(
         fun fromDataModel(
             dataModel: LandlordSearchResultDataModel,
             currentUrlKey: Int? = null,
+            isSystemOperatorView: Boolean = false,
         ) = LandlordSearchResultViewModel(
             id = dataModel.id,
             name = dataModel.name,
@@ -29,9 +30,11 @@ data class LandlordSearchResultViewModel(
             phoneNumber = dataModel.phoneNumber,
             propertyCount = dataModel.propertyCount.toInt(),
             recordLink =
-                LandlordDetailsController
-                    .getLandlordDetailsForLocalCouncilUserPath(dataModel.id)
-                    .overrideBackLinkForUrl(currentUrlKey),
+                if (isSystemOperatorView) {
+                    LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(dataModel.id)
+                } else {
+                    LandlordDetailsController.getLandlordDetailsForLocalCouncilUserPath(dataModel.id)
+                }.overrideBackLinkForUrl(currentUrlKey),
         )
     }
 }
