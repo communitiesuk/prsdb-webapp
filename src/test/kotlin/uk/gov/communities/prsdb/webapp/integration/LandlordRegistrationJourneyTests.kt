@@ -1145,7 +1145,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
                             dateOfBirth = kotlinx.datetime.LocalDate(1990, 7, 20),
                             addressInUk = true,
                             addressSearchPostcode = "EG1 2AA",
-                            addressSearchHouseNameOrNumber = "1",
+                            addressSearchHouseNameOrNumber = "2",
                             selectedAddress = MANUAL_ADDRESS_CHOSEN,
                             manualAddressLineOne = "123 Main Street",
                             manualTownOrCity = "Bristol",
