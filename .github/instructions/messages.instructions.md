@@ -12,6 +12,9 @@ Message files are YAML files in `src/main/resources/messages/`, organised by fea
 
 Spring Boot auto-loads all YAML files from this directory.
 
+The service is English only. There are no Welsh (or other locale) message files, so there's nothing to translate when
+adding or removing keys.
+
 ## Filename-Based Key Prefixing
 
 The custom `YamlMessageSource` automatically prefixes all message keys with the YAML filename, **except** for
