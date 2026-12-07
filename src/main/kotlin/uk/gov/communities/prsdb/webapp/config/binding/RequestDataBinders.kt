@@ -43,9 +43,11 @@ private fun rejectingUnbindableRequestData(applyPropertyValues: () -> Unit) {
     }
 }
 
-private fun badRequest(cause: Exception) =
-    ResponseStatusException(
+private fun badRequest(cause: Exception): ResponseStatusException {
+    println("Request data could not be bound: ${cause.message}")
+    return ResponseStatusException(
         HttpStatus.BAD_REQUEST,
         "Request data could not be bound: ${cause.message}",
         cause,
     )
+}
