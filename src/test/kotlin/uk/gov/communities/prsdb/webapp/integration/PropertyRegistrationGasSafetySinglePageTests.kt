@@ -142,6 +142,16 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
     @Nested
     inner class UploadGasCertStepTests {
         @Test
+        fun `Submitting a multipart body that ends inside the CSRF part headers returns a 400 error`() {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+            val truncatedCsrfPartHeaders = "--$BOUNDARY\r\nContent-Disposition: form-data; name=\"_csrf\""
+
+            val response = uploadPage.submitRawMultipartBody(BOUNDARY, truncatedCsrfPartHeaders)
+
+            assertEquals(400, response.status())
+        }
+
+        @Test
         fun `Submitting a multipart body that ends inside the CSRF part returns a 400 error`() {
             val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
 
