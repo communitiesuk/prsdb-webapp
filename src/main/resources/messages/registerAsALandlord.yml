@@ -98,24 +98,18 @@ privacyNotice:
   checkbox:
     error:
       missing: You must confirm you have read the privacy notice to continue
-  heading: Your data privacy
+  heading: How we use your data
   paragraph:
-    one:
-      beforeLink: Read the full
-      linkText: private beta privacy notice (opens in new tab)
+    one: When you register with the service, we’ll use and store your information in line with the landlord privacy notice.
+    two: Your local council may use the information you submit for enforcement. They may contact you about your registration.
+    three:
+      beforeLink: Read the
+      linkText: landlord privacy notice (opens in new tab)
       afterLink: .
-    two: Your account will be automatically deleted after this private beta.
-  providingDetails:
-    heading: Entering data during the private beta
-    paragraph:
-      one: Use your real name, date of birth and contact details.
-      two: Enter real property details if you can. This will help to test the service.
-      three: "You can enter dummy property details if you prefer, but it helps us if these are still realistic. You can ignore any warnings about providing false information \u2014 these do not apply during private beta."
-      four: Councils will see any information you submit, but it will never be used for enforcement.
   checkBox:
-    heading: Confirm you have read the privacy notice
-    label: I confirm I have read the privacy notice for this private beta
-  oneLoginInset: "When you continue, you\u2019ll be asked to prove your identity using your GOV.UK One Login."
+    heading: Confirm you have read the landlord privacy notice
+    label: I confirm I have read the landlord privacy notice
+  oneLoginInset: When you continue, you’ll be asked to prove your identity using your GOV.UK One Login.
 landlordType:
   fieldSetHeading: Are you registering as an individual or an organisation?
   partnership:

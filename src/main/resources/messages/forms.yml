@@ -89,8 +89,7 @@ orgCharityRegisteredWith:
       missing: Select the charity commission your organisation is registered with or ‘None of these’
 email:
   fieldSetHeading: What is your email address?
-  fieldSetHint: We’ll use this to send you information and updates.
-  label: Enter your email address
+  fieldSetHint: We’ll use this to send you information and updates
   error:
     missing: Enter a valid email address to continue. An email is required for contact purposes.
     invalidFormat: Enter an email address in the right format
@@ -99,8 +98,7 @@ orgEmail:
   fieldSetHint: We’ll send notifications about your landlord and property registrations to this email address
 name:
   fieldSetHeading: What is your full name?
-  fieldSetHint: Enter your name as it’s written on your passport or driving licence.
-  label: Full name
+  fieldSetHint: Enter your name as it’s written on your passport or driving licence
   error:
     missing: You must enter your full name
 orgName:
@@ -382,12 +380,7 @@ update:
     emailAddress: Email address
     pageTitle: Check your contact email answers
   email:
-    heading: Update your email address
-    body: We’ll use this to send you information and updates.
     insetText: This will not change any email addresses we show to councils on your property registrations. Check your registrations are correct after making this update.
-    fieldSetHeading: What is your updated email address?
-  name:
-    fieldSetHeading: Update your full name
   phoneNumber:
     fieldSetHeading: What is your updated phone number?
   dateOfBirth:

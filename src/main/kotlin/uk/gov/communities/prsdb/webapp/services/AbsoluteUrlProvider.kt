@@ -10,6 +10,7 @@ import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrRejectJointLandlordInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrganisationalLandlordUserInvitationController
+import uk.gov.communities.prsdb.webapp.controllers.CrossSiteEntryController
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController
 import uk.gov.communities.prsdb.webapp.controllers.LandlordPrivacyNoticeController
 import uk.gov.communities.prsdb.webapp.controllers.LettingAgentPropertyDetailsController
@@ -107,6 +108,13 @@ class AbsoluteUrlProvider(
             ).queryParam(JourneyIdProvider.PARAMETER_NAME, journeyId)
             .queryParam(PaymentReferenceParameterService.PARAMETER_NAME, paymentReference)
             .build()
+            .toUri()
+
+    fun buildCrossSiteEntryUri(destination: URI): URI =
+        UriComponentsBuilder
+            .fromUri(destination)
+            .replacePath("${CrossSiteEntryController.CROSS_SITE_ENTRY_ROUTE}${destination.rawPath}")
+            .build(true)
             .toUri()
 
     fun buildComplianceInformationUri(propertyOwnershipId: Long): URI {

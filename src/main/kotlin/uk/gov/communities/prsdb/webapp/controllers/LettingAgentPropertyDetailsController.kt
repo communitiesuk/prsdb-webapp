@@ -18,6 +18,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.LettingAg
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyDetailsViewType
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.propertyComplianceViewModels.PropertyComplianceViewModelFactory
 import uk.gov.communities.prsdb.webapp.services.LettingAgentAccessService
+import uk.gov.communities.prsdb.webapp.services.PageViewAuditService
 import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import java.util.UUID
@@ -30,6 +31,7 @@ class LettingAgentPropertyDetailsController(
     private val propertyComplianceService: PropertyComplianceService,
     private val propertyComplianceViewModelFactory: PropertyComplianceViewModelFactory,
     private val messageSource: MessageSource,
+    private val pageViewAuditService: PageViewAuditService,
 ) {
     @GetMapping
     fun getLettingAgentPropertyDetails(
@@ -53,6 +55,8 @@ class LettingAgentPropertyDetailsController(
             propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnership.id)
                 ?: throw PrsdbWebException("Property ownership ${propertyOwnership.id} does not have a compliance record")
         val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
+
+        pageViewAuditService.recordLettingAgentView(propertyOwnership.id, lettingAgentAccess.id)
 
         model.addAttribute(
             "propertyDetails",
