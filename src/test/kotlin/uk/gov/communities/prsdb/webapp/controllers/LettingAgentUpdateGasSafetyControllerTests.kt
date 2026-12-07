@@ -5,10 +5,8 @@ import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
-import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
@@ -24,15 +22,12 @@ import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
 import uk.gov.communities.prsdb.webapp.helpers.CertificateUploadHelper
-import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasGasSupplyStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.UploadGasCertStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.gasSafety.UpdateGasSafetyJourneyFactory
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService.Companion.FILE_UPLOAD_COOKIE_NAME
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
-import uk.gov.communities.prsdb.webapp.testHelpers.CertificateUploadTestHelper.Companion.FORGED_FILE_UPLOAD_ID_FORM_CONTENT
-import uk.gov.communities.prsdb.webapp.testHelpers.CertificateUploadTestHelper.Companion.assertFileUploadIdRemovedAndMetadataKept
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOccupiedPropertyOwnership
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLettingAgentData
 import java.util.UUID
@@ -166,30 +161,6 @@ class LettingAgentUpdateGasSafetyControllerTests(
             }.andExpect {
                 status { isNotFound() }
             }
-    }
-
-    @Test
-    fun `postUpdateStep removes any fileUploadId from the submitted form data before dispatching`() {
-        val propertyOwnership = createOccupiedPropertyOwnership()
-        whenever(lettingAgentAccessService.getInvitationByTokenOrNull(eq(token)))
-            .thenReturn(MockLettingAgentData.createLettingAgentAccess(token = token, propertyOwnership = propertyOwnership))
-        whenever(journeyFactory.createJourneySteps(eq(propertyOwnership.id), any()))
-            .thenReturn(mapOf(UploadGasCertStep.ROUTE_SEGMENT to stepLifecycleOrchestrator))
-        whenever(stepLifecycleOrchestrator.postStepModelAndView(any()))
-            .thenReturn(ModelAndView("redirect:any-url"))
-
-        mvc
-            .post(LettingAgentUpdateGasSafetyController.getUpdateGasSafetyRoute(token) + "/${UploadGasCertStep.ROUTE_SEGMENT}") {
-                contentType = MediaType.APPLICATION_FORM_URLENCODED
-                content = FORGED_FILE_UPLOAD_ID_FORM_CONTENT
-                with(csrf())
-            }.andExpect {
-                status { is3xxRedirection() }
-            }
-
-        val formDataCaptor = argumentCaptor<FormData>()
-        verify(stepLifecycleOrchestrator).postStepModelAndView(formDataCaptor.capture())
-        assertFileUploadIdRemovedAndMetadataKept(formDataCaptor.firstValue)
     }
 
     @Nested

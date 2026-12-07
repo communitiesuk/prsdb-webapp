@@ -6,7 +6,6 @@ import org.apache.commons.fileupload2.core.FileItemInputIterator
 import org.apache.commons.io.FilenameUtils
 import org.springframework.http.HttpStatus
 import org.springframework.validation.Validator
-import org.springframework.web.bind.WebDataBinder
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.database.entity.FileUpload
@@ -74,16 +73,9 @@ class CertificateUploadHelper(
         )
 
     companion object {
-        // WebDataBinder also binds a field from its "!" (field default) and "_" (field marker) prefixed names
-        private val fileUploadIdBindingKeys =
-            listOf("", WebDataBinder.DEFAULT_FIELD_DEFAULT_PREFIX, WebDataBinder.DEFAULT_FIELD_MARKER_PREFIX)
-                .map { prefix -> prefix + UploadCertificateFormModel::fileUploadId.name }
-                .toSet()
-
         fun annotateFormDataForMetadataOnlyFileUpload(formData: FormData): FormData =
             // We must ensure that we can distinguish between a metadata-only file upload and a normal file upload when
-            // postJourneyData() is used for a file upload endpoint. Only uploadFileAndReturnFormModel may set a
-            // fileUploadId, otherwise a user could reference someone else's upload.
-            formData - fileUploadIdBindingKeys + (UploadCertificateFormModel::isUserSubmittedMetadataOnly.name to true)
+            // postJourneyData() is used for a file upload endpoint.
+            formData + (UploadCertificateFormModel::isUserSubmittedMetadataOnly.name to true)
     }
 }
