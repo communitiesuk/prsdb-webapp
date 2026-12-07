@@ -3,13 +3,16 @@ package uk.gov.communities.prsdb.webapp.journeyMap.server
 import org.springframework.jdbc.core.JdbcTemplate
 
 // A property registration in progress is also saved to the database, and its payment is taken against that record, so
-// restoring a session after the seed data was reset brings back the rows the reset removed
+// restoring a session after the seed data was reset brings back the rows the reset removed. Payments to reactivate a
+// property are taken against the property, so they are brought back too
 class SavedJourneyRecords(
     private val states: List<Map<String, Any?>>,
     private val incompleteProperties: List<Map<String, Any?>>,
     private val payments: List<Map<String, Any?>>,
+    private val propertyPayments: List<Map<String, Any?>>,
 ) {
     fun restoreMissing(jdbcTemplate: JdbcTemplate) {
+        propertyPayments.forEach { insert(jdbcTemplate, "payment", it) }
         states.filterNot { exists(jdbcTemplate, it) }.forEach { state ->
             val row = state - "id" + ("reminder_email_sent_id" to null)
             val columns = row.keys.toList()
@@ -58,6 +61,7 @@ class SavedJourneyRecords(
                 jdbcTemplate.queryForList("SELECT * FROM saved_journey_state"),
                 jdbcTemplate.queryForList("SELECT * FROM landlord_incomplete_properties"),
                 jdbcTemplate.queryForList("SELECT * FROM payment WHERE $PAYMENT_STATE_ID IS NOT NULL"),
+                jdbcTemplate.queryForList("SELECT * FROM payment WHERE associated_property_id IS NOT NULL"),
             )
     }
 }

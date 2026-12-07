@@ -73,10 +73,11 @@ class ExplorationRecorder(
         introspection: IntrospectionResponse,
         fromChangeFlow: Boolean = false,
     ) {
-        val newSteps = introspection.steps.filter { it.id !in stepsById }
+        val structure = introspection.copy(steps = introspection.steps.filterNot { JourneyMapRegistry.isRetired(it.stepConfigClass) })
+        val newSteps = structure.steps.filter { it.id !in stepsById }
         if (fromChangeFlow) changeFlowSteps += newSteps.map { it.id }
         if (structures.isEmpty() || newSteps.isNotEmpty()) {
-            structures += introspection
+            structures += structure
             newSteps.forEach { stepsById[it.id] = it }
         }
     }

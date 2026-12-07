@@ -9,6 +9,7 @@ import uk.gov.communities.prsdb.webapp.controllers.CancelJointLandlordInvitation
 import uk.gov.communities.prsdb.webapp.controllers.CancelLettingAgentDelegationController
 import uk.gov.communities.prsdb.webapp.controllers.CancelOrganisationalLandlordInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.ChangeOrgTeamMemberAccessLevelController
+import uk.gov.communities.prsdb.webapp.controllers.DeactivatePropertyController
 import uk.gov.communities.prsdb.webapp.controllers.DelegateToLettingAgentController
 import uk.gov.communities.prsdb.webapp.controllers.DeregisterLandlordController
 import uk.gov.communities.prsdb.webapp.controllers.DeregisterOrganisationalLandlordController
@@ -30,6 +31,7 @@ import uk.gov.communities.prsdb.webapp.controllers.LandlordUpdateTenancyDetailsC
 import uk.gov.communities.prsdb.webapp.controllers.LeavePropertyController
 import uk.gov.communities.prsdb.webapp.controllers.LettingAgentInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController
+import uk.gov.communities.prsdb.webapp.controllers.ReactivatePropertyController
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLocalCouncilUserController
 import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController
@@ -62,6 +64,7 @@ import uk.gov.communities.prsdb.webapp.journeyMap.discovery.SeededAddress
 
 object JourneyDescriptors {
     private const val PROPERTY_OWNERSHIP_ID = 1L
+    private const val INACTIVE_PROPERTY_ID = 52L
     private const val LOCAL_SEED = "data-local.sql"
     private const val PROPERTY_WITHOUT_LETTING_AGENT_ID = 4L
     private const val PROPERTY_WITH_PENDING_INVITATIONS_ID = 13L
@@ -359,6 +362,34 @@ object JourneyDescriptors {
                 "Remove a property's letting agent",
                 CancelLettingAgentDelegationController.getRemoveLettingAgentBasePath(PROPERTY_OWNERSHIP_ID),
                 PROPERTY_OWNERSHIP_ID,
+            ),
+            propertyJourney(
+                "deactivateProperty",
+                "Deactivate a property",
+                DeactivatePropertyController.getPropertyDeactivationBasePath(PROPERTY_OWNERSHIP_ID),
+                PROPERTY_OWNERSHIP_ID,
+                startingPoints =
+                    listOf(
+                        StartingPoint(
+                            "Property has a pending joint landlord invitation",
+                            listOf(LOCAL_SEED, "journey-map/seeds/pending-invitation.sql"),
+                        ),
+                        StartingPoint("Property has joint landlords", listOf(LOCAL_SEED, "journey-map/seeds/joint-landlord.sql")),
+                    ),
+            ),
+            propertyJourney(
+                "reactivateProperty",
+                "Reactivate a property",
+                ReactivatePropertyController.getPropertyReactivationBasePath(INACTIVE_PROPERTY_ID),
+                INACTIVE_PROPERTY_ID,
+                startingPoints =
+                    listOf(
+                        StartingPoint("Payment is due", listOf(LOCAL_SEED, "journey-map/seeds/inactive-property-payment-due.sql")),
+                        StartingPoint(
+                            "Address has been registered again",
+                            listOf(LOCAL_SEED, "journey-map/seeds/inactive-property-registered-again.sql"),
+                        ),
+                    ),
             ),
             // The property details page needs a compliance record, which this seed's joint property does not have
             JourneyDescriptor(

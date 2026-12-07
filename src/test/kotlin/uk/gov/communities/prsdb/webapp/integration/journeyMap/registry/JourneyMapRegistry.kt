@@ -12,6 +12,7 @@ import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.RemoveGovBodyMemberStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.AnyLandlordsInvited
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.ConfirmRemoveFreeholderStepConfig
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicExpiryDateStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EpcLookupByUprnStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FindYourEpcStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HasAnyFreeholdersStepConfig
@@ -27,8 +28,11 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.House
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HouseholdStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.LicensingTypeMode
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.LicensingTypeStepConfig
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PropertyOccupiedCheckStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.shared.AnyMembers
 import uk.gov.communities.prsdb.webapp.journeys.shared.IdentityVerificationStatus
+import uk.gov.communities.prsdb.webapp.journeys.shared.YesOrNo
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentOutcome
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentStatusCheckStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentSummaryStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.CheckLandlordIdentityVerifiedStepConfig
@@ -52,6 +56,12 @@ class Exemption(
     val journey: String?,
     val stepConfig: KClass<*>,
     val mode: String,
+    val reason: String,
+)
+
+// A step only reached with a feature flag off, which is left off the maps
+class RetiredStep(
+    val stepConfig: KClass<*>,
     val reason: String,
 )
 
@@ -107,7 +117,7 @@ object JourneyMapRegistry {
         doAnswer { invocation ->
             val payment = invocation.callRealMethod() as GovUkPayPayment
             payment.copy(state = GovUkPayPaymentState(status, finished = status in GovUkPayPaymentStatus.FINISHED_STATUSES))
-        }.whenever(harness.govUkPayClient).getPayment(any())
+        }.whenever(harness.govUkPayClient).getPayment(any(), any())
     }
 
     val scenarios =
@@ -170,6 +180,7 @@ object JourneyMapRegistry {
                         ScenarioOption("Payment completed") { reset(it.govUkPayClient) },
                         ScenarioOption("Payment still processing") { reportPaymentStatus(it, GovUkPayPaymentStatus.CREATED) },
                         ScenarioOption("Payment failed") { reportPaymentStatus(it, GovUkPayPaymentStatus.FAILED) },
+                        ScenarioOption("Payment cancelled") { reportPaymentStatus(it, GovUkPayPaymentStatus.CANCELLED) },
                     ),
             ),
         )
@@ -224,6 +235,18 @@ object JourneyMapRegistry {
                 mode = AnyMembers.NO_MEMBERS.name,
                 reason = "Properties whose ownership type needs freeholder records always have at least one",
             ),
+            Exemption(
+                journey = "reactivateProperty",
+                stepConfig = PropertyOccupiedCheckStepConfig::class,
+                mode = YesOrNo.NO.name,
+                reason = "Compliance details are only asked for when reactivating an occupied property",
+            ),
+            Exemption(
+                journey = null,
+                stepConfig = PaymentStatusCheckStepConfig::class,
+                mode = PaymentOutcome.QUOTE_EXPIRED.name,
+                reason = "Only happens when the fee changes between starting and finishing a payment, such as at midnight",
+            ),
         ) + provideLaterExemptions() + verifiedIdentityExemptions()
 
     private fun verifiedIdentityExemptions() =
@@ -236,7 +259,7 @@ object JourneyMapRegistry {
             )
         }
 
-    // Updating a property's details does not offer providing them later, so the update journeys never produce these outcomes
+    // Updating or reactivating a property does not offer providing details later, so those journeys never produce these outcomes
     private fun provideLaterExemptions(): List<Exemption> {
         val reason = "Providing this later is only offered when registering a property"
         return listOf(
@@ -246,6 +269,11 @@ object JourneyMapRegistry {
             Triple("updateLicensing", LicensingTypeStepConfig::class, LicensingTypeMode.PROVIDE_LATER.name),
             Triple("updateHouseholdsAndTenants", HouseholdStepConfig::class, HouseholdMode.PROVIDE_THIS_LATER.name),
             Triple("updateTenancyDetails", HouseholdStepConfig::class, HouseholdMode.PROVIDE_THIS_LATER.name),
+            Triple("reactivateProperty", HasElectricalCertStepConfig::class, HasElectricalCertMode.PROVIDE_THIS_LATER.name),
+            Triple("reactivateProperty", HasGasSupplyStepConfig::class, HasGasSupplyMode.PROVIDE_LATER.name),
+            Triple("reactivateProperty", HasEpcStepConfig::class, HasEpcMode.PROVIDE_LATER.name),
+            Triple("reactivateProperty", LicensingTypeStepConfig::class, LicensingTypeMode.PROVIDE_LATER.name),
+            Triple("reactivateProperty", HouseholdStepConfig::class, HouseholdMode.PROVIDE_THIS_LATER.name),
         ).map { (journey, stepConfig, mode) -> Exemption(journey, stepConfig, mode, reason) }
     }
 
@@ -265,4 +293,9 @@ object JourneyMapRegistry {
     ) = exemptions.firstOrNull {
         (it.journey == null || it.journey == journey) && it.stepConfig.simpleName == stepConfig && it.mode == mode
     }
+
+    val retiredSteps =
+        listOf(RetiredStep(EicExpiryDateStepConfig::class, "Replaced by the EIC issue date page while the EIC issue date flag is on"))
+
+    fun isRetired(stepConfig: String?) = retiredSteps.any { it.stepConfig.simpleName == stepConfig }
 }
