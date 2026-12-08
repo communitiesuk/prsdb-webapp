@@ -470,7 +470,8 @@ class MetricsControllerTests(
                     string(
                         containsString(
                             "Payment metrics count payments started in the reporting period, including payments taken over the phone. " +
-                                "Failed payments do not include payments cancelled by the service.",
+                                "Failed payments include payments the user abandoned or cancelled, as well as declined payments. " +
+                                "They do not include payments cancelled by the service.",
                         ),
                     )
                 }

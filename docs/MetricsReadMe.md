@@ -11,17 +11,19 @@ The system operator metrics page (`/system-operator/metrics`) shows a single sum
 - **Cost metrics** — account-wide AWS costs from Cost Explorer (`CostExplorerMetricsService`), described
   below. Cost per transaction combines the Cost Explorer cost with the Plausible transaction count.
 - **Infrastructure metrics** — from Amazon CloudWatch (`CloudWatchMetricsService`), described below.
+- **Payment metrics** — payment counts and amounts from the `payment` table (`PaymentMetricsService`),
+  described below.
 
 The page (`MetricsController`) shows no rows until the operator submits a **reporting period** (From/To
-dates); on submit, five metric queries are run for that period and their results are rendered as one
+dates); on submit, six metric queries are run for that period and their results are rendered as one
 combined summary list (`getMetricRows`). Counts are formatted as integers, durations via
-`MetricsDurationHelper`, rates/utilisations as `0.00%`, and ElastiCache ECPU consumption as a numeric
-`0.00` count. Any value that is missing — or whose upstream call failed — renders as **"No data"**
+`MetricsDurationHelper`, rates/utilisations as `0.00%`, ElastiCache ECPU consumption as a numeric
+`0.00` count, and payment amounts as `£0.00`. Any value that is missing — or whose upstream call failed — renders as **"No data"**
 rather than erroring the page. Row labels come from `messages/metrics.yml` (`metrics.rows.*`).
 
 ## Dashboard rows
 
-The summary list contains 19 rows, in display order:
+The summary list contains 23 rows, in display order:
 
 | # | Dashboard label | Source | Derivation |
 |---|-----------------|--------|------------|
@@ -44,6 +46,10 @@ The summary list contains 19 rows, in display order:
 | 17 | Total number of transactions | Plausible (`PlausibleMetricsService.getTransactionCounts`) | See [Transaction counts](#transaction-counts). |
 | 18 | Total AWS cost | Cost Explorer (`CostExplorerMetricsService`) | Account-wide daily `UnblendedCost` summed for the selected period. |
 | 19 | Cost per transaction | Cost Explorer and Plausible (`CostExplorerMetricsService`, `PlausibleMetricsService.getTransactionCounts`) | Total AWS cost ÷ total transactions; **No data** when the transaction count is zero. |
+| 20 | Number of successful payments | Database (`PaymentMetricsService`) | Payments started in the period with status `SUCCEEDED`. See [Payment metrics](#payment-metrics). |
+| 21 | Number of failed payments | Database (`PaymentMetricsService`) | Payments started in the period with status `FAILED`, including abandoned payments. See below. |
+| 22 | Total value of successful payments | Database (`PaymentMetricsService`) | Sum of the amounts of the successful payments; `£0.00` when there are none. |
+| 23 | Average successful payment amount | Database (`PaymentMetricsService`) | Mean amount of the successful payments; **No data** when there are none. |
 
 > **Completion rates** use visitors for landlord and local council user registration but page views for
 > property registration, because a single landlord may register multiple properties. This is surfaced on
@@ -238,3 +244,32 @@ exactly one bean is active at a time:
 
 The local stub does not confirm that Cost Explorer is enabled or populated in any environment; the AWS
 client is used only in deployed (non-`local`) environments.
+
+## Payment metrics
+
+The payment rows come from our `payment` table (`PaymentMetricsService`). They count payments whose
+`paymentCreatedAt` (when the landlord started the payment) is in the reporting period, and combine online
+payments with payments taken over the phone (MOTO). How the counts are worked out is surfaced on the page
+via `metrics.paymentsExplanation`.
+
+Each payment is counted by its stored `PaymentStatus`:
+
+| Status | Counted as | Meaning |
+|--------|------------|---------|
+| `SUCCEEDED` | Successful | The payment was taken and the registration or reactivation it paid for was applied. |
+| `FAILED` | Failed | GOV.UK Pay reports the payment as failed: the card was declined, the payment provider errored, the user cancelled on the GOV.UK Pay page, or the user abandoned the payment. |
+| `CANCELLED` | Not counted | Cancelled by our service, e.g. because the user started a newer payment or their changes were rejected. |
+| `MANUAL_INTERVENTION` | Not counted | The payment may have been taken but not applied, and needs support to resolve it. |
+| `CREATED`, `CANCELLING` | Not counted | The payment is still in progress or being cancelled. |
+
+> **Most failed payments are likely to be abandoned ones.** When a user leaves the GOV.UK Pay page
+> without paying, the payment stays `CREATED`. GOV.UK Pay expires it after 90 minutes. The payment
+> reconciliation job (`PaymentReconciliationService.reconcilePayments`) marks it `CANCELLING` once it is
+> older than `ABANDONED_PAYMENT_AGE_IN_HOURS`, but its cancel request fails because the payment has
+> already expired. A later run reads the expired payment's status from GOV.UK Pay and stores it as
+> `FAILED`. We don't store GOV.UK Pay's failure code, so abandoned payments can't be told apart from
+> declined ones.
+
+The total value is the sum of the successful payments' amounts (`£0.00` when there are none), and the
+average is their mean amount (**No data** when there are none). Amounts are pro-rated, so they vary by
+payment.
