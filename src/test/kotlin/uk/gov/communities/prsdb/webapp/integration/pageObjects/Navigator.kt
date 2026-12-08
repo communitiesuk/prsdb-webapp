@@ -2156,6 +2156,14 @@ class Navigator(
         return createValidPage(page, CookiesPage::class)
     }
 
+    fun goToCookiesPageWithReferrerPath(referrerPath: String): CookiesPage {
+        page.navigate(
+            "http://localhost:$port$COOKIES_ROUTE",
+            Page.NavigateOptions().setReferer("http://localhost:$port$referrerPath"),
+        )
+        return createValidPage(page, CookiesPage::class)
+    }
+
     fun navigate(path: String): Response? = page.navigate("http://localhost:$port$path")
 
     private fun navigateToLandlordRegistrationJourneyStep(stepRouteSegment: String) {
