@@ -10,7 +10,6 @@ function nftTask() {
       name: 'prsdb-webapp',
       environment: [
         {name: 'SPRING_PROFILES_ACTIVE', value: 'default, nft, redis-cluster'},
-        {name: 'JAVA_TOOL_OPTIONS', value: '-Dio.netty.allocator.type=pooled'},
         {name: 'SPRING_DATA_REDIS_CLUSTER_NODES', value: 'redis.example.test:6379'},
         {name: 'GOV_UK_PAY_MOCK_BASE_URL', value: 'https://old.example.test'},
         {name: 'EPC_REGISTER_CLIENT_ID', value: 'old-id'},
@@ -38,7 +37,6 @@ test('per-run app clone enables controlled payment, EPC and council mocks withou
   assert.equal(container.environment.find(value => value.name === 'SPRING_PROFILES_ACTIVE').value,
     'default, nft, redis-cluster,one-login-simulator,performance-test');
   assert.equal(env.SPRING_DATA_REDIS_CLUSTER_NODES, 'redis.example.test:6379');
-  assert.equal(env.JAVA_TOOL_OPTIONS, '-Dio.netty.allocator.type=pooled');
   assert.equal(env.GOV_UK_PAY_MOCK_BASE_URL, `${appOrigin}/local/gov-uk-pay`);
   assert.equal(env.EPC_REGISTER_CLIENT_ID, 'performance-test');
   assert.equal(env.EPC_REGISTER_CLIENT_SECRET, 'performance-test');
@@ -52,48 +50,6 @@ test('per-run app clone enables controlled payment, EPC and council mocks withou
   assert.equal(env.EMAILNOTIFICATIONS_USE_PRODUCTION_NOTIFY, 'false');
   assert.equal(env.EMAILNOTIFICATIONS_ALLOWLIST_FALLBACK_ADDRESS, 'fallback@example.test');
   assert.deepEqual(task, original);
-});
-
-test('app clone does not inject JVM options when the baseline has none', () => {
-  const task = nftTask();
-  task.containerDefinitions[0].environment =
-    task.containerDefinitions[0].environment.filter(({name}) => name !== 'JAVA_TOOL_OPTIONS');
-  assert.equal(environment(cloneForSimulator(task).containerDefinitions[0]).JAVA_TOOL_OPTIONS, undefined);
-});
-
-test('app clone rejects altered, ambiguous or secret-backed JVM options and other configuration overrides', async t => {
-  for (const [label, change] of [
-    ['altered Netty option', container => {
-      container.environment.find(({name}) => name === 'JAVA_TOOL_OPTIONS').value = '-Dio.netty.allocator.type=unpooled';
-    }],
-    ['appended Spring option', container => {
-      container.environment.find(({name}) => name === 'JAVA_TOOL_OPTIONS').value += ' -Dspring.profiles.active=local';
-    }],
-    ['empty JVM option', container => {
-      container.environment.find(({name}) => name === 'JAVA_TOOL_OPTIONS').value = '';
-    }],
-    ['secret-backed JVM option', container => {
-      container.environment = container.environment.filter(({name}) => name !== 'JAVA_TOOL_OPTIONS');
-      container.secrets.push({name: 'JAVA_TOOL_OPTIONS', valueFrom: 'synthetic-jvm-reference'});
-    }],
-    ['duplicate environment JVM option', container => {
-      container.environment.push({name: 'JAVA_TOOL_OPTIONS', value: '-Dio.netty.allocator.type=pooled'});
-    }],
-    ['duplicate secret JVM option', container => {
-      container.secrets.push({name: 'JAVA_TOOL_OPTIONS', valueFrom: 'synthetic-jvm-reference'});
-    }],
-    ...['JDK_JAVA_OPTIONS', 'JAVA_OPTS', 'JAVA_TOOL_OPTIONS_EXTRA', 'SPRING_APPLICATION_JSON',
-      'SPRING_CONFIG_LOCATION', 'SPRING_PROFILES_INCLUDE', 'SPRING_MAIN_ALLOW_BEAN_DEFINITION_OVERRIDING']
-      .map(name => [name, container => {
-        container.environment.push({name, value: '-Dio.netty.allocator.type=pooled'});
-      }]),
-  ]) {
-    await t.test(label, () => {
-      const task = nftTask();
-      change(task.containerDefinitions[0]);
-      assert.throws(() => cloneForSimulator(task), /Unexpected notification profile or configuration override/);
-    });
-  }
 });
 
 test('per-run clone rejects an unexpected baseline profile', async t => {

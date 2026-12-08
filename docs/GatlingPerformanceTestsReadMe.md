@@ -230,8 +230,6 @@ The temporary app keeps `one-login-simulator,performance-test` and its primary e
 stubs. No One Login configuration or OAuth auto-configuration is changed.
 Both clones inherit the existing `EMAILNOTIFICATIONS_APIKEY` secret reference and other Notify
 configuration unchanged; no dummy key, key value or new secret name is inserted.
-The app alone may retain exactly `JAVA_TOOL_OPTIONS=-Dio.netty.allocator.type=pooled` from its baseline.
-Other JVM-option values, secret-backed JVM options and all worker JVM-option overrides remain rejected.
 
 **The NFT Notify secret must contain a Notify TEST API key, including after recovery.** This is the
 primary protection against real delivery for worker notification calls and queued mail handled by

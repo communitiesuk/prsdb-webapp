@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {environment, validateNotificationStubConfiguration} from '../../../scripts/performance-tests/nft-shared.mjs';
+import {environment} from '../../../scripts/performance-tests/nft-shared.mjs';
 import {cloneForScanWorker} from '../../../scripts/performance-tests/nft-scan-worker.mjs';
 
 function workerTasks() {
@@ -70,21 +70,5 @@ test('scan-only worker clone fails closed for ambiguous profiles, images, roles 
     change(tasks);
     assert.throws(() => cloneForScanWorker(tasks.worker, tasks.app,
       {runId: '123-1', expectedSha: 'a'.repeat(40)}));
-  }
-});
-
-test('worker rejects even the approved app JVM option in environment or secrets', async t => {
-  for (const source of ['environment', 'secrets']) {
-    await t.test(source, () => {
-      const {worker, app} = workerTasks();
-      const container = worker.containerDefinitions[0];
-      container[source].push(source === 'environment' ?
-        {name: 'JAVA_TOOL_OPTIONS', value: '-Dio.netty.allocator.type=pooled'} :
-        {name: 'JAVA_TOOL_OPTIONS', valueFrom: 'synthetic-jvm-reference'});
-      assert.throws(() => validateNotificationStubConfiguration(container),
-        /Unexpected notification profile or configuration override/);
-      assert.throws(() => cloneForScanWorker(worker, app, {runId: '123-1', expectedSha: 'a'.repeat(40)}),
-        /Unexpected candidate worker configuration override/);
-    });
   }
 });

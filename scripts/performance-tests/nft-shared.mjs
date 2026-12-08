@@ -68,12 +68,8 @@ export function validateNotificationStubConfiguration(container) {
   requireCondition(!container.command?.length && !container.entryPoint?.length && !container.environmentFiles?.length,
     'Notification stubs require an unmodified application entrypoint');
   const names = [...(container.environment ?? []), ...(container.secrets ?? [])].map(({name}) => name);
-  const approvedAppJvmOption = container.name === 'prsdb-webapp' &&
-    (container.environment ?? []).some(({name, value}) =>
-      name === 'JAVA_TOOL_OPTIONS' && value === '-Dio.netty.allocator.type=pooled');
   requireCondition(new Set(names).size === names.length &&
-    !names.some(name => /^(SPRING_APPLICATION_JSON|SPRING_CONFIG_|SPRING_PROFILES_(?!ACTIVE)|SPRING_MAIN_|JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|JAVA_OPTS)/.test(name) &&
-      !(name === 'JAVA_TOOL_OPTIONS' && approvedAppJvmOption)),
+    !names.some(name => /^(SPRING_APPLICATION_JSON|SPRING_CONFIG_|SPRING_PROFILES_(?!ACTIVE)|SPRING_MAIN_|JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|JAVA_OPTS)/.test(name)),
     'Unexpected notification profile or configuration override');
 }
 
