@@ -25,8 +25,8 @@ cardholderDetails:
   button: Go to payment
   error:
     lastNameMissing: Enter the cardholder’s last name
-    firstNameTooLong: First name must be 100 characters or less
-    lastNameTooLong: Last name must be 100 characters or less
+    firstNameTooLong: First name must be 100 characters or fewer
+    lastNameTooLong: Last name must be 100 characters or fewer
 processing:
   heading: Your payment is processing
   js:
