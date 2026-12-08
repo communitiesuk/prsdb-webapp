@@ -518,6 +518,7 @@ class LandlordService(
                 individualUpdateConfirmationSender.sendEmail(
                     email,
                     IndividualLandlordUpdateConfirmation(
+                        landlordName = landlord.name,
                         registrationNumber =
                             RegistrationNumberDataModel
                                 .fromRegistrationNumber(landlord.registrationNumber)
