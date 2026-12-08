@@ -14,13 +14,10 @@ function nftTask() {
         {name: 'GOV_UK_PAY_MOCK_BASE_URL', value: 'https://old.example.test'},
         {name: 'EPC_REGISTER_CLIENT_ID', value: 'old-id'},
         {name: 'PERFORMANCE_TEST_INTERNAL_ACCESS_PUBLIC_ORIGIN', value: 'https://old.example.test'},
-        {name: 'EMAILNOTIFICATIONS_USE_PRODUCTION_NOTIFY', value: 'false'},
-        {name: 'EMAILNOTIFICATIONS_ALLOWLIST_FALLBACK_ADDRESS', value: 'fallback@example.test'},
       ],
       secrets: [
         {name: 'EPC_REGISTER_CLIENT_SECRET', valueFrom: 'secret-reference'},
         {name: 'PERFORMANCE_TEST_INTERNAL_ACCESS_PUBLIC_ORIGIN', valueFrom: 'old-origin-reference'},
-        {name: 'EMAILNOTIFICATIONS_APIKEY', valueFrom: 'nft-notify-reference'},
       ],
     }],
   };
@@ -44,11 +41,6 @@ test('per-run app clone enables controlled payment, EPC and council mocks withou
     'Council callback origin was not replaced by the approved NFT origin');
   assert.equal(container.secrets.some(value => value.name === 'EPC_REGISTER_CLIENT_SECRET'), false);
   assert.equal(container.secrets.some(value => value.name === 'PERFORMANCE_TEST_INTERNAL_ACCESS_PUBLIC_ORIGIN'), false);
-  assert.deepEqual(container.secrets.find(value => value.name === 'EMAILNOTIFICATIONS_APIKEY'),
-    original.containerDefinitions[0].secrets.find(value => value.name === 'EMAILNOTIFICATIONS_APIKEY'));
-  assert.equal(env.EMAILNOTIFICATIONS_APIKEY, undefined);
-  assert.equal(env.EMAILNOTIFICATIONS_USE_PRODUCTION_NOTIFY, 'false');
-  assert.equal(env.EMAILNOTIFICATIONS_ALLOWLIST_FALLBACK_ADDRESS, 'fallback@example.test');
   assert.deepEqual(task, original);
 });
 

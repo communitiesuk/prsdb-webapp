@@ -15,9 +15,6 @@ function workerTasks() {
         {name: 'RDS_USERNAME', value: 'nft-user'},
         {name: 'AWS_QUARANTINE_BUCKET', value: 'prsdb-quarantine-nft'},
         {name: 'S3_SAFE_BUCKET_KEY', value: 'prsdb-uploaded-files-nft'},
-        {name: 'EMAIL_QUEUE_NAME', value: 'nft-prsdb-email-queue'},
-        {name: 'EMAILNOTIFICATIONS_USE_PRODUCTION_NOTIFY', value: 'false'},
-        {name: 'EMAILNOTIFICATIONS_ALLOWLIST_FALLBACK_ADDRESS', value: 'fallback@example.test'},
       ],
       secrets: [{name: 'RDS_PASSWORD', valueFrom: 'nft-password'}],
     }],
@@ -34,27 +31,20 @@ function workerTasks() {
   return {app, worker};
 }
 
-test('notification and scan clone consumes emails through stubs and inherits the Notify TEST-key reference unchanged', () => {
+test('scan-only clone preserves baseline and worker roles but uses the exact candidate image', () => {
   const {app, worker} = workerTasks();
-  worker.containerDefinitions[0].secrets.push({name: 'EMAILNOTIFICATIONS_APIKEY', valueFrom: 'nft-notify-reference'});
   const original = structuredClone(worker);
   const copy = cloneForScanWorker(worker, app, {runId: '123-1', expectedSha: 'a'.repeat(40)});
   assert.equal(copy.family, 'prsdb-async-worker-nft-performance-123-1');
   assert.equal(copy.containerDefinitions[0].image, app.containerDefinitions[0].image);
-  assert.equal(environment(copy.containerDefinitions[0]).SPRING_PROFILES_ACTIVE,
-    'web-server-deactivated,email-worker,scan-result-worker,nft,one-login-simulator');
+  assert.equal(environment(copy.containerDefinitions[0]).SPRING_PROFILES_ACTIVE, 'web-server-deactivated,scan-result-worker,nft');
   assert.equal(environment(copy.containerDefinitions[0]).SCAN_RESULT_QUEUE_NAME, 'nft-prsdb-scan-result-queue');
-  assert.equal(environment(copy.containerDefinitions[0]).EMAIL_QUEUE_NAME, 'nft-prsdb-email-queue');
-  assert.equal(environment(copy.containerDefinitions[0]).EMAILNOTIFICATIONS_USE_PRODUCTION_NOTIFY, 'false');
-  assert.equal(environment(copy.containerDefinitions[0]).EMAILNOTIFICATIONS_ALLOWLIST_FALLBACK_ADDRESS, 'fallback@example.test');
-  assert.equal(environment(copy.containerDefinitions[0]).EMAILNOTIFICATIONS_APIKEY, undefined);
-  assert.deepEqual(copy.containerDefinitions[0].secrets, original.containerDefinitions[0].secrets);
   assert.equal(copy.taskRoleArn, original.taskRoleArn);
   assert.equal(copy.taskDefinitionArn, undefined);
   assert.deepEqual(worker, original);
 });
 
-test('stub worker clone fails closed for ambiguous profiles, images, roles and database destinations', () => {
+test('scan-only clone fails closed for ambiguous profiles, images, roles and database destinations', () => {
   for (const change of [
     ({worker}) => { worker.containerDefinitions[0].environment[0].value = 'local,email-worker'; },
     ({worker}) => { worker.taskRoleArn = 'unapproved-role'; },
@@ -62,8 +52,6 @@ test('stub worker clone fails closed for ambiguous profiles, images, roles and d
     ({worker}) => { worker.containerDefinitions[0].command = ['override']; },
     ({worker}) => { worker.containerDefinitions[0].environment.find(value => value.name === 'RDS_URL').value = 'different-db'; },
     ({worker}) => { worker.containerDefinitions[0].environment.push({name: 'SCAN_RESULT_QUEUE_NAME', value: 'production-queue'}); },
-    ({worker}) => { worker.containerDefinitions[0].environment.find(value => value.name === 'EMAIL_QUEUE_NAME').value = 'production-queue'; },
-    ({worker}) => { worker.containerDefinitions[0].environment.push({name: 'EMAIL_QUEUE_LISTENER_AUTO_STARTUP', value: 'false'}); },
   ]) {
     const tasks = workerTasks();
     change(tasks);

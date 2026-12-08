@@ -1,9 +1,8 @@
-import {account, environment, region, registrationCopy, requireCondition, validateNotificationStubConfiguration} from './nft-shared.mjs';
+import {account, environment, region, registrationCopy, requireCondition} from './nft-shared.mjs';
 
 export const scanQueueName = 'nft-prsdb-scan-result-queue';
 export const scanQueueUrl = `https://sqs.${region}.amazonaws.com/${account}/${scanQueueName}`;
 export const scanQueueArn = `arn:aws:sqs:${region}:${account}:${scanQueueName}`;
-const emailQueueName = 'nft-prsdb-email-queue';
 
 export function cloneForScanWorker(task, appTask, {runId, expectedSha}) {
   requireCondition(/^\d+-\d+$/.test(runId ?? '') && /^[a-f0-9]{40}$/.test(expectedSha ?? ''),
@@ -28,12 +27,11 @@ export function cloneForScanWorker(task, appTask, {runId, expectedSha}) {
     app.image.endsWith(`-${expectedSha}`), 'Candidate worker image is not the deployed candidate');
   const names = [...(worker.environment ?? []), ...(worker.secrets ?? [])].map(value => value.name);
   requireCondition(new Set(names).size === names.length &&
-    !names.some(name => /^(SPRING_|SCAN_RESULT_|EMAIL_QUEUE_|AWS_ENDPOINT_URL)/.test(name) &&
-      !['SPRING_PROFILES_ACTIVE', 'SCAN_RESULT_QUEUE_NAME', 'EMAIL_QUEUE_NAME'].includes(name)) &&
+    !names.some(name => /^(SPRING_|SCAN_RESULT_|AWS_ENDPOINT_URL)/.test(name) &&
+      !['SPRING_PROFILES_ACTIVE', 'SCAN_RESULT_QUEUE_NAME'].includes(name)) &&
     !names.some(name => ['JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', 'JAVA_OPTS'].includes(name)) &&
-    !(worker.secrets ?? []).some(value => ['SPRING_PROFILES_ACTIVE', 'SCAN_RESULT_QUEUE_NAME', 'EMAIL_QUEUE_NAME'].includes(value.name)) &&
-    (!workerEnv.SCAN_RESULT_QUEUE_NAME || workerEnv.SCAN_RESULT_QUEUE_NAME === scanQueueName) &&
-    workerEnv.EMAIL_QUEUE_NAME === emailQueueName,
+    !(worker.secrets ?? []).some(value => ['SPRING_PROFILES_ACTIVE', 'SCAN_RESULT_QUEUE_NAME'].includes(value.name)) &&
+    (!workerEnv.SCAN_RESULT_QUEUE_NAME || workerEnv.SCAN_RESULT_QUEUE_NAME === scanQueueName),
   'Unexpected candidate worker configuration override');
   for (const name of ['RDS_URL', 'RDS_USERNAME', 'AWS_QUARANTINE_BUCKET', 'S3_SAFE_BUCKET_KEY']) {
     requireCondition(appEnv[name] && workerEnv[name] === appEnv[name], 'Candidate worker destination mismatch');
@@ -49,9 +47,8 @@ export function cloneForScanWorker(task, appTask, {runId, expectedSha}) {
   container.environment = container.environment.filter(value =>
     !['SPRING_PROFILES_ACTIVE', 'SCAN_RESULT_QUEUE_NAME'].includes(value.name));
   container.environment.push(
-    {name: 'SPRING_PROFILES_ACTIVE', value: 'web-server-deactivated,email-worker,scan-result-worker,nft,one-login-simulator'},
+    {name: 'SPRING_PROFILES_ACTIVE', value: 'web-server-deactivated,scan-result-worker,nft'},
     {name: 'SCAN_RESULT_QUEUE_NAME', value: scanQueueName},
   );
-  validateNotificationStubConfiguration(container);
   return copy;
 }

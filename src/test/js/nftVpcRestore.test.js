@@ -8,7 +8,6 @@ import {test} from 'node:test';
 import {cleanupNftEnvironment, maintenanceRecoveryRequired, resolveRestoreTaskDefinition, restoreAsyncWorker, restoreInVpc, startNftApp, stopNftWriters, stopRestoreTask} from '../../../scripts/performance-tests/nft-vpc-restore.mjs';
 import {restoreEnvironment} from '../../../scripts/performance-tests/nft-restore.mjs';
 import * as lifecycle from '../../../scripts/performance-tests/nft-vpc-restore.mjs';
-import {cloneForSimulator} from '../../../scripts/performance-tests/nft-shared.mjs';
 
 const prefix = 'arn:aws:ecs:eu-west-2:448120078528:';
 const appArn = `${prefix}task-definition/prsdb-webapp-nft:95`;
@@ -177,14 +176,10 @@ function dependencies(overrides = {}) {
         }};
         return {taskDefinition: managedRestoreDefinition(3)};
       }
-      if (operation === 'get-queue-attributes') {
-        assert.equal(input.QueueUrl, 'https://sqs.eu-west-2.amazonaws.com/448120078528/nft-prsdb-scan-result-queue',
-          'The harness must not require email queue or DLQ attribute permissions');
-        return {Attributes: {
-          QueueArn: `${prefix.replace(':ecs:', ':sqs:')}nft-prsdb-scan-result-queue`,
-          ApproximateNumberOfMessages: '0', ApproximateNumberOfMessagesNotVisible: '0', ApproximateNumberOfMessagesDelayed: '0',
-        }};
-      }
+      if (operation === 'get-queue-attributes') return {Attributes: {
+        QueueArn: `${prefix.replace(':ecs:', ':sqs:')}nft-prsdb-scan-result-queue`,
+        ApproximateNumberOfMessages: '0', ApproximateNumberOfMessagesNotVisible: '0', ApproximateNumberOfMessagesDelayed: '0',
+      }};
       if (operation === 'list-task-definitions') return {taskDefinitionArns: []};
       if (operation === 'run-task') return {tasks: [{taskArn}]};
       if (operation === 'describe-tasks') {
@@ -918,7 +913,6 @@ async function candidateDependencies({baselineCount = 1, loseSwitch = false, los
   const env = [
     {name: 'RDS_URL', value: 'jdbc:postgresql://nft-db/database'}, {name: 'RDS_USERNAME', value: 'nft-user'},
     {name: 'AWS_QUARANTINE_BUCKET', value: 'prsdb-quarantine-nft'}, {name: 'S3_SAFE_BUCKET_KEY', value: 'prsdb-uploaded-files-nft'},
-    {name: 'EMAIL_QUEUE_NAME', value: 'nft-prsdb-email-queue'},
   ];
   const definition = worker => ({
     taskDefinitionArn: worker ? asyncArn : appArn, family: worker ? 'prsdb-async-worker-nft' : 'prsdb-webapp-nft',
@@ -927,9 +921,8 @@ async function candidateDependencies({baselineCount = 1, loseSwitch = false, los
     containerDefinitions: [{
       name: worker ? 'prsdb-async-worker' : 'prsdb-webapp', essential: true,
       image: appImage,
-      environment: [...env, {name: 'SPRING_PROFILES_ACTIVE', value: worker ? 'web-server-deactivated,email-worker,nft' : 'default,nft,redis-cluster'}],
-      secrets: [{name: 'RDS_PASSWORD', valueFrom: 'nft-password'},
-        {name: 'EMAILNOTIFICATIONS_APIKEY', valueFrom: 'nft-notify-reference'}],
+      environment: [...env, {name: 'SPRING_PROFILES_ACTIVE', value: worker ? 'web-server-deactivated,email-worker,nft' : 'default,nft'}],
+      secrets: [{name: 'RDS_PASSWORD', valueFrom: 'nft-password'}],
     }],
   });
   deps.aws = async (service, operation, input = {}) => {
@@ -982,77 +975,6 @@ async function candidateDependencies({baselineCount = 1, loseSwitch = false, los
   return {...deps, candidateArn};
 }
 
-async function isolationDependencies() {
-  const workflowConfig = {...config, expectedSha: 'a'.repeat(40)};
-  const deps = await candidateDependencies({lifecycleConfig: workflowConfig});
-  await lifecycle.startAsyncWorker(workflowConfig, deps);
-  const original = deps.aws;
-  const temporaryArn = `${prefix}task-definition/prsdb-webapp-nft:96`;
-  const {taskDefinition: baseline} = await original('ecs', 'describe-task-definition', {taskDefinition: appArn});
-  const temporary = {...cloneForSimulator(baseline), taskDefinitionArn: temporaryArn, status: 'ACTIVE'};
-  deps.aws = async (service, operation, input = {}) => {
-    if (operation === 'describe-task-definition' && input.taskDefinition === temporaryArn) {
-      return {taskDefinition: structuredClone(temporary)};
-    }
-    if (operation === 'list-tasks' && input.family) return {taskArns: []};
-    const result = await original(service, operation, input);
-    if (operation === 'list-schedules') result.Schedules.forEach(schedule => { schedule.State = 'DISABLED'; });
-    if (operation === 'describe-services' && !input.services.includes('nft-async-worker')) {
-      Object.assign(result.services[0], {taskDefinition: temporaryArn,
-        deployments: [{taskDefinition: temporaryArn, rolloutState: 'COMPLETED'}]});
-    }
-    if (operation === 'describe-tasks' && input.tasks.includes('app-task')) {
-      result.tasks[0].taskDefinitionArn = temporaryArn;
-      result.tasks[0].containers[0].lastStatus = 'RUNNING';
-    }
-    return result;
-  };
-  return {...deps, workflowConfig, temporaryArn, readiness: {
-    marker: `PDJB-430:${config.runId}`, appSwitchAttempted: true, temporaryArn,
-    originalApp: {taskDefinition: appArn},
-  }};
-}
-
-test('pre-Gatling isolation proves live app and email/scan worker stubs and refuses task/profile drift', async t => {
-  const ready = await isolationDependencies();
-  await lifecycle.verifyPerformanceIsolation(ready.workflowConfig, ready.readiness, ready);
-  for (const failure of ['app-profile', 'worker-profile', 'app-notify-reference', 'worker-notify-reference',
-    'app-task-override', 'worker-task-override', 'worker-revision', 'worker-count', 'real-worker', 'schedule', 'missing-state']) {
-    await t.test(failure, async () => {
-      const deps = await isolationDependencies();
-      const original = deps.aws;
-      if (failure === 'missing-state') delete deps.state.asyncReady;
-      deps.aws = async (service, operation, input = {}) => {
-        const result = await original(service, operation, input);
-        const definition = result.taskDefinition;
-        const appDefinition = input.taskDefinition === deps.temporaryArn;
-        const workerDefinition = input.taskDefinition === deps.candidateArn;
-        if (operation === 'describe-task-definition' &&
-          ((failure === 'app-profile' && appDefinition) || (failure === 'worker-profile' && workerDefinition))) {
-          definition.containerDefinitions[0].environment.find(({name}) => name === 'SPRING_PROFILES_ACTIVE').value = 'nft';
-        }
-        if ((failure === 'app-notify-reference' && appDefinition) || (failure === 'worker-notify-reference' && workerDefinition)) {
-          definition.containerDefinitions[0].secrets.find(({name}) => name === 'EMAILNOTIFICATIONS_APIKEY').valueFrom = 'unrecorded-notify-reference';
-        }
-        if (operation === 'describe-tasks' && ((failure === 'app-task-override' && input.tasks.includes('app-task')) ||
-          (failure === 'worker-task-override' && input.tasks.includes('async-task')))) {
-          result.tasks[0].overrides = {containerOverrides: [{name: result.tasks[0].containers[0].name,
-            environment: [{name: 'SPRING_PROFILES_ACTIVE', value: 'email-worker,nft'}]}]};
-        }
-        if (operation === 'describe-services' && input.services.includes('nft-async-worker')) {
-          if (failure === 'worker-revision') result.services[0].taskDefinition = asyncArn;
-          if (failure === 'worker-count') result.services[0].desiredCount = 2;
-        }
-        if (failure === 'real-worker' && operation === 'list-tasks' && input.family) result.taskArns = ['real-worker'];
-        if (failure === 'schedule' && operation === 'list-schedules') result.Schedules[0].State = 'ENABLED';
-        return result;
-      };
-      await assert.rejects(lifecycle.verifyPerformanceIsolation(deps.workflowConfig, deps.readiness, deps),
-        /notification|stub|before Gatling/i);
-    });
-  }
-});
-
 test('candidate worker is ready throughout uploads, quiesces before recovery, and preserves an originally stopped baseline', async () => {
   const unpinnedConfig = {...config, expectedSha: 'a'.repeat(40)};
   delete unpinnedConfig.resetCompatibleTaskDefinition;
@@ -1078,24 +1000,6 @@ test('candidate worker is ready throughout uploads, quiesces before recovery, an
   assert.deepEqual(updates.at(-1)[1], {cluster: 'nft-app', service: 'nft-async-worker', desiredCount: 0});
   assert.deepEqual(deps.calls.filter(([op]) => op === 'deregister-task-definition'),
     [['deregister-task-definition', {taskDefinition: deps.candidateArn}]]);
-});
-
-test('failed or cancelled load recovers the exact original worker without email queue permissions, purging or redriving', async t => {
-  for (const cancelled of [false, true]) await t.test(cancelled ? 'cancelled' : 'failed', async () => {
-    const workflowConfig = {...config, expectedSha: 'a'.repeat(40)};
-    const deps = await candidateDependencies({lifecycleConfig: workflowConfig});
-    await lifecycle.startAsyncWorker(workflowConfig, deps);
-    if (cancelled) deps.signal = AbortSignal.abort(new Error('Controlled cancellation'));
-    await cleanupNftEnvironment(workflowConfig, async () => null, deps);
-    assert.equal(deps.state.asyncRetired, true);
-    markQaVerified(deps);
-    await restoreAsyncWorker({...workflowConfig, resetVerified: true}, deps);
-    assert.equal(deps.state.asyncRestored, true);
-    const revisions = deps.calls.filter(([op, input]) => op === 'update-service' &&
-      input.service === 'nft-async-worker' && input.taskDefinition);
-    assert.equal(revisions.at(-1)[1].taskDefinition, deps.state.originalAsync.taskDefinition);
-    assert.equal(deps.calls.some(([op]) => /purge|delete-message|receive-message|start-message-move/.test(op)), false);
-  });
 });
 
 test('lost candidate registration or service-switch responses retain sufficient private ownership for recovery', async t => {

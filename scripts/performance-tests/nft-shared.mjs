@@ -64,15 +64,6 @@ export function registrationCopy(task) {
   return copy;
 }
 
-export function validateNotificationStubConfiguration(container) {
-  requireCondition(!container.command?.length && !container.entryPoint?.length && !container.environmentFiles?.length,
-    'Notification stubs require an unmodified application entrypoint');
-  const names = [...(container.environment ?? []), ...(container.secrets ?? [])].map(({name}) => name);
-  requireCondition(new Set(names).size === names.length &&
-    !names.some(name => /^(SPRING_APPLICATION_JSON|SPRING_CONFIG_|SPRING_PROFILES_(?!ACTIVE)|SPRING_MAIN_|JAVA_TOOL_OPTIONS|JDK_JAVA_OPTIONS|JAVA_OPTS)/.test(name)),
-    'Unexpected notification profile or configuration override');
-}
-
 export function cloneForSimulator(task) {
   requireCondition(task.family === 'prsdb-webapp-nft', 'Unexpected app task family');
   const copy = registrationCopy(task);
@@ -92,7 +83,6 @@ export function cloneForSimulator(task) {
   container.environment = container.environment.filter(({name}) => !(name in overrides));
   container.secrets = (container.secrets ?? []).filter(({name}) => !(name in overrides));
   container.environment.push(...Object.entries(overrides).map(([name, value]) => ({name, value})));
-  validateNotificationStubConfiguration(container);
   return copy;
 }
 

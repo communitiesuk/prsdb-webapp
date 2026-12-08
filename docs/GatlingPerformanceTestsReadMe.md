@@ -213,43 +213,21 @@ download the private report. Do not attach checkpoints, raw logs or reports to p
 requests or artifacts. Raw Gatling logs are captured in mode-0600 runner-temporary files; private
 upload failure fails the job.
 
-### Notification isolation and scan-result worker gate
+### Scan-result worker gate
 
 The workflow records the original async task revision and desired count, including zero, and requires
 an active baseline revision. It stops actual worker tasks during database replacement. A nonempty or
-unverified scan-result queue blocks replacement. The harness scripts never purge, receive, redrive or
-delete messages and do not request email queue or email dead-letter queue attributes.
+unverified scan-result queue blocks replacement; the scripts do not purge, receive or delete messages.
 
 Before correctness and load stages, `start-async` clones the original worker task, retaining its roles
-and NFT destinations, enables `email-worker,scan-result-worker,nft,one-login-simulator` with
-`web-server-deactivated`, and pins the running candidate app's image digest. The simulator profile
-selects the primary email, SMS and letter stubs for enabled notification services (SMS services are
-web-only). Stubs are the primary control: the worker's email consumer consumes and drops performance
-emails while it runs, and the temporary app's notification paths also use stubs.
-Both clones inherit the existing `EMAILNOTIFICATIONS_APIKEY` secret reference and other Notify
-configuration unchanged; no dummy key, key value or new secret name is inserted.
-
-**The NFT Notify secret must contain a Notify TEST API key, including after recovery.** This is the
-backstop for any unexpected real-client invocation and queued mail handled by the original worker
-after a failed or cancelled run. The harness does not read the key value or verify its type; confirming
-the secret contains a TEST key is an operational prerequisite. Never substitute a live or team key
-while performance messages could remain.
-
-Every Gatling stage freshly verifies the owned app and worker task definitions, stub profiles,
-notification configuration, actual task digests and absence of container command/environment
-overrides. It also checks that no original-family worker is running or pending, all nine maintenance
-schedules remain disabled, and no scheduled writers are active. Profile/digest checks alone do not
-prove listener startup or scanning: an approved startup/upload canary remains necessary.
+and NFT destinations, enables only the scan-result worker profile and pins the running candidate app's
+image digest. It does not activate the web server or email consumer. The gate checks queue identity,
+ECS rollout and the actual worker task and image. These checks do not prove the real listener or
+scanning path works: an approved live upload canary remains necessary.
 
 Candidate ownership and partial failures are retained in the private worker checkpoint. Cleanup drains
-scan work and stops candidate tasks before restoring app configuration, restores the baseline worker
-revision at zero, and retires only an unreferenced run-owned candidate. Ambiguous ownership, unexpected
-service references or draining tasks block reset.
-Only after reset and application QA verification can the exact original worker revision/count restart;
-the nine maintenance schedules are restored after verified worker recovery. There is deliberately no
-email queue/DLQ drain barrier or additional email-queue IAM requirement. This route does not prove those
-queues are empty, and recovery may leave queued messages for the baseline worker using the TEST key.
-There is no automatic purge or redrive.
+and stops candidate tasks, restores the baseline revision at zero, and retires only an unreferenced
+run-owned candidate. Ambiguous ownership, unexpected service references or draining tasks block reset.
 The normal compatibility path requires the workflow/reset SHA to match the deployed app image and
 checks the app and worker images. An explicit differing `expected-app-sha` requires the compatibility
 task-definition variable (or legacy secret) and app-SHA variable; missing or mismatched evidence
