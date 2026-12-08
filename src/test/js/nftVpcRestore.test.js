@@ -1445,8 +1445,9 @@ test('workflow separates reusable classes from versioned recovery checkpoints an
   const stopApp = restore.indexOf('nft-vpc-restore.mjs stop');
   assert.ok(scheduleSnapshot >= 0 && scheduleSnapshot < scheduleCheckpoint && scheduleCheckpoint < schedulePause && schedulePause < stopApp);
   const reset = workflow.split('  reset-database:')[1].split('\n  restore-app-after-database-reset:')[0];
-  assert.match(reset, /needs: \[changes, restore-dataset, stop-writers-for-reset\]/);
-  assert.match(reset, /needs\.restore-dataset\.result == 'success'/);
+  assert.match(reset, /needs: \[changes, restore-dataset, stop-writers-for-reset, cleanup-database-sessions\]/);
+  assert.match(reset, /needs\.restore-dataset\.outputs\.migrations-verified == 'true'/);
+  assert.match(reset, /needs\.cleanup-database-sessions\.result == 'success'/);
   const scheduleRecovery = workflow.split('  restore-maintenance-schedules:')[1].split('\n  maintenance-recovery-required:')[0];
   assert.ok(scheduleRecovery.indexOf('restore-app-after-database-reset.result == \'success\'') < scheduleRecovery.indexOf('nft-vpc-restore.mjs restore-maintenance'));
   assert.ok(scheduleRecovery.indexOf('restore-async-after-database-reset.result == \'success\'') < scheduleRecovery.indexOf('nft-vpc-restore.mjs restore-maintenance'));
@@ -1767,7 +1768,103 @@ test('cleanup after a failed start leaves the stopped app at zero with autoscali
   assert.equal(maintenanceRecoveryRequired(deps.state), true);
 });
 
-test('cleanup re-suspends externally resumed scaling at min 0 with the app at zero, then refuses', async () => {
+test('stopping a previously restored app clears recovery proof before requesting shutdown', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  deps.state.restorePassed = true;
+  await startNftApp(deps);
+  deps.state.qaVerified = true;
+  await stopNftWriters(config, deps);
+  const updateIndex = deps.calls.findLastIndex(([operation, input]) =>
+    operation === 'update-service' && input.service === 'nft-app' && input.desiredCount === 0);
+  const checkpoint = deps.calls.slice(0, updateIndex).filter(([operation]) => operation === 'persist').at(-1)[1];
+  assert.equal(checkpoint.appRestored, false);
+  assert.equal(checkpoint.qaVerified, false);
+  assert.equal(maintenanceRecoveryRequired(checkpoint), true);
+});
+
+test('app start invalidates previous shutdown and QA proof before requesting a rollout', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  Object.assign(deps.state, {restorePassed: true, appRestored: true, qaVerified: true, writersStopped: true});
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) => {
+    if (operation === 'update-service' && input.service === 'nft-app') throw new Error('start response lost');
+    return original(service, operation, input);
+  };
+  await assert.rejects(startNftApp(deps), /start response lost/);
+  const checkpoint = deps.calls.filter(([operation]) => operation === 'persist').at(-1)[1];
+  assert.equal(checkpoint.writersStopped, false);
+  assert.equal(checkpoint.appRestored, false);
+  assert.equal(checkpoint.qaVerified, false);
+});
+
+test('failed startup requests zero desired tasks even when app task identity is unavailable', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  deps.state.restorePassed = true;
+  await startNftApp(deps);
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) =>
+    operation === 'list-tasks' && input.serviceName === 'nft-app'
+      ? {taskArns: []} : original(service, operation, input);
+  const queueChecks = deps.calls.filter(([operation]) => operation === 'get-queue-attributes').length;
+  await assert.rejects(stopNftWriters(config, deps), /Cannot identify NFT application tasks/);
+  assert.equal(appUpdates(deps).at(-1)[1].desiredCount, 0);
+  assert.ok(deps.calls.filter(([operation]) => operation === 'get-queue-attributes').length > queueChecks);
+  assert.equal(deps.state.appRestored, false);
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+});
+
+test('writer shutdown invalidates stale proof if app task lookup fails', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  Object.assign(deps.state, {restorePassed: true});
+  await startNftApp(deps);
+  deps.state.qaVerified = true;
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) => {
+    if (operation === 'list-tasks' && input.serviceName === 'nft-app') throw new Error('task lookup failed');
+    return original(service, operation, input);
+  };
+  await assert.rejects(stopNftWriters(config, deps), /task lookup failed/);
+  assert.equal(deps.state.appRestored, false);
+  assert.equal(deps.state.qaVerified, false);
+  assert.equal(deps.state.writersStopped, false);
+});
+
+test('failed QA recovery stops the app even if the async queue cannot be checked', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  deps.state.restorePassed = true;
+  await startNftApp(deps);
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) =>
+    operation === 'get-queue-attributes' ? Promise.reject(new Error('queue unavailable')) : original(service, operation, input);
+  await assert.rejects(stopNftWriters(config, deps), /queue unavailable/);
+  assert.equal(appUpdates(deps).at(-1)[1].desiredCount, 0);
+  assert.equal(deps.state.appRestored, false);
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+});
+
+test('writer shutdown preserves both failures when app and async recovery fail', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) => {
+    if (operation === 'list-tasks' && input.serviceName === 'nft-app') return {taskArns: []};
+    if (operation === 'get-queue-attributes') throw new Error('queue unavailable');
+    return original(service, operation, input);
+  };
+  await assert.rejects(stopNftWriters(config, deps), error => {
+    assert.ok(error instanceof AggregateError);
+    assert.equal(error.errors.length, 2);
+    return true;
+  });
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+});
+
+test('cleanup refuses externally changed scaling with the app at zero without registering or starting tasks', async () => {
   const deps = scaledAppDependencies();
   await stopNftWriters(config, deps);
   Object.assign(deps.scaling, appScaling(0, 15));
@@ -1776,44 +1873,8 @@ test('cleanup re-suspends externally resumed scaling at min 0 with the app at ze
 
   await assert.rejects(cleanupNftEnvironment(config, async () => null, deps), /changed outside this run/);
 
-  const added = scalingRegistrations(deps).slice(registrations);
-  assert.equal(added.length, 1);
-  assert.equal(added[0][1].MinCapacity, 0);
-  assert.deepEqual(deps.scaling, appScaling(0, 15, suspended));
-  assert.equal(appUpdates(deps).length, updates);
-  assert.deepEqual(deps.clamps, []);
-  assert.equal(deps.state.scalingChangedExternally, true);
-  assert.equal(maintenanceRecoveryRequired(deps.state), true);
-});
-
-test('cleanup re-suspends externally changed bounds at min 0 without moving a running app, then refuses', async () => {
-  const deps = scaledAppDependencies();
-  await stopNftWriters(config, deps);
-  deps.state.restorePassed = true;
-  await startNftApp(deps);
-  Object.assign(deps.scaling, appScaling(1, 10));
-  const updatesBefore = appUpdates(deps).length;
-  const registrations = scalingRegistrations(deps).length;
-
-  await assert.rejects(cleanupNftEnvironment(config, async () => null, deps), /changed outside this run/);
-
-  const [first] = scalingRegistrations(deps).slice(registrations);
-  assert.deepEqual([first[1].MinCapacity, first[1].MaxCapacity], [0, 15]);
-  assert.ok(appUpdates(deps).length >= updatesBefore);
-  assert.deepEqual(deps.clamps, []);
-  assert.equal(maintenanceRecoveryRequired(deps.state), true);
-});
-
-test('externally changed scaling is not re-registered when the app count is above the original max', async () => {
-  const deps = scaledAppDependencies();
-  await stopNftWriters(config, deps);
-  deps.setDesired(20);
-  Object.assign(deps.scaling, appScaling(2, 25));
-  const registrations = scalingRegistrations(deps).length;
-
-  await assert.rejects(cleanupNftEnvironment(config, async () => null, deps), /outside the autoscaling bounds/);
-
   assert.equal(scalingRegistrations(deps).length, registrations);
+  assert.equal(appUpdates(deps).length, updates);
   assert.deepEqual(deps.clamps, []);
   assert.equal(maintenanceRecoveryRequired(deps.state), true);
 });

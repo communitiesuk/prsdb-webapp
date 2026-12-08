@@ -14,6 +14,10 @@ on:
         description: Use an unseeded landlord subject to prove Gatling failure recovery
         type: boolean
         default: false
+      fail-seed-verification:
+        description: Fail after the seed checks to prove post-migration recovery
+        type: boolean
+        default: false
       restore-task-definition:
         description: Optional exact active restore worker revision (otherwise discover the active managed revision)
         type: string
@@ -48,7 +52,7 @@ jobs:
         id: changes
         env:
           GH_TOKEN: ${{ github.token }}
-          FORCE_READINESS: ${{ inputs.force == true || inputs.fail-smoke == true || inputs.fail-gatling == true }}
+          FORCE_READINESS: ${{ inputs.force == true || inputs.fail-smoke == true || inputs.fail-gatling == true || inputs.fail-seed-verification == true }}
         run: node scripts/performance-tests/nft-change-check.mjs
 
   compile-gatling:
@@ -88,6 +92,7 @@ jobs:
     outputs:
       restore-task-definition: ${{ steps.resolve_restore.outputs.task_definition }}
       recovery-required: ${{ steps.recovery_status.outputs.recovery_required }}
+      migrations-verified: ${{ steps.migration_status.outputs.verified }}
     environment: nft
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -174,6 +179,15 @@ jobs:
           NFT_SEED_PROPERTIES: ${{ vars.NFT_SEED_PROPERTIES }}
           NFT_SEED_INCOMPLETE_PROPERTIES: ${{ vars.NFT_SEED_INCOMPLETE_PROPERTIES }}
           NFT_LOAD_MINIMUM_FREE_ADDRESSES: ${{ vars.NFT_LOAD_MINIMUM_FREE_ADDRESSES }}
+          NFT_FAIL_SEED_VERIFICATION: ${{ inputs.fail-seed-verification == true }}
+      - name: Record same-run migration completion
+        id: migration_status
+        if: always()
+        run: |
+          receipt="$RUNNER_TEMP/nft-seed-migrations-validated"
+          if [[ -f "$receipt" ]] && [[ "$(cat "$receipt")" == "nft-run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}:${GITHUB_SHA}" ]]; then
+            echo 'verified=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Refresh credentials for private restore checkpoint
         if: always()
         uses: aws-actions/configure-aws-credentials@v6
@@ -1068,19 +1082,45 @@ jobs:
           NFT_RECOVERY_STATE_REQUIRED: 'true'
         run: node scripts/performance-tests/nft-vpc-restore.mjs report-recovery-status
 
-  reset-database:
-    name: Reset NFT database
+  cleanup-database-sessions:
+    name: Terminate owned database sessions before reset
     needs: [changes, restore-dataset, stop-writers-for-reset]
     if: >-
       always() && needs.changes.result == 'success' &&
       needs.changes.outputs.run == 'true' &&
-      needs.restore-dataset.result == 'success' &&
+      needs.restore-dataset.outputs.migrations-verified == 'true' &&
       needs.stop-writers-for-reset.result == 'success'
+    environment: nft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Reconnect and verify database session quiescence
+        uses: ./.github/actions/verify-nft-database
+        with:
+          mode: cleanup
+
+  reset-database:
+    name: Reset NFT database
+    needs: [changes, restore-dataset, stop-writers-for-reset, cleanup-database-sessions]
+    if: >-
+      always() && needs.changes.result == 'success' &&
+      needs.changes.outputs.run == 'true' &&
+      needs.restore-dataset.outputs.migrations-verified == 'true' &&
+      needs.stop-writers-for-reset.result == 'success' &&
+      needs.cleanup-database-sessions.result == 'success'
     uses: ./.github/workflows/reset-database.yml
     with:
       environment: nft
       aws-account-id: 448120078528
       checkout-ref: ${{ github.sha }}
+      skip-ecs-update: true
     permissions:
       contents: read
       id-token: write
@@ -1156,10 +1196,12 @@ jobs:
       - name: Select the latest validated recovery checkpoints from this run
         run: node scripts/performance-tests/nft-recovery-state.mjs select
       - name: Start NFT app and verify rollout and ALB health
+        id: start_recovered_app
         env:
           NFT_RESTORE_STATE_PATH: ${{ runner.temp }}/nft-restore-state.json
         run: node scripts/performance-tests/nft-vpc-restore.mjs start-after-reset
       - name: Verify the exact QA properties and required links
+        id: verify_recovered_qa
         uses: ./.github/actions/verify-nft-database
         with:
           mode: qa
@@ -1172,6 +1214,9 @@ jobs:
           role-session-name: nft-reset-checkpoint-${{ github.run_id }}
           aws-region: eu-west-2
           role-duration-seconds: 3600
+      - name: Stop app if recovery or QA verification failed
+        if: always() && steps.start_recovered_app.outcome != 'skipped' && steps.verify_recovered_qa.outcome != 'success' && steps.restore_orchestrator_credentials.outcome == 'success'
+        run: node scripts/performance-tests/nft-vpc-restore.mjs stop
       - name: Record successful QA verification in the private recovery state
         env:
           NFT_RESTORE_STATE_PATH: ${{ runner.temp }}/nft-restore-state.json
@@ -1221,11 +1266,12 @@ jobs:
 
   restore-maintenance-schedules:
     name: Restore NFT maintenance schedules after verified recovery
-    needs: [changes, restore-dataset, reset-database, restore-app-after-database-reset, restore-async-after-database-reset]
+    needs: [changes, restore-dataset, cleanup-database-sessions, reset-database, restore-app-after-database-reset, restore-async-after-database-reset]
     if: >-
       always() && needs.changes.result == 'success' &&
       needs.changes.outputs.run == 'true' &&
-      needs.restore-dataset.result == 'success' &&
+      needs.restore-dataset.outputs.migrations-verified == 'true' &&
+      needs.cleanup-database-sessions.result == 'success' &&
       needs.reset-database.result == 'success' &&
       needs.restore-app-after-database-reset.result == 'success' &&
       needs.restore-async-after-database-reset.result == 'success'
@@ -1238,7 +1284,7 @@ jobs:
     env:
       NFT_RESTORE_TASK_DEFINITION: ${{ needs.restore-dataset.outputs.restore-task-definition }}
       NFT_DATABASE_RESET_PASSED: ${{ needs.reset-database.result == 'success' }}
-      NFT_MAINTENANCE_RECOVERY_VERIFIED: ${{ needs.restore-dataset.result == 'success' && needs.reset-database.result == 'success' && needs.restore-app-after-database-reset.result == 'success' && needs.restore-async-after-database-reset.result == 'success' }}
+      NFT_MAINTENANCE_RECOVERY_VERIFIED: ${{ needs.restore-dataset.outputs.migrations-verified == 'true' && needs.cleanup-database-sessions.result == 'success' && needs.reset-database.result == 'success' && needs.restore-app-after-database-reset.result == 'success' && needs.restore-async-after-database-reset.result == 'success' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -1301,7 +1347,7 @@ jobs:
     needs: [changes, performance-tests, reset-database, restore-app-after-database-reset, restore-async-after-database-reset, restore-maintenance-schedules]
     if: >-
       always() && github.ref == 'refs/heads/nft' &&
-      inputs.fail-smoke != true && inputs.fail-gatling != true &&
+      inputs.fail-smoke != true && inputs.fail-gatling != true && inputs.fail-seed-verification != true &&
       needs.changes.result == 'success' &&
       needs.changes.outputs.run == 'true' &&
       (inputs.expected-app-sha == '' || inputs.expected-app-sha == needs.changes.outputs.sha) &&

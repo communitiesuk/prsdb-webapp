@@ -159,3 +159,73 @@ test('autoscaling resumes only after preparation and before load, with Multi-AZ 
   assert.equal(jobTimeout('restore-dataset'), 120);
   assert.equal(jobTimeout('resize-database-after-reset'), 70);
 });
+
+test('post-restore and post-load recovery require verified migrations, quiescent writers and session cleanup', async () => {
+  const {runInNewContext} = await import('node:vm');
+  const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
+  const job = name => workflow.split(`\n  ${name}:\n`)[1].split(/\n  [a-z][a-z-]+:/)[0];
+  const enabled = (name, needs) => {
+    const expression = job(name).split('    if: >-\n')[1].split(/\n    (?:environment|uses):/)[0].trim();
+    const js = expression.replace(/always\(\)/g, 'true').replace(
+      /needs\.([\w-]+)\.(result|outputs\.[\w-]+)/g,
+      (_, name, field) => JSON.stringify(field === 'result' ? needs[name]?.result : needs[name]?.outputs?.[field.slice(8)]),
+    );
+    return runInNewContext(js);
+  };
+  const needs = {
+    changes: {result: 'success', outputs: {run: 'true'}},
+    'restore-dataset': {result: 'failure', outputs: {'migrations-verified': 'true'}},
+    'stop-writers-for-reset': {result: 'success'},
+    'cleanup-database-sessions': {result: 'success'},
+    'reset-database': {result: 'success'},
+    'restore-app-after-database-reset': {result: 'success'},
+    'restore-async-after-database-reset': {result: 'success'},
+  };
+  assert.equal(enabled('reset-database', needs), true);
+  assert.equal(enabled('restore-maintenance-schedules', needs), true);
+  const postLoadFailure = structuredClone(needs);
+  postLoadFailure['restore-dataset'].result = 'success';
+  assert.equal(enabled('reset-database', postLoadFailure), true);
+  for (const [component, field, value] of [
+    ['changes', 'result', 'failure'],
+    ['restore-dataset', 'migrations-verified', ''],
+    ['stop-writers-for-reset', 'result', 'failure'],
+    ['cleanup-database-sessions', 'result', 'failure'],
+  ]) {
+    const broken = structuredClone(needs);
+    if (field === 'result') broken[component].result = value;
+    else broken[component].outputs[field] = value;
+    assert.equal(enabled('reset-database', broken), false, `${component} ${field}`);
+  }
+  for (const component of ['cleanup-database-sessions', 'reset-database',
+    'restore-app-after-database-reset', 'restore-async-after-database-reset']) {
+    const broken = structuredClone(needs);
+    broken[component].result = 'failure';
+    assert.equal(enabled('restore-maintenance-schedules', broken), false, component);
+  }
+  const reset = job('reset-database');
+  assert.match(reset, /checkout-ref: \$\{\{ github\.sha }}/);
+  assert.match(reset, /skip-ecs-update: true/);
+  const app = job('restore-app-after-database-reset');
+  assert.ok(app.indexOf('start-after-reset') < app.indexOf('id: verify_recovered_qa'));
+  assert.match(app, /steps\.verify_recovered_qa\.outcome != 'success'.*restore_orchestrator_credentials\.outcome == 'success'/);
+  assert.match(app, /nft-vpc-restore\.mjs stop/);
+});
+
+test('database tunnel cleanup stops the check on failure and interruption', async () => {
+  const action = await readFile(new URL('../../../.github/actions/verify-nft-database/action.yml', import.meta.url), 'utf8');
+  const cleanup = action.split('cleanup_tunnel() {')[1].split('trap cleanup_tunnel EXIT')[0];
+  assert.match(cleanup, /kill "\$check_pid"/);
+  assert.match(cleanup, /wait "\$check_pid"/);
+  assert.match(action, /trap 'exit 1' INT TERM/);
+  assert.match(action, /NFT database tunnel exited during \$CHECK_MODE/);
+});
+
+test('seed failure injection is opt-in, forces readiness and cannot mark the run successful', async () => {
+  const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /fail-seed-verification:\s+description:.*\s+type: boolean\s+default: false/);
+  assert.match(workflow, /FORCE_READINESS:.*inputs\.fail-seed-verification == true/);
+  assert.match(workflow, /NFT_FAIL_SEED_VERIFICATION: \$\{\{ inputs\.fail-seed-verification == true }}/);
+  const marker = workflow.split('\n  marker:\n')[1];
+  assert.match(marker, /inputs\.fail-seed-verification != true/);
+});

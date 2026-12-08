@@ -150,8 +150,15 @@ The workflow records ownership and recovery metadata for the exact run, workers,
 and simulator state. It records the async service's original task definition and desired count before
 stopping it, verifies its recorded tasks have stopped, and keeps it stopped through the QA reset.
 Cleanup independently attempts worker and readiness recovery, stops actual
-writers before the QA reset and fails closed if required recovery state is missing. It then resets QA,
-restarts the app and verifies the required QA properties and links. A separate recovery job restores
+writers before the QA reset and fails closed if required recovery state is missing. After successful
+Flyway migration and validation it analyzes the seed before checking the dataset. If seed verification
+fails after migration, recovery can reset QA only when the same-run migration receipt, writer shutdown
+and database-session cleanup all succeed. Cleanup terminates only this run's named database sessions
+and refuses to reset while any other client remains; its checks are not a lock against new clients.
+The workflow resets QA without updating ECS to the latest task revisions, returns RDS to its original
+class, restarts the recorded app revision and verifies the required QA properties and links. If app
+startup or QA verification fails, it attempts to stop the app again; a failure to stop it requires
+operator intervention. A separate recovery job restores
 the recorded async revision and desired count only after the reset, app recovery and QA verification
 succeed. If they fail or ownership state is unavailable, the async worker remains stopped for manual
 reconciliation to avoid writing to a potentially incomplete database. Preserve private recovery
@@ -180,9 +187,14 @@ do not block a new operation after a failed run ends. Inspect the run's private 
 class, status and pending modifications, and the original writer and maintenance
 schedule states. Resume only a verified recovery belonging to that run; do not
 repeat a resize whose result is unknown or start another operation while a resize or
-Terraform apply is in flight. If a failed seed restore prevents automatic reset,
+Terraform apply is in flight. If migration proof, writer shutdown or session cleanup is missing,
 keep writers stopped and complete the database and service recovery manually.
 Never remove a Terraform state lock as part of performance-test recovery.
+
+For an explicitly approved recovery exercise, the `fail-seed-verification` dispatch input forces a run
+and deliberately fails after migration, ANALYZE and all seed checks succeed. It does not weaken the
+checks or run Gatling, and it does not simulate an orphaned database backend. Verify the QA reset,
+recorded service revisions, scaling and schedules after the exercise before another run.
 
 Recovery checkpoints are stored in the private NFT seed bucket under
 `performance-recovery/<run-id>/<attempt>/` for seven days, not in GitHub artifacts. Gatling stdout,

@@ -11,6 +11,13 @@ const bucket = 'prsdb-seed-data-nft';
 const key = 'seed-data.dump';
 const postgresImage = 'postgres:16';
 const database = 'prsdb';
+const ownedStatementTimeout = '-c statement_timeout=900000';
+
+function runApplicationName(env) {
+  requireCondition(/^[1-9]\d{0,19}$/.test(env.GITHUB_RUN_ID ?? '') &&
+    /^[1-9]\d{0,7}$/.test(env.GITHUB_RUN_ATTEMPT ?? ''), 'Invalid NFT database run identity');
+  return `nft-run-${env.GITHUB_RUN_ID}-${env.GITHUB_RUN_ATTEMPT}`;
+}
 
 function nonNegativeInteger(env, name, defaultValue) {
   const value = env[name] || String(defaultValue);
@@ -28,6 +35,21 @@ function datasetRequirements(env) {
   };
 }
 
+export function commandFailure(command, error) {
+  const safeCommand = ['docker', 'aws', './gradlew'].includes(command) ? command : 'command';
+  const status = Number.isSafeInteger(error.code) ? error.code :
+    ['ETIMEDOUT', 'ENOENT'].includes(error.code) ? error.code : 'unknown';
+  const stderr = typeof error.stderr === 'string' ? error.stderr : '';
+  let category = 'unknown';
+  if (error.killed || error.code === 'ETIMEDOUT') category = 'timeout or termination';
+  else if (/canceling statement due to statement timeout/i.test(stderr)) category = 'statement timeout';
+  else if (/server closed the connection unexpectedly|connection to server.*(?:lost|closed)|could not connect to server|connection refused/i.test(stderr)) {
+    category = 'connection lost';
+  }
+  const signal = ['SIGTERM', 'SIGKILL'].includes(error.signal) ? `, signal ${error.signal}` : '';
+  return new Error(`${safeCommand} failed (status ${status}${signal}, ${category})`);
+}
+
 async function run(command, args, options = {}) {
   try {
     return await execute(command, args, {
@@ -36,7 +58,7 @@ async function run(command, args, options = {}) {
       maxBuffer: options.maxBuffer ?? 4 * 1024 * 1024,
     });
   } catch (error) {
-    throw new Error(`${command} failed (status ${error.code ?? 'unknown'})`);
+    throw commandFailure(command, error);
   }
 }
 
@@ -65,13 +87,15 @@ function postgresEnvironment(env = process.env) {
     env.FLYWAY_URL === 'jdbc:postgresql://localhost:5432/prsdb',
     'NFT database must be accessed through the local SSM tunnel',
   );
-  return {
+  const environment = {
     PGPASSWORD: env.FLYWAY_PASSWORD,
     PGHOST: '127.0.0.1',
     PGPORT: '5432',
     PGUSER: env.FLYWAY_USER,
     PGDATABASE: database,
   };
+  if (env.NFT_DB_RUN_OWNED === 'true') environment.PGAPPNAME = runApplicationName(env);
+  return environment;
 }
 
 async function downloadDump({bucket: objectBucket, key: objectKey, versionId, ifMatch, destinationPath}) {
@@ -114,7 +138,10 @@ async function inspectArchive(archivePath) {
 }
 
 async function runPsql(environment, sql, executeCommand = run) {
-  const {stdout} = await executeCommand('docker', postgresDockerArgs(environment, [], [
+  const bounded = environment.PGAPPNAME
+    ? {...environment, PGOPTIONS: [environment.PGOPTIONS, ownedStatementTimeout].filter(Boolean).join(' ')}
+    : environment;
+  const {stdout} = await executeCommand('docker', postgresDockerArgs(bounded, [], [
     'psql',
     '--no-psqlrc',
     '--set',
@@ -123,7 +150,7 @@ async function runPsql(environment, sql, executeCommand = run) {
     '--no-align',
     '--command',
     sql,
-  ]), {env: {...process.env, ...environment}});
+  ]), {env: {...process.env, ...bounded}});
   return stdout.trim();
 }
 
@@ -150,13 +177,14 @@ async function migrateDatabase(env = process.env) {
   });
 }
 
-export async function verifyDatabase(environment, requirements, executeCommand = run) {
+export async function verifyDatabase(environment, requirements, executeCommand = run, log = console.log) {
+  await timedStage('Analyze dataset', () => runPsql(environment, 'ANALYZE;', executeCommand), log);
   const sql = await readFile(new URL('../../src/main/resources/data-nft-seed-verify.sql', import.meta.url), 'utf8');
-  const counts = await runPsql(
+  const counts = await timedStage('Verify dataset counts', () => runPsql(
     {...environment, PGOPTIONS: '-c default_transaction_read_only=on'},
     sql,
     executeCommand,
-  );
+  ), log);
   const values = counts.split('|').map(Number);
   requireCondition(
     values.length === 11 && values.every(value => Number.isSafeInteger(value) && value >= 0),
@@ -181,7 +209,6 @@ export async function verifyDatabase(environment, requirements, executeCommand =
     freeAddresses >= requirements.minimumFreeAddresses,
     'Restored dataset has too few eligible free addresses for registration journeys',
   );
-  await runPsql(environment, 'ANALYZE;', executeCommand);
   return {completed, incomplete, lookupAddresses, freeAddresses};
 }
 
@@ -233,7 +260,7 @@ export async function loadSeededDataset(config, {
 
     await timedStage('Restore database (4 workers)', () => restore(archivePath, environment), log);
     await timedStage('Apply Flyway migrations', () => migrate(env), log);
-    const counts = await timedStage('Verify dataset and analyze', () => verify(environment, requirements), log);
+    const counts = await timedStage('Verify dataset', () => verify(environment, requirements), log);
     if (counts) {
       log(
         `Restored dataset counts: ${counts.completed} completed, ${counts.incomplete} incomplete, ` +
@@ -248,15 +275,49 @@ export async function loadSeededDataset(config, {
 }
 
 export async function migrateAndVerifySeededDataset({
-  aws = awsCommand, env = process.env, migrate = migrateDatabase, verify = verifyDatabase, log = console.log,
+  aws = awsCommand, env = process.env, migrate = migrateDatabase, verify = verifyDatabase,
+  afterMigrate = async () => {}, log = console.log,
 } = {}) {
   const environment = postgresEnvironment(env);
   const requirements = datasetRequirements(env);
+  const injectFailure = env.NFT_FAIL_SEED_VERIFICATION ?? 'false';
+  requireCondition(['true', 'false'].includes(injectFailure), 'Invalid seed verification failure setting');
   requireCondition((await aws('sts', 'get-caller-identity')).Account === account, 'Wrong NFT AWS account');
   await timedStage('Apply Flyway migrations', () => migrate(env), log);
-  const counts = await timedStage('Verify dataset and analyze', () => verify(environment, requirements), log);
+  await afterMigrate();
+  const counts = await timedStage('Verify dataset', async () => {
+    const result = await verify(environment, requirements);
+    requireCondition(injectFailure !== 'true', 'Deliberate seed verification failure requested');
+    return result;
+  }, log);
   log(`Restored dataset counts: ${JSON.stringify(counts)}; free address count excludes completed and incomplete allocations.`);
   return counts;
+}
+
+export async function cleanupOwnedDatabaseSessions({
+  aws = awsCommand, env = process.env, executeCommand = run, log = console.log,
+} = {}) {
+  requireCondition(env.NFT_DB_RUN_OWNED === 'true', 'NFT database run identity is required');
+  const owner = runApplicationName(env);
+  const environment = {...postgresEnvironment(env), PGAPPNAME: `nft-cleanup-${env.GITHUB_RUN_ID}-${env.GITHUB_RUN_ATTEMPT}`};
+  requireCondition((await aws('sts', 'get-caller-identity')).Account === account, 'Wrong NFT AWS account');
+  const owned = `application_name = '${owner}' AND usename = current_user AND datname = current_database() ` +
+    "AND backend_type = 'client backend' AND pid <> pg_backend_pid()";
+  const parseCount = value => {
+    requireCondition(/^\d+$/.test(value) && Number.isSafeInteger(Number(value)), 'Invalid database session count');
+    return Number(value);
+  };
+  const count = parseCount(await runPsql(environment, `SELECT count(*) FROM pg_stat_activity WHERE ${owned};`, executeCommand));
+  requireCondition(count <= 100, 'Too many owned database sessions; manual recovery required');
+  const failures = parseCount(await runPsql(environment,
+    `SELECT count(*) FROM (SELECT pg_terminate_backend(pid, 5000) AS terminated FROM pg_stat_activity WHERE ${owned}) ` +
+    'AS terminated_sessions WHERE terminated IS NOT TRUE;', executeCommand));
+  requireCondition(failures === 0, 'Could not terminate every owned database session');
+  const remaining = parseCount(await runPsql(environment,
+    "SELECT count(*) FROM pg_stat_activity WHERE (backend_type = 'client backend' OR backend_type IS NULL) " +
+    'AND datname = current_database() AND pid <> pg_backend_pid();', executeCommand));
+  requireCondition(remaining === 0, 'Database client sessions remain; refusing reset');
+  log('Owned database sessions terminated; no other database client sessions remain.');
 }
 
 export async function verifyQaFixtures({
@@ -520,7 +581,17 @@ export async function exportOrganisationFixtures(outputPath, {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    if (process.argv[2] === '--verify-only') await migrateAndVerifySeededDataset();
+    if (process.argv[2] === '--verify-only') await migrateAndVerifySeededDataset({
+      afterMigrate: async () => {
+        const path = process.env.NFT_SEED_MIGRATION_RECEIPT;
+        if (!path) return;
+        requireCondition(process.env.NFT_DB_RUN_OWNED === 'true' &&
+          /^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA ?? ''), 'Invalid NFT migration checkpoint identity');
+        const owner = runApplicationName(process.env);
+        await writeFile(path, `${owner}:${process.env.GITHUB_SHA}\n`, {mode: 0o600, flag: 'wx'});
+      },
+    });
+    else if (process.argv[2] === '--cleanup-owned') await cleanupOwnedDatabaseSessions();
     else if (process.argv[2] === '--verify-qa') await verifyQaFixtures();
     else if (process.argv[2] === '--export-saved-fixtures') await exportSavedRegistrationFixtures(process.argv[3]);
     else if (process.argv[2] === '--export-property-fixtures') await exportCompletedPropertyFixtures(process.argv[3]);
