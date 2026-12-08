@@ -161,10 +161,10 @@ class CheckAnswersPagePropertyRegistration(
         val lettingAgentEmailRow = getRow("Letting agent or property manager’s email address")
         val tenancyDetailsRow = getRow("Tenancy details")
         val numberOfHouseholdsRow = getRow("Number of households")
-        val numberOfTenantsRow = getRow("Number of tenants")
+        val numberOfTenantsRow = getRow("Number of people")
         val numberOfBedroomsRow = getRow("Number of bedrooms")
         val rentAmountRow = getRow("Rent amount")
-        val billsIncludedRow = getRow("Which bills are included")
+        val billsIncludedRow = getRow("Bills included")
 
         val invitationsRow = getRow(Pattern.compile("^Invited joint landlords$"))
 

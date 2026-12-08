@@ -73,11 +73,11 @@ class CheckAnswersPagePropertyReactivation(
         page: Page,
     ) : SummaryList(page) {
         val numberOfHouseholdsRow = getRow("Number of households")
-        val numberOfTenantsRow = getRow("Number of tenants")
-        val rentIncludesBillsRow = getRow("Rent includes bills")
-        val billsIncludedRow = getRow("Which bills are included")
-        val furnishedStatusRow = getRow("Furniture provided")
-        val rentFrequencyRow = getRow("When rent is paid")
+        val numberOfTenantsRow = getRow("Number of people")
+        val rentIncludesBillsRow = getRow("Does the rent include bills?")
+        val billsIncludedRow = getRow("Bills included")
+        val furnishedStatusRow = getRow("Furnishing type")
+        val rentFrequencyRow = getRow("Rent frequency")
         val rentAmountRow = getRow("Rent amount")
     }
 }

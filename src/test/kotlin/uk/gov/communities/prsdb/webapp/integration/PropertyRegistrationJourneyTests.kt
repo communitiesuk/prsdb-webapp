@@ -2762,10 +2762,10 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     }
 
     @Test
-    fun `cya does not show Which bills are included row when rent does not include bills`() {
+    fun `cya does not show Bills included row when rent does not include bills`() {
         val checkAnswersPage = navigator.skipToPropertyRegistrationCheckAnswersPageOccupied(billsIncluded = false)
 
-        assertFalse(checkAnswersPage.tenancyRowHeadings().contains("Which bills are included"))
+        assertFalse(checkAnswersPage.tenancyRowHeadings().contains("Bills included"))
     }
 
     @Test
