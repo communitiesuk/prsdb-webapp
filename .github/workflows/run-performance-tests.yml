@@ -261,7 +261,7 @@ jobs:
         run: node scripts/performance-tests/nft-recovery-state.mjs select
       - name: Start NFT app after database restore
         run: node scripts/performance-tests/nft-vpc-restore.mjs start
-      - name: Start and verify the exact candidate scan-result worker before uploads
+      - name: Start and verify the exact candidate stub-email and scan-result worker before uploads
         env:
           EXPECTED_NFT_SHA: ${{ inputs.expected-app-sha || needs.changes.outputs.sha }}
         run: node scripts/performance-tests/nft-vpc-restore.mjs start-async
@@ -306,6 +306,7 @@ jobs:
           if [ "$FAIL_GATLING" = "true" ]; then
             landlord_subject=urn:fdc:gov.uk:2026:PERF-UNKNOWN
           fi
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs basicJourneys -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.BasicJourneysSimulation \
@@ -319,6 +320,7 @@ jobs:
         id: savedRegistrationJourneys
         continue-on-error: true
         run: |
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs savedRegistrationJourneys -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.SavedRegistrationSimulation \
@@ -338,6 +340,7 @@ jobs:
         id: completedPropertyUpdates
         continue-on-error: true
         run: |
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs completedPropertyUpdates -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.CompletedPropertySimulation \
@@ -357,6 +360,7 @@ jobs:
         id: organisationProfileUpdates
         continue-on-error: true
         run: |
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs organisationProfileUpdates -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.OrganisationProfileSimulation \
@@ -371,6 +375,7 @@ jobs:
         continue-on-error: true
         run: |
           node scripts/performance-tests/local-registration-certificate.mjs "$RUNNER_TEMP/performance-certificate.pdf"
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs certificateUploads -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.CompletedPropertyComplianceSimulation \
@@ -401,6 +406,7 @@ jobs:
         continue-on-error: true
         if: steps.exportRampTeamPreparation.outcome == 'success'
         run: |
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs prepareRampTeam -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.OrganisationOperationsSimulation \
@@ -430,6 +436,7 @@ jobs:
         continue-on-error: true
         if: steps.exportRampAgents.outcome == 'success'
         run: |
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs prepareRampAgents -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.AgentSimulation \
@@ -465,6 +472,7 @@ jobs:
         continue-on-error: true
         if: steps.exportRampJoint.outcome == 'success'
         run: |
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs prepareRampJoint -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.JointLandlordSimulation \
@@ -561,6 +569,7 @@ jobs:
           NODE
           agent_password="$(openssl rand -hex 24)"
           echo "::add-mask::$agent_password"
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs rampedJourneys -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.BaselineLoadSimulation \
@@ -611,6 +620,7 @@ jobs:
         id: organisationRegistrations
         continue-on-error: true
         run: |
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs organisationRegistrations -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.OrganisationRegistrationSimulation \
@@ -641,6 +651,7 @@ jobs:
             throw new Error('Sequential organisation team actors overlap concurrent or profile actors');
           }
           NODE
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs prepareOrganisationInvitations -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.OrganisationOperationsSimulation \
@@ -678,6 +689,7 @@ jobs:
           }
           writeFileSync(currentPath, JSON.stringify(selected) + '\n', {mode: 0o600});
           NODE
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs acceptOrganisationInvitations -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.OrganisationOperationsSimulation \
@@ -694,6 +706,7 @@ jobs:
         continue-on-error: true
         if: steps.acceptOrganisationInvitations.outcome == 'success'
         run: |
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs organisationAccessChanges -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.OrganisationOperationsSimulation \
@@ -709,6 +722,7 @@ jobs:
         continue-on-error: true
         if: steps.exportOperatorFixtures.outcome == 'success'
         run: |
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs operatorJourneys -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.OperatorOperationsSimulation \
@@ -740,6 +754,7 @@ jobs:
           if (ramp.length !== 28 || fresh.length < 28) throw new Error('Insufficient correctness actors outside the concurrent allocation');
           writeFileSync(currentPath, JSON.stringify(fresh) + '\n', {mode: 0o600});
           NODE
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs prepareAgentInvitations -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.AgentSimulation \
@@ -778,6 +793,7 @@ jobs:
           NODE
           agent_password="$(openssl rand -hex 24)"
           echo "::add-mask::$agent_password"
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs agentAccessJourneys -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.AgentAccessSimulation \
@@ -817,6 +833,7 @@ jobs:
           if (ramp.length !== 28 || fresh.length < 28) throw new Error('Insufficient correctness actors outside the concurrent allocation');
           writeFileSync(currentPath, JSON.stringify(fresh) + '\n', {mode: 0o600});
           NODE
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs prepareJointInvitations -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.JointLandlordSimulation \
@@ -850,6 +867,7 @@ jobs:
           if (selected.length !== 28 || selected.some(row => !row)) throw new Error('Prepared invitations do not match re-exported tokens');
           writeFileSync(currentPath, JSON.stringify(selected) + '\n', {mode: 0o600});
           NODE
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs jointAcceptanceJourneys -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.JointInvitationDecisionSimulation \
@@ -881,6 +899,7 @@ jobs:
           if (ramp.length !== 17 || fresh.length < 28) throw new Error('Insufficient correctness actors outside the concurrent allocation');
           writeFileSync(currentPath, JSON.stringify(fresh) + '\n', {mode: 0o600});
           NODE
+          node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation
           node scripts/performance-tests/nft-gatling.mjs offboardingJourneys -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
             --simulation uk.gov.communities.prsdb.webapp.performance.OffboardingSimulation \

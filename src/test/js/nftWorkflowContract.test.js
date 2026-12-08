@@ -4,6 +4,18 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {journeyFixtures, uuidFor} from './nftJourneyFixtures.js';
 
+test('every Gatling stage verifies live app and worker notification isolation before launching', async () => {
+  const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
+  const stages = workflow.split('\n      - ').filter(step => step.includes('node scripts/performance-tests/nft-gatling.mjs ') &&
+    step.includes(' -- ./gradlew gatlingRun'));
+  assert.ok(stages.length > 0);
+  for (const stage of stages) {
+    const verify = stage.indexOf('node scripts/performance-tests/nft-vpc-restore.mjs verify-isolation');
+    assert.ok(verify >= 0 && verify < stage.indexOf('node scripts/performance-tests/nft-gatling.mjs '),
+      stage.split('\n')[0]);
+  }
+});
+
 test('combined workflow requires paid and council exports and preserves full-run-only success markers', async () => {
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
   const ramp = workflow.split('id: rampedJourneys\n')[1].split('\n      - name:')[0];

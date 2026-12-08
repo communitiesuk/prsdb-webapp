@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {dirname, join} from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {
-  account, appName, awsCommand, cluster, formatSafeError, region, servicesFactory, stable, taskPrefix, waitFactory,
+  account, appName, awsCommand, cloneForSimulator, cluster, formatSafeError, region, servicesFactory, stable, taskPrefix, waitFactory,
 } from './nft-shared.mjs';
 import {cloneForScanWorker, scanQueueArn, scanQueueName, scanQueueUrl} from './nft-scan-worker.mjs';
 import {restoreEnvironment} from './nft-restore.mjs';
@@ -616,6 +616,70 @@ async function runningCandidateImage(aws, app, definition) {
   });
   requireCondition(new Set(digests).size === 1, 'Candidate app tasks use different image digests');
   return `${image.replace(/:[^/]+$/, '')}@${digests[0]}`;
+}
+
+function noContainerOverrides(task) {
+  return !(task.overrides?.containerOverrides ?? []).some(value =>
+    value.command?.length || value.environment?.length || value.environmentFiles?.length);
+}
+
+function matchesRegistration(actual, expected) {
+  return actual?.status === 'ACTIVE' && Object.entries(expected).every(([key, value]) => isDeepStrictEqual(actual[key], value));
+}
+
+export async function verifyPerformanceIsolation(config, readiness, overrides = {}) {
+  validate(config);
+  const {aws, state} = runtime(overrides);
+  await identity(aws);
+  requireCondition(state.runId === config.runId && state.taskDefinition === config.taskDefinition &&
+    state.maintenancePaused === true && state.asyncReady === true && state.asyncSwitchAttempted === true &&
+    /^[a-f0-9]{40}$/.test(state.expectedSha ?? '') &&
+    readiness?.marker === `PDJB-430:${config.runId}` && readiness.appSwitchAttempted === true &&
+    readiness.originalApp?.taskDefinition === state.originalApp?.taskDefinition && readiness.temporaryArn,
+  'Owned notification isolation checkpoints are required before Gatling');
+  await noScheduledWriters(aws);
+  const scheduled = await aws('scheduler', 'list-schedules', {GroupName: maintenanceGroup, MaxResults: 100});
+  requireCondition(!scheduled.NextToken && !scheduled.nextToken && Array.isArray(scheduled.Schedules) &&
+    isDeepStrictEqual(scheduled.Schedules.map(({Name}) => Name).sort(), [...maintenanceSchedules.keys()].sort()) &&
+    scheduled.Schedules.every(({State}) => State === 'DISABLED'),
+  'NFT notification schedules must remain disabled before Gatling');
+  const {app} = await servicesFactory(aws)();
+  const worker = await asyncService(aws);
+  requireCondition(stable(app, readiness.temporaryArn, app.desiredCount) && withinScalingRange(state, app.desiredCount) &&
+    stable(worker, state.candidateAsync, 1),
+  'NFT app or stub worker revision/count changed before Gatling');
+  const getDefinition = async arn => {
+    const {taskDefinition} = await aws('ecs', 'describe-task-definition', {taskDefinition: arn});
+    requireCondition(taskDefinition?.taskDefinitionArn === arn, 'Notification task definition identity changed');
+    return taskDefinition;
+  };
+  const originalApp = await getDefinition(state.originalApp.taskDefinition);
+  const originalWorker = await getDefinition(state.originalAsync.taskDefinition);
+  const expectedApp = cloneForSimulator(originalApp);
+  const expectedWorker = cloneForScanWorker(originalWorker, originalApp, {runId: config.runId, expectedSha: state.expectedSha});
+  requireCondition(/^.+@sha256:[a-f0-9]{64}$/.test(state.asyncImage ?? ''), 'Notification image digest is missing');
+  expectedWorker.containerDefinitions[0].image = state.asyncImage;
+  requireCondition(matchesRegistration(await getDefinition(readiness.temporaryArn), expectedApp) &&
+    matchesRegistration(await getDefinition(state.candidateAsync), expectedWorker),
+  'Live app or worker notification stub configuration changed');
+  for (const [serviceName, service, arn, containerName] of [
+    [appName, app, readiness.temporaryArn, 'prsdb-webapp'],
+    [asyncName, worker, state.candidateAsync, 'prsdb-async-worker'],
+  ]) {
+    const active = await activeServiceTasks(aws, serviceName);
+    requireCondition(active.length === service.desiredCount, 'Unexpected live notification task count');
+    const tasks = await describeTasks(aws, active);
+    requireCondition(tasks.every(task => task.taskDefinitionArn === arn && task.lastStatus === 'RUNNING' &&
+      noContainerOverrides(task) && task.containers?.length === 1 && task.containers[0].name === containerName &&
+      task.containers[0].lastStatus === 'RUNNING' && task.healthStatus !== 'UNHEALTHY' &&
+      task.containers[0].imageDigest === state.asyncImage.split('@')[1]),
+    'Running notification task identity, overrides or digest are unverified');
+  }
+  for (const desiredStatus of ['RUNNING', 'PENDING']) {
+    const realWorkers = await aws('ecs', 'list-tasks', {cluster, family: originalWorker.family, desiredStatus});
+    requireCondition(!realWorkers.nextToken && Array.isArray(realWorkers.taskArns) && realWorkers.taskArns.length === 0,
+      'A real notification worker is still active; refusing Gatling');
+  }
 }
 
 async function runningServiceImageDigest(aws, serviceName, service, taskDefinition, containerName) {
@@ -1298,7 +1362,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let failureState;
   try {
     const command = process.argv[2];
-    if (['resolve-task-definition', 'preflight-rds', 'snapshot-maintenance', 'stop', 'resize-up', 'run', 'start', 'start-async', 'resume-scaling'].includes(command)) {
+    if (['resolve-task-definition', 'preflight-rds', 'snapshot-maintenance', 'stop', 'resize-up', 'run', 'start', 'start-async', 'verify-isolation', 'resume-scaling'].includes(command)) {
       requireFreshAttempt();
     }
     const path = process.env.NFT_RESTORE_STATE_PATH ||
@@ -1324,7 +1388,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       throw new SafeRecoveryError('NFT restore state is missing or unreadable; manual recovery required');
     });
     failureState = state;
-    if (['start-async', 'resume-scaling'].includes(command)) config.taskDefinition = state.taskDefinition;
+    if (['start-async', 'verify-isolation', 'resume-scaling'].includes(command)) config.taskDefinition = state.taskDefinition;
     if (['cleanup', 'pause-maintenance', 'restore-maintenance', 'mark-qa-verified', 'resize-down', 'verify-database-class', 'start-after-reset', 'restore-async'].includes(command)) {
       config.runId = recoveryOwner(state, {
         runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
@@ -1380,6 +1444,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else if (command === 'run') await restoreInVpc(config, deps);
     else if (command === 'start') await startNftApp(deps);
     else if (command === 'start-async') await startAsyncWorker(config, deps);
+    else if (command === 'verify-isolation') {
+      const readinessPath = process.env.READINESS_STATE_PATH ||
+        (process.env.RUNNER_TEMP && join(process.env.RUNNER_TEMP, 'nft-state.json'));
+      requireCondition(readinessPath, 'READINESS_STATE_PATH is required');
+      const readiness = await readFile(readinessPath, 'utf8').then(JSON.parse);
+      await verifyPerformanceIsolation(config, readiness, deps);
+      deps.log('Live app and worker tasks are notification-stub-only; no real worker or notification schedule is active.');
+    }
     else if (command === 'resume-scaling') await resumeAppScaling(config, deps);
     else if (command === 'start-after-reset') await startNftApp(deps, {afterReset: true});
     else if (command === 'restore-async') await restoreAsyncWorker(config, deps);
