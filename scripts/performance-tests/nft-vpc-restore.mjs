@@ -647,7 +647,7 @@ export async function verifyPerformanceIsolation(config, readiness, overrides = 
   const worker = await asyncService(aws);
   requireCondition(stable(app, readiness.temporaryArn, app.desiredCount) && withinScalingRange(state, app.desiredCount) &&
     stable(worker, state.candidateAsync, 1),
-  'NFT app or stub worker revision/count changed before Gatling');
+  'NFT app or scan worker revision/count changed before Gatling');
   const getDefinition = async arn => {
     const {taskDefinition} = await aws('ecs', 'describe-task-definition', {taskDefinition: arn});
     requireCondition(taskDefinition?.taskDefinitionArn === arn, 'Notification task definition identity changed');
@@ -661,7 +661,7 @@ export async function verifyPerformanceIsolation(config, readiness, overrides = 
   expectedWorker.containerDefinitions[0].image = state.asyncImage;
   requireCondition(matchesRegistration(await getDefinition(readiness.temporaryArn), expectedApp) &&
     matchesRegistration(await getDefinition(state.candidateAsync), expectedWorker),
-  'Live app or worker notification stub configuration changed');
+  'Live app stub or worker notification configuration changed');
   for (const [serviceName, service, arn, containerName] of [
     [appName, app, readiness.temporaryArn, 'prsdb-webapp'],
     [asyncName, worker, state.candidateAsync, 'prsdb-async-worker'],
@@ -1450,7 +1450,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       requireCondition(readinessPath, 'READINESS_STATE_PATH is required');
       const readiness = await readFile(readinessPath, 'utf8').then(JSON.parse);
       await verifyPerformanceIsolation(config, readiness, deps);
-      deps.log('Live app and worker tasks are notification-stub-only; no real worker or notification schedule is active.');
+      deps.log('Live app stubs and scan-only worker configuration verified; no baseline worker or notification schedule is active. Notify TEST-key type must be confirmed separately.');
     }
     else if (command === 'resume-scaling') await resumeAppScaling(config, deps);
     else if (command === 'start-after-reset') await startNftApp(deps, {afterReset: true});

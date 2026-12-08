@@ -221,23 +221,26 @@ unverified scan-result queue blocks replacement. The harness scripts never purge
 delete messages and do not request email queue or email dead-letter queue attributes.
 
 Before correctness and load stages, `start-async` clones the original worker task, retaining its roles
-and NFT destinations, enables `email-worker,scan-result-worker,nft,one-login-simulator` with
-`web-server-deactivated`, and pins the running candidate app's image digest. The simulator profile
-selects the primary email, SMS and letter stubs for enabled notification services (SMS services are
-web-only). Stubs are the primary control: the worker's email consumer consumes and drops performance
-emails while it runs, and the temporary app's notification paths also use stubs.
+and NFT destinations, restores the pre-simulator worker profiles
+`web-server-deactivated,scan-result-worker,nft`, and pins the running candidate app's image digest.
+The worker has neither `one-login-simulator` nor `email-worker`: it processes scan results but does
+not consume queued email. Any worker notification delivery uses Notify with the inherited TEST API
+key, not notification stubs; queued emails wait for the original email worker to restart after recovery.
+The temporary app keeps `one-login-simulator,performance-test` and its primary email, SMS and letter
+stubs. No One Login configuration or OAuth auto-configuration is changed.
 Both clones inherit the existing `EMAILNOTIFICATIONS_APIKEY` secret reference and other Notify
 configuration unchanged; no dummy key, key value or new secret name is inserted.
 
 **The NFT Notify secret must contain a Notify TEST API key, including after recovery.** This is the
-backstop for any unexpected real-client invocation and queued mail handled by the original worker
-after a failed or cancelled run. The harness does not read the key value or verify its type; confirming
-the secret contains a TEST key is an operational prerequisite. Never substitute a live or team key
+primary protection against real delivery for worker notification calls and queued mail handled by
+the original worker, and a backstop for the app's stubs. The harness does not read the key value or
+verify its type. Confirming the secret contains a TEST key is an operational prerequisite.
+Never substitute a live or team key
 while performance messages could remain.
 
-Every Gatling stage freshly verifies the owned app and worker task definitions, stub profiles,
-notification configuration, actual task digests and absence of container command/environment
-overrides. It also checks that no original-family worker is running or pending, all nine maintenance
+Every Gatling stage freshly verifies the owned app and worker task definitions, app stub and scan-only
+worker profiles, notification configuration, actual task digests and absence of container command/
+environment overrides. It also checks that no original-family worker is running or pending, all nine maintenance
 schedules remain disabled, and no scheduled writers are active. Profile/digest checks alone do not
 prove listener startup or scanning: an approved startup/upload canary remains necessary.
 

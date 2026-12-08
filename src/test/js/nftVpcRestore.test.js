@@ -1013,7 +1013,7 @@ async function isolationDependencies() {
   }};
 }
 
-test('pre-Gatling isolation proves live app and email/scan worker stubs and refuses task/profile drift', async t => {
+test('pre-Gatling isolation proves live app stubs and scan-only worker configuration and refuses task/profile drift', async t => {
   const ready = await isolationDependencies();
   await lifecycle.verifyPerformanceIsolation(ready.workflowConfig, ready.readiness, ready);
   for (const failure of ['app-profile', 'worker-profile', 'app-notify-reference', 'worker-notify-reference',
