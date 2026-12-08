@@ -1,6 +1,5 @@
 package uk.gov.communities.prsdb.webapp.services
 
-import org.springframework.context.MessageSource
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
@@ -11,7 +10,6 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.DelegateToL
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.DelegateToLettingAgentInvitationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.DelegateToLettingAgentInvitationWithDeadlineEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordDelegateToLettingAgentNotificationEmail
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.getHelpEmailFooter
 import java.util.UUID
 
 @PrsdbWebService
@@ -27,7 +25,6 @@ class DelegateToLettingAgentEmailService(
     private val invitationEmailService: EmailNotificationService<DelegateToLettingAgentInvitationEmail>,
     private val invitationWithDeadlineEmailService: EmailNotificationService<DelegateToLettingAgentInvitationWithDeadlineEmail>,
     private val currentUserService: CurrentUserService,
-    private val messageSource: MessageSource,
 ) {
     fun sendDelegationEmailToLandlords(
         propertyOwnershipId: Long,
@@ -48,7 +45,6 @@ class DelegateToLettingAgentEmailService(
                     prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                     lettingAgentEmail = invitedLettingAgentEmail,
                     propertyRecordUrl = propertyRecordUrl,
-                    footer = getHelpEmailFooter(messageSource),
                 ),
             )
         }
@@ -120,7 +116,6 @@ class DelegateToLettingAgentEmailService(
                     prn = prn,
                     lettingAgentEmail = lettingAgentEmail,
                     propertyRecordUrl = propertyRecordUrl,
-                    footer = getHelpEmailFooter(messageSource),
                 ),
             )
         }
@@ -150,7 +145,6 @@ class DelegateToLettingAgentEmailService(
             CancelDelegationLettingAgentNotificationEmail(
                 propertyAddress = propertyOwnership.address.toMultiLineAddress(),
                 singleLineAddress = propertyOwnership.address.singleLineAddress,
-                footer = getHelpEmailFooter(messageSource),
             ),
         )
     }

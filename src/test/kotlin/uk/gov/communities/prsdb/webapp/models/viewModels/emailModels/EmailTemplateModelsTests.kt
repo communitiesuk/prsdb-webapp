@@ -530,7 +530,6 @@ class EmailTemplateModelsTests {
                         prn = "P-XXXX-XXXX",
                         lettingAgentEmail = "agent@example.com",
                         propertyRecordUrl = "https://example.com/property",
-                        footer = "Get help footer",
                     ),
                     "/emails/CancelDelegationLandlordConfirmation.md",
                 ),
@@ -547,7 +546,6 @@ class EmailTemplateModelsTests {
                     CancelDelegationLettingAgentNotificationEmail(
                         propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
                         singleLineAddress = "Flat 1, 11 Elm Street, London, NW1 1AA",
-                        footer = "Get help footer",
                     ),
                     "/emails/CancelDelegationLettingAgentNotification.md",
                 ),
@@ -558,7 +556,6 @@ class EmailTemplateModelsTests {
                         prn = "P-XXXX-XXXX",
                         lettingAgentEmail = "agent-1@example.com",
                         propertyRecordUrl = "https://example.com/property/1",
-                        footer = "Get help footer",
                     ),
                     "/emails/DelegateToLettingAgentConfirmation.md",
                 ),

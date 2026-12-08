@@ -2,7 +2,6 @@ package uk.gov.communities.prsdb.webapp.models.viewModels.emailModels
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import uk.gov.communities.prsdb.webapp.config.YamlMessageSource
 
 class EmailFormatUtilsTests {
     @Test
@@ -25,18 +24,6 @@ class EmailFormatUtilsTests {
         assertEquals(
             "* a@example.com\n* b@example.com",
             formatEmailList(listOf("a@example.com", "b@example.com")),
-        )
-    }
-
-    @Test
-    fun `getHelpEmailFooter uses the common contact details messages`() {
-        assertEquals(
-            "# Get help\n\n" +
-                "You can reply to this email to speak to our team.\n\n" +
-                "## Call us\n\n" +
-                "Phone: 0303 444 7000\n" +
-                "Monday to Friday, 9am to 6pm (except public holidays)",
-            getHelpEmailFooter(YamlMessageSource("classpath:messages")),
         )
     }
 }
