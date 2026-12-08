@@ -23,7 +23,7 @@ class CheckAnswersPagePropertyReactivation(
     ) {
     val heading = Heading(page.locator("h1.govuk-heading-xl"))
     val licensingHeading =
-        Heading(page.locator("h2.govuk-heading-m", Page.LocatorOptions().setHasText("Tell us if the property needs a licence")))
+        Heading(page.locator("h2.govuk-heading-m", Page.LocatorOptions().setHasText("Tell us if this property needs a licence")))
     val gasSafetyHeading = Heading(page.locator("h2.govuk-heading-m", Page.LocatorOptions().setHasText("Gas safety certificate")))
     val electricalSafetyHeading =
         Heading(page.locator("h2.govuk-heading-m", Page.LocatorOptions().setHasText("Electrical safety certificate")))
@@ -43,8 +43,8 @@ class CheckAnswersPagePropertyReactivation(
     class LicensingSummaryList(
         page: Page,
     ) : SummaryList(page) {
-        val licensingTypeRow = getRow("Licensing type")
-        val licensingNumberRow = getRow("Licensing number")
+        val licensingTypeRow = getRow("Licence type")
+        val licensingNumberRow = getRow("Licence number")
     }
 
     class ComplianceSummaryList(
@@ -54,7 +54,7 @@ class CheckAnswersPagePropertyReactivation(
         val validGasCertRow = getRow("Do you have a valid gas safety certificate for this property?")
         val gasCertIssueDateRow = getRow("Issue date")
         val gasCertUploadRow = getRow("Your certificate")
-        val electricalCertRow = getRow("Which electrical safety certificate do you have for this property?")
+        val electricalCertRow = getRow("Certificate type")
         val electricalCertUploadRow = getRow("Your certificate")
         val epcTenancyCheckRow = getRow("Was the EPC still in date when the current tenancy began?")
         val isEpcRequiredRow = getRow("Is an EPC required to let this property?")

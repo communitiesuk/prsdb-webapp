@@ -355,10 +355,10 @@ checkPropertyAnswers:
     emailAddress: Email address
     postalAddress: Postal address
   occupancy:
-    heading: Tell us if your property’s occupied
+    heading: Tell us if this property is occupied
     question: Is this property occupied by tenants?
   rentedOut:
-    heading: How your property’s rented out
+    heading: How your property is rented out
   jointLandlordsDetails:
     heading: Joint landlords
     invitations: Invited joint landlords

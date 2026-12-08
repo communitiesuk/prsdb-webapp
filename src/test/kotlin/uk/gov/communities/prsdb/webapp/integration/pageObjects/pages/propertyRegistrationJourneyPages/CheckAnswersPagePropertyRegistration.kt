@@ -53,10 +53,10 @@ class CheckAnswersPagePropertyRegistration(
         correspondenceHeadingLocator.locator("xpath=following-sibling::dl[1]//dt[contains(@class,'govuk-summary-list__key')]")
 
     val occupancyHeading =
-        Heading(page.locator("h3.govuk-heading-m", Page.LocatorOptions().setHasText("Tell us if your property’s occupied")))
+        Heading(page.locator("h3.govuk-heading-m", Page.LocatorOptions().setHasText("Tell us if this property is occupied")))
 
     val rentedOutHeading =
-        Heading(page.locator("h2.govuk-heading-l", Page.LocatorOptions().setHasText("How your property’s rented out")))
+        Heading(page.locator("h2.govuk-heading-l", Page.LocatorOptions().setHasText("How your property is rented out")))
 
     val lettingAgentDelegationSubheading =
         Heading(
@@ -154,8 +154,8 @@ class CheckAnswersPagePropertyRegistration(
         val correspondenceEmailRow = getRow(Pattern.compile("^Email address$"))
         val correspondencePostalAddressRow = getRow(Pattern.compile("^Postal address$"))
 
-        val licensingRow = getRow("Licensing type")
-        val licensingNumberRow = getRow("Licensing number")
+        val licensingRow = getRow("Licence type")
+        val licensingNumberRow = getRow("Licence number")
         val occupancyQuestionRow = getRow("Is this property occupied by tenants?")
         val whoProvidesRentalDetailsRow = getRow("Who will provide this property’s rental details?")
         val lettingAgentEmailRow = getRow("Letting agent or property manager’s email address")
@@ -185,7 +185,7 @@ class CheckAnswersPagePropertyRegistration(
         val validGasCertRow = getRow("Do you have a valid gas safety certificate for this property?")
         val gasCertIssueDateRow = getRow("Issue date")
         val gasCertUploadRow = getRow("Your certificate")
-        val electricalCertRow = getRow("Which electrical safety certificate do you have for this property?")
+        val electricalCertRow = getRow("Certificate type")
         val electricalCertExpiryDateRow = getRow("Expiry date")
         val electricalCertUploadRow = getRow("Your certificate")
         val hasEpcRow = getRow("Do you have an EPC for this property?")

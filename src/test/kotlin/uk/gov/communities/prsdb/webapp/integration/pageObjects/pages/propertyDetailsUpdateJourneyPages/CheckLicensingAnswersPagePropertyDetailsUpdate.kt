@@ -28,7 +28,7 @@ class CheckLicensingAnswersPagePropertyDetailsUpdate(
     class CheckLicensingAnswersPropertyDetailsSummaryList(
         page: Page,
     ) : SummaryList(page) {
-        val licensingTypeRow = getRow("Licensing type")
-        val licensingNumberRow = getRow("Licensing number")
+        val licensingTypeRow = getRow("Licence type")
+        val licensingNumberRow = getRow("Licence number")
     }
 }

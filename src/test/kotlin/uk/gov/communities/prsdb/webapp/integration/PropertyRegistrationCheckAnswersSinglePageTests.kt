@@ -229,8 +229,8 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
                     "Property details",
                     "People responsible",
                     "Who the council should contact",
-                    "Tell us if your property’s occupied",
-                    "How your property’s rented out",
+                    "Tell us if this property is occupied",
+                    "How your property is rented out",
                     "Who will provide these details",
                 ),
                 headings,
@@ -308,9 +308,9 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
             taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
             val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
             val headings = checkAnswersPage.sectionHeadings
-            val occupancyIndex = headings.indexOf("Tell us if your property’s occupied")
-            val rentedOutIndex = headings.indexOf("How your property’s rented out")
-            val licensingIndex = headings.indexOf("Tell us if the property needs a licence")
+            val occupancyIndex = headings.indexOf("Tell us if this property is occupied")
+            val rentedOutIndex = headings.indexOf("How your property is rented out")
+            val licensingIndex = headings.indexOf("Tell us if this property needs a licence")
 
             assertTrue(occupancyIndex >= 0 && rentedOutIndex >= 0 && licensingIndex >= 0)
             assertTrue(rentedOutIndex > occupancyIndex, "Rented-out section should appear after occupied section")
@@ -838,7 +838,7 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
                     "Property details",
                     "People responsible",
                     "Who the council should contact",
-                    "Tell us if your property’s occupied",
+                    "Tell us if this property is occupied",
                 ),
                 checkAnswersPage.sectionHeadings.take(5),
             )

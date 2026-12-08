@@ -2379,7 +2379,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `cya shows occupancy section heading and Yes for occupied by tenants when property is occupied`() {
         val checkAnswersPage = navigator.skipToPropertyRegistrationCheckAnswersPageOccupied()
 
-        assertThat(checkAnswersPage.occupancyHeading).containsText("Tell us if your property’s occupied")
+        assertThat(checkAnswersPage.occupancyHeading).containsText("Tell us if this property is occupied")
         assertThat(checkAnswersPage.summaryList.occupancyQuestionRow.value).containsText("Yes")
     }
 
@@ -2389,7 +2389,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
 
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
-        assertThat(checkAnswersPage.occupancyHeading).containsText("Tell us if your property’s occupied")
+        assertThat(checkAnswersPage.occupancyHeading).containsText("Tell us if this property is occupied")
         assertThat(checkAnswersPage.summaryList.occupancyQuestionRow.value).containsText("No")
     }
 

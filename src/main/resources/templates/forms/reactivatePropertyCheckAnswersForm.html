@@ -41,7 +41,7 @@
             <h2 class="govuk-heading-m" th:text="#{checkGasSafety.heading}">checkGasSafety.heading</h2>
             <dl th:replace="~{fragments/summaryList :: summaryList(${gasSupplyRows})}"></dl>
             <th:block th:if="${gasCertRows != null and !gasCertRows.isEmpty()}">
-                <h3 class="govuk-heading-m" th:text="#{checkGasSafety.certSubHeading}">checkGasSafety.certSubHeading</h3>
+                <h3 class="govuk-heading-s" th:text="#{checkGasSafety.certSubHeading}">checkGasSafety.certSubHeading</h3>
                 <dl th:replace="~{fragments/summaryList :: summaryList(${gasCertRows})}"></dl>
             </th:block>
             <th:block th:if="${gasInsetTextKey != null}">
