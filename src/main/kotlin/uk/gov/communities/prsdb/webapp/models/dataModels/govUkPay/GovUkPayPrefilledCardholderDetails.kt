@@ -50,6 +50,7 @@ data class GovUkPayBillingAddress(
 
         private fun getStreetLines(address: AddressDataModel): List<String> {
             // International letter address lines end with the country, which GOV.UK Pay takes separately
+            // TODO PDJB-2273: If international addresses can have no country, this will drop a street line instead
             val addressLines = address.toLetterAddressLines().let { if (address.isInternational) it.dropLast(1) else it }
             val cityAndPostcode = listOfNotNull(address.townName, address.postcode).map { it.toComparable() }
             return addressLines.filter { it.isNotBlank() && it.toComparable() !in cityAndPostcode }
