@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.PropertyDetailsTask
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.PropertyRegistrationAddressTask
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.CardholderName
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentStatusCheckDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
@@ -78,17 +79,18 @@ class PropertyRegistrationPaymentHandlerTests {
     }
 
     @Test
-    fun `createMotoPayment creates a registration MOTO payment for the journey using the landlord's email from the start of the journey`() {
+    fun `createMotoPayment creates a registration MOTO payment with the landlord's email from the journey start and the cardholder name`() {
         // Arrange
         val quote = PropertyPaymentQuote(amountInPence = 1234, quoteDate = LocalDate.of(2026, 1, 1), renewalDate = LocalDate.of(2027, 1, 1))
+        val cardholderName = CardholderName("Arthur", "Dent")
         val creationResult = PaymentCreationResult.NewPayment("https://paynow.example")
         whenever(mockState.journeyId).thenReturn(journeyId)
         whenever(mockState.loggedInLandlordEmailAtStartOfJourney).thenReturn("landlord@example.com")
-        whenever(mockPaymentService.createPropertyRegistrationMotoPayment(journeyId, "landlord@example.com", quote))
+        whenever(mockPaymentService.createPropertyRegistrationMotoPayment(journeyId, "landlord@example.com", quote, cardholderName))
             .thenReturn(creationResult)
 
         // Act
-        val result = handler.createMotoPayment(quote)
+        val result = handler.createMotoPayment(quote, cardholderName)
 
         // Assert
         assertEquals(creationResult, result)

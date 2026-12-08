@@ -18,6 +18,7 @@ import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.client.MockRestServiceServer
 import org.springframework.test.web.client.match.MockRestRequestMatchers.content
 import org.springframework.test.web.client.match.MockRestRequestMatchers.header
+import org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath
 import org.springframework.test.web.client.match.MockRestRequestMatchers.method
 import org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo
 import org.springframework.test.web.client.response.MockRestResponseCreators.withException
@@ -27,6 +28,7 @@ import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientResponseException
 import uk.gov.communities.prsdb.webapp.exceptions.EncodedException
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCreateOrderRequest
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCustomer
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedGovUkPayAttributes
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrder
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrderAttributes
@@ -72,6 +74,11 @@ class EncodedClientTests {
                             },
                             "paynow": {
                                 "returnUrl": "$RETURN_URL"
+                            },
+                            "billingCustomer": {
+                                "object": "customer",
+                                "forename": "$CARDHOLDER_FIRST_NAME",
+                                "surname": "$CARDHOLDER_LAST_NAME"
                             }
                         }
                     ]
@@ -85,6 +92,23 @@ class EncodedClientTests {
 
         // Act
         encodedClient.createOrder(createOrderRequest())
+
+        // Assert
+        mockServer.verify()
+    }
+
+    @Test
+    fun `createOrder omits a missing billing customer forename`() {
+        // Arrange
+        mockServer
+            .expect(requestTo("$BASE_URL/orders"))
+            .andExpect(jsonPath("$[0].billingCustomer.object").value("customer"))
+            .andExpect(jsonPath("$[0].billingCustomer.surname").value(CARDHOLDER_LAST_NAME))
+            .andExpect(jsonPath("$[0].billingCustomer.forename").doesNotExist())
+            .andRespond(createdResponse())
+
+        // Act
+        encodedClient.createOrder(createOrderRequest(billingCustomer = EncodedCustomer(null, CARDHOLDER_LAST_NAME)))
 
         // Assert
         mockServer.verify()
@@ -210,7 +234,7 @@ class EncodedClientTests {
         assertEquals("Encoded create order response contained $orderCount orders instead of 1", exception.message)
     }
 
-    private fun createOrderRequest() =
+    private fun createOrderRequest(billingCustomer: EncodedCustomer = EncodedCustomer(CARDHOLDER_FIRST_NAME, CARDHOLDER_LAST_NAME)) =
         EncodedCreateOrderRequest(
             ref = REFERENCE,
             description = DESCRIPTION,
@@ -221,6 +245,7 @@ class EncodedClientTests {
                     govUkPay = EncodedGovUkPayAttributes(paymentId = GOV_UK_PAY_PAYMENT_ID, oneTimeToken = ONE_TIME_TOKEN),
                 ),
             paynow = EncodedPayNowOptions(returnUrl = RETURN_URL),
+            billingCustomer = billingCustomer,
         )
 
     private fun createdResponse(body: String = CREATED_ORDERS_JSON) =
@@ -233,6 +258,8 @@ class EncodedClientTests {
         private const val GOV_UK_PAY_PAYMENT_ID = "hu20sqlact5260q2nanm0q8u93"
         private const val ONE_TIME_TOKEN = "gov-uk-pay-one-time-token"
         private const val RETURN_URL = "https://example.com/encoded/return"
+        private const val CARDHOLDER_FIRST_NAME = "Arthur"
+        private const val CARDHOLDER_LAST_NAME = "Dent"
         private const val ORDER_ID = "96d7d98a-46fd-4d3b-a15b-b03c116ae949"
         private const val PAYNOW_URL = "https://sit.encoded.services/paynow/$ORDER_ID"
         private const val CREATED_ORDERS_JSON =
