@@ -22,14 +22,14 @@ class StoreAccessStepConfig(
         val token = state.invitationToken
         val invitation = lettingAgentAccessService.getInvitationByTokenOrNull(UUID.fromString(token)) ?: return
         if (lettingAgentPasswordService.hasPasswordBeenSet(invitation)) {
-            lettingAgentSessionService.addAuthorisedTokenToSession(token)
+            lettingAgentSessionService.addAuthorisedTokenAndChangeSessionId(token)
         }
     }
 }
 
 /**
- * This step silently stores the validated invitation token in the session so the letting-agent access
- * interceptor will allow this session to view the property's letting-agent pages.
+ * This step silently stores the validated invitation token in the session, and changes the session ID, so the letting-agent
+ * access interceptor will allow this session to view the property's letting-agent pages.
  */
 @JourneyFrameworkComponent
 final class StoreAccessStep(

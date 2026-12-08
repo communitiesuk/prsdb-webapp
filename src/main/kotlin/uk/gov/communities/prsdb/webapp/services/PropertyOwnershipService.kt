@@ -144,7 +144,6 @@ class PropertyOwnershipService(
                     tenancyProvideLater = tenancyProvideLater,
                     paidForUntil = paidForUntil,
                 ).apply {
-                    if (isOccupied) lastOccupiedDate = LocalDate.now(DateTimeHelper.UK_ZONE)
                     this.propertyManager = propertyManager
                 },
             )
@@ -241,6 +240,15 @@ class PropertyOwnershipService(
             throw ResponseStatusException(
                 HttpStatus.NOT_FOUND,
                 "User $baseUserId is not authorized to update property ownership $propertyOwnershipId",
+            )
+        }
+    }
+
+    fun throwIfCurrentUserIsNotLandlord(propertyOwnershipId: Long) {
+        if (!isCurrentUserLandlord(propertyOwnershipId)) {
+            throw ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "The current user is not a landlord of property ownership $propertyOwnershipId",
             )
         }
     }
@@ -552,21 +560,15 @@ class PropertyOwnershipService(
         throwErrorIfLastModifiedDatesConflict(propertyOwnership, initialLastModifiedDate)
         val wasOccupied = propertyOwnership.isOccupied
         propertyOwnership.isOccupied = isOccupied
-        if (!wasOccupied && propertyOwnership.isOccupied) {
-            // Becoming occupied defaults to "provide tenancy details later": flag the property so the record shows
-            // the deadline prompt (lastOccupiedDate + 28 days) until the landlord provides the details.
-            propertyOwnership.lastOccupiedDate = LocalDate.now(DateTimeHelper.UK_ZONE)
-            propertyOwnership.tenancyProvideLater = true
-        }
-        if (!propertyOwnership.isOccupied) {
-            // Tenancy details don't apply, so clear them rather than potentially holding onto stale data.
-            clearTenancyDetails(propertyOwnership)
-            propertyOwnership.tenancyProvideLater = null
-            propertyOwnership.propertyCompliance?.apply {
-                tenancyStartedBeforeEpcExpiry = null
-                gasSafetyCertProvideLater = null
-                electricalSafetyCertProvideLater = null
-                epcProvideLater = null
+        if (wasOccupied != isOccupied) {
+            propertyOwnership.hasOccupancyBeenUpdated = true
+            if (isOccupied) {
+                // A newly occupied property requires new tenancy details.
+                propertyOwnership.tenancyProvideLater = true
+            } else {
+                // Tenancy details no longer apply, so clear them rather than potentially holding onto stale data.
+                clearTenancyDetails(propertyOwnership)
+                propertyOwnership.propertyCompliance?.tenancyStartedBeforeEpcExpiry = null
             }
         }
         propertyOwnershipRepository.save(propertyOwnership)

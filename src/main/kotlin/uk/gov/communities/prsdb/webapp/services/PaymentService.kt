@@ -30,6 +30,7 @@ import uk.gov.communities.prsdb.webapp.exceptions.PropertyAlreadyReactivatedExce
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.helpers.RenewalDateHelper
 import uk.gov.communities.prsdb.webapp.helpers.extensions.MessageSourceExtensions.Companion.getMessageForKey
+import uk.gov.communities.prsdb.webapp.models.dataModels.CardholderName
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentStatusCheckDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
@@ -132,11 +133,13 @@ class PaymentService(
         journeyId: String,
         email: String?,
         quote: PropertyPaymentQuote,
+        cardholderName: CardholderName,
     ): PaymentCreationResult {
         val incompleteProperty = prepareForPropertyRegistrationPayment(journeyId, quote)
         return createMotoPayment(
             quote,
             email,
+            cardholderName,
             descriptionKey = "registerProperty.paymentDescription",
             buildReturnUri = { absoluteUrlProvider.buildPropertyRegistrationPaymentReturnUri(journeyId, it) },
             save = { savePropertyRegistrationPayment(it, quote, incompleteProperty, journeyId, isMoto = true) },
@@ -190,11 +193,13 @@ class PaymentService(
         journeyId: String,
         email: String?,
         quote: PropertyPaymentQuote,
+        cardholderName: CardholderName,
     ): PaymentCreationResult {
         val propertyOwnership = prepareForPropertyReactivationPayment(propertyOwnershipId, quote)
         return createMotoPayment(
             quote,
             email,
+            cardholderName,
             descriptionKey = "reactivateProperty.paymentDescription",
             buildReturnUri = { absoluteUrlProvider.buildPropertyReactivationPaymentReturnUri(propertyOwnershipId, journeyId, it) },
             save = { savePropertyReactivationPayment(it, quote, propertyOwnership, propertyOwnershipId, isMoto = true) },
@@ -279,6 +284,7 @@ class PaymentService(
     private fun createMotoPayment(
         quote: PropertyPaymentQuote,
         email: String?,
+        cardholderName: CardholderName,
         descriptionKey: String,
         buildReturnUri: (reference: String) -> URI,
         save: (GovUkPayPayment) -> Payment?,
@@ -301,6 +307,7 @@ class PaymentService(
                     payment.paymentId,
                     createdMotoPayment.oneTimeToken,
                     returnUrl,
+                    cardholderName,
                 )
             } catch (orderCreationFailure: Exception) {
                 markPaymentForCancellationAfterFailedOrderCreation(payment.paymentId, orderCreationFailure)

@@ -307,6 +307,11 @@ in `src/main/resources/db.migrations` with a name of the form `V<version number>
 number is in semvar format with underscores separating the major/minor/fix elements. This determines the order in which
 Flyway runs the migrations.
 
+`B2_0_0__baseline.sql` is a
+[baseline migration](https://documentation.red-gate.com/flyway/flyway-concepts/migrations/baseline-migrations)
+representing all the `V1_*` migrations, which new databases run instead of them. New migrations need a version above
+it, starting at `V2_1_0`.
+
 Database migrations <will be/ are> run at deployment time for all non-local deployments. This is done using
 the `flywayMigrate` Gradle task. When developing locally using the `local` profile the migrations will run at
 application start up. If you are using the `local` launch profile in IntelliJ, this will also run the `flywayClean` task

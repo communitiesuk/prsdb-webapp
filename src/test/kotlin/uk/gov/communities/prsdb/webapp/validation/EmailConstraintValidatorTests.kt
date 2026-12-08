@@ -1,7 +1,6 @@
 package uk.gov.communities.prsdb.webapp.validation
 
 import org.junit.jupiter.api.Named
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
@@ -75,29 +74,5 @@ class EmailConstraintValidatorTests {
         val longHostname = (1..42).joinToString(".") { "abcde" }
         val email = "user@$longHostname.com"
         assertFalse(EmailConstraintValidator().isValid(email))
-    }
-
-    @Nested
-    inner class OptionalEmailConstraintValidatorTests {
-        @Test
-        fun `isValid returns true for null`() {
-            assertTrue(OptionalEmailConstraintValidator().isValid(null))
-        }
-
-        @Test
-        fun `isValid returns true for blank string`() {
-            assertTrue(OptionalEmailConstraintValidator().isValid(""))
-            assertTrue(OptionalEmailConstraintValidator().isValid("   "))
-        }
-
-        @Test
-        fun `isValid returns true for valid email`() {
-            assertTrue(OptionalEmailConstraintValidator().isValid("user@example.com"))
-        }
-
-        @Test
-        fun `isValid returns false for invalid email`() {
-            assertFalse(OptionalEmailConstraintValidator().isValid("not-an-email"))
-        }
     }
 }

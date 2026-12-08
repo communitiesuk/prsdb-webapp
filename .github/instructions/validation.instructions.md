@@ -41,7 +41,7 @@ class MyValidator : PropertyConstraintValidator() {
 ## Common Validators
 - `NotBlankConstraintValidator` — required field (non-blank)
 - `NotNullConstraintValidator` — required field (non-null)
-- `EmailConstraintValidator` — email format (+ `OptionalEmailConstraintValidator` variant)
+- `EmailConstraintValidator` — email format
 - `PhoneNumberConstraintValidator` — UK phone numbers (using libphonenumber)
 - `GasSafeEngineerNumConstraintValidator` — gas safety engineer registration numbers
 - `LengthConstraintValidator` — string length bounds

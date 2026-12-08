@@ -29,7 +29,7 @@ private fun rejectingUnbindableRequestData(applyPropertyValues: () -> Unit) {
     try {
         applyPropertyValues()
     } catch (ex: InvalidPropertyException) {
-        // e.g. "feedback[0]=x" when feedback is a String
+        // e.g. "email[0]=x" when email is a String
         throw badRequest(ex)
     } catch (ex: IndexOutOfBoundsException) {
         // e.g. "billsIncluded[-1]=x"
@@ -43,9 +43,11 @@ private fun rejectingUnbindableRequestData(applyPropertyValues: () -> Unit) {
     }
 }
 
-private fun badRequest(cause: Exception) =
-    ResponseStatusException(
+private fun badRequest(cause: Exception): ResponseStatusException {
+    println("Request data could not be bound: ${cause.message}")
+    return ResponseStatusException(
         HttpStatus.BAD_REQUEST,
         "Request data could not be bound: ${cause.message}",
         cause,
     )
+}

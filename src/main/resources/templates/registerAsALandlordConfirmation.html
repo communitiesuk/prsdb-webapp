@@ -47,21 +47,17 @@
            th:text="${isOrganisation} ? #{registerAsALandlord.confirmation.whatYouNeedToDo.deactivation.organisation(${{scheduledDeactivationDate}})} : #{registerAsALandlord.confirmation.whatYouNeedToDo.deactivation.individual(${{scheduledDeactivationDate}})}">
             registerAsALandlord.confirmation.whatYouNeedToDo.deactivation
         </p>
+        <h3 class="govuk-heading-s"
+            th:text="#{registerAsALandlord.confirmation.whatYouNeedToDo.subheading}">
+            registerAsALandlord.confirmation.whatYouNeedToDo.subheading
+        </h3>
         <p class="govuk-body"
-           th:unless="${scheduledDeactivationDate != null}"
            th:text="#{registerAsALandlord.confirmation.whatYouNeedToDo.paragraph.two}">
             registerAsALandlord.confirmation.whatYouNeedToDo.paragraph.two
         </p>
-        <div th:replace="~{fragments/content/feedbackSurveyPanel :: feedbackSurveyPanel(
-            #{common.confirmationPage.feedback.heading},
-            #{registerAsALandlord.confirmation.feedback.body},
-            ${landlordRegistrationSurveyUrl})}">
-        </div>
-        <p class="govuk-body">
-            <a class="govuk-link"
-               th:href="@{${dashboardUrl}}"
-               th:text="#{common.confirmationPage.goToDashboard}">common.confirmationPage.goToDashboard</a>
-        </p>
+        <a th:replace="~{fragments/buttons/primaryButtonLink :: primaryButtonLink(@{${dashboardUrl}}, #{common.confirmationPage.goToDashboard})}">
+            common.confirmationPage.goToDashboard
+        </a>
     </div>
 </main>
 </html>
