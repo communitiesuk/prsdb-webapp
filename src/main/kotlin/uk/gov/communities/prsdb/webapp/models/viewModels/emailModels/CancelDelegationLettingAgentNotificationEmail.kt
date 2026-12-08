@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.models.viewModels.emailModels
 data class CancelDelegationLettingAgentNotificationEmail(
     val propertyAddress: String,
     val singleLineAddress: String,
+    val footer: String,
 ) : EmailTemplateModel {
     private val propertyAddressKey = "property address"
     private val singleLineAddressKey = "single line address"
@@ -14,6 +15,6 @@ data class CancelDelegationLettingAgentNotificationEmail(
         hashMapOf(
             propertyAddressKey to propertyAddress,
             singleLineAddressKey to singleLineAddress,
-            footerKey to GET_HELP_EMAIL_FOOTER,
+            footerKey to footer,
         )
 }

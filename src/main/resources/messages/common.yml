@@ -1,6 +1,6 @@
 contactDetails:
   phone: "Phone: 0303 444 7000"
-  phoneHours: Monday to Friday, 9am to 6pm
+  phoneHours: Monday to Friday, 9am to 6pm (except public holidays)
   emailLabel: "Email: "
   email: registerrentalproperty@communities.gov.uk
 confirmationPage:

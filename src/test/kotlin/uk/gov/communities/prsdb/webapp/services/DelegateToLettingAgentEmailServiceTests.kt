@@ -12,6 +12,7 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import uk.gov.communities.prsdb.webapp.config.YamlMessageSource
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationJointLandlordNotificationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationLandlordConfirmationEmail
@@ -20,6 +21,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.DelegateToL
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.DelegateToLettingAgentInvitationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.DelegateToLettingAgentInvitationWithDeadlineEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordDelegateToLettingAgentNotificationEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.getHelpEmailFooter
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUserDetails
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import java.net.URI
@@ -84,6 +86,7 @@ class DelegateToLettingAgentEmailServiceTests {
                 mockInvitationEmailService,
                 mockInvitationWithDeadlineEmailService,
                 mockCurrentUserService,
+                YamlMessageSource("classpath:messages"),
             )
     }
 
@@ -321,6 +324,7 @@ class DelegateToLettingAgentEmailServiceTests {
         verify(mockCancelLettingAgentNotificationEmailService).sendEmail(eq(agentEmail), captor.capture())
         assertEquals(propertyOwnership.address.toMultiLineAddress(), captor.firstValue.propertyAddress)
         assertEquals(propertyOwnership.address.singleLineAddress, captor.firstValue.singleLineAddress)
+        assertEquals(getHelpEmailFooter(YamlMessageSource("classpath:messages")), captor.firstValue.footer)
     }
 
     @Test

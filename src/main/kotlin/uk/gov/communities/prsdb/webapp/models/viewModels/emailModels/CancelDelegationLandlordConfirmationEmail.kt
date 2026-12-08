@@ -6,6 +6,7 @@ data class CancelDelegationLandlordConfirmationEmail(
     val prn: String,
     val lettingAgentEmail: String,
     val propertyRecordUrl: String,
+    val footer: String,
 ) : EmailTemplateModel {
     private val landlordNameKey = "landlord name"
     private val propertyAddressKey = "property address"
@@ -23,6 +24,6 @@ data class CancelDelegationLandlordConfirmationEmail(
             prnKey to prn,
             lettingAgentEmailKey to lettingAgentEmail,
             propertyRecordUrlKey to propertyRecordUrl,
-            footerKey to GET_HELP_EMAIL_FOOTER,
+            footerKey to footer,
         )
 }
