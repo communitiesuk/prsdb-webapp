@@ -9,7 +9,7 @@ summary:
     link: the annual property fee (opens in new tab)
     afterLink: .
   summaryList:
-    heading: Payment summary
+    heading: Payment details
     address: Property address
     amount: Amount
     paymentDate: Payment date
