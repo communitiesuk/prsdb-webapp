@@ -1,20 +1,21 @@
-Hello ((landlord name)),
+Dear ((landlord name))
 
-You have updated a property record.
+A letting agent or property manager has been removed from a rental property’s registration.
 
-# Property
+This means they can no longer provide or update any details about this property.
+
+# Rental property
 
 ((property address))
 
-# What was updated
+Rental property number: ((prn))
 
-A letting agent or property manager can no longer provide details
-
-## Removed letting agent or property manager
+# Removed property manager or letting agent
 
 ((letting agent email))
 
-[View property record](((property record url)))
+[Go to property](((property record url)))
 
 ---
-This is an automated email – do not reply.
+
+((footer))
