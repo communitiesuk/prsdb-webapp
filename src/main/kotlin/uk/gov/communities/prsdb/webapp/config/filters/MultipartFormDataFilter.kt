@@ -53,9 +53,8 @@ class MultipartFormDataFilter(
     }
 
     private fun isCausedByInvalidMultipartStream(ex: Throwable): Boolean =
-        generateSequence(ex) {
-            it.cause
-        }.any { it is MultipartInput.MalformedStreamException || it is FileUploadSizeException || it is LargeCsrfTokenException }
+        generateSequence(ex) { it.cause }
+            .any { it is MultipartInput.MalformedStreamException || it is FileUploadSizeException || it is LargeCsrfTokenException }
 
     private fun getCsrfTokenDetails(
         multipartRequest: HttpServletRequest,
