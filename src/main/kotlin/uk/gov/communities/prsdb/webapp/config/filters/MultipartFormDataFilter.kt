@@ -7,9 +7,13 @@ import org.apache.commons.fileupload2.core.FileItemInputIterator
 import org.apache.commons.fileupload2.core.FileUploadSizeException
 import org.apache.commons.fileupload2.core.MultipartInput
 import org.apache.commons.fileupload2.jakarta.servlet6.JakartaServletFileUpload
+import org.springframework.http.HttpStatus
 import org.springframework.security.web.csrf.CsrfTokenRepository
 import org.springframework.web.filter.OncePerRequestFilter
+import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.helpers.MaximumLengthInputStream.Companion.withMaxLength
+import java.io.InputStream
 
 class MultipartFormDataFilter(
     private val tokenRepository: CsrfTokenRepository,
@@ -49,7 +53,8 @@ class MultipartFormDataFilter(
     }
 
     private fun isCausedByInvalidMultipartStream(ex: Throwable): Boolean =
-        generateSequence(ex) { it.cause }.any { it is MultipartInput.MalformedStreamException || it is FileUploadSizeException }
+        generateSequence(ex) { it.cause }
+            .any { it is MultipartInput.MalformedStreamException || it is FileUploadSizeException || it is LargeCsrfTokenException }
 
     private fun getCsrfTokenDetails(
         multipartRequest: HttpServletRequest,
@@ -68,10 +73,18 @@ class MultipartFormDataFilter(
             throw PrsdbWebException("Must have CSRF as first item on forms")
         }
 
-        csrfItem.inputStream.use { input ->
-            val rawToken = input.reader().readText()
-            return ParameterCsrfTokenDetails(csrfParameterName, rawToken)
-        }
+        val inputStream = csrfItem.inputStream
+        val rawToken =
+            try {
+                inputStream.withMaxLength(MAX_CSRF_TOKEN_LENGTH).reader().readText()
+            } catch (_: PrsdbWebException) {
+                // A normal close() reads and discards the rest of the part, which could be arbitrarily large,
+                // so close the whole request stream instead
+                inputStream.closeMultipartRequestStream()
+                throw LargeCsrfTokenException()
+            }
+        inputStream.close()
+        return ParameterCsrfTokenDetails(csrfParameterName, rawToken)
     }
 
     private fun getCsrfParameterName(
@@ -81,6 +94,10 @@ class MultipartFormDataFilter(
         val deferredCsrfToken = tokenRepository.loadDeferredToken(request, response)
         val csrfToken = deferredCsrfToken.get()
         return csrfToken.parameterName
+    }
+
+    private fun InputStream.closeMultipartRequestStream() {
+        (this as? MultipartInput.ItemInputStream)?.close(true)
     }
 
     class CsrfProvidingRequestWrapper(
@@ -100,7 +117,16 @@ class MultipartFormDataFilter(
         val token: String,
     )
 
+    class LargeCsrfTokenException :
+        ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "CSRF token is longer than $MAX_CSRF_TOKEN_LENGTH characters",
+        )
+
     companion object {
         const val ITERATOR_ATTRIBUTE = "multipartItemIterator"
+
+        // Spring's masked CSRF tokens are around 100 characters, so this leaves plenty of headroom
+        const val MAX_CSRF_TOKEN_LENGTH = 1024L
     }
 }
