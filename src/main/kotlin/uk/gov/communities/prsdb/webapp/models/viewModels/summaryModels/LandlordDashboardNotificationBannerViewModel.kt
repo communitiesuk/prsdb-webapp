@@ -4,9 +4,10 @@ class LandlordDashboardNotificationBannerViewModel(
     // TODO PDJB-2006: Remove numberOfIncompleteProperties and numberOfComplianceActions when the
     //  PROPERTY_REGISTRATION_PHASE_THREE flag is removed
     val numberOfIncompleteProperties: Int,
-    val numberOfComplianceActions: Int,
-    // TODO PDJB-2006: Make outstandingActionsPageTotal non-nullable when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    val outstandingActionsPageTotal: Int?,
+    val numberOfComplianceActions: Int = 0,
+    // TODO PDJB-2006: Make outstandingActionsPageTotal non-nullable with no default when the PROPERTY_REGISTRATION_PHASE_THREE
+    //  flag is removed
+    val outstandingActionsPageTotal: Int? = null,
 ) {
     // TODO PDJB-2006: Use outstandingActionsPageTotal directly when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
     val numberOfOutstandingActions: Int =

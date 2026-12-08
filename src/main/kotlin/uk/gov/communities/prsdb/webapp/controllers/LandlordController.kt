@@ -59,29 +59,22 @@ class LandlordController(
         val numberOfIncompleteProperties =
             usersIncompletePropertyService.getCurrentUsersIncompletePropertiesCount()
 
-        // TODO PDJB-2006: When PROPERTY_REGISTRATION_PHASE_THREE is removed, always use the outstanding actions page total
-        //  and remove the legacy compliance action count from the banner view model.
-        val outstandingActionsPageTotal =
-            if (outstandingActionsEnabled) {
-                propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord)
-            } else {
-                null
-            }
-
-        val numberOfComplianceActions =
-            if (outstandingActionsEnabled) {
-                0
-            } else {
-                propertyOwnershipService.getNumberOfIncompleteCompliancesForLandlord(landlord) +
-                    propertyComplianceService.getNumberOfNonCompliantPropertiesForLandlord(landlord)
-            }
-
+        // TODO PDJB-2006: When PROPERTY_REGISTRATION_PHASE_THREE is removed, delete the else branch and always pass the
+        //  outstanding actions page total to the banner view model
         val landlordDashboardNotificationBannerViewModel =
-            LandlordDashboardNotificationBannerViewModel(
-                numberOfIncompleteProperties = numberOfIncompleteProperties,
-                numberOfComplianceActions = numberOfComplianceActions,
-                outstandingActionsPageTotal = outstandingActionsPageTotal,
-            )
+            if (outstandingActionsEnabled) {
+                LandlordDashboardNotificationBannerViewModel(
+                    numberOfIncompleteProperties = numberOfIncompleteProperties,
+                    outstandingActionsPageTotal = propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord),
+                )
+            } else {
+                LandlordDashboardNotificationBannerViewModel(
+                    numberOfIncompleteProperties = numberOfIncompleteProperties,
+                    numberOfComplianceActions =
+                        propertyOwnershipService.getNumberOfIncompleteCompliancesForLandlord(landlord) +
+                            propertyComplianceService.getNumberOfNonCompliantPropertiesForLandlord(landlord),
+                )
+            }
 
         model.addAttribute("landlordDashboardNotificationBannerViewModel", landlordDashboardNotificationBannerViewModel)
         // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
