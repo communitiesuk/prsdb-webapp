@@ -11,7 +11,7 @@ summary:
   summaryList:
     heading: Payment summary
     address: Property address
-    payment: Payment
+    amount: Amount
     paymentDate: Payment date
     renewalDate: Renewal date
   button: Go to payment
