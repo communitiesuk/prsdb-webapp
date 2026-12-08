@@ -82,12 +82,6 @@ class SaveGovBodyMemberStepConfig : AbstractInternalStepConfig<Complete, OrgGovB
         currentMap[targetKey] = member
         state.governingBodyMembersMap = currentMap
         state.editingGovBodyMemberId = null
-
-        // Clear the individual step form data so the next member starts fresh
-        state.orgGovBodyWhoToProvideStep.clearFormData()
-        state.orgGovBodyMemberNameStep.clearFormData()
-        state.orgGovBodyMemberDobStep.clearFormData()
-        state.govBodyMemberAddressTask.clearFormData()
     }
 }
 
