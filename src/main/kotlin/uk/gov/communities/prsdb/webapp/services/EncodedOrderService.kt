@@ -3,7 +3,9 @@ package uk.gov.communities.prsdb.webapp.services
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.clients.EncodedClient
 import uk.gov.communities.prsdb.webapp.exceptions.EncodedException
+import uk.gov.communities.prsdb.webapp.models.dataModels.CardholderName
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCreateOrderRequest
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCustomer
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedGovUkPayAttributes
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrderAttributes
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedPayNowOptions
@@ -21,6 +23,7 @@ class EncodedOrderService(
         govUkPayPaymentId: String,
         oneTimeToken: String,
         returnUrl: String,
+        cardholderName: CardholderName,
     ): EncodedPayNowOrder {
         require(amountInPence > 0) {
             "Cannot create an Encoded order for GOV.UK Pay payment $govUkPayPaymentId: the amount must be greater than zero " +
@@ -39,6 +42,7 @@ class EncodedOrderService(
                             govUkPay = EncodedGovUkPayAttributes(paymentId = govUkPayPaymentId, oneTimeToken = oneTimeToken),
                         ),
                     paynow = EncodedPayNowOptions(returnUrl = returnUrl),
+                    billingCustomer = EncodedCustomer(forename = cardholderName.firstName, surname = cardholderName.lastName),
                 ),
             )
 
