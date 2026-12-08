@@ -244,11 +244,16 @@ class OrganisationalLandlordInvitationService(
         invitationEmailSender.sendEmail(
             invitedEmail,
             OrganisationalLandlordInvitationEmail(
+                inviterName = getCurrentOrganisationalLandlordUserName(),
                 organisationName = organisationalLandlord.name,
                 invitationUri = absoluteUrlProvider.buildOrganisationalLandlordInvitationUri(token.toString()),
             ),
         )
     }
+
+    private fun getCurrentOrganisationalLandlordUserName(): String =
+        userToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser()?.name
+            ?: throw PrsdbWebException("Could not find the organisational landlord user sending the invitation")
 
     @Suppress("UNCHECKED_CAST")
     private fun getJourneyIdInvitationTokenPairsFromSession(): MutableList<Pair<String, String>>? =
