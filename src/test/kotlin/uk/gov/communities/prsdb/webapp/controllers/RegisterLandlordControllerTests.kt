@@ -188,6 +188,7 @@ class RegisterLandlordControllerTests(
     @Test
     @WithMockUser
     fun `getConfirmation returns 200 for user registered as landlord`() {
+        // Check the confirmation page doesn't redirect them to the dashboard
         whenever(userRolesService.getUserHasLandlordRole(any())).thenReturn(true)
         val landlord = MockLandlordData.createIndividualLandlord()
         whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
