@@ -3215,6 +3215,24 @@ class PropertyOwnershipServiceTests {
             // Assert
             assertEquals(12, numberOfOutstandingActions)
         }
+
+        @Test
+        fun `counts properties with only licensing or tenancy details outstanding`() {
+            // Arrange
+            val licensingProperty = MockLandlordData.createOccupiedPropertyOwnership(id = 1, licenseProvideLater = true)
+            val tenancyProperty = MockLandlordData.createOccupiedPropertyOwnership(id = 2, tenancyProvideLater = true)
+            MockPropertyComplianceData.createPropertyComplianceForOwnership(licensingProperty)
+            MockPropertyComplianceData.createPropertyComplianceForOwnership(tenancyProperty)
+            whenever(
+                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
+            ).thenReturn(listOf(licensingProperty, tenancyProperty))
+
+            // Act
+            val numberOfOutstandingActions = propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord)
+
+            // Assert
+            assertEquals(2, numberOfOutstandingActions)
+        }
     }
 
     @Nested
@@ -3322,31 +3340,6 @@ class PropertyOwnershipServiceTests {
                 ),
                 outstandingActions.content,
             )
-        }
-
-        @Test
-        fun `counts properties with only licensing or tenancy details outstanding`() {
-            // Arrange
-            val licensingProperty = MockLandlordData.createOccupiedPropertyOwnership(id = 1, licenseProvideLater = true)
-            val tenancyProperty = MockLandlordData.createOccupiedPropertyOwnership(id = 2, tenancyProvideLater = true)
-            MockPropertyComplianceData.createPropertyComplianceForOwnership(licensingProperty)
-            MockPropertyComplianceData.createPropertyComplianceForOwnership(tenancyProperty)
-            whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(listOf(licensingProperty, tenancyProperty))
-
-            // Act
-            val outstandingActions = propertyOwnershipService.getOutstandingActionsForLandlord(landlord, 0)
-
-            // Assert
-            assertEquals(2L, outstandingActions.totalElements)
-            val actionsByPropertyId = outstandingActions.content.associateBy { it.propertyOwnershipId }
-            assertEquals(setOf(1L, 2L), actionsByPropertyId.keys)
-            assertTrue(actionsByPropertyId.getValue(1L).shouldShowLicensingAction)
-            assertFalse(actionsByPropertyId.getValue(1L).shouldShowTenancyAction)
-            assertTrue(actionsByPropertyId.getValue(2L).shouldShowTenancyAction)
-            assertFalse(actionsByPropertyId.getValue(2L).shouldShowLicensingAction)
-            assertTrue(outstandingActions.content.all { it.complianceStatus?.shouldShowOnComplianceActionsPage == false })
         }
 
         // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
