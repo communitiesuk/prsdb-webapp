@@ -38,7 +38,7 @@ class ConfirmationPagePropertyReactivation(
     class PaymentSummaryList(
         page: Page,
     ) : SummaryList(page) {
-        val paymentRow = getRow(Pattern.compile("^Payment$"))
+        val amountRow = getRow(Pattern.compile("^Amount$"))
         val paymentDateRow = getRow("Payment date")
         val renewalDateRow = getRow("Renewal date")
     }

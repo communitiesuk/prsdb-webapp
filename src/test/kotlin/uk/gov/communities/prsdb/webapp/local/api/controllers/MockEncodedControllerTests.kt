@@ -42,6 +42,7 @@ import tools.jackson.databind.ObjectMapper
 import uk.gov.communities.prsdb.webapp.clients.EncodedClient
 import uk.gov.communities.prsdb.webapp.config.EncodedConfig
 import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
+import uk.gov.communities.prsdb.webapp.models.dataModels.CardholderName
 import uk.gov.communities.prsdb.webapp.services.EncodedOrderService
 import java.util.Base64
 import kotlin.test.assertEquals
@@ -196,10 +197,20 @@ class MockEncodedControllerTests {
             .andExpect(MockRestRequestMatchers.jsonPath("$.card_number").value(cardNumber))
             .andExpect(MockRestRequestMatchers.jsonPath("$.cvc").isNotEmpty)
             .andExpect(MockRestRequestMatchers.jsonPath("$.expiry_date", matchesPattern("(0[1-9]|1[0-2])/\\d{2}")))
-            .andExpect(MockRestRequestMatchers.jsonPath("$.cardholder_name").isNotEmpty)
+            .andExpect(MockRestRequestMatchers.jsonPath("$.cardholder_name").value("Arthur Dent"))
             .andRespond(withNoContent())
 
         mvc.perform(get(createdOrder.transactionLink()).param("scenario", scenario)).andExpect(status().isOk)
+    }
+
+    @Test
+    fun `the transaction page authorises GOV UK Pay with just the surname when the billing customer has no forename`() {
+        val createdOrder = createOrders(order(billingCustomer = customer(forename = null))).getJSONObject(0)
+        expectGovUkPayAuthorisation()
+            .andExpect(MockRestRequestMatchers.jsonPath("$.cardholder_name").value("Dent"))
+            .andRespond(withNoContent())
+
+        mvc.perform(get(createdOrder.transactionLink()).param("scenario", "SUCCESSFUL_CARD")).andExpect(status().isOk)
     }
 
     @Test
@@ -326,6 +337,7 @@ class MockEncodedControllerTests {
                 govUkPayPaymentId = "gov-uk-pay-payment-id",
                 oneTimeToken = "one-time-token",
                 returnUrl = RETURN_URL,
+                cardholderName = CardholderName("Arthur", "Dent"),
             )
 
         assertEquals("$BASE_URL/paynow/${payNowOrder.orderId}", payNowOrder.payNowUrl)
@@ -433,6 +445,16 @@ class MockEncodedControllerTests {
                     "return URL with credentials",
                     ordersBody(order(payNowOptions = JSONObject().put("returnUrl", "https://user@prsdb.example/return"))),
                 ),
+                named("no billing customer", ordersBody(order(billingCustomer = null))),
+                named(
+                    "a billing customer that isn't a customer",
+                    ordersBody(order(billingCustomer = customer().put("object", "person"))),
+                ),
+                named("no surname", ordersBody(order(billingCustomer = customer(surname = null)))),
+                named("a blank surname", ordersBody(order(billingCustomer = customer(surname = " ")))),
+                named("a surname over 100 characters", ordersBody(order(billingCustomer = customer(surname = "a".repeat(101))))),
+                named("a blank forename", ordersBody(order(billingCustomer = customer(forename = " ")))),
+                named("a forename over 100 characters", ordersBody(order(billingCustomer = customer(forename = "a".repeat(101))))),
             )
 
         // JSONObject.put removes the key when the value is null, so passing null omits that field
@@ -442,6 +464,7 @@ class MockEncodedControllerTests {
             totalAmount: Any = 65.00,
             oneTimeToken: String? = ONE_TIME_TOKEN,
             payNowOptions: JSONObject? = JSONObject().put("returnUrl", RETURN_URL),
+            billingCustomer: JSONObject? = customer(),
         ): JSONObject =
             JSONObject()
                 .put("object", "order")
@@ -456,6 +479,12 @@ class MockEncodedControllerTests {
                         JSONObject().put("paymentId", "gov-uk-pay-payment-id").put("oneTimeToken", oneTimeToken),
                     ),
                 ).put("paynow", payNowOptions)
+                .put("billingCustomer", billingCustomer)
+
+        private fun customer(
+            forename: String? = "Arthur",
+            surname: String? = "Dent",
+        ): JSONObject = JSONObject().put("object", "customer").put("forename", forename).put("surname", surname)
 
         private fun ordersBody(vararg orders: JSONObject) = JSONArray(orders.toList()).toString()
 

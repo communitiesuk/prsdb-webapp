@@ -4,6 +4,7 @@ import jakarta.servlet.FilterChain
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.apache.commons.fileupload2.core.FileItemInputIterator
+import org.apache.commons.fileupload2.core.FileUploadSizeException
 import org.apache.commons.fileupload2.core.MultipartInput
 import org.apache.commons.fileupload2.jakarta.servlet6.JakartaServletFileUpload
 import org.springframework.security.web.csrf.CsrfTokenRepository
@@ -41,14 +42,14 @@ class MultipartFormDataFilter(
         } catch (ex: Exception) {
             // Note later filters in the chain will parse the stream further (we just check the CSRF part here)
             // So the error may be thrown by getCsrfTokenDetails, or later filters/controller code that will bubble up here
-            if (!isCausedByMalformedMultipartStream(ex) || response.isCommitted) throw ex
+            if (!isCausedByInvalidMultipartStream(ex) || response.isCommitted) throw ex
             response.sendError(HttpServletResponse.SC_BAD_REQUEST)
             println("Malformed MultipartFormData: ${ex.message}")
         }
     }
 
-    private fun isCausedByMalformedMultipartStream(ex: Throwable): Boolean =
-        generateSequence(ex) { it.cause }.any { it is MultipartInput.MalformedStreamException }
+    private fun isCausedByInvalidMultipartStream(ex: Throwable): Boolean =
+        generateSequence(ex) { it.cause }.any { it is MultipartInput.MalformedStreamException || it is FileUploadSizeException }
 
     private fun getCsrfTokenDetails(
         multipartRequest: HttpServletRequest,

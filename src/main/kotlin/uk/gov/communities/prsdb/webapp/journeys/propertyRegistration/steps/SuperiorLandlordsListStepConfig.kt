@@ -28,6 +28,7 @@ class SuperiorLandlordsListStepConfig(
             "summaryCards" to getSuperiorLandlordCards(state),
             "submitButtonText" to "forms.buttons.saveAndContinue",
             "addAnotherButtonText" to "registerProperty.superiorLandlords.list.buttons.addAnother",
+            // TODO PDJB-2409: Link to an internal step that clears abandoned answers, in case this page is shown from the browser cache
             "addAnotherUrl" to Destination(state.superiorLandlordProvideDetailsStep).toUrlStringOrNull(),
         )
 
