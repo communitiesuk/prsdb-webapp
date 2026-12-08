@@ -18,6 +18,10 @@ on:
         description: Fail after the seed checks to prove post-migration recovery
         type: boolean
         default: false
+      resize-database:
+        description: Resize RDS up for the run and back down in recovery (disabled until after go-live)
+        type: boolean
+        default: false
       restore-task-definition:
         description: Optional exact active restore worker revision (otherwise discover the active managed revision)
         type: string
@@ -141,6 +145,8 @@ jobs:
           test -n "$NFT_RESTORE_TASK_DEFINITION"
           printf 'NFT_RESTORE_TASK_DEFINITION=%s\n' "$NFT_RESTORE_TASK_DEFINITION" >> "$GITHUB_ENV"
       - name: Verify NFT RDS health and storage before maintenance changes
+        env:
+          NFT_RESIZE_DATABASE: ${{ inputs.resize-database == true }}
         run: node scripts/performance-tests/nft-vpc-restore.mjs preflight-rds
       - name: Snapshot all maintenance schedules before mutation
         run: node scripts/performance-tests/nft-vpc-restore.mjs snapshot-maintenance
@@ -154,6 +160,7 @@ jobs:
         if: always()
         run: node scripts/performance-tests/nft-recovery-state.mjs upload restore-state
       - name: Refresh credentials before the database resize
+        if: inputs.resize-database == true
         uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: arn:aws:iam::448120078528:role/nft-performance-test-orchestrator-access
@@ -161,6 +168,7 @@ jobs:
           aws-region: eu-west-2
           role-duration-seconds: 3600
       - name: Resize the stopped NFT database for performance testing
+        if: inputs.resize-database == true
         run: node scripts/performance-tests/nft-vpc-restore.mjs resize-up
       - name: Refresh credentials after the database resize
         uses: aws-actions/configure-aws-credentials@v6
@@ -1157,7 +1165,11 @@ jobs:
       - name: Select the latest validated recovery checkpoints from this run
         run: node scripts/performance-tests/nft-recovery-state.mjs select
       - name: Restore the NFT database instance class before restarting services
+        if: inputs.resize-database == true
         run: node scripts/performance-tests/nft-vpc-restore.mjs resize-down
+      - name: Verify the NFT database instance class was not changed
+        if: inputs.resize-database != true
+        run: node scripts/performance-tests/nft-vpc-restore.mjs verify-database-class
       - name: Store database recovery checkpoint privately
         if: always()
         run: node scripts/performance-tests/nft-recovery-state.mjs upload cleanup-state
@@ -1326,12 +1338,17 @@ jobs:
         env:
           NFT_RESTORE_OUTCOME: ${{ needs.restore-dataset.result }}
           NFT_RESET_OUTCOME: ${{ needs.reset-database.result }}
+          NFT_RESIZE_DATABASE: ${{ inputs.resize-database == true }}
         run: |
           {
             echo '### NFT maintenance recovery required'
             echo 'Maintenance or writer recovery remains incomplete. Leave paused schedules disabled and do not restart writers until the current database and service state are verified.'
             echo "Use this run's private recovery checkpoint and the NFT recovery procedure before restoring schedules or writers."
-            echo 'The database may still be running db.m8g.2xlarge if resize-down did not complete. Verify the live instance class before restarting writers.'
+            if [ "$NFT_RESIZE_DATABASE" = 'true' ]; then
+              echo 'The database may still be running db.m8g.2xlarge if resize-down did not complete. Verify the live instance class before restarting writers.'
+            else
+              echo 'Database resizing was disabled for this run. Verify the live instance class is unchanged before restarting writers; do not resize it.'
+            fi
             echo 'NFT app autoscaling may still be suspended at min 0. Restore its snapshotted min, max and suspended state from the private checkpoint only after the app is stable at its original count on a verified database.'
             if [ "$NFT_RESTORE_OUTCOME" != 'success' ]; then
               echo 'The NFT seed restore job did not complete successfully. Check the private checkpoint to determine whether the restore task started, and verify database state before restarting writers.'

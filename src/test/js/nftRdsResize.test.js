@@ -341,3 +341,57 @@ test('workflow observes RDS around Gatling without gating recovery', async () =>
   assert.match(job.slice(summary), /steps\.rdsEnd\.outcome/);
   assert.match(job.slice(summary), /nft-rds-resize\.mjs summary/);
 });
+
+test('disabled resize preflight records the live class without requiring the baseline or modifying RDS', async () => {
+  const deps = fixture();
+  deps.setInstance({DBInstanceClass: 'db.m8g.2xlarge'});
+  await preflightDatabase('123-1', {...deps, resizeEnabled: false});
+  assert.equal(deps.state.unresizedDatabaseClass, 'db.m8g.2xlarge');
+  assert.equal(deps.calls.at(-1)[0], 'persist');
+  await preflightDatabase('123-1', {...deps, resizeEnabled: false});
+  deps.setInstance({DBInstanceClass: 'db.t4g.small'});
+  await assert.rejects(preflightDatabase('123-1', {...deps, resizeEnabled: false}), /class changed/);
+  assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
+});
+
+test('disabled resize recovery verifies the recorded class without modifying RDS', async () => {
+  const deps = fixture();
+  deps.setInstance({DBInstanceClass: 'db.m8g.2xlarge'});
+  await preflightDatabase('123-1', {...deps, resizeEnabled: false});
+  await rds.verifyDatabaseClassUnchanged('123-1', deps);
+  assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
+});
+
+for (const [description, change] of [
+  ['a changed class', deps => deps.setInstance({DBInstanceClass: 'db.t4g.small'})],
+  ['a pending modification', deps => deps.setInstance({PendingModifiedValues: {DBInstanceClass: 'db.t4g.small'}})],
+  ['an attempted resize', deps => { deps.state.database = {originalClass: 'db.m8g.2xlarge', upAttempted: true}; }],
+  ['a missing recorded class', deps => { delete deps.state.unresizedDatabaseClass; }],
+]) {
+  test(`disabled resize recovery fails closed for ${description} without modifying RDS`, async () => {
+    const deps = fixture();
+    deps.setInstance({DBInstanceClass: 'db.m8g.2xlarge'});
+    await preflightDatabase('123-1', {...deps, resizeEnabled: false});
+    change(deps);
+    await assert.rejects(rds.verifyDatabaseClassUnchanged('123-1', deps), /NFT database class/);
+    assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
+  });
+}
+
+test('workflow resize steps are disabled by default and recovery verifies the class instead', async () => {
+  const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /\n {6}resize-database:\n(?: {8}.*\n)*? {8}type: boolean\n {8}default: false\n/);
+  const step = command => {
+    const index = workflow.indexOf(`nft-vpc-restore.mjs ${command}`);
+    assert.ok(index >= 0, command);
+    return workflow.slice(workflow.lastIndexOf('      - name:', index), index);
+  };
+  assert.match(step('preflight-rds'), /NFT_RESIZE_DATABASE: \$\{\{ inputs\.resize-database == true \}\}/);
+  assert.match(step('resize-up'), /if: inputs\.resize-database == true\n/);
+  assert.match(step('resize-down'), /if: inputs\.resize-database == true\n/);
+  assert.match(step('verify-database-class'), /if: inputs\.resize-database != true\n/);
+  const credentials = workflow.slice(workflow.indexOf('name: Refresh credentials before the database resize'), workflow.indexOf('nft-vpc-restore.mjs resize-up'));
+  assert.match(credentials, /if: inputs\.resize-database == true\n/);
+  const recovery = workflow.slice(workflow.indexOf('  resize-database-after-reset:'), workflow.indexOf('  restore-async-after-database-reset:'));
+  assert.ok(recovery.includes('nft-vpc-restore.mjs resize-down') && recovery.includes('nft-vpc-restore.mjs verify-database-class'));
+});

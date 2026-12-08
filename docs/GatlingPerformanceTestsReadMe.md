@@ -148,15 +148,19 @@ pools fail closed; randomized seed eligibility is not assumed to guarantee capac
 
 The workflow records ownership and recovery metadata for the exact run, workers, services
 and simulator state. It records the async service's original task definition and desired count before
-stopping it, verifies its recorded tasks have stopped, and keeps it stopped through the QA reset.
+stopping it, tracks tasks active at writer shutdown, and keeps it stopped through the QA reset.
+Each tracked task must be observed STOPPED once; its proof is checkpointed so an expired historical
+ECS task record cannot block the later restore preflight. Missing records for unproven tasks fail
+closed. Fresh active-task listings, service counts and scheduled-writer checks must still show no writers.
 Cleanup independently attempts worker and readiness recovery, stops actual
 writers before the QA reset and fails closed if required recovery state is missing. After successful
 Flyway migration and validation it analyzes the seed before checking the dataset. If seed verification
 fails after migration, recovery can reset QA only when the same-run migration receipt, writer shutdown
 and database-session cleanup all succeed. Cleanup terminates only this run's named database sessions
 and refuses to reset while any other client remains; its checks are not a lock against new clients.
-The workflow resets QA without updating ECS to the latest task revisions, returns RDS to its original
-class, restarts the recorded app revision and verifies the required QA properties and links. If app
+The workflow resets QA without updating ECS to the latest task revisions, verifies the unchanged RDS
+class (or restores its original class when resizing is enabled), restarts the recorded app revision
+and verifies the required QA properties and links. If app
 startup or QA verification fails, it attempts to stop the app again; a failure to stop it requires
 operator intervention. A separate recovery job restores
 the recorded async revision and desired count only after the reset, app recovery and QA verification
@@ -169,7 +173,12 @@ Unverified restoration of modified environment settings requires operator interv
 Before changing the environment, the workflow checks for active NFT infrastructure
 apply and deploy workflows. The checks are not atomic, so simultaneous starts can
 still overlap. Local Terraform applies and direct AWS changes are not covered;
-coordinate them with the test and deployment owners. After stopping writers it
+coordinate them with the test and deployment owners. The temporary `resize-database` dispatch input
+defaults to `false` and must remain disabled until after go-live: database sizing is managed manually.
+The run records the live instance class, skips both resize steps, and verifies the class is unchanged
+with no pending modifications after the QA reset, before restarting services. Existing RDS health
+and storage preflight checks still apply.
+When explicitly enabled, after stopping writers the workflow
 checks for pending RDS modifications and changes `nft-database` from
 `db.t4g.small` to `db.m8g.2xlarge`. It checkpoints the original class and resize
 intent before modifying RDS. After the QA reset it returns the database to the

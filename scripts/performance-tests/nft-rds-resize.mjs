@@ -80,8 +80,8 @@ function validateStorage(instance) {
 }
 
 export async function preflightDatabase(runId, overrides = {}) {
-  const {aws, state} = {
-    aws: awsCommand, state: {},
+  const {aws, state, persist, resizeEnabled} = {
+    aws: awsCommand, state: {}, persist: async () => {}, resizeEnabled: true,
     ...overrides,
   };
   requireCondition(/^[1-9]\d*-[1-9]\d*$/.test(runId ?? ''), 'Invalid NFT performance run identity');
@@ -91,8 +91,30 @@ export async function preflightDatabase(runId, overrides = {}) {
   requireCondition(resizeStatusIsEligible(instance.DBInstanceStatus) &&
     Object.keys(instance.PendingModifiedValues ?? {}).length === 0,
   'NFT database has pending modifications or is unavailable');
-  requireCondition(instance.DBInstanceClass === baseline, 'Unexpected NFT database baseline');
+  if (resizeEnabled) requireCondition(instance.DBInstanceClass === baseline, 'Unexpected NFT database baseline');
+  else {
+    // Temporary until after go-live: NFT stays on its live class and the run must never resize it.
+    requireCondition(typeof instance.DBInstanceClass === 'string' && instance.DBInstanceClass.startsWith('db.'),
+      'Unexpected NFT database class');
+    requireCondition(state.unresizedDatabaseClass === undefined ||
+      state.unresizedDatabaseClass === instance.DBInstanceClass, 'NFT database class changed during the run');
+    state.unresizedDatabaseClass = instance.DBInstanceClass;
+    await persist();
+  }
   validateStorage(instance);
+}
+
+export async function verifyDatabaseClassUnchanged(runId, overrides = {}) {
+  const {aws, state} = {aws: awsCommand, state: {}, ...overrides};
+  requireCondition(/^[1-9]\d*-[1-9]\d*$/.test(runId ?? ''), 'Invalid NFT performance run identity');
+  requireCondition(state?.runId === runId && typeof state.unresizedDatabaseClass === 'string' &&
+    state.database === undefined, 'NFT database class recovery state is missing or a resize was attempted');
+  requireCondition((await aws('sts', 'get-caller-identity')).Account === account, 'Wrong NFT AWS account');
+  const instance = await describe(aws);
+  requireCondition(instance.DBInstanceClass === state.unresizedDatabaseClass &&
+    resizeStatusIsEligible(instance.DBInstanceStatus) &&
+    Object.keys(instance.PendingModifiedValues ?? {}).length === 0,
+  'NFT database class changed or has pending modifications; operator recovery required');
 }
 
 export async function resizeDatabase(runId, direction, overrides = {}) {

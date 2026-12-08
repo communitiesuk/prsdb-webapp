@@ -123,6 +123,7 @@ function dependencies(overrides = {}) {
   const schedules = new Map(maintenanceScheduleDefinitions.map(([name, taskDefinition]) =>
     [name, maintenanceSchedule(name, taskDefinition)]));
   let stopping = false;
+  let appTasksLive = true;
   let asyncDesired = 1;
   let polls = 0;
   const scaling = overrides.scaling ?? appScaling();
@@ -155,13 +156,17 @@ function dependencies(overrides = {}) {
       }
       if (operation === 'update-service') {
         if (input.service === 'nft-async-worker') asyncDesired = input.desiredCount;
-        else stopping = true;
+        else {
+          stopping = true;
+          appTasksLive = input.desiredCount !== 0;
+        }
         return {};
       }
       if (operation === 'list-tasks') {
         if (input.cluster === 'nft-scheduled-tasks') return {taskArns: state.scheduledWritersRunning ? ['scheduled-task'] : []};
-        if (input.serviceName === 'nft-async-worker') return {taskArns: ['async-task']};
-        return {taskArns: input.cluster === 'nft-scheduled-tasks' ? [] : ['app-task']};
+        if (input.desiredStatus === 'PENDING') return {taskArns: []};
+        if (input.serviceName === 'nft-async-worker') return {taskArns: asyncDesired === 0 ? [] : ['async-task']};
+        return {taskArns: appTasksLive ? ['app-task'] : []};
       }
       if (operation === 'describe-task-definition') {
         if (input.taskDefinition === asyncArn) return {taskDefinition: {taskDefinitionArn: asyncArn, status: 'ACTIVE'}};
@@ -695,8 +700,8 @@ test('does not launch a restore while a recorded async task is still running', a
   await stopNftWriters(config, deps);
   const original = deps.aws;
   deps.aws = async (service, operation, input) =>
-    operation === 'describe-tasks' && input.tasks.includes('async-task')
-      ? {tasks: [{taskArn: 'async-task', lastStatus: 'DEACTIVATING'}]}
+    operation === 'list-tasks' && input.serviceName === 'nft-async-worker' && input.desiredStatus === 'RUNNING'
+      ? {taskArns: ['async-task']}
       : original(service, operation, input);
   await assert.rejects(restoreInVpc(config, deps), /async writer/);
   assert.equal(deps.calls.some(([op]) => op === 'run-task'), false);
@@ -956,6 +961,11 @@ async function candidateDependencies({baselineCount = 1, loseSwitch = false, los
       taskArn: 'app-task', taskDefinitionArn: appArn, lastStatus: appDesired ? 'RUNNING' : 'STOPPED',
       containers: [{name: 'prsdb-webapp', image: definition(false).containerDefinitions[0].image, imageDigest}],
     }]};
+    if (operation === 'list-tasks' && input.cluster !== 'nft-scheduled-tasks') {
+      if (input.desiredStatus === 'PENDING') return {taskArns: []};
+      if (input.serviceName === 'nft-async-worker') return {taskArns: desired ? ['async-task'] : []};
+      return {taskArns: appDesired ? ['app-task'] : []};
+    }
     if (operation === 'get-parameter') return {Parameter: {Value: 'nft-prsdb-scan-result-queue'}};
     if (operation === 'list-services') return {serviceArns: ['nft-app', 'nft-one-login-simulator', 'nft-async-worker']
       .map(name => `${prefix}service/nft-app/${name}`)};
@@ -1050,10 +1060,12 @@ test('lost candidate registration or service-switch responses retain sufficient 
       let clock = 0;
       Object.assign(deps, {now: () => clock, timeoutMs: 1, pollMs: 1, sleep: async () => { clock++; }});
       await lifecycle.startAsyncWorker({...config, expectedSha: 'a'.repeat(40)}, deps);
+      // ECS gives the candidate a fresh task ARN; this mock reuses the baseline ARN, so clear its earlier proof.
+      deps.state.asyncTasksProvenStopped = [];
       const original = deps.aws;
       deps.aws = async (service, operation, input) => {
         if (failure === 'draining' && operation === 'describe-tasks' && input.tasks.includes('async-task')) {
-          return {tasks: [{lastStatus: 'DEACTIVATING'}]};
+          return {tasks: [{taskArn: 'async-task', lastStatus: 'DEACTIVATING'}]};
         }
         if (failure === 'reference' && operation === 'list-services') return {serviceArns: ['unexpected-service']};
         return original(service, operation, input);
@@ -1090,6 +1102,50 @@ test('waits for actual app tasks STOPPED even after ECS reports zero running', a
   assert.equal(polls.length, 2);
   assert.ok(deps.calls.find(([operation, state]) => operation === 'persist' && state.originalApp)?.[1].originalApp);
   assert.equal(deps.state.writersStopped, true);
+});
+
+test('expired records for proven-stopped shutdown tasks do not block the restore preflight', async () => {
+  const deps = dependencies();
+  await stopNftWriters(config, deps);
+  assert.deepEqual(deps.state.appTasksProvenStopped, ['app-task']);
+  assert.deepEqual(deps.state.asyncTasksProvenStopped, ['async-task']);
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) => {
+    if (operation === 'describe-tasks' && (input.tasks.includes('app-task') || input.tasks.includes('async-task'))) {
+      return {tasks: [], failures: input.tasks.map(arn => ({arn, reason: 'MISSING'}))};
+    }
+    return original(service, operation, input);
+  };
+  await restoreInVpc(config, deps);
+  assert.equal(deps.calls.filter(([operation]) => operation === 'run-task').length, 1);
+  assert.equal(deps.state.restorePassed, true);
+});
+
+test('an unproven shutdown task that ECS cannot describe fails closed before restore', async () => {
+  const deps = dependencies();
+  await stopNftWriters(config, deps);
+  deps.state.appTasksProvenStopped = [];
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) =>
+    operation === 'describe-tasks' && input.tasks.includes('app-task')
+      ? {tasks: [], failures: [{arn: 'app-task', reason: 'MISSING'}]}
+      : original(service, operation, input);
+  await assert.rejects(restoreInVpc(config, deps), /NFT task lookup failed/);
+  assert.equal(deps.calls.some(([operation]) => operation === 'run-task'), false);
+});
+
+test('writer shutdown does not succeed while a task active at shutdown is still stopping', async () => {
+  let clock = 0;
+  const deps = dependencies({now: () => clock, timeoutMs: 3, pollMs: 1, sleep: async () => { clock++; }});
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) =>
+    operation === 'describe-tasks' && input.tasks.includes('app-task')
+      ? {tasks: [{taskArn: 'app-task', lastStatus: 'DEACTIVATING'}]}
+      : original(service, operation, input);
+  await assert.rejects(stopNftWriters(config, deps), /timeout/);
+  assert.deepEqual(deps.state.appTasks, ['app-task']);
+  assert.deepEqual(deps.state.appTasksProvenStopped, []);
+  assert.equal(deps.state.writersStopped, false);
 });
 
 test('attempts readiness cleanup even when stopping the restore worker fails and never resets', async () => {
@@ -1850,6 +1906,8 @@ test('failed QA recovery stops the app even if the async queue cannot be checked
 test('writer shutdown preserves both failures when app and async recovery fail', async () => {
   const deps = scaledAppDependencies();
   await stopNftWriters(config, deps);
+  deps.state.restorePassed = true;
+  await startNftApp(deps);
   const original = deps.aws;
   deps.aws = async (service, operation, input) => {
     if (operation === 'list-tasks' && input.serviceName === 'nft-app') return {taskArns: []};
