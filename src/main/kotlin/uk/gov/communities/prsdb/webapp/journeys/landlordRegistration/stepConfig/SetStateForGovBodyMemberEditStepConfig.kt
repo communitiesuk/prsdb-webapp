@@ -30,7 +30,8 @@ class SetStateForGovBodyMemberEditStepConfig(
 
     override fun afterStepIsReached(state: OrgGovBodyMembersState) {
         val keyToEdit = collectionKeyParameterService.getParameterOrNull() ?: return
-        // The list page may be restored from the browser cache without clearing a previous abandoned edit's answers
+        // Always discard answers left over from an abandoned add or edit. Clearing on the list page isn't enough,
+        // because the browser back button can show a cached list page and its change links without reloading it.
         state.clearGovBodyMemberFormData()
         state.editingGovBodyMemberId = keyToEdit
     }

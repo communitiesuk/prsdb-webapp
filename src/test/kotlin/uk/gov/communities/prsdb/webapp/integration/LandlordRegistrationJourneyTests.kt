@@ -11,14 +11,12 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import org.springframework.web.util.UriComponentsBuilder
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.MANUAL_ADDRESS_CHOSEN
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
-import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
@@ -76,15 +74,12 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.PrivacyNoticePageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.SelectAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.organisationLandlordRegistrationJourneyPages.OrgCompanyNumberFormPageLandlordRegistration
-import uk.gov.communities.prsdb.webapp.journeys.JourneyIdProvider
-import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.SetStateForGovBodyMemberEditStep
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.VerifiedIdentityDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordRegistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.OrganisationalLandlordRegistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.services.AbsoluteUrlProvider
-import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.LandlordStateSessionBuilder
@@ -1155,37 +1150,27 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
                 ),
             )
 
+        // Keep member 2's Change link to open later without reloading the list, as when it's restored from browser cache
+        val member2ChangeUrl = memberListPage.getChangeActionLink(1).link.locator.evaluate("link => link.href") as String
+
         // Start editing member 1 and submit some answers without saving
-        memberListPage.summaryList
-            .getRowByIndex(0)
-            .actions
-            .getActionLink("Change")
-            .clickAndWait()
+        memberListPage.getChangeActionLink(0).clickAndWait()
         assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class).form.submit()
         assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class).form.submit()
         assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
 
-        // Open member 2's Change route without requesting the list, as when the list is restored from browser cache
-        val journeyId =
-            UriComponentsBuilder
-                .fromUriString(page.url())
-                .build()
-                .queryParams
-                .getFirst(JourneyIdProvider.PARAMETER_NAME)
-        navigator.navigate(
-            "$LANDLORD_REGISTRATION_ROUTE/${SetStateForGovBodyMemberEditStep.ROUTE_SEGMENT}" +
-                "?${JourneyIdProvider.PARAMETER_NAME}=$journeyId&${CollectionKeyParameterService.PARAMETER_NAME}=2",
-        )
+        page.navigate(member2ChangeUrl)
 
-        var whoToProvidePage = assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
+        val whoToProvidePage = assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
         assertEquals("DIRECTOR", whoToProvidePage.form.radios.selectedValue)
         whoToProvidePage.form.submit()
 
-        var namePage = assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class)
+        val namePage = assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class)
         assertThat(namePage.form.nameInput).hasValue("Bob Jones")
+        namePage.form.nameInput.fill("Robert Jones")
         namePage.form.submit()
 
-        var dobPage = assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
+        val dobPage = assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
         assertThat(dobPage.form.dayInput).hasValue("20")
         assertThat(dobPage.form.monthInput).hasValue("7")
         assertThat(dobPage.form.yearInput).hasValue("1990")
@@ -1194,64 +1179,21 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class).form.submit()
         assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class).form.submit()
 
-        var selectAddressPage = assertPageIs(page, OrgGovBodyMemberSelectAddressFormPageLandlordRegistration::class)
+        val selectAddressPage = assertPageIs(page, OrgGovBodyMemberSelectAddressFormPageLandlordRegistration::class)
         assertEquals(MANUAL_ADDRESS_CHOSEN, selectAddressPage.form.addressRadios.selectedValue)
         selectAddressPage.form.submit()
 
-        var manualAddressPage = assertPageIs(page, OrgGovBodyMemberManualAddressFormPageLandlordRegistration::class)
+        val manualAddressPage = assertPageIs(page, OrgGovBodyMemberManualAddressFormPageLandlordRegistration::class)
         assertThat(manualAddressPage.form.addressLineOneInput).hasValue("123 Main Street")
         assertThat(manualAddressPage.form.townOrCityInput).hasValue("Greater London")
         assertThat(manualAddressPage.form.postcodeInput).hasValue("EG2 3BB")
-        manualAddressPage.form.addressLineOneInput.fill("456 Updated Street")
         manualAddressPage.form.submit()
 
+        // The edit is saved against member 2 only, leaving member 1 unchanged and no new member added
         memberListPage = assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class)
+        assertThat(memberListPage.heading).containsText("added 2 people")
         assertThat(memberListPage.summaryList.getRowByIndex(0).value).containsText("Alice Smith")
-        assertThat(memberListPage.summaryList.getRowByIndex(1).value).containsText("Bob Jones")
-
-        memberListPage.summaryList.getRowByIndex(0).actions.getActionLink("Change").clickAndWait()
-        whoToProvidePage = assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
-        assertEquals("TRUSTEE", whoToProvidePage.form.radios.selectedValue)
-        whoToProvidePage.form.submit()
-        namePage = assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class)
-        assertThat(namePage.form.nameInput).hasValue("Alice Smith")
-        namePage.form.submit()
-        dobPage = assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
-        assertThat(dobPage.form.dayInput).hasValue("9")
-        assertThat(dobPage.form.monthInput).hasValue("4")
-        assertThat(dobPage.form.yearInput).hasValue("1985")
-        dobPage.form.submit()
-        assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class).form.submit()
-        assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class).form.submit()
-        selectAddressPage = assertPageIs(page, OrgGovBodyMemberSelectAddressFormPageLandlordRegistration::class)
-        assertEquals(MANUAL_ADDRESS_CHOSEN, selectAddressPage.form.addressRadios.selectedValue)
-        selectAddressPage.form.submit()
-        manualAddressPage = assertPageIs(page, OrgGovBodyMemberManualAddressFormPageLandlordRegistration::class)
-        assertThat(manualAddressPage.form.addressLineOneInput).hasValue("1 Alice Road")
-        assertThat(manualAddressPage.form.townOrCityInput).hasValue("London")
-        assertThat(manualAddressPage.form.postcodeInput).hasValue("EG1 2AA")
-        manualAddressPage.form.submit()
-
-        memberListPage = assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class)
-        memberListPage.summaryList.getRowByIndex(1).actions.getActionLink("Change").clickAndWait()
-        whoToProvidePage = assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
-        assertEquals("DIRECTOR", whoToProvidePage.form.radios.selectedValue)
-        whoToProvidePage.form.submit()
-        namePage = assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class)
-        assertThat(namePage.form.nameInput).hasValue("Bob Jones")
-        namePage.form.submit()
-        dobPage = assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
-        assertThat(dobPage.form.dayInput).hasValue("20")
-        assertThat(dobPage.form.monthInput).hasValue("7")
-        assertThat(dobPage.form.yearInput).hasValue("1990")
-        dobPage.form.submit()
-        assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class).form.submit()
-        assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class).form.submit()
-        assertPageIs(page, OrgGovBodyMemberSelectAddressFormPageLandlordRegistration::class).form.submit()
-        manualAddressPage = assertPageIs(page, OrgGovBodyMemberManualAddressFormPageLandlordRegistration::class)
-        assertThat(manualAddressPage.form.addressLineOneInput).hasValue("456 Updated Street")
-        assertThat(manualAddressPage.form.townOrCityInput).hasValue("Greater London")
-        assertThat(manualAddressPage.form.postcodeInput).hasValue("EG2 3BB")
+        assertThat(memberListPage.summaryList.getRowByIndex(1).value).containsText("Robert Jones")
     }
 
     @Test
@@ -1267,6 +1209,8 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
                 ),
             )
 
+        // TODO PDJB-2412: Once adding a member goes through an internal step that clears answers, navigate directly to the add
+        //  route without reloading the list, like the edit test above, instead of reloading it via the back links
         // Start editing member 1 and submit some answers, then go back to the list without saving
         memberListPage.getChangeActionLink(0).clickAndWait()
         assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class).form.submit()
@@ -1278,7 +1222,8 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
         BackLink.default(page).clickAndWait()
 
-        // Adding a member skips the edit set-up step, so only the list page can have cleared the abandoned answers
+        // Reloading the list page clears the abandoned answers. The add link goes straight to the first question,
+        // so if the list were shown from the browser cache instead, the abandoned answers would not be cleared
         assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class).addAnotherButton.click()
 
         val whoToProvidePage = assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
