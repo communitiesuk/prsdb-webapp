@@ -713,6 +713,7 @@ class LandlordServiceTests {
         // Assert
         val expectedEmailModel =
             IndividualLandlordUpdateConfirmation(
+                landlordEntity.name,
                 RegistrationNumberDataModel.fromRegistrationNumber(landlordEntity.registrationNumber).toString(),
                 dashboardUrl,
                 expectedDetail,
