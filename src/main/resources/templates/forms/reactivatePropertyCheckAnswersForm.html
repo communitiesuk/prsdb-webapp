@@ -25,10 +25,10 @@
 <!--/*@thymesVar id="epcInsetTextKey" type="java.lang.String"*/-->
 <!--/*@thymesVar id="tenancyRows" type="java.util.List"*/-->
 <!DOCTYPE html>
-<html th:replace="~{fragments/forms/complexQuestionPage :: complexQuestionPage(#{forms.checkPropertyAnswers.headingPrefix} + ' ' + ${propertyName}, ${formModel}, ~{::#form-content}, ~{::#question-content}, ${backUrl}, ${sectionHeaderInfo})}">
+<html th:replace="~{fragments/forms/complexQuestionPage :: complexQuestionPage(#{forms.checkPropertyAnswers.heading}, ${formModel}, ~{::#form-content}, ~{::#question-content}, ${backUrl}, ${sectionHeaderInfo})}">
     <th:block id="question-content">
-        <h1 class="govuk-heading-xl" th:text="#{forms.checkPropertyAnswers.headingPrefix} + ' ' + ${propertyName}">
-            forms.checkPropertyAnswers.headingPrefix
+        <h1 class="govuk-heading-xl" th:text="#{forms.checkPropertyAnswers.heading}">
+            forms.checkPropertyAnswers.heading
         </h1>
         <div class="govuk-inset-text" th:text="#{reactivateProperty.checkAnswers.insetText}">
             reactivateProperty.checkAnswers.insetText

@@ -219,7 +219,7 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
         completeTenancyDetailsTask(page)
 
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyReactivation::class, urlArguments)
-        assertThat(checkAnswersPage.heading).containsText("Check your answers for: Inactive House, PRSDB Road, IN1 1AA")
+        assertThat(checkAnswersPage.heading).containsText("Check this property’s registration details")
         assertThat(checkAnswersPage.licensingSummaryList.licensingTypeRow.value).containsText("This property does not need a licence")
         assertThat(checkAnswersPage.complianceSummaryList.gasSupplyRow.value).containsText("No")
         assertThat(checkAnswersPage.tenancySummaryList.numberOfHouseholdsRow.value).containsText("1")

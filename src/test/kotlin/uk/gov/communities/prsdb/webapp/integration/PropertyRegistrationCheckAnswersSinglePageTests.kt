@@ -227,7 +227,7 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
                 listOf(
                     "About your property",
                     "Property details",
-                    "People responsible for this property",
+                    "People responsible",
                     "Who the council should contact",
                     "Tell us if your property’s occupied",
                     "How your property’s rented out",
@@ -328,7 +328,7 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
             taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
             val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
 
-            BaseComponent.assertThat(checkAnswersPage.heading).containsText("Check your answers for:")
+            BaseComponent.assertThat(checkAnswersPage.heading).containsText("Check this property’s registration details")
             BaseComponent.assertThat(checkAnswersPage.aboutYourPropertyHeading).isVisible()
             BaseComponent.assertThat(checkAnswersPage.propertyDetailsHeading).isVisible()
         }
@@ -467,7 +467,7 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
             val checkAnswersPage = goToJointLandlordsCheckAnswers(page, hasJointLandlords = true)
 
             BaseComponent.assertThat(checkAnswersPage.jointLandlordsHeading).isVisible()
-            assertThat(checkAnswersPage.jointLandlordsSummaryList).containsText("Invitations")
+            assertThat(checkAnswersPage.jointLandlordsSummaryList).containsText("Invited joint landlords")
             assertThat(checkAnswersPage.jointLandlordsSummaryList).containsText("email@address.com")
         }
 
@@ -477,7 +477,7 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
 
             BaseComponent.assertThat(checkAnswersPage.jointLandlordsHeading).isVisible()
             assertThat(checkAnswersPage.summaryList.jointLandlordsAreThereRow.value)
-                .hasText("No, I am the only landlord for this property")
+                .hasText("No")
         }
     }
 
@@ -505,7 +505,7 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
 
             BaseComponent.assertThat(checkAnswersPage.jointLandlordsHeading).isHidden()
             assertThat(checkAnswersPage.summaryList.jointLandlordsAreThereRow.value)
-                .hasText("No, I am the only landlord for this property")
+                .hasText("No")
         }
 
         @Test
@@ -836,7 +836,7 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
                 listOf(
                     "About your property",
                     "Property details",
-                    "People responsible for this property",
+                    "People responsible",
                     "Who the council should contact",
                     "Tell us if your property’s occupied",
                 ),

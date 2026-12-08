@@ -1221,7 +1221,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
 
         // Check answers - render page
-        assertThat(checkAnswersPage.heading).containsText("Check your answers for:")
+        assertThat(checkAnswersPage.heading).containsText("Check this property’s registration details")
         assertThat(checkAnswersPage.sectionHeader).containsText("Submit and pay")
         assertThat(checkAnswersPage.rentedOutHeading).isVisible()
         assertThat(checkAnswersPage.gasSafetyHeading).isVisible()
@@ -1465,7 +1465,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
 
         // Check answers - render page
-        assertThat(checkAnswersPage.heading).containsText("Check your answers for:")
+        assertThat(checkAnswersPage.heading).containsText("Check this property’s registration details")
         assertThat(checkAnswersPage.sectionHeader).containsText("Submit and pay")
         // submit
         checkAnswersPage.confirm()
@@ -2525,7 +2525,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
         // Check Your Answers - render page
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
-        assertThat(checkAnswersPage.heading).containsText("Check your answers")
+        assertThat(checkAnswersPage.heading).containsText("Check this property’s registration details")
         assertThat(checkAnswersPage.tenancyHeading).containsText("Tenancy details")
         assertEquals(listOf("Tenancy details"), checkAnswersPage.tenancyRowHeadings())
         assertThat(checkAnswersPage.summaryList.tenancyDetailsRow.value).containsText("Provide this later")
@@ -2815,7 +2815,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
         assertThat(checkAnswersPage.summaryList.jointLandlordsAreThereRow.value)
-            .containsText("No, I am the only landlord for this property")
+            .hasText("No")
         assertThat(checkAnswersPage.summaryList.occupancyQuestionRow.key).isVisible()
 
         val changeLink =
