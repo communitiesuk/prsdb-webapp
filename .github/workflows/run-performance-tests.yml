@@ -261,7 +261,7 @@ jobs:
         run: node scripts/performance-tests/nft-recovery-state.mjs select
       - name: Start NFT app after database restore
         run: node scripts/performance-tests/nft-vpc-restore.mjs start
-      - name: Start and verify the exact candidate scan-result worker before uploads
+      - name: Start and verify the exact candidate stub-email and scan-result worker before uploads
         env:
           EXPECTED_NFT_SHA: ${{ inputs.expected-app-sha || needs.changes.outputs.sha }}
         run: node scripts/performance-tests/nft-vpc-restore.mjs start-async
