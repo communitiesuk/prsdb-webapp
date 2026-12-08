@@ -117,6 +117,8 @@ dependencies {
 
     // Gatling performance tests (src/gatling)
     gatlingImplementation("org.jetbrains.kotlin:kotlin-test-junit5")
+    gatlingImplementation("org.springframework:spring-context")
+    gatlingImplementation("org.yaml:snakeyaml")
     gatlingRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     // Ktlint's parser must use its own compiler rather than the application-managed version.

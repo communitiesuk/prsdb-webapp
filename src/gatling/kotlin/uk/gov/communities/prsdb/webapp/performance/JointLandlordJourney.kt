@@ -7,13 +7,22 @@ import io.gatling.javaapi.core.CoreDsl.exec
 import io.gatling.javaapi.http.HttpDsl.header
 import io.gatling.javaapi.http.HttpDsl.http
 import io.gatling.javaapi.http.HttpDsl.status
+import uk.gov.communities.prsdb.webapp.config.YamlMessageSource
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrRejectJointLandlordInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrRejectJointLandlordInvitationController.Companion.JOINT_LANDLORD_INVITATION_REJECTED_CONFIRMATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.InviteJointLandlordController
 import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController
 import java.net.URI
+import java.util.Locale
 
 object JointLandlordJourney {
+    private val rejectionHeading =
+        YamlMessageSource("classpath:messages").getMessage(
+            "acceptOrRejectJointLandlordInvitation.rejectionConfirmation.banner.heading",
+            null,
+            Locale.UK,
+        )
+
     val decisionRequestNames =
         listOf(
             "invitation start", "validate invitation token", "accept or reject invitation", "submit invitation decision",
@@ -250,7 +259,7 @@ object JointLandlordJourney {
                         .get("#{jointDecisionNext}")
                         .disableFollowRedirect()
                         .check(status().`is`(200))
-                        .check(bodyString().transform { it.contains("Invite rejected") }.`is`(true))
+                        .check(bodyString().transform { it.contains(rejectionHeading) }.`is`(true))
                         .check(bodyString().transform { containsAddress(it, fixture.address) }.`is`(true)),
                 ).exitHereIfFailed()
                     .exec(

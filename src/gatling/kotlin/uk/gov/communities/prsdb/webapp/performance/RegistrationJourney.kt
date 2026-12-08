@@ -12,16 +12,21 @@ import io.gatling.javaapi.http.HttpDsl.StringBodyPart
 import io.gatling.javaapi.http.HttpDsl.header
 import io.gatling.javaapi.http.HttpDsl.http
 import io.gatling.javaapi.http.HttpDsl.status
+import uk.gov.communities.prsdb.webapp.config.YamlMessageSource
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.time.Duration
+import java.util.Locale
 
 object RegistrationJourney {
     val requiredRequests =
         listOf("Registration: durable confirmation", "Registration: persisted property", "Registration: persisted compliance")
     private val associatedPartiesOwnershipSteps = setOf("owns-property", "ownership-kind", "freehold-type", "property-manager")
+    private val messages = YamlMessageSource("classpath:messages")
+
+    private fun message(key: String): String = messages.getMessage(key, null, Locale.UK)
 
     fun chain(
         config: BasicRunConfig,
@@ -199,7 +204,7 @@ object RegistrationJourney {
                 }
                     .disableFollowRedirect().check(status().`is`(200))
                     .check(css(".govuk-panel h1").exists())
-                    .check(css(".govuk-panel__title").transform { it.trim() }.`is`("Property registered"))
+                    .check(css(".govuk-panel__title").transform { it.trim() }.`is`(message("registerProperty.confirmation.banner.heading")))
                     .check(css("strong").findAll().transform { values -> values.any { it.matches(Regex("P-[A-Z0-9-]+")) } }.`is`(true))
                     .check(
                         css("main").transform {
@@ -211,7 +216,7 @@ object RegistrationJourney {
                     )
                     .check(
                         bodyString().transformWithSession { html, session ->
-                            paymentSummary(html) == session.get<Map<String, String>>("regPaymentSummary")
+                            paymentSummary(html, confirmation = true) == session.get<Map<String, String>>("regPaymentSummary")
                         }.`is`(true),
                     ),
             ).exitHereIfFailed()
@@ -470,17 +475,24 @@ object RegistrationJourney {
     internal fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-    private fun paymentSummary(html: String): Map<String, String> {
+    private fun paymentSummary(
+        html: String,
+        confirmation: Boolean = false,
+    ): Map<String, String> {
         fun text(value: String) = value.replace(Regex("<[^>]+>"), " ").replace(Regex("\\s+"), " ").trim()
         val rows =
             Regex("(?s)<dt\\b[^>]*>(.*?)</dt>\\s*<dd\\b[^>]*>(.*?)</dd>")
                 .findAll(html).map { text(it.groupValues[1]) to text(it.groupValues[2]) }.toList()
-        return setOf("Payment", "Payment date", "Renewal date").associateWith { key ->
-            val matches = rows.filter { it.first == key }
+        val prefix = if (confirmation) "registerProperty.confirmation.paymentSummary" else "payment.summary.summaryList"
+        val fields =
+            mapOf("amount" to if (confirmation) "amount" else "payment", "paymentDate" to "paymentDate", "renewalDate" to "renewalDate")
+        return fields.mapValues { (_, field) ->
+            val label = message("$prefix.$field")
+            val matches = rows.filter { it.first == label }
             require(matches.size == 1 && matches.single().second.isNotBlank()) { "Payment summary is missing a unique required value" }
             matches.single().second
         }.also {
-            require(it.getValue("Payment").matches(Regex("£(?:0|[1-9][0-9]*)(?:\\.[0-9]{2})?"))) {
+            require(it.getValue("amount").matches(Regex("£(?:0|[1-9][0-9]*)(?:\\.[0-9]{2})?"))) {
                 "Payment summary contains an invalid amount"
             }
         }

@@ -292,6 +292,13 @@ Large datasets can require additional app startup time; ensure the environment's
 configuration is appropriate before an approved run. Run
 `./gradlew performanceTest --console=plain` for the Gatling contracts.
 
+Registration confirmation headings and payment-summary labels are resolved through the app's
+`YamlMessageSource` from the checked-out message bundle, as is the joint-invitation rejection heading.
+The HTTP contract fixtures use those real messages rather than copied UI wording. Quote and confirmation
+labels may differ; the harness still requires unique, non-empty amount and date values and compares
+them across both pages. For a workflow-only revision using `expected-app-sha`, check that its message
+bundle matches the deployed app as well as checking migration compatibility.
+
 ## Limitations and evidence
 
 The concurrent mix retains the landlord-registration proxy at 26/minute and saved, completed-property
