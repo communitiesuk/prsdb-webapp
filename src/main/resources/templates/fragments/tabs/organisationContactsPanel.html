@@ -1,14 +1,15 @@
 <th:block th:fragment="organisationContactsPanelContent" th:remove="tag">
-    <h2 class="govuk-heading-m" th:text="#{landlordDetails.org.mainContactHeading}">landlordDetails.org.mainContactHeading</h2>
+    <h2 class="govuk-heading-m" th:text="#{landlordDetails.org.contactsHeading}">landlordDetails.org.contactsHeading</h2>
+    <h3 class="govuk-heading-s" th:text="#{landlordDetails.org.mainContactHeading}">landlordDetails.org.mainContactHeading</h3>
     <div th:replace="~{fragments/summaryCard :: summaryCard(${orgLandlordContacts.mainContactCard.title}, ${orgLandlordContacts.mainContactCard.cardNumber}, ${orgLandlordContacts.mainContactCard.actions}, ${orgLandlordContacts.mainContactCard.summaryList})}"></div>
 
     <th:block th:if="${orgLandlordContacts.leadTrusteeCard != null}">
-        <h2 class="govuk-heading-m" th:text="#{landlordDetails.org.leadTrusteeHeading}">landlordDetails.org.leadTrusteeHeading</h2>
+        <h3 class="govuk-heading-s" th:text="#{landlordDetails.org.leadTrusteeHeading}">landlordDetails.org.leadTrusteeHeading</h3>
         <div th:replace="~{fragments/summaryCard :: summaryCard(${orgLandlordContacts.leadTrusteeCard.title}, ${orgLandlordContacts.leadTrusteeCard.cardNumber}, ${orgLandlordContacts.leadTrusteeCard.actions}, ${orgLandlordContacts.leadTrusteeCard.summaryList})}"></div>
     </th:block>
 
     <th:block th:if="${orgLandlordContacts.showGoverningBody}">
-        <h2 class="govuk-heading-m" th:text="#{landlordDetails.org.governingBody.heading}">landlordDetails.org.governingBody.heading</h2>
+        <h3 class="govuk-heading-s" th:text="#{landlordDetails.org.governingBody.heading}">landlordDetails.org.governingBody.heading</h3>
         <p class="govuk-body" th:if="${orgLandlordContacts.showGoverningBodyMembersLink}">
             <a class="govuk-link" th:href="@{${orgLandlordContacts.governingBodyMembersLinkUrl}}"
                th:text="#{landlordDetails.org.governingBody.membersLink}">landlordDetails.org.governingBody.membersLink</a>
@@ -18,6 +19,6 @@
         </th:block>
     </th:block>
 
-    <h2 class="govuk-heading-m" th:text="#{landlordDetails.org.registrationContactHeading}">landlordDetails.org.registrationContactHeading</h2>
+    <h3 class="govuk-heading-s" th:text="#{landlordDetails.org.registrationContactHeading}">landlordDetails.org.registrationContactHeading</h3>
     <div th:replace="~{fragments/summaryCard :: summaryCard(${orgLandlordContacts.registrationContactCard.title}, ${orgLandlordContacts.registrationContactCard.cardNumber}, ${orgLandlordContacts.registrationContactCard.actions}, ${orgLandlordContacts.registrationContactCard.summaryList})}"></div>
 </th:block>

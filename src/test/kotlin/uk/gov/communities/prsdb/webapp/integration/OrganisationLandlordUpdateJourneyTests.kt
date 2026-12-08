@@ -242,7 +242,7 @@ class OrganisationLandlordUpdateJourneyTests : IntegrationTestWithMutableData("d
 
         orgLandlordDetailsPage = assertPageIs(page, OrgLandlordDetailsPage::class)
         assertEquals(ORGANISATION_CONTACTS_FRAGMENT, orgLandlordDetailsPage.tabs.activeTabPanelId)
-        assertThat(orgLandlordDetailsPage.mainContactCard.summaryList.nameRow.value).containsText("New Main Contact")
+        BaseComponent.assertThat(orgLandlordDetailsPage.mainContactCard.title).containsText("New Main Contact")
         assertThat(orgLandlordDetailsPage.mainContactCard.summaryList.emailRow.value).containsText("new.main.contact@example.com")
         assertThat(orgLandlordDetailsPage.mainContactCard.summaryList.phoneNumberRow.value).containsText("07222222222")
     }
@@ -697,13 +697,11 @@ class OrganisationLandlordUpdateJourneyTests : IntegrationTestWithMutableData("d
             orgLandlordDetailsPage = assertPageIs(page, OrgLandlordDetailsPage::class)
             orgLandlordDetailsPage.tabs.goToOrganisationContacts()
             assertEquals(3, orgLandlordDetailsPage.governingBodyMemberCardCount())
-            val updatedCard = orgLandlordDetailsPage.governingBodyMemberCard("1. Trustee")
+            val updatedCard = orgLandlordDetailsPage.governingBodyMemberCard("Updated Trustee Name")
             assertThat(updatedCard.summaryList.roleRow.value).containsText("Trustee")
-            assertThat(updatedCard.summaryList.nameRow.value).containsText("Updated Trustee Name")
             assertThat(updatedCard.summaryList.dateOfBirthRow.value).containsText("19 April 1980")
             assertThat(updatedCard.summaryList.addressRow.value).containsText("1 PRSDB Square")
-            val internationalCard = orgLandlordDetailsPage.governingBodyMemberCard("3. Trustee")
-            assertThat(internationalCard.summaryList.nameRow.value).containsText("Claire Dubois")
+            val internationalCard = orgLandlordDetailsPage.governingBodyMemberCard("Claire Dubois")
             assertThat(internationalCard.summaryList.addressRow.value).containsText("1 Rue de Rivoli")
             assertThat(internationalCard.summaryList.addressRow.value).containsText("Paris")
         }
@@ -769,7 +767,7 @@ class OrganisationLandlordUpdateJourneyTests : IntegrationTestWithMutableData("d
             // Back to landlord details
             val updatedDetailsPage = assertPageIs(page, OrgLandlordDetailsPage::class)
             updatedDetailsPage.tabs.goToOrganisationContacts()
-            assertThat(updatedDetailsPage.leadTrusteeCard.summaryList.nameRow.value).containsText(newName)
+            BaseComponent.assertThat(updatedDetailsPage.leadTrusteeCard.title).containsText(newName)
         }
 
         @Test

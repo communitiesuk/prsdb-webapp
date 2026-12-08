@@ -22,4 +22,10 @@ class FooterTests : IntegrationTestWithImmutableData("data-local.sql") {
         val dashboard = navigator.goToLandlordDashboard()
         assertThat(dashboard.footer.accessibilityStatementLink).hasAttribute("href", ACCESSIBILITY_STATEMENT_URL)
     }
+
+    @Test
+    fun `the email link points to the contact email address`() {
+        val dashboard = navigator.goToLandlordDashboard()
+        assertThat(dashboard.footer.emailLink).hasAttribute("href", "mailto:registerrentalproperty@communities.gov.uk")
+    }
 }

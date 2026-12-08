@@ -30,8 +30,8 @@ class OrgLandlordViewModelTests {
 
         assertIterableEquals(
             listOf(
-                "landlordDetails.org.registrationDate",
                 "landlordDetails.org.lrn",
+                "landlordDetails.org.registrationDate",
                 "landlordDetails.org.landlordType",
                 "landlordDetails.org.name",
                 "landlordDetails.org.address",
