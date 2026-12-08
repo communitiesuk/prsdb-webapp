@@ -40,7 +40,7 @@ class CertificateUploadHelper(
             try {
                 file.name
             } catch (ex: InvalidPathException) {
-                println("Rejected file upload with an invalid name: ${ex.message}")
+                println("Rejected file upload with an invalid name at index: ${ex.index}")
                 throw ResponseStatusException(HttpStatus.BAD_REQUEST, "File name is invalid")
             }
 
