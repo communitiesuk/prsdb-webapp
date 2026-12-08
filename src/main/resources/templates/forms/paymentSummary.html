@@ -8,6 +8,7 @@
 <!--/*@thymesVar id="propertyFeeGuidanceUrl" type="java.lang.String"*/-->
 <!--/*@thymesVar id="quoteDate" type="java.lang.String"*/-->
 <!--/*@thymesVar id="summaryInsetText" type="java.lang.String"*/-->
+<!--/*@thymesVar id="submitButtonText" type="java.lang.String"*/-->
 <!DOCTYPE html>
 <html th:replace="~{fragments/forms/questionPage :: questionPage(#{payment.summary.heading}, ${formModel}, ~{::#form-content}, ${backUrl}, ${sectionHeaderInfo})}">
 <th:block id="form-content">
@@ -43,6 +44,6 @@
     </div>
 
     <input type="hidden" name="quoteDate" th:value="${quoteDate}"/>
-    <button th:replace="~{fragments/buttons/primaryButton :: primaryButton(#{payment.summary.button})}"></button>
+    <button th:replace="~{fragments/buttons/primaryButton :: primaryButton(#{${submitButtonText}})}"></button>
 </th:block>
 </html>
