@@ -3,12 +3,12 @@ package uk.gov.communities.prsdb.webapp.services
 import org.slf4j.LoggerFactory
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.clients.GovUkPayClient
-import uk.gov.communities.prsdb.webapp.constants.enums.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.database.repository.PaymentRepository
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.ReportingPeriod
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
 import java.time.temporal.ChronoUnit
 

@@ -35,15 +35,16 @@ rows:
   failedPayments: Number of failed payments
   totalSuccessfulPaymentValue: Total value of successful payments
   averageSuccessfulPaymentValue: Average value of successful payments
-  successfulPaymentsByCardType:
-    visa: 'Number of successful payments by card type: Visa'
-    masterCard: 'Number of successful payments by card type: Mastercard'
-    americanExpress: 'Number of successful payments by card type: American Express'
-    maestro: 'Number of successful payments by card type: Maestro'
-    dinersClub: 'Number of successful payments by card type: Diners Club'
-    discover: 'Number of successful payments by card type: Discover'
-    jcb: 'Number of successful payments by card type: JCB'
-    unionPay: 'Number of successful payments by card type: UnionPay'
+  successfulPaymentsByCardType: 'Number of successful payments by card type: {0}'
+cardBrand:
+  visa: Visa
+  masterCard: Mastercard
+  americanExpress: American Express
+  maestro: Maestro
+  dinersClub: Diners Club
+  discover: Discover
+  jcb: JCB
+  unionPay: UnionPay
 completionRateExplanation: Completion rates for landlord and local council user registration are based on unique visitors. Property registration completion rate is based on page views, as a single landlord may register multiple properties.
 paymentsExplanation: Payment metrics count payments started in the reporting period, including payments taken over the phone. Failed payments include payments the user abandoned or cancelled, as well as declined payments. They do not include payments cancelled by the service. Successful payments by card type come from GOV.UK Pay, so may not exactly match the number of successful payments.
 cost:

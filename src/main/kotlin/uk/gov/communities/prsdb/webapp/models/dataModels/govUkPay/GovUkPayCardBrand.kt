@@ -1,4 +1,4 @@
-package uk.gov.communities.prsdb.webapp.constants.enums
+package uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay
 
 // Card brand values: https://docs.payments.service.gov.uk/api_reference/search_payments_reference/
 enum class GovUkPayCardBrand(

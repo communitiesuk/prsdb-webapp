@@ -21,13 +21,13 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.web.context.WebApplicationContext
 import uk.gov.communities.prsdb.webapp.config.MessageSourceConfig
-import uk.gov.communities.prsdb.webapp.constants.enums.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.controllers.MetricsController.Companion.METRICS_URL
 import uk.gov.communities.prsdb.webapp.models.dataModels.CloudWatchMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.CostMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.JourneyCompletionRatesDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.MetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentMetricsDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.services.CloudWatchMetricsService
 import uk.gov.communities.prsdb.webapp.services.CostExplorerMetricsService
 import uk.gov.communities.prsdb.webapp.services.MetricsService

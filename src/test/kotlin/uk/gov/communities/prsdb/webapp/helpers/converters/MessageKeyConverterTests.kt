@@ -22,6 +22,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FreeholdType
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OwnershipKind
 import uk.gov.communities.prsdb.webapp.journeys.shared.YesOrNo
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBrand
 import java.util.Locale
 
 class MessageKeyConverterTests {
@@ -155,6 +156,12 @@ class MessageKeyConverterTests {
     @ParameterizedTest
     @EnumSource(FreeholdType::class)
     fun `convert returns a resolvable message key for every FreeholdType`(value: FreeholdType) {
+        assertMessageKeyResolves(MessageKeyConverter.convert(value))
+    }
+
+    @ParameterizedTest
+    @EnumSource(GovUkPayCardBrand::class)
+    fun `convert returns a resolvable message key for every GovUkPayCardBrand`(value: GovUkPayCardBrand) {
         assertMessageKeyResolves(MessageKeyConverter.convert(value))
     }
 }

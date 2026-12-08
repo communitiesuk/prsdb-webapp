@@ -13,8 +13,9 @@ import org.springframework.web.bind.annotation.RequestMapping
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.constants.METRICS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.enums.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.helpers.MetricsDurationHelper
+import uk.gov.communities.prsdb.webapp.helpers.converters.MessageKeyConverter
+import uk.gov.communities.prsdb.webapp.helpers.extensions.MessageSourceExtensions.Companion.getMessageForKey
 import uk.gov.communities.prsdb.webapp.helpers.extensions.replaceBindingFailuresWithValidationErrors
 import uk.gov.communities.prsdb.webapp.models.dataModels.CloudWatchMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.CostMetricsDataModel
@@ -22,6 +23,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.JourneyCompletionRatesD
 import uk.gov.communities.prsdb.webapp.models.dataModels.MetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.ReportingPeriod
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.MetricsDateRangeFormModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import uk.gov.communities.prsdb.webapp.services.CloudWatchMetricsService
@@ -133,20 +135,11 @@ class MetricsController(
             amountInPenceRow("metrics.rows.averageSuccessfulPaymentValue", paymentMetrics.averageSuccessfulPaymentAmountInPence),
         ) +
             GovUkPayCardBrand.entries.map { cardBrand ->
-                countRow(cardBrand.successfulPaymentsRowHeadingKey(), successfulPaymentCountsByCardBrand?.get(cardBrand))
-            }
-
-    private fun GovUkPayCardBrand.successfulPaymentsRowHeadingKey(): String =
-        "metrics.rows.successfulPaymentsByCardType." +
-            when (this) {
-                GovUkPayCardBrand.VISA -> "visa"
-                GovUkPayCardBrand.MASTER_CARD -> "masterCard"
-                GovUkPayCardBrand.AMERICAN_EXPRESS -> "americanExpress"
-                GovUkPayCardBrand.MAESTRO -> "maestro"
-                GovUkPayCardBrand.DINERS_CLUB -> "dinersClub"
-                GovUkPayCardBrand.DISCOVER -> "discover"
-                GovUkPayCardBrand.JCB -> "jcb"
-                GovUkPayCardBrand.UNIONPAY -> "unionPay"
+                countRow(
+                    "metrics.rows.successfulPaymentsByCardType",
+                    successfulPaymentCountsByCardBrand?.get(cardBrand),
+                    headingParam = messageSource.getMessageForKey(MessageKeyConverter.convert(cardBrand)),
+                )
             }
 
     private fun percentRow(
@@ -186,10 +179,12 @@ class MetricsController(
     private fun countRow(
         headingKey: String,
         count: Long?,
+        headingParam: Any? = null,
     ): SummaryListRowViewModel =
         SummaryListRowViewModel(
             fieldHeading = headingKey,
             fieldValue = count?.let { NumberFormat.getIntegerInstance(Locale.UK).format(it) } ?: "metrics.saveAndReturn.noData",
+            optionalFieldHeadingParam = headingParam,
         )
 
     private fun costRow(

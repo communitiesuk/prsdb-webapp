@@ -16,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FreeholdType
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OwnershipKind
 import uk.gov.communities.prsdb.webapp.journeys.shared.YesOrNo
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBrand
 
 class MessageKeyConverter {
     companion object {
@@ -59,6 +60,8 @@ class MessageKeyConverter {
 
                 is FreeholdType -> convertFreeholdType(enum)
 
+                is GovUkPayCardBrand -> convertGovUkPayCardBrand(enum)
+
                 else -> throw NotImplementedError(
                     "Was not able to convert Enum as ${this::class.simpleName} does not have a conversion for ${enum::class.simpleName}",
                 )
@@ -83,6 +86,18 @@ class MessageKeyConverter {
                 FreeholdType.JOINT_TENANTS -> "registerProperty.freeholdType.radios.option.jointTenants.label"
                 FreeholdType.TENANTS_IN_COMMON -> "registerProperty.freeholdType.radios.option.tenantsInCommon.label"
                 FreeholdType.COMMONHOLD -> "registerProperty.freeholdType.radios.option.commonhold.label"
+            }
+
+        private fun convertGovUkPayCardBrand(cardBrand: GovUkPayCardBrand): String =
+            when (cardBrand) {
+                GovUkPayCardBrand.VISA -> "metrics.cardBrand.visa"
+                GovUkPayCardBrand.MASTER_CARD -> "metrics.cardBrand.masterCard"
+                GovUkPayCardBrand.AMERICAN_EXPRESS -> "metrics.cardBrand.americanExpress"
+                GovUkPayCardBrand.MAESTRO -> "metrics.cardBrand.maestro"
+                GovUkPayCardBrand.DINERS_CLUB -> "metrics.cardBrand.dinersClub"
+                GovUkPayCardBrand.DISCOVER -> "metrics.cardBrand.discover"
+                GovUkPayCardBrand.JCB -> "metrics.cardBrand.jcb"
+                GovUkPayCardBrand.UNIONPAY -> "metrics.cardBrand.unionPay"
             }
 
         private fun convertGoverningBodyMemberType(type: GoverningBodyMemberType): String =
