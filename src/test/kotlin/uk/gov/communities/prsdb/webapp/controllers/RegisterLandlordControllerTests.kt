@@ -1,14 +1,17 @@
 package uk.gov.communities.prsdb.webapp.controllers
 
 import org.junit.jupiter.api.Test
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.http.HttpStatus
 import org.springframework.security.test.context.support.WithMockUser
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
 import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.Companion.X_ROBOTS_TAG_HEADER
@@ -22,7 +25,9 @@ import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Co
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_START_PAGE_ROUTE
 import uk.gov.communities.prsdb.webapp.journeys.NoSuchJourneyException
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.LandlordRegistrationJourneyFactory
+import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.LandlordTypeStep
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.PrivacyNoticeStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AbstractCheckYourAnswersStep
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import java.time.Instant
@@ -111,8 +116,78 @@ class RegisterLandlordControllerTests(
     }
 
     @Test
+    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+    fun `getJourneyStep redirects to dashboard for landlord on a later step`() {
+        whenever(userRolesService.getUserHasLandlordRole(any())).thenReturn(true)
+
+        mvc
+            .get("$LANDLORD_REGISTRATION_ROUTE/${LandlordTypeStep.ROUTE_SEGMENT}")
+            .andExpect {
+                status { is3xxRedirection() }
+                redirectedUrl(LANDLORD_DASHBOARD_URL)
+            }
+
+        verifyNoInteractions(landlordRegistrationJourneyFactory)
+    }
+
+    @Test
+    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+    fun `postJourneyData redirects to dashboard for landlord on privacy notice step`() {
+        whenever(userRolesService.getUserHasLandlordRole(any())).thenReturn(true)
+
+        mvc
+            .post("$LANDLORD_REGISTRATION_ROUTE/${PrivacyNoticeStep.ROUTE_SEGMENT}") {
+                param("formData", "")
+                with(csrf())
+            }.andExpect {
+                status { is3xxRedirection() }
+                redirectedUrl(LANDLORD_DASHBOARD_URL)
+            }
+
+        verifyNoInteractions(landlordRegistrationJourneyFactory)
+    }
+
+    @Test
+    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+    fun `postJourneyData redirects to dashboard for landlord on check your answers step`() {
+        whenever(userRolesService.getUserHasLandlordRole(any())).thenReturn(true)
+
+        mvc
+            .post("$LANDLORD_REGISTRATION_ROUTE/${AbstractCheckYourAnswersStep.ROUTE_SEGMENT}") {
+                param("formData", "")
+                with(csrf())
+            }.andExpect {
+                status { is3xxRedirection() }
+                redirectedUrl(LANDLORD_DASHBOARD_URL)
+            }
+
+        verifyNoInteractions(landlordRegistrationJourneyFactory)
+    }
+
+    @Test
+    @WithMockUser
+    fun `postJourneyData dispatches to the journey for a user who is not a landlord`() {
+        whenever(userRolesService.getUserHasLandlordRole(any())).thenReturn(false)
+
+        val journeyId = "test-journey-id"
+        whenever(landlordRegistrationJourneyFactory.createJourneySteps()).thenThrow(NoSuchJourneyException())
+        whenever(landlordRegistrationJourneyFactory.initializeJourneyState(any())).thenReturn(journeyId)
+
+        mvc
+            .post("$LANDLORD_REGISTRATION_ROUTE/${PrivacyNoticeStep.ROUTE_SEGMENT}") {
+                param("formData", "")
+                with(csrf())
+            }.andExpect {
+                status { is3xxRedirection() }
+                redirectedUrl("$LANDLORD_REGISTRATION_ROUTE/${PrivacyNoticeStep.ROUTE_SEGMENT}?journeyId=$journeyId")
+            }
+    }
+
+    @Test
     @WithMockUser
     fun `getConfirmation returns 200 for user registered as landlord`() {
+        // Check the confirmation page doesn't redirect them to the dashboard
+        whenever(userRolesService.getUserHasLandlordRole(any())).thenReturn(true)
         val landlord = MockLandlordData.createIndividualLandlord()
         whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
 
