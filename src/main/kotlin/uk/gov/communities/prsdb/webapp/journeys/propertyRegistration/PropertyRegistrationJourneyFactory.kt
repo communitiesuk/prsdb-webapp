@@ -120,7 +120,6 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.HasMissingComp
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.HasMissingComplianceStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.LookupAddressStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.tasks.CorrespondenceAddressTask
-import uk.gov.communities.prsdb.webapp.models.viewModels.SectionHeaderViewModel
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
 import java.security.Principal
 
@@ -446,17 +445,6 @@ class PropertyRegistrationJourneyFactory(
         journey(state) {
             unreachableStepStep { journey.taskListStep }
             configureFirst { backDestination { journey.returnToCyaPageDestination } }
-            configureStep(journey.confirmMissingComplianceStep) {
-                withAdditionalContentProperty {
-                    "sectionHeaderInfo" to
-                        SectionHeaderViewModel(
-                            sectionNameKey = "registerProperty.submitRegistration",
-                            sectionNumber = 0,
-                            totalSections = 0,
-                            useNumbering = false,
-                        )
-                }
-            }
             hideCheckAnswersSectionHeader(journey.gasSafetyTask)
             hideCheckAnswersSectionHeader(journey.electricalSafetyTask)
             hideCheckAnswersSectionHeader(journey.epcTask)
