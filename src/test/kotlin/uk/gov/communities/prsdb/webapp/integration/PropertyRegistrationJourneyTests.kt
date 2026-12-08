@@ -40,7 +40,6 @@ import uk.gov.communities.prsdb.webapp.constants.EIC_VALIDITY_YEARS
 import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_YEARS_BEFORE_14_MONTHS_EXPIRY
-import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.MANUAL_ADDRESS_CHOSEN
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.FileUploadStatus
@@ -423,7 +422,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
         val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)
         assertThat(confirmationPage.paymentSummaryHeading).isVisible()
-        assertThat(confirmationPage.paymentSummaryList.paymentRow.value)
+        assertThat(confirmationPage.paymentSummaryList.amountRow.value)
             .containsText(PaymentHelper.formatPence(payment.amountInPence))
         assertThat(confirmationPage.paymentSummaryList.paymentDateRow.value)
             .containsText(payment.quoteDate.format(dateFormatter))
@@ -1244,12 +1243,12 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         assertEquals("alex.surname@example.com", propertyOwnershipCaptor.value.correspondenceEmail)
         // The looked-up correspondence address should reuse the existing "2 Fake Way" address row
         assertEquals(2L, propertyOwnershipCaptor.value.correspondenceAddress.id)
-        assertFalse(confirmationPage.whatYouNeedToDoNextHeading.isVisible)
-        assertFalse(confirmationPage.whatHappensNextHeading.isVisible)
-        assertFalse(confirmationPage.lettingAgentSubHeading.isVisible)
-        assertTrue(confirmationPage.surveyLink.locator.isVisible)
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL)
-        assertTrue(confirmationPage.goToDashboardLink.locator.isVisible)
+        assertTrue(confirmationPage.stepsLeftHeading.isVisible)
+        assertFalse(confirmationPage.provideMissingDetailsStep.isVisible)
+        assertFalse(confirmationPage.lettingAgentStep.isVisible)
+        assertTrue(confirmationPage.jointLandlordStep.isVisible)
+        assertTrue(confirmationPage.goToDashboardButton.locator.isVisible)
+        assertTrue(confirmationPage.registerAnotherPropertyButton.locator.isVisible)
 
         // Check confirmation email
         verifyConfirmationEmailSent(
@@ -1260,7 +1259,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         )
 
         // Go to dashboard
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
         assertPageIs(page, LandlordDashboardPage::class)
     }
 
@@ -1490,10 +1489,12 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         assertEquals(OwnershipType.SHARE_OF_JOINT_TENANTS, propertyOwnershipCaptor.value.ownershipType)
         assertEquals("Pat Manager", propertyOwnershipCaptor.value.propertyManager?.name)
         assertEquals("pat.manager@example.com", propertyOwnershipCaptor.value.propertyManager?.email)
-        assertFalse(confirmationPage.whatYouNeedToDoNextHeading.isVisible)
-        assertTrue(confirmationPage.surveyLink.locator.isVisible)
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL)
-        assertTrue(confirmationPage.goToDashboardLink.locator.isVisible)
+        assertFalse(confirmationPage.stepsLeftHeading.isVisible)
+        assertFalse(confirmationPage.provideMissingDetailsStep.isVisible)
+        assertFalse(confirmationPage.lettingAgentStep.isVisible)
+        assertFalse(confirmationPage.jointLandlordStep.isVisible)
+        assertTrue(confirmationPage.goToDashboardButton.locator.isVisible)
+        assertTrue(confirmationPage.registerAnotherPropertyButton.locator.isVisible)
 
         // Check confirmation email
         verifyConfirmationEmailSent(
@@ -1504,7 +1505,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         )
 
         // Go to dashboard
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
         assertPageIs(page, LandlordDashboardPage::class)
     }
 
@@ -1747,7 +1748,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         // Confirm Missing Compliance - render page
         assertThat(confirmMissingCompliancePage.heading).containsText("Confirm missing compliance certificates")
         assertThat(confirmMissingCompliancePage.warning).isVisible()
-        assertThat(confirmMissingCompliancePage.form.sectionHeader).containsText("Submit registration")
+        assertThat(confirmMissingCompliancePage.form.sectionHeader).containsText("Submit and pay")
 
         // Confirm Missing Compliance - submit
         confirmMissingCompliancePage.form.radios.selectValue("true")
@@ -1762,10 +1763,12 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
                 propertyOwnershipCaptor.value.registrationNumber,
             )
         assertEquals(expectedPropertyRegNum.toString(), confirmationPage.registrationNumberText)
-        assertTrue(confirmationPage.whatYouNeedToDoNextHeading.isHidden)
-        assertTrue(confirmationPage.surveyLink.locator.isVisible)
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL)
-        assertTrue(confirmationPage.goToDashboardLink.locator.isVisible)
+        assertTrue(confirmationPage.stepsLeftHeading.isHidden)
+        assertFalse(confirmationPage.provideMissingDetailsStep.isVisible)
+        assertFalse(confirmationPage.lettingAgentStep.isVisible)
+        assertFalse(confirmationPage.jointLandlordStep.isVisible)
+        assertTrue(confirmationPage.goToDashboardButton.locator.isVisible)
+        assertTrue(confirmationPage.registerAnotherPropertyButton.locator.isVisible)
     }
 
     @Test
@@ -2867,9 +2870,11 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         checkAnswersPage.confirm()
 
         val confirmationPage = completePropertyRegistrationPaymentSuccessfully(page)
-        assertFalse(confirmationPage.whatYouNeedToDoNextHeading.isVisible)
-        assertTrue(confirmationPage.whatHappensNextHeading.isVisible)
-        assertTrue(confirmationPage.lettingAgentSubHeading.isVisible)
+        assertTrue(confirmationPage.stepsLeftHeading.isVisible)
+        assertFalse(confirmationPage.provideMissingDetailsStep.isVisible)
+        assertTrue(confirmationPage.lettingAgentStep.isVisible)
+        assertFalse(confirmationPage.jointLandlordStep.isVisible)
+        assertTrue(confirmationPage.registerAnotherPropertyButton.locator.isVisible)
     }
 
     @Test
