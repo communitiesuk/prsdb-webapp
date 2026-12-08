@@ -40,6 +40,28 @@ class EmailTemplateModelsTests {
     }
 
     companion object {
+        private fun createPropertyRegistrationConfirmationEmail(
+            isOccupied: Boolean = true,
+            jointLandlordEmails: List<String>? = null,
+            isDelegatedToLettingAgent: Boolean = false,
+            licenseProvideLater: Boolean = false,
+            landlordReactivated: Boolean = false,
+            paymentDetails: PropertyRegistrationConfirmationEmail.PaymentDetails? = null,
+        ) = PropertyRegistrationConfirmationEmail(
+            recipientName = "Alice Smith",
+            singleLineAddress = "1 Street Name, AB1 2CD",
+            multiLineAddress = "1 Street Name\nAB1 2CD",
+            prn = "P-XXX-YYY",
+            propertyUrl = "https://example.com/landlord/property-details/1",
+            isOccupied = isOccupied,
+            provideLaterDeadline = LocalDate.of(2027, 1, 2),
+            jointLandlordEmails = jointLandlordEmails,
+            isDelegatedToLettingAgent = isDelegatedToLettingAgent,
+            licenseProvideLater = licenseProvideLater,
+            landlordReactivated = landlordReactivated,
+            paymentDetails = paymentDetails,
+        )
+
         @JvmStatic
         private fun templateList() =
             listOf(
@@ -129,22 +151,14 @@ class EmailTemplateModelsTests {
                 ),
                 // TODO PDJB-1734: Remove this entry when the PAYMENTS flag is removed
                 EmailTemplateTestData(
-                    PropertyRegistrationConfirmationEmail(
-                        "P-XXX-YYY",
-                        "1 Street Name\nAB1 2CD",
-                        "prsdUrl",
-                        isOccupied = true,
+                    createPropertyRegistrationConfirmationEmail(
                         jointLandlordEmails = listOf("joint1@example.com", "joint2@example.com"),
                     ),
                     "/emails/PropertyRegistrationConfirmation.md",
                     allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
-                    PropertyRegistrationConfirmationEmail(
-                        "P-XXX-YYY",
-                        "1 Street Name\nAB1 2CD",
-                        "prsdUrl",
-                        isOccupied = true,
+                    createPropertyRegistrationConfirmationEmail(
                         paymentDetails =
                             PropertyRegistrationConfirmationEmail.PaymentDetails(
                                 amountInPence = 1000,
@@ -786,10 +800,7 @@ class EmailTemplateModelsTests {
     ) {
         // Arrange
         val email =
-            PropertyRegistrationConfirmationEmail(
-                prn = "P-XXX-YYY",
-                multiLineAddress = "1 Street Name\nAB1 2CD",
-                prsdUrl = "prsdUrl",
+            createPropertyRegistrationConfirmationEmail(
                 isOccupied = isOccupied,
                 isDelegatedToLettingAgent = isDelegatedToLettingAgent,
                 licenseProvideLater = licenseProvideLater,
@@ -815,11 +826,7 @@ class EmailTemplateModelsTests {
     ) {
         // Arrange
         val email =
-            PropertyRegistrationConfirmationEmail(
-                prn = "P-XXX-YYY",
-                multiLineAddress = "1 Street Name\nAB1 2CD",
-                prsdUrl = "prsdUrl",
-                isOccupied = true,
+            createPropertyRegistrationConfirmationEmail(
                 landlordReactivated = landlordReactivated,
             )
 
@@ -828,6 +835,62 @@ class EmailTemplateModelsTests {
 
         // Assert
         Assertions.assertEquals(expectedPersonalisation, hashMap["landlordReactivated"])
+    }
+
+    @Test
+    fun `property registration email maps the recipient, address, registration number, property url and footer`() {
+        val hashMap = createPropertyRegistrationConfirmationEmail().toHashMap()
+
+        Assertions.assertEquals("Alice Smith", hashMap["recipient name"])
+        Assertions.assertEquals("1 Street Name, AB1 2CD", hashMap["single line address"])
+        Assertions.assertEquals("1 Street Name\nAB1 2CD", hashMap["property address"])
+        Assertions.assertEquals("P-XXX-YYY", hashMap["prn"])
+        Assertions.assertEquals("https://example.com/landlord/property-details/1", hashMap["property url"])
+        Assertions.assertEquals(GET_HELP_EMAIL_FOOTER, hashMap["footer"])
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "false, false, false, no",
+        "true, false, false, yes",
+        "false, true, false, yes",
+        "false, false, true, yes",
+    )
+    fun `property registration email has remaining actions when any steps left section is shown`(
+        licenseProvideLater: Boolean,
+        isDelegatedToLettingAgent: Boolean,
+        hasJointLandlords: Boolean,
+        expectedHasRemainingActions: String,
+    ) {
+        val email =
+            createPropertyRegistrationConfirmationEmail(
+                licenseProvideLater = licenseProvideLater,
+                isDelegatedToLettingAgent = isDelegatedToLettingAgent,
+                jointLandlordEmails = if (hasJointLandlords) listOf("joint@example.com") else null,
+            )
+
+        Assertions.assertEquals(expectedHasRemainingActions, email.toHashMap()["hasRemainingActions"])
+    }
+
+    @Test
+    fun `property registration email includes the missing details deadline text only when missing details are shown`() {
+        val withMissingDetails = createPropertyRegistrationConfirmationEmail(licenseProvideLater = true).toHashMap()
+        val withoutMissingDetails = createPropertyRegistrationConfirmationEmail().toHashMap()
+
+        Assertions.assertEquals("^ Add these details before 2 January 2027.", withMissingDetails["missingDetailsDeadlineText"])
+        Assertions.assertEquals("", withoutMissingDetails["missingDetailsDeadlineText"])
+    }
+
+    @Test
+    fun `property registration email includes the letting agent deadline text only when delegated to a letting agent`() {
+        val delegated = createPropertyRegistrationConfirmationEmail(isDelegatedToLettingAgent = true).toHashMap()
+        val notDelegated = createPropertyRegistrationConfirmationEmail().toHashMap()
+
+        Assertions.assertEquals(
+            "^ These details must be provided by 2 January 2027. We’ll notify you by email when any of this information is added.",
+            delegated["lettingAgentDeadlineText"],
+        )
+        Assertions.assertEquals("", notDelegated["lettingAgentDeadlineText"])
     }
 
     @ParameterizedTest
@@ -860,11 +923,7 @@ class EmailTemplateModelsTests {
     @Test
     fun `property registration email uses the template with payment information and formats the payment details when they are given`() {
         val email =
-            PropertyRegistrationConfirmationEmail(
-                prn = "P-XXX-YYY",
-                multiLineAddress = "1 Street Name\nAB1 2CD",
-                prsdUrl = "prsdUrl",
-                isOccupied = true,
+            createPropertyRegistrationConfirmationEmail(
                 paymentDetails =
                     PropertyRegistrationConfirmationEmail.PaymentDetails(
                         amountInPence = 2550,
@@ -884,13 +943,7 @@ class EmailTemplateModelsTests {
     // TODO PDJB-1734: Remove this test when the PAYMENTS flag is removed
     @Test
     fun `property registration email uses the template without payment information when payments is disabled`() {
-        val email =
-            PropertyRegistrationConfirmationEmail(
-                prn = "P-XXX-YYY",
-                multiLineAddress = "1 Street Name\nAB1 2CD",
-                prsdUrl = "prsdUrl",
-                isOccupied = true,
-            )
+        val email = createPropertyRegistrationConfirmationEmail()
 
         val hashMap = email.toHashMap()
 

@@ -6,10 +6,13 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 data class PropertyRegistrationConfirmationEmail(
-    val prn: String,
+    val recipientName: String,
+    val singleLineAddress: String,
     val multiLineAddress: String,
-    val prsdUrl: String,
+    val prn: String,
+    val propertyUrl: String,
     val isOccupied: Boolean,
+    val provideLaterDeadline: LocalDate?,
     val jointLandlordEmails: List<String>? = null,
     val isDelegatedToLettingAgent: Boolean = false,
     val licenseProvideLater: Boolean = false,
@@ -27,21 +30,25 @@ data class PropertyRegistrationConfirmationEmail(
         val renewalDate: LocalDate,
     )
 
-    private val prnKey = "prn number"
+    private val recipientNameKey = "recipient name"
+    private val singleLineAddressKey = "single line address"
     private val addressKey = "property address"
-    private val prsdUrlKey = "prsd url"
-    private val occupiedKey = "occupied"
-    private val unoccupiedKey = "unoccupied"
-    private val landlordInvitesKey = "landlordInvites"
-    private val hasJointLandlordsKey = "hasJointLandlords"
-    private val hasDelegatedToLettingAgentKey = "hasDelegatedToLettingAgent"
-    private val lettingAgentProvideListKey = "lettingAgentProvideList"
+    private val prnKey = "prn"
+    private val propertyUrlKey = "property url"
+    private val hasRemainingActionsKey = "hasRemainingActions"
     private val hasMissingDetailsKey = "hasMissingDetails"
     private val missingDetailsListKey = "missingDetailsList"
+    private val missingDetailsDeadlineTextKey = "missingDetailsDeadlineText"
+    private val hasDelegatedToLettingAgentKey = "hasDelegatedToLettingAgent"
+    private val lettingAgentProvideListKey = "lettingAgentProvideList"
+    private val lettingAgentDeadlineTextKey = "lettingAgentDeadlineText"
+    private val hasJointLandlordsKey = "hasJointLandlords"
+    private val landlordInvitesKey = "landlordInvites"
     private val landlordReactivatedKey = "landlordReactivated"
     private val paymentAmountKey = "payment amount"
     private val paymentDateKey = "payment date"
     private val renewalDateKey = "renewal date"
+    private val footerKey = "footer"
 
     // TODO PDJB-1734: Always use PROPERTY_REGISTRATION_CONFIRMATION_WITH_PAYMENT when the PAYMENTS flag is removed
     override val template =
@@ -52,32 +59,37 @@ data class PropertyRegistrationConfirmationEmail(
         }
 
     override fun toHashMap(): HashMap<String, String> {
-        val baseMap =
-            hashMapOf(
-                prnKey to prn,
-                addressKey to multiLineAddress,
-                prsdUrlKey to prsdUrl,
-                occupiedKey to if (isOccupied) "yes" else "no",
-                unoccupiedKey to if (!isOccupied) "yes" else "no",
-            )
-
-        if (!jointLandlordEmails.isNullOrEmpty()) {
-            baseMap[landlordInvitesKey] = formatAsBulletList(jointLandlordEmails)
-            baseMap[hasJointLandlordsKey] = "yes"
-        } else {
-            baseMap[landlordInvitesKey] = ""
-            baseMap[hasJointLandlordsKey] = "no"
-        }
-
-        baseMap[hasDelegatedToLettingAgentKey] = if (isDelegatedToLettingAgent) "yes" else "no"
-        baseMap[lettingAgentProvideListKey] = if (isDelegatedToLettingAgent) buildLettingProvideList() else ""
-
         val missingDetails = buildMissingDetailsList()
         val showMissingDetails = !isDelegatedToLettingAgent && isOccupied && missingDetails.isNotEmpty()
-        baseMap[hasMissingDetailsKey] = if (showMissingDetails) "yes" else "no"
-        baseMap[missingDetailsListKey] = if (showMissingDetails) formatAsBulletList(missingDetails) else ""
+        val hasJointLandlords = !jointLandlordEmails.isNullOrEmpty()
 
-        baseMap[landlordReactivatedKey] = if (landlordReactivated) "yes" else "no"
+        val baseMap =
+            hashMapOf(
+                recipientNameKey to recipientName,
+                singleLineAddressKey to singleLineAddress,
+                addressKey to multiLineAddress,
+                prnKey to prn,
+                propertyUrlKey to propertyUrl,
+                hasRemainingActionsKey to
+                    if (showMissingDetails || isDelegatedToLettingAgent || hasJointLandlords) "yes" else "no",
+                hasMissingDetailsKey to if (showMissingDetails) "yes" else "no",
+                missingDetailsListKey to if (showMissingDetails) formatAsBulletList(missingDetails) else "",
+                missingDetailsDeadlineTextKey to
+                    if (showMissingDetails) "^ Add these details before ${formatDeadline()}." else "",
+                hasDelegatedToLettingAgentKey to if (isDelegatedToLettingAgent) "yes" else "no",
+                lettingAgentProvideListKey to if (isDelegatedToLettingAgent) buildLettingProvideList() else "",
+                lettingAgentDeadlineTextKey to
+                    if (isDelegatedToLettingAgent) {
+                        "^ These details must be provided by ${formatDeadline()}. " +
+                            "We’ll notify you by email when any of this information is added."
+                    } else {
+                        ""
+                    },
+                hasJointLandlordsKey to if (hasJointLandlords) "yes" else "no",
+                landlordInvitesKey to if (hasJointLandlords) formatAsBulletList(jointLandlordEmails) else "",
+                landlordReactivatedKey to if (landlordReactivated) "yes" else "no",
+                footerKey to GET_HELP_EMAIL_FOOTER,
+            )
 
         // TODO PDJB-1734: Always add the payment details when the PAYMENTS flag is removed
         paymentDetails?.let {
@@ -88,6 +100,10 @@ data class PropertyRegistrationConfirmationEmail(
 
         return baseMap
     }
+
+    private fun formatDeadline(): String =
+        requireNotNull(provideLaterDeadline) { "A provide later deadline is required when there are details left to provide" }
+            .format(DATE_FORMATTER)
 
     private fun buildMissingDetailsList(): List<String> =
         listOfNotNull(
