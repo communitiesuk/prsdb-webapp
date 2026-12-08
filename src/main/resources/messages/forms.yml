@@ -257,7 +257,6 @@ alreadyRegistered:
   recentlyPurchased:
     heading: If you’ve recently purchased this property
     paragraph: The property may still be registered with the previous owner. Contact us for help.
-    phoneHours: Monday to Friday, 9am to 6pm (except public holidays)
   multipleProperties:
     heading: If there are multiple properties at the same address
     paragraph:
