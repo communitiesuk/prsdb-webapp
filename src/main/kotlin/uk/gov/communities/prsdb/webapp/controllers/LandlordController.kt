@@ -54,22 +54,33 @@ class LandlordController(
     @GetMapping("/$DASHBOARD_PATH_SEGMENT")
     fun landlordDashboard(model: Model): String {
         val landlord = userToLandlordService.getCurrentLandlordForUser()
-        // TODO PDJB-1606: Count the same properties as the outstanding actions page (e.g. reuse
-        //  PropertyOwnershipService.getOutstandingActionsForLandlord) so the banner matches the page. This includes properties
-        //  with outstanding licensing or tenancy details. The banner also currently counts unoccupied properties with expired
-        //  certificates, which the page doesn't list, and occupied properties with no compliance record, which the page only
-        //  lists when licensing or tenancy details are outstanding
-        val numberOfComplianceActions =
-            propertyOwnershipService.getNumberOfIncompleteCompliancesForLandlord(landlord) +
-                propertyComplianceService.getNumberOfNonCompliantPropertiesForLandlord(landlord)
+        val outstandingActionsEnabled = featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)
 
         val numberOfIncompleteProperties =
             usersIncompletePropertyService.getCurrentUsersIncompletePropertiesCount()
+
+        // TODO PDJB-2006: When PROPERTY_REGISTRATION_PHASE_THREE is removed, always use the outstanding actions page total
+        //  and remove the legacy compliance action count from the banner view model.
+        val outstandingActionsPageTotal =
+            if (outstandingActionsEnabled) {
+                propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord)
+            } else {
+                null
+            }
+
+        val numberOfComplianceActions =
+            if (outstandingActionsEnabled) {
+                0
+            } else {
+                propertyOwnershipService.getNumberOfIncompleteCompliancesForLandlord(landlord) +
+                    propertyComplianceService.getNumberOfNonCompliantPropertiesForLandlord(landlord)
+            }
 
         val landlordDashboardNotificationBannerViewModel =
             LandlordDashboardNotificationBannerViewModel(
                 numberOfIncompleteProperties = numberOfIncompleteProperties,
                 numberOfComplianceActions = numberOfComplianceActions,
+                outstandingActionsPageTotal = outstandingActionsPageTotal,
             )
 
         model.addAttribute("landlordDashboardNotificationBannerViewModel", landlordDashboardNotificationBannerViewModel)
@@ -100,7 +111,6 @@ class LandlordController(
         // TODO PDJB-2006: When the PROPERTY_REGISTRATION_PHASE_THREE flag is removed, always use OUTSTANDING_ACTIONS_URL,
         //  and remove outstandingActionsButtonKey and outstandingActionsLinkTextKey by using the outstanding actions message
         //  keys directly in landlordDashboard.html and landlordDashboardNotificationBanner.html
-        val outstandingActionsEnabled = featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)
         model.addAttribute("outstandingActionsUrl", if (outstandingActionsEnabled) OUTSTANDING_ACTIONS_URL else COMPLIANCE_ACTIONS_URL)
         model.addAttribute(
             "outstandingActionsButtonKey",
@@ -115,7 +125,7 @@ class LandlordController(
             if (outstandingActionsEnabled) {
                 "landlord.dashboard.notificationBanner.outstandingActions.linkText"
             } else {
-                "landlord.dashboard.notificationBanner.complianceActions.linkText"
+                "landlord.dashboard.notificationBanner.beforePdjb1606.complianceActions.linkText"
             },
         )
 
