@@ -44,11 +44,13 @@ class MultipartFormDataFilter(
         } catch (ex: Exception) {
             // Note later filters in the chain will parse the stream further (we just check the CSRF part here)
             // So the error may be thrown by getCsrfTokenDetails, or later filters/controller code that will bubble up here
-            if ((!isCausedByMalformedMultipartStream(ex) && ex !is ResponseStatusException) || response.isCommitted) throw ex
+            if (!shouldReturnBadRequest(ex) || response.isCommitted) throw ex
             response.sendError(HttpServletResponse.SC_BAD_REQUEST)
             println("Malformed MultipartFormData: ${ex.message}")
         }
     }
+
+    private fun shouldReturnBadRequest(ex: Throwable): Boolean = isCausedByMalformedMultipartStream(ex) || ex is LargeCsrfTokenException
 
     private fun isCausedByMalformedMultipartStream(ex: Throwable): Boolean =
         generateSequence(ex) { it.cause }.any { it is MultipartInput.MalformedStreamException }
@@ -74,12 +76,8 @@ class MultipartFormDataFilter(
             val rawToken =
                 try {
                     input.withMaxLength(MAX_CSRF_TOKEN_LENGTH).reader().readText()
-                } catch (ex: PrsdbWebException) {
-                    throw ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "CSRF token is longer than $MAX_CSRF_TOKEN_LENGTH characters",
-                        ex,
-                    )
+                } catch (_: PrsdbWebException) {
+                    throw LargeCsrfTokenException()
                 }
             return ParameterCsrfTokenDetails(csrfParameterName, rawToken)
         }
@@ -110,6 +108,12 @@ class MultipartFormDataFilter(
         val parameterName: String,
         val token: String,
     )
+
+    class LargeCsrfTokenException :
+        ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "CSRF token is longer than $MAX_CSRF_TOKEN_LENGTH characters",
+        )
 
     companion object {
         const val ITERATOR_ATTRIBUTE = "multipartItemIterator"
