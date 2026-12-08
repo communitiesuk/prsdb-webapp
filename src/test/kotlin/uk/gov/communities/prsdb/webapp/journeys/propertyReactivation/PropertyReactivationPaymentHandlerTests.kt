@@ -18,13 +18,16 @@ import org.mockito.kotlin.whenever
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.database.entity.Payment
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentHandler
+import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.CardholderName
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentStatusCheckDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyReactivationDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPrefilledCardholderDetails
 import uk.gov.communities.prsdb.webapp.services.AddressAvailabilityService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
+import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUserDetails
 import uk.gov.communities.prsdb.webapp.services.PaymentService
 import uk.gov.communities.prsdb.webapp.services.PropertyReactivationService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPaymentData
@@ -76,17 +79,63 @@ class PropertyReactivationPaymentHandlerTests {
     }
 
     @Test
-    fun `createPayment creates a reactivation payment for the journey's property, paid by the current user`() {
+    fun `createPayment includes the current user's details in a reactivation payment`() {
         // Arrange
         val quote = PropertyPaymentQuote(1000, QUOTE_DATE, QUOTE_DATE.plusYears(1))
         val result = PaymentCreationResult.NewPayment(nextUrl = "https://pay.example/next")
+        val payerAddress =
+            AddressDataModel("1 Example Road, Example Town, EG1 2AB", townName = "Example Town", postcode = "EG1 2AB")
+        val expectedCardholderDetails = GovUkPayPrefilledCardholderDetails.from("Arthur Dent", payerAddress)
         whenever(mockState.propertyOwnershipId).thenReturn(PROPERTY_OWNERSHIP_ID)
         whenever(mockState.journeyId).thenReturn(JOURNEY_ID)
-        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn(EMAIL)
-        whenever(mockPaymentService.createPropertyReactivationPayment(PROPERTY_OWNERSHIP_ID, JOURNEY_ID, EMAIL, quote)).thenReturn(result)
+        whenever(mockCurrentUserService.getRegisteredUserDetails())
+            .thenReturn(RegisteredUserDetails("Arthur Dent", EMAIL, payerAddress))
+        whenever(
+            mockPaymentService.createPropertyReactivationPayment(
+                PROPERTY_OWNERSHIP_ID,
+                JOURNEY_ID,
+                EMAIL,
+                quote,
+                expectedCardholderDetails,
+            ),
+        ).thenReturn(result)
 
         // Act, Assert
         assertEquals(result, handler.createPayment(quote))
+    }
+
+    @Test
+    fun `createPayment uses the organisation user's name and email without a billing address`() {
+        // Arrange
+        val quote = PropertyPaymentQuote(1000, QUOTE_DATE, QUOTE_DATE.plusYears(1))
+        val result = PaymentCreationResult.NewPayment(nextUrl = "https://pay.example/next")
+        val cardholderDetails = GovUkPayPrefilledCardholderDetails("Local Registrant", null)
+        whenever(mockState.propertyOwnershipId).thenReturn(PROPERTY_OWNERSHIP_ID)
+        whenever(mockState.journeyId).thenReturn(JOURNEY_ID)
+        whenever(mockCurrentUserService.getRegisteredUserDetails())
+            .thenReturn(RegisteredUserDetails("Local Registrant", EMAIL, null))
+        whenever(
+            mockPaymentService.createPropertyReactivationPayment(
+                PROPERTY_OWNERSHIP_ID,
+                JOURNEY_ID,
+                EMAIL,
+                quote,
+                cardholderDetails,
+            ),
+        ).thenReturn(result)
+
+        // Act
+        val actual = handler.createPayment(quote)
+
+        // Assert
+        assertEquals(result, actual)
+        verify(mockPaymentService).createPropertyReactivationPayment(
+            PROPERTY_OWNERSHIP_ID,
+            JOURNEY_ID,
+            EMAIL,
+            quote,
+            cardholderDetails,
+        )
     }
 
     @Test

@@ -67,9 +67,11 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentStatusCheckDataM
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedPayNowOrder
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayBillingAddress
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPrefilledCardholderDetails
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockGovUkPayData.Companion.createGovUkPayCreatedMotoPayment
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockGovUkPayData.Companion.createGovUkPayCreatedPayment
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockGovUkPayData.Companion.createGovUkPayNotCapturableException
@@ -148,6 +150,8 @@ class PaymentServiceTests {
     private val reactivationQuote =
         PropertyPaymentQuote(amountInPence = 1234, quoteDate = LocalDate.of(2028, 1, 1), renewalDate = LocalDate.of(2028, 6, 1))
     private val email = "landlord@example.com"
+    private val cardholderDetails =
+        GovUkPayPrefilledCardholderDetails("Arthur Dent", GovUkPayBillingAddress("1 Road", null, "AB1 2CD", "Town", "GB"))
     private val cardholderName = CardholderName("Arthur", "Dent")
     private val pastGratisPeriodEndDate = "2020-01-01"
 
@@ -794,7 +798,7 @@ class PaymentServiceTests {
     @Nested
     inner class CreatePropertyRegistrationPaymentTests {
         @Test
-        fun `createPropertyRegistrationPayment requests a GOV UK Pay payment for the pro-rated fee`() {
+        fun `createPropertyRegistrationPayment sends the prefilled cardholder details`() {
             // Arrange
             paymentService = createPaymentService(gratisPeriodEndDate = pastGratisPeriodEndDate)
             val anniversary = MonthDay.of(Month.MARCH, 1)
@@ -807,6 +811,7 @@ class PaymentServiceTests {
                 journeyId,
                 email,
                 paymentService.getPropertyRegistrationPaymentQuote(),
+                cardholderDetails,
             )
 
             // Assert
@@ -816,6 +821,7 @@ class PaymentServiceTests {
             assertEquals(expectedAmount, request.amount)
             assertEquals("Register your rental property", request.description)
             assertEquals(email, request.email)
+            assertEquals(cardholderDetails, request.prefilledCardholderDetails)
             assertDoesNotThrow { UUID.fromString(request.reference) }
         }
 
@@ -1265,7 +1271,7 @@ class PaymentServiceTests {
     @Nested
     inner class CreatePropertyReactivationPaymentTests {
         @Test
-        fun `createPropertyReactivationPayment saves a CREATED payment for the property and payer and returns the next url`() {
+        fun `createPropertyReactivationPayment saves a CREATED payment and returns the next url`() {
             // Arrange
             val propertyOwnership = setUpInactivePropertyForCurrentLandlord()
             val payingUser = stubPayingUser()
@@ -1275,7 +1281,14 @@ class PaymentServiceTests {
             whenever(mockPropertyOwnershipService.isPropertyOwnershipInactive(PROPERTY_ID)).thenReturn(true)
 
             // Act
-            val result = paymentService.createPropertyReactivationPayment(PROPERTY_ID, journeyId, email, reactivationQuote)
+            val result =
+                paymentService.createPropertyReactivationPayment(
+                    PROPERTY_ID,
+                    journeyId,
+                    email,
+                    reactivationQuote,
+                    cardholderDetails,
+                )
 
             // Assert
             assertEquals(PaymentCreationResult.NewPayment("https://pay.example.test/next"), result)
@@ -1284,6 +1297,7 @@ class PaymentServiceTests {
             assertEquals(reactivationQuote.amountInPence, request.amount)
             assertEquals("Reactivate your rental property", request.description)
             assertEquals(email, request.email)
+            assertEquals(cardholderDetails, request.prefilledCardholderDetails)
             assertEquals(reactivationReturnUrl, request.returnUrl)
             verify(mockAbsoluteUrlProvider).buildPropertyReactivationPaymentReturnUri(PROPERTY_ID, journeyId, request.reference)
             val payment = argumentCaptor<Payment>().also { verify(mockPaymentRepository).saveAndFlush(it.capture()) }.firstValue

@@ -39,6 +39,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccoun
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPayment
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPrefilledCardholderDetails
 import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
@@ -118,11 +119,13 @@ class PaymentService(
         journeyId: String,
         email: String?,
         quote: PropertyPaymentQuote,
+        cardholderDetails: GovUkPayPrefilledCardholderDetails? = null,
     ): PaymentCreationResult {
         val incompleteProperty = prepareForPropertyRegistrationPayment(journeyId, quote)
         return createOnlinePayment(
             quote,
             email,
+            cardholderDetails,
             descriptionKey = "registerProperty.paymentDescription",
             buildReturnUri = { absoluteUrlProvider.buildPropertyRegistrationPaymentReturnUri(journeyId, it) },
             save = { savePropertyRegistrationPayment(it, quote, incompleteProperty, journeyId, isMoto = false) },
@@ -177,11 +180,13 @@ class PaymentService(
         journeyId: String,
         email: String?,
         quote: PropertyPaymentQuote,
+        cardholderDetails: GovUkPayPrefilledCardholderDetails? = null,
     ): PaymentCreationResult {
         val propertyOwnership = prepareForPropertyReactivationPayment(propertyOwnershipId, quote)
         return createOnlinePayment(
             quote,
             email,
+            cardholderDetails,
             descriptionKey = "reactivateProperty.paymentDescription",
             buildReturnUri = { absoluteUrlProvider.buildPropertyReactivationPaymentReturnUri(propertyOwnershipId, journeyId, it) },
             save = { savePropertyReactivationPayment(it, quote, propertyOwnership, propertyOwnershipId, isMoto = false) },
@@ -261,6 +266,7 @@ class PaymentService(
     private fun createOnlinePayment(
         quote: PropertyPaymentQuote,
         email: String?,
+        cardholderDetails: GovUkPayPrefilledCardholderDetails?,
         descriptionKey: String,
         buildReturnUri: (reference: String) -> URI,
         save: (GovUkPayPayment) -> Payment?,
@@ -274,6 +280,7 @@ class PaymentService(
                     description = messageSource.getMessageForKey(descriptionKey),
                     returnUrl = buildReturnUri(reference).toString(),
                     email = email,
+                    prefilledCardholderDetails = cardholderDetails,
                 ),
             )
 
