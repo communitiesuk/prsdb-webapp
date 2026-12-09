@@ -184,10 +184,10 @@
     "bodyLocation": "/emails/IncompletePropertyReminder.md"
   },
   {
-    "test_id": "5218fb24-4b33-4d46-bfee-dafc8a3c33c4",
-    "prod_id": "db3d7dfc-6ec6-4344-9b69-b3eef695ffff",
+    "test_id": "453656b7-abdf-48a1-9ab6-16f29add0431",
+    "prod_id": "283c7658-cf05-4d7a-aeff-089e7bc53070",
     "enumName": "JOINT_LANDLORD_INVITATION_EMAIL",
-    "subject": "You've been invited to join a rental property registration",
+    "subject": "You’ve been invited to join ((single line address))",
     "bodyLocation": "/emails/JointLandlordInvitation.md"
   },
   {
@@ -240,10 +240,10 @@
     "bodyLocation": "/emails/JointLandlordInvitationRejection.md"
   },
   {
-    "test_id": "227a40c5-f571-4869-a3cf-61a9a0cfd68e",
-    "prod_id": "72c37078-c575-4c83-8685-1951fe447b90",
+    "test_id": "8a59f8d3-7783-4f8b-9227-a1741366d778",
+    "prod_id": "84165054-4a2d-4055-b70e-da2ac9ed680a",
     "enumName": "JOINT_LANDLORD_INVITATION_ACCEPTED_EMAIL",
-    "subject": "You’re now a registered landlord for a property",
+    "subject": "You’ve joined a rental property registration",
     "bodyLocation": "/emails/JointLandlordInvitationAccepted.md"
   },
   {
@@ -373,10 +373,10 @@
     "bodyLocation": "/emails/LettingAgentPropertyDeactivatedNotification.md"
   },
   {
-    "test_id": "70155b2c-453f-41a3-9226-d39eb7eab0ee",
-    "prod_id": "4282d1fb-1b25-4dc5-89cd-a53dcdca6d49",
+    "test_id": "d0b578c7-0719-4bd5-91a4-590254436b18",
+    "prod_id": "95221382-899d-4439-90bb-d625f4678d25",
     "enumName": "PROPERTY_DEACTIVATION_INVITEE_CANCELLATION",
-    "subject": "Your invitation to join a rental property has been cancelled",
+    "subject": "Your joint landlord invitation has been cancelled",
     "bodyLocation": "/emails/PropertyDeactivationInviteeCancellation.md"
   },
   {
