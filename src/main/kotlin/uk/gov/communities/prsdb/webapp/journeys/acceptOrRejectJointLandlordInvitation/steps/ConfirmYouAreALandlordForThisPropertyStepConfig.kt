@@ -122,6 +122,7 @@ class ConfirmYouAreALandlordForThisPropertyStepConfig(
                         inviteeName = acceptingLandlord.name,
                         propertyAddress = propertyAddress,
                         propertyRecordUrl = propertyRecordUrl,
+                        prn = propertyRegistrationNumber,
                     ),
                 )
             }
