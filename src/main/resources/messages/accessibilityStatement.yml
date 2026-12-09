@@ -1,0 +1,46 @@
+heading: Accessibility statement for Register your rental property
+intro:
+  paragraph:
+    one: This accessibility statement applies to the Register your rental property service.
+    two: 'This service is run by the Ministry of Housing, Communities and Local Government (MHCLG). We want as many people as possible to be able to use this service. For example, that means you should be able to:'
+    three: We’ve also made the service text as simple as possible to understand.
+    four:
+      link: AbilityNet
+      afterLink: ' has advice on making your device easier to use if you have a disability.'
+  bullet:
+    one: change colours, contrast levels and fonts using browser or device settings
+    two: zoom in up to 400% without the text spilling off the screen
+    three: navigate most of the service using a keyboard or speech recognition software
+    four: listen to most of the service using a screen reader (including the most recent versions of JAWS, NVDA and VoiceOver)
+feedback:
+  heading: Feedback and contact information
+  paragraph:
+    one: 'If you find any problems not listed on this page or think we’re not meeting accessibility requirements, contact the helpdesk:'
+    two: 'If you need information on this service in a different format like accessible PDF, large print, easy read, audio recording or braille, contact the helpdesk:'
+    three: We’ll consider your request and get back to you.
+enforcement:
+  heading: Enforcement procedure
+  paragraph:
+    beforeLink: The Equality and Human Rights Commission (EHRC) is responsible for enforcing the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018 (the ‘accessibility regulations’). If you’re not happy with how we respond to your complaint, contact the
+    link: Equality Advisory and Support Service (EASS)
+    afterLink: .
+technicalInformation:
+  heading: Technical information about this website’s accessibility
+  paragraph: MHCLG is committed to making its website accessible, in accordance with the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018.
+complianceStatus:
+  heading: Compliance status
+  paragraph:
+    one: The website has been tested against the Web Content Accessibility Guidelines (WCAG) 2.2 AA standard.
+    two:
+      beforeLink: This website is fully compliant with the
+      link: Web Content Accessibility Guidelines version 2.2 AA standard
+      afterLink: .
+preparation:
+  heading: Preparation of this accessibility statement
+  paragraph:
+    one: This statement was prepared on 7 December 2026.
+    two: This website was last tested on 17 November 2026 against the WCAG 2.2 AA standard. MHCLG carried out a retest of issues raised in that audit on 3 December 2026.
+    three:
+      beforeLink: The test on 17 November 2026 was carried out by
+      link: The Digital Accessibility Centre
+      afterLink: '. They tested a range of journeys through the service.'
