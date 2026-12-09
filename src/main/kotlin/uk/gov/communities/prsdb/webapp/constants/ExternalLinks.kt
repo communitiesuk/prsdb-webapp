@@ -59,6 +59,12 @@ const val GOVERNMENT_APPROVED_DEPOSIT_PROTECTION_SCHEME_URL = "https://www.gov.u
 
 const val HOW_TO_RENT_GUIDE_URL = "https://www.gov.uk/government/publications/how-to-rent"
 
+const val LANDLORD_PRIVACY_NOTICE_URL =
+    "https://www.gov.uk/government/publications/register-your-rental-property-landlord-privacy-notice"
+
+const val ASSOCIATED_PARTY_PRIVACY_NOTICE_URL =
+    "https://www.gov.uk/government/publications/register-your-rental-property-associated-party-privacy-notice"
+
 const val LANDLORD_RESPONSIBILITIES_URL = "https://www.gov.uk/renting-out-a-property"
 
 const val PROPERTY_FEE_GUIDANCE_URL =
@@ -85,8 +91,6 @@ const val COMPLAINTS_PROCEDURE_URL =
     "https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government/about/complaints-procedure"
 
 const val INFORMATION_COMMISSIONERS_OFFICE_URL = "https://ico.org.uk/"
-
-const val INFORMATION_COMMISSIONERS_OFFICE_URL_FOR_THE_PUBLIC = "https://ico.org.uk/for-the-public/?"
 
 const val GOV_LICENCE_URL = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
 

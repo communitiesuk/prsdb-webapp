@@ -1,6 +1,7 @@
 package uk.gov.communities.prsdb.webapp.integration
 
 import org.junit.jupiter.api.Test
+import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PRIVACY_NOTICE_URL
 import uk.gov.communities.prsdb.webapp.constants.WITH_BACK_URL_PARAMETER_NAME
 import uk.gov.communities.prsdb.webapp.controllers.AccessibilityStatementController.Companion.ACCESSIBILITY_STATEMENT_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.CookiesController.Companion.COOKIES_ROUTE
@@ -31,5 +32,11 @@ class FooterTests : IntegrationTestWithImmutableData("data-local.sql") {
     fun `the email link points to the contact email address`() {
         val dashboard = navigator.goToLandlordDashboard()
         assertThat(dashboard.footer.emailLink).hasAttribute("href", "mailto:registerrentalproperty@communities.gov.uk")
+    }
+
+    @Test
+    fun `the privacy notice link points to the GOV UK landlord privacy notice`() {
+        val dashboard = navigator.goToLandlordDashboard()
+        assertThat(dashboard.footer.privacyNoticeLink).hasAttribute("href", LANDLORD_PRIVACY_NOTICE_URL)
     }
 }
