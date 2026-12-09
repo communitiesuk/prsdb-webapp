@@ -586,7 +586,7 @@ class RegistrationHttpContractTests {
                     val heading = if (defect == "confirmation-title") "Registration complete" else "Property registered"
                     body =
                         """<main><div class="govuk-panel"><h1 class="govuk-panel__title">$heading</h1>$address</div>""" +
-                        """<strong>P-1234-5678</strong><dl><dt>Payment</dt>""" +
+                        """<strong>P-1234-5678</strong><dl><dt>Amount</dt>""" +
                         """<dd>${if (defect == "confirmation-payment") "£30" else quotedPayment}</dd>""" +
                         """<dt>Payment date</dt><dd>21 November 2026</dd><dt>Renewal date</dt><dd>21 November 2027</dd></dl></main>"""
                 } else if (path == "/landlord/landlord-details") {
@@ -661,7 +661,7 @@ class RegistrationHttpContractTests {
                         formInputs + "</form>" +
                         (
                             if (current == "payment-summary") {
-                                """<dl><dt>Payment</dt><dd>$quotedPayment</dd><dt>Payment date</dt><dd>21 November 2026</dd>""" +
+                                """<dl><dt>Amount</dt><dd>$quotedPayment</dd><dt>Payment date</dt><dd>21 November 2026</dd>""" +
                                     """<dt>Renewal date</dt><dd>21 November 2027</dd></dl>"""
                             } else {
                                 ""
