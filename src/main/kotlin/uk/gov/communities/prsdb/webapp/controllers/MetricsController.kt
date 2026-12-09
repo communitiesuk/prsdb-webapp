@@ -31,6 +31,7 @@ import uk.gov.communities.prsdb.webapp.services.CostExplorerMetricsService
 import uk.gov.communities.prsdb.webapp.services.MetricsService
 import uk.gov.communities.prsdb.webapp.services.PaymentMetricsService
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService
+import uk.gov.communities.prsdb.webapp.services.UptimeMetricsService
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -46,6 +47,7 @@ class MetricsController(
     private val cloudWatchMetricsService: CloudWatchMetricsService,
     private val costExplorerMetricsService: CostExplorerMetricsService,
     private val paymentMetricsService: PaymentMetricsService,
+    private val uptimeMetricsService: UptimeMetricsService,
     private val messageSource: MessageSource,
     private val validator: Validator,
 ) {
@@ -76,6 +78,7 @@ class MetricsController(
                         metricsService.getMetrics(period),
                         plausibleMetricsService.getCompletionRates(period),
                         cloudWatchMetricsService.getMetrics(period),
+                        uptimeMetricsService.getUptimePercentageForLast30Days(),
                         totalTransactions,
                         costExplorerMetricsService.getMetrics(period, totalTransactions),
                         paymentMetricsService.getMetrics(period),
@@ -101,12 +104,14 @@ class MetricsController(
         metrics: MetricsDataModel,
         completionRates: JourneyCompletionRatesDataModel,
         cloudWatch: CloudWatchMetricsDataModel,
+        uptimePercentage: BigDecimal?,
         totalTransactions: Long,
         costMetrics: CostMetricsDataModel,
         paymentMetrics: PaymentMetricsDataModel,
         successfulPaymentCountsByCardBrand: Map<GovUkPayCardBrand, Long>?,
     ): List<SummaryListRowViewModel> =
         listOf(
+            uptimeRow("metrics.rows.uptime", uptimePercentage),
             countRow("metrics.rows.landlordRegistrations", metrics.numberOfLandlordRegistrations),
             countRow("metrics.rows.verifiedLandlords", metrics.numberOfVerifiedLandlords),
             countRow("metrics.rows.properties", metrics.numberOfProperties),
@@ -154,6 +159,15 @@ class MetricsController(
         SummaryListRowViewModel(
             fieldHeading = headingKey,
             fieldValue = value?.let { String.format(Locale.UK, "%.2f%%", it) } ?: "metrics.saveAndReturn.noData",
+        )
+
+    private fun uptimeRow(
+        headingKey: String,
+        percentage: BigDecimal?,
+    ): SummaryListRowViewModel =
+        SummaryListRowViewModel(
+            fieldHeading = headingKey,
+            fieldValue = percentage?.let { "${it.toPlainString()}%" } ?: "metrics.saveAndReturn.noData",
         )
 
     private fun numberRow(

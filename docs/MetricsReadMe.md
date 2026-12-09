@@ -13,49 +13,53 @@ The system operator metrics page (`/system-operator/metrics`) shows a single sum
 - **Infrastructure metrics** — from Amazon CloudWatch (`CloudWatchMetricsService`), described below.
 - **Payment metrics** — payment counts and amounts from the `payment` table, and successful payments by card
   type from the GOV.UK Pay search payments API (`PaymentMetricsService`), described below.
+- **Uptime** — the last 30 days' uptime from Sentry (`UptimeMetricsService`), regardless of the reporting period,
+  described below.
 
 The page (`MetricsController`) shows no rows until the operator submits a **reporting period** (From/To
-dates); on submit, seven metric queries are run for that period and their results are rendered as one
-combined summary list (`getMetricRows`). Counts are formatted as integers, durations via
-`MetricsDurationHelper`, rates/utilisations as `0.00%`, ElastiCache ECPU consumption as a numeric
+dates); on submit, eight metric queries are run (seven for that period, plus uptime for the last 30 days) and
+their results are rendered as one combined summary list (`getMetricRows`). Counts are formatted as integers,
+durations via `MetricsDurationHelper`, rates/utilisations as `0.00%`, uptime as `0.000%`, ElastiCache ECPU
+consumption as a numeric
 `0.00` count, and payment amounts as `£0.00`. Any value that is missing — or whose upstream call failed — renders as **"No data"**
 rather than erroring the page. Row labels come from `messages/metrics.yml` (`metrics.rows.*`).
 
 ## Dashboard rows
 
-The summary list contains 36 rows, in display order:
+The summary list contains 37 rows, in display order:
 
 | # | Dashboard label | Source | Derivation |
 |---|-----------------|--------|------------|
-| 1 | Number of registrations (landlords) | Database (`MetricsService`) | Landlords created in the period. |
-| 2 | Landlords verified by One Login | Database (`MetricsService`) | Landlords created in the period with `isVerified = true`. |
-| 3 | Number of properties | Database (`MetricsService`) | Property ownerships created in the period. |
-| 4 | Number of properties with more than one landlord | Database (`MetricsService`) | Properties with links to at least two distinct landlords created in the period. |
-| 5 | Number of properties with at least one organisational landlord | Database (`MetricsService`) | Distinct properties with a link to an organisational landlord created in the period. |
-| 6 | Number of landlords with at least 1 property | Database (`MetricsService`) | Distinct landlords whose ownership link was created in the period. |
-| 7 | Number of landlords with exactly 1 property | Database (`MetricsService`) | Landlords with exactly one ownership link created in the period. |
-| 8 | Number of landlords with 2–9 properties | Database (`MetricsService`) | Landlords with two to nine ownership links created in the period. |
-| 9 | Number of landlords with 10+ properties | Database (`MetricsService`) | Landlords with at least ten ownership links created in the period. |
-| 10 | Median time between registration and first property registration or joining an existing property | Database (`MetricsService`) | Median (p50) of registration→earliest-ownership-link durations. |
-| 11 | 90th percentile time between registration and first property registration or joining an existing property | Database (`MetricsService`) | p90 of the same durations. |
-| 12 | 95th percentile time between registration and first property registration or joining an existing property | Database (`MetricsService`) | p95 of the same durations. |
-| 13 | Landlord registration completion rate | Plausible Stats API (`PlausibleMetricsService.getCompletionRates`) | Unique **visitors** at the confirmation page ÷ start page. |
-| 14 | Property registration completion rate | Plausible Stats API (`PlausibleMetricsService.getCompletionRates`) | **Page views** at confirmation ÷ start (a landlord may register several properties). |
-| 15 | Local council user registration completion rate | Plausible Stats API (`PlausibleMetricsService.getCompletionRates`) | Unique **visitors** at confirmation ÷ privacy-notice page. |
-| 16 | Peak memory utilisation | CloudWatch (`CloudWatchMetricsService`) | See [CloudWatch infrastructure metrics](#cloudwatch-infrastructure-metrics). |
-| 17 | Average memory utilisation | CloudWatch (`CloudWatchMetricsService`) | See below. |
-| 18 | Peak CPU utilisation | CloudWatch (`CloudWatchMetricsService`) | See below. |
-| 19 | ElastiCache ECPU consumption | CloudWatch (`CloudWatchMetricsService`) | ECPUs consumed during the selected period; displayed as a number, not a percentage. |
-| 20 | Client error rate (HTTP 4xx) | CloudWatch (`CloudWatchMetricsService`) | See below. |
-| 21 | Server error rate (HTTP 5xx) | CloudWatch (`CloudWatchMetricsService`) | See below. |
-| 22 | Total number of transactions | Plausible (`PlausibleMetricsService.getTransactionCounts`) | See [Transaction counts](#transaction-counts). |
-| 23 | Total AWS cost | Cost Explorer (`CostExplorerMetricsService`) | Account-wide daily `UnblendedCost` summed for the selected period. |
-| 24 | Cost per transaction | Cost Explorer and Plausible (`CostExplorerMetricsService`, `PlausibleMetricsService.getTransactionCounts`) | Total AWS cost ÷ total transactions; **No data** when the transaction count is zero. |
-| 25 | Number of successful payments | Database (`PaymentMetricsService`) | Payments started in the period with status `SUCCEEDED`. See [Payment metrics](#payment-metrics). |
-| 26 | Number of failed payments | Database (`PaymentMetricsService`) | Payments started in the period with status `FAILED`, including abandoned payments. See below. |
-| 27 | Total value of successful payments | Database (`PaymentMetricsService`) | Sum of the amounts of the successful payments; `£0.00` when there are none. |
-| 28 | Average value of successful payments | Database (`PaymentMetricsService`) | Mean amount of the successful payments; **No data** when there are none. |
-| 29–36 | Number of successful payments by card type: Visa, Mastercard, American Express, Maestro, Diners Club, Discover, JCB, UnionPay | GOV.UK Pay search payments API (`PaymentMetricsService.getSuccessfulPaymentCountsByCardBrand`) | Payments started in the period that GOV.UK Pay reports as `success` with that card brand, online and MOTO accounts combined. See [Payments by card type](#payments-by-card-type). |
+| 1 | Uptime (last 30 days) | Sentry (`UptimeMetricsService`) | `success ÷ (success + failureIncident)` over the 30 days up to now, rounded down to 3 decimal places. See [Sentry uptime](#sentry-uptime). |
+| 2 | Number of registrations (landlords) | Database (`MetricsService`) | Landlords created in the period. |
+| 3 | Landlords verified by One Login | Database (`MetricsService`) | Landlords created in the period with `isVerified = true`. |
+| 4 | Number of properties | Database (`MetricsService`) | Property ownerships created in the period. |
+| 5 | Number of properties with more than one landlord | Database (`MetricsService`) | Properties with links to at least two distinct landlords created in the period. |
+| 6 | Number of properties with at least one organisational landlord | Database (`MetricsService`) | Distinct properties with a link to an organisational landlord created in the period. |
+| 7 | Number of landlords with at least 1 property | Database (`MetricsService`) | Distinct landlords whose ownership link was created in the period. |
+| 8 | Number of landlords with exactly 1 property | Database (`MetricsService`) | Landlords with exactly one ownership link created in the period. |
+| 9 | Number of landlords with 2–9 properties | Database (`MetricsService`) | Landlords with two to nine ownership links created in the period. |
+| 10 | Number of landlords with 10+ properties | Database (`MetricsService`) | Landlords with at least ten ownership links created in the period. |
+| 11 | Median time between registration and first property registration or joining an existing property | Database (`MetricsService`) | Median (p50) of registration→earliest-ownership-link durations. |
+| 12 | 90th percentile time between registration and first property registration or joining an existing property | Database (`MetricsService`) | p90 of the same durations. |
+| 13 | 95th percentile time between registration and first property registration or joining an existing property | Database (`MetricsService`) | p95 of the same durations. |
+| 14 | Landlord registration completion rate | Plausible Stats API (`PlausibleMetricsService.getCompletionRates`) | Unique **visitors** at the confirmation page ÷ start page. |
+| 15 | Property registration completion rate | Plausible Stats API (`PlausibleMetricsService.getCompletionRates`) | **Page views** at confirmation ÷ start (a landlord may register several properties). |
+| 16 | Local council user registration completion rate | Plausible Stats API (`PlausibleMetricsService.getCompletionRates`) | Unique **visitors** at confirmation ÷ privacy-notice page. |
+| 17 | Peak memory utilisation | CloudWatch (`CloudWatchMetricsService`) | See [CloudWatch infrastructure metrics](#cloudwatch-infrastructure-metrics). |
+| 18 | Average memory utilisation | CloudWatch (`CloudWatchMetricsService`) | See below. |
+| 19 | Peak CPU utilisation | CloudWatch (`CloudWatchMetricsService`) | See below. |
+| 20 | ElastiCache ECPU consumption | CloudWatch (`CloudWatchMetricsService`) | ECPUs consumed during the selected period; displayed as a number, not a percentage. |
+| 21 | Client error rate (HTTP 4xx) | CloudWatch (`CloudWatchMetricsService`) | See below. |
+| 22 | Server error rate (HTTP 5xx) | CloudWatch (`CloudWatchMetricsService`) | See below. |
+| 23 | Total number of transactions | Plausible (`PlausibleMetricsService.getTransactionCounts`) | See [Transaction counts](#transaction-counts). |
+| 24 | Total AWS cost | Cost Explorer (`CostExplorerMetricsService`) | Account-wide daily `UnblendedCost` summed for the selected period. |
+| 25 | Cost per transaction | Cost Explorer and Plausible (`CostExplorerMetricsService`, `PlausibleMetricsService.getTransactionCounts`) | Total AWS cost ÷ total transactions; **No data** when the transaction count is zero. |
+| 26 | Number of successful payments | Database (`PaymentMetricsService`) | Payments started in the period with status `SUCCEEDED`. See [Payment metrics](#payment-metrics). |
+| 27 | Number of failed payments | Database (`PaymentMetricsService`) | Payments started in the period with status `FAILED`, including abandoned payments. See below. |
+| 28 | Total value of successful payments | Database (`PaymentMetricsService`) | Sum of the amounts of the successful payments; `£0.00` when there are none. |
+| 29 | Average value of successful payments | Database (`PaymentMetricsService`) | Mean amount of the successful payments; **No data** when there are none. |
+| 30–37 | Number of successful payments by card type: Visa, Mastercard, American Express, Maestro, Diners Club, Discover, JCB, UnionPay | GOV.UK Pay search payments API (`PaymentMetricsService.getSuccessfulPaymentCountsByCardBrand`) | Payments started in the period that GOV.UK Pay reports as `success` with that card brand, online and MOTO accounts combined. See [Payments by card type](#payments-by-card-type). |
 
 > **Completion rates** use visitors for landlord and local council user registration but page views for
 > property registration, because a single landlord may register multiple properties. This is surfaced on
@@ -318,6 +322,11 @@ sums them into:
 
 Sentry's own uptime figure is `success / (success + failureIncident)`: missed windows and failures outside an
 incident are treated as unknown, not downtime.
+
+The metrics page shows this figure for the 30 days before the request, whatever reporting period is selected,
+via `UptimeMetricsService`. It is rounded down to 3 decimal places so that any downtime never shows as `100.000%`,
+and shows **No data** if the Sentry call fails or there are no successful or incident checks. This is surfaced on
+the page via `metrics.uptimeExplanation`.
 
 Locally, requests are served by `MockSentryController`, so no token is needed.
 

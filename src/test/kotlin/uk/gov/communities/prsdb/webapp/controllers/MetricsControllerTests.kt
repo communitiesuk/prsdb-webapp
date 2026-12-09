@@ -33,6 +33,7 @@ import uk.gov.communities.prsdb.webapp.services.CostExplorerMetricsService
 import uk.gov.communities.prsdb.webapp.services.MetricsService
 import uk.gov.communities.prsdb.webapp.services.PaymentMetricsService
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService
+import uk.gov.communities.prsdb.webapp.services.UptimeMetricsService
 import java.math.BigDecimal
 import java.time.Duration
 import kotlin.test.Test
@@ -56,6 +57,9 @@ class MetricsControllerTests(
 
     @MockitoBean
     lateinit var paymentMetricsService: PaymentMetricsService
+
+    @MockitoBean
+    lateinit var uptimeMetricsService: UptimeMetricsService
 
     @BeforeEach
     fun setUpDefaultStubs() {
@@ -158,6 +162,7 @@ class MetricsControllerTests(
             cloudWatchMetricsService,
             costExplorerMetricsService,
             paymentMetricsService,
+            uptimeMetricsService,
         )
     }
 
@@ -208,7 +213,7 @@ class MetricsControllerTests(
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `submitMetrics populates thirty-six metric rows for a valid date range`() {
+    fun `submitMetrics populates thirty-seven metric rows for a valid date range`() {
         whenever(metricsService.getMetrics(any())).thenReturn(
             MetricsDataModel(
                 numberOfLandlordRegistrations = 5L,
@@ -240,6 +245,7 @@ class MetricsControllerTests(
                 isEstimated = false,
             ),
         )
+        whenever(uptimeMetricsService.getUptimePercentageForLast30Days()).thenReturn(BigDecimal("99.930"))
 
         mvc
             .post(METRICS_URL) {
@@ -255,11 +261,14 @@ class MetricsControllerTests(
                 status { isOk() }
                 view { name("metrics") }
                 model {
-                    attribute("metricRows", hasSize<Any>(36))
+                    attribute("metricRows", hasSize<Any>(37))
                 }
                 content {
                     string(
                         stringContainsInOrder(
+                            "Uptime (last 30 days)",
+                            "99.930%",
+                            "Number of registrations (landlords)",
                             "Number of properties",
                             "3",
                             "Number of properties with more than one landlord",
@@ -576,6 +585,69 @@ class MetricsControllerTests(
                                 "They do not include payments cancelled by the service. " +
                                 "Successful payments by card type come from GOV.UK Pay, " +
                                 "so may not exactly match the number of successful payments.",
+                        ),
+                    )
+                }
+            }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `submitMetrics renders no data for uptime when it is unavailable`() {
+        stubNonCostMetricsServices()
+        whenever(uptimeMetricsService.getUptimePercentageForLast30Days()).thenReturn(null)
+
+        mvc
+            .post(METRICS_URL) {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                param("fromDay", "10")
+                param("fromMonth", "1")
+                param("fromYear", "2025")
+                param("toDay", "20")
+                param("toMonth", "1")
+                param("toYear", "2025")
+                with(csrf())
+            }.andExpect {
+                status { isOk() }
+                content {
+                    string(stringContainsInOrder("Uptime (last 30 days)", "No data", "Number of registrations (landlords)"))
+                }
+            }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `getMetrics does not render the uptime explanation when there are no metric rows`() {
+        mvc
+            .get(METRICS_URL)
+            .andExpect {
+                status { isOk() }
+                content { string(not(containsString("Uptime is for the last 30 days"))) }
+            }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `submitMetrics renders the uptime explanation when metric rows are populated`() {
+        stubNonCostMetricsServices()
+
+        mvc
+            .post(METRICS_URL) {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                param("fromDay", "10")
+                param("fromMonth", "1")
+                param("fromYear", "2025")
+                param("toDay", "20")
+                param("toMonth", "1")
+                param("toYear", "2025")
+                with(csrf())
+            }.andExpect {
+                status { isOk() }
+                content {
+                    string(
+                        containsString(
+                            "Uptime is for the last 30 days, not the reporting period. " +
+                                "It is measured by Sentry and does not count missed checks or failures outside an outage.",
                         ),
                     )
                 }
