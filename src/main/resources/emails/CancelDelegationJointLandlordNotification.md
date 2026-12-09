@@ -1,20 +1,21 @@
-Hello ((joint landlord name)),
+Dear ((joint landlord name))
 
-A joint landlord made an update to a property record.
+A joint landlord has removed a letting agent or property manager’s access to a rental property’s registration.
 
-# Property
+This means the letting agent or property manager can no longer provide or update any details about this property.
+
+# Rental property
 
 ((property address))
 
-# What was updated
+Rental property number: ((prn))
 
-A letting agent or property manager can no longer provide details
-
-## Removed letting agent or property manager
+# Removed property manager or letting agent
 
 ((letting agent email))
 
-[View property record](((property record url)))
+[Go to property](((property record url)))
 
 ---
-This is an automated email – do not reply.
+
+((footer))
