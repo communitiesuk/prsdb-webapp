@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 data class LandlordRegistrationConfirmationEmail(
+    val landlordName: String,
     val lrn: String,
     val prsdURL: String,
     // TODO PDJB-2149: Make non-nullable when the ACTIVE_INACTIVE flag is removed
@@ -23,6 +24,8 @@ data class LandlordRegistrationConfirmationEmail(
             hashMapOf(
                 "PRSD URL" to prsdURL,
                 "LRN" to lrn,
+                "landlord name" to landlordName,
+                "footer" to GET_HELP_EMAIL_FOOTER,
             )
 
         // TODO PDJB-2149: Always add the scheduled deactivation date when the ACTIVE_INACTIVE flag is removed
