@@ -157,11 +157,12 @@ class DelegateToLettingAgentEmailServiceTests {
 
         emailService.sendDelegationEmailToLandlords(propertyOwnershipId, agentEmail)
 
+        val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
         verify(mockNotificationEmailService).sendEmailToLandlord(
             eq(other),
             argThat<JointLandlordDelegateToLettingAgentNotificationEmail> {
                 this.recipientName == other.name && this.lettingAgentEmail == agentEmail &&
-                    this.propertyRecordUrl == "http://property"
+                    this.propertyRecordUrl == "http://property" && this.prn == expectedPrn
             },
         )
         verify(mockNotificationEmailService, never()).sendEmailToLandlord(eq(actor), any())
@@ -303,6 +304,10 @@ class DelegateToLettingAgentEmailServiceTests {
         verify(mockCancelJointLandlordNotificationEmailService).sendEmailToLandlord(eq(jointLandlord), captor.capture())
         assertEquals("Bob", captor.firstValue.jointLandlordName)
         assertEquals(agentEmail, captor.firstValue.lettingAgentEmail)
+        assertEquals(
+            RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+            captor.firstValue.prn,
+        )
         verify(mockCancelJointLandlordNotificationEmailService, never()).sendEmailToLandlord(eq(actingLandlord), any())
     }
 
