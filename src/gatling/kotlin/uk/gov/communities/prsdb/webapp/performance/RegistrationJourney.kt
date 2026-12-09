@@ -475,12 +475,12 @@ object RegistrationJourney {
         val rows =
             Regex("(?s)<dt\\b[^>]*>(.*?)</dt>\\s*<dd\\b[^>]*>(.*?)</dd>")
                 .findAll(html).map { text(it.groupValues[1]) to text(it.groupValues[2]) }.toList()
-        return setOf("Payment", "Payment date", "Renewal date").associateWith { key ->
+        return setOf("Amount", "Payment date", "Renewal date").associateWith { key ->
             val matches = rows.filter { it.first == key }
             require(matches.size == 1 && matches.single().second.isNotBlank()) { "Payment summary is missing a unique required value" }
             matches.single().second
         }.also {
-            require(it.getValue("Payment").matches(Regex("£(?:0|[1-9][0-9]*)(?:\\.[0-9]{2})?"))) {
+            require(it.getValue("Amount").matches(Regex("£(?:0|[1-9][0-9]*)(?:\\.[0-9]{2})?"))) {
                 "Payment summary contains an invalid amount"
             }
         }

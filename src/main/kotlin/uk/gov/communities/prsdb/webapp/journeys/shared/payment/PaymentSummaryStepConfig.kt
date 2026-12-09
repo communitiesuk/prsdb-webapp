@@ -46,7 +46,7 @@ class PaymentSummaryStepConfig(
         quote: PropertyPaymentQuote,
     ) = listOf(
         SummaryListRowViewModel("payment.summary.summaryList.address", addressLines),
-        SummaryListRowViewModel("payment.summary.summaryList.payment", PaymentHelper.formatPence(quote.amountInPence)),
+        SummaryListRowViewModel("payment.summary.summaryList.amount", PaymentHelper.formatPence(quote.amountInPence)),
         SummaryListRowViewModel("payment.summary.summaryList.paymentDate", quote.quoteDate.format(DATE_FORMATTER)),
         SummaryListRowViewModel("payment.summary.summaryList.renewalDate", quote.renewalDate.format(DATE_FORMATTER)),
     )
