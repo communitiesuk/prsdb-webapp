@@ -4,6 +4,15 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {journeyFixtures, uuidFor} from './nftJourneyFixtures.js';
 
+test('manual performance dispatch permits only NFT and the temporary PDJB-553 branch', async () => {
+  const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
+  const changes = workflow.split('\n  changes:\n')[1].split('    runs-on:')[0];
+  assert.match(workflow, /^on:\n  workflow_dispatch:/m);
+  assert.match(changes, /if: github\.ref == 'refs\/heads\/nft' \|\| github\.ref == 'refs\/heads\/feat\/PDJB-553-nft-latency-gates-and-harness-fixes'\n/);
+  const marker = workflow.split('\n  marker:\n')[1].split('    runs-on:')[0];
+  assert.match(marker, /always\(\) && github\.ref == 'refs\/heads\/nft' &&/);
+});
+
 test('combined workflow requires paid and council exports and preserves full-run-only success markers', async () => {
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
   const ramp = workflow.split('id: rampedJourneys\n')[1].split('\n      - name:')[0];
