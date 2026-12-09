@@ -24,7 +24,6 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentStatusCheckDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyReactivationDataModel
-import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPrefilledCardholderDetails
 import uk.gov.communities.prsdb.webapp.services.AddressAvailabilityService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUserDetails
@@ -85,7 +84,6 @@ class PropertyReactivationPaymentHandlerTests {
         val result = PaymentCreationResult.NewPayment(nextUrl = "https://pay.example/next")
         val payerAddress =
             AddressDataModel("1 Example Road, Example Town, EG1 2AB", townName = "Example Town", postcode = "EG1 2AB")
-        val expectedCardholderDetails = GovUkPayPrefilledCardholderDetails.from("Arthur Dent", payerAddress)
         whenever(mockState.propertyOwnershipId).thenReturn(PROPERTY_OWNERSHIP_ID)
         whenever(mockState.journeyId).thenReturn(JOURNEY_ID)
         whenever(mockCurrentUserService.getRegisteredUserDetails())
@@ -96,7 +94,8 @@ class PropertyReactivationPaymentHandlerTests {
                 JOURNEY_ID,
                 EMAIL,
                 quote,
-                expectedCardholderDetails,
+                "Arthur Dent",
+                payerAddress,
             ),
         ).thenReturn(result)
 
@@ -109,7 +108,6 @@ class PropertyReactivationPaymentHandlerTests {
         // Arrange
         val quote = PropertyPaymentQuote(1000, QUOTE_DATE, QUOTE_DATE.plusYears(1))
         val result = PaymentCreationResult.NewPayment(nextUrl = "https://pay.example/next")
-        val cardholderDetails = GovUkPayPrefilledCardholderDetails("Local Registrant", null)
         whenever(mockState.propertyOwnershipId).thenReturn(PROPERTY_OWNERSHIP_ID)
         whenever(mockState.journeyId).thenReturn(JOURNEY_ID)
         whenever(mockCurrentUserService.getRegisteredUserDetails())
@@ -120,7 +118,8 @@ class PropertyReactivationPaymentHandlerTests {
                 JOURNEY_ID,
                 EMAIL,
                 quote,
-                cardholderDetails,
+                "Local Registrant",
+                null,
             ),
         ).thenReturn(result)
 
@@ -134,7 +133,8 @@ class PropertyReactivationPaymentHandlerTests {
             JOURNEY_ID,
             EMAIL,
             quote,
-            cardholderDetails,
+            "Local Registrant",
+            null,
         )
     }
 

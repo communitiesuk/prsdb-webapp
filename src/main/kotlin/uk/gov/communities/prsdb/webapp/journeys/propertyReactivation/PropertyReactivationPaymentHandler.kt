@@ -6,7 +6,6 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentHandler
 import uk.gov.communities.prsdb.webapp.models.dataModels.CardholderName
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
-import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPrefilledCardholderDetails
 import uk.gov.communities.prsdb.webapp.services.AddressAvailabilityService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
 import uk.gov.communities.prsdb.webapp.services.PaymentService
@@ -31,7 +30,8 @@ class PropertyReactivationPaymentHandler(
             // TODO PDJB-1952: Decide how to handle a missing email in the GOV.UK Pay payment request.
             payer.email,
             quote,
-            GovUkPayPrefilledCardholderDetails.from(payer.name, payer.address),
+            payer.name,
+            payer.address,
         )
     }
 

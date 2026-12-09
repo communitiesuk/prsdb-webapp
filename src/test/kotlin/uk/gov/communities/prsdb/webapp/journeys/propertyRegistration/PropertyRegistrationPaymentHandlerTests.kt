@@ -19,7 +19,6 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.CardholderName
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentStatusCheckDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
-import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPrefilledCardholderDetails
 import uk.gov.communities.prsdb.webapp.services.AddressAvailabilityService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUserDetails
@@ -75,13 +74,12 @@ class PropertyRegistrationPaymentHandlerTests {
         val quote = PropertyPaymentQuote(amountInPence = 1234, quoteDate = LocalDate.of(2026, 1, 1), renewalDate = LocalDate.of(2027, 1, 1))
         val creationResult = PaymentCreationResult.NewPayment("https://pay.example")
         val payerAddress = AddressDataModel("1 Example Road, Example Town, EG1 2AB", townName = "Example Town", postcode = "EG1 2AB")
-        val expectedCardholderDetails = GovUkPayPrefilledCardholderDetails.from("Arthur Dent", payerAddress)
         whenever(mockState.journeyId).thenReturn(journeyId)
         whenever(mockState.loggedInLandlordEmailAtStartOfJourney).thenReturn("landlord@example.com")
         whenever(mockCurrentUserService.getRegisteredUserDetails())
             .thenReturn(RegisteredUserDetails("Arthur Dent", "current@example.com", payerAddress))
         whenever(
-            mockPaymentService.createPropertyRegistrationPayment(journeyId, "landlord@example.com", quote, expectedCardholderDetails),
+            mockPaymentService.createPropertyRegistrationPayment(journeyId, "landlord@example.com", quote, "Arthur Dent", payerAddress),
         ).thenReturn(creationResult)
 
         // Act
