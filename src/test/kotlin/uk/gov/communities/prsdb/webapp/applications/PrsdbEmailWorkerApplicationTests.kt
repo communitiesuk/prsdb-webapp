@@ -54,8 +54,7 @@ class PrsdbEmailWorkerApplicationTests {
                 recipientName = "Jane Smith",
                 certificateType = "Gas safety certificate",
                 propertyAddress = "1 Example Street, Example Town, EX1 1EX",
-                prn = "P-XXXX-YYYY",
-                linkUrl = "https://example.com/property/1",
+                dashboardUrl = "https://example.com/dashboard",
             )
 
         emailNotificationService.sendEmail("round-trip@example.com", email)

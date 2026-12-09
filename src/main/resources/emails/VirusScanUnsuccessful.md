@@ -10,15 +10,13 @@ This certificate failed our virus scan. It has not been added to the property’
 
 ((property address))
 
-((is registered??Rental property number: ))((prn))
-
 # What to do next
 
 Check the file and try uploading it again.
 
 If the file fails the virus scan again, upload a different version of the file.
 
-[((link text))](((link url)))
+[Sign in to your account](((urlDashboard)))
 
 ---
 

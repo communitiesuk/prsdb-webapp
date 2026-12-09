@@ -28,7 +28,6 @@ import uk.gov.communities.prsdb.webapp.database.repository.SavedJourneyStateRepo
 import uk.gov.communities.prsdb.webapp.exceptions.NoLandlordEmailRecipientsException
 import uk.gov.communities.prsdb.webapp.exceptions.NotificationSendFailureReason
 import uk.gov.communities.prsdb.webapp.exceptions.TransientEmailSentException
-import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.VirusScanUnsuccessfulEmail
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
@@ -59,7 +58,6 @@ class VirusNotificationEmailHandlerTests {
         savedJourneyStateRepository = mock()
         landlordUserEmailService = mock()
         absoluteUrlProvider = mock()
-        whenever(absoluteUrlProvider.buildPropertyDetailsUri(any())).thenReturn(URI("http://property"))
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("http://dashboard"))
         virusNotificationEmailHandler =
             VirusNotificationEmailHandler(
@@ -76,9 +74,11 @@ class VirusNotificationEmailHandlerTests {
 
     @ParameterizedTest
     @EnumSource(CertificateType::class)
-    fun `handleCallback for monitoring email sends the first landlord's email to the monitoring team`(testType: CertificateType) {
+    fun `handleCallback for monitoring email sends an email addressed to a generic landlord to the monitoring team`(
+        testType: CertificateType,
+    ) {
         // Arrange
-        val (callback, landlords) = arrangeOwnedPropertyUploadCallback(expectedCertType(testType), listOf("test@example.com"))
+        val (callback, _) = arrangeOwnedPropertyUploadCallback(expectedCertType(testType), listOf("test@example.com"))
 
         // Act
         val callbackData = EmailNotificationData.OwnerEmailNotification(callback.ownershipId, testType)
@@ -87,7 +87,7 @@ class VirusNotificationEmailHandlerTests {
         virusNotificationEmailHandler.handleCallback(VirusScanCallback(mock(), encodedCallbackData))
 
         // Assert
-        verify(emailNotificationService).sendEmail(eq(virusMonitoringEmail), eq(callback.expectedEmailFor(landlords.first().name)))
+        verify(emailNotificationService).sendEmail(eq(virusMonitoringEmail), eq(callback.expectedEmailFor("landlord")))
         verify(emailNotificationService).sendEmail(any(), any())
     }
 
@@ -179,7 +179,7 @@ class VirusNotificationEmailHandlerTests {
     }
 
     @Test
-    fun `handleCallback for send owner email links to the property record`() {
+    fun `handleCallback for send owner email links to the dashboard`() {
         // Arrange
         val (callback, _) = arrangeOwnedPropertyUploadCallback(expectedCertType(CertificateType.Eicr), listOf("landlord1@example.com"))
 
@@ -188,7 +188,8 @@ class VirusNotificationEmailHandlerTests {
         virusNotificationEmailHandler.handleCallback(VirusScanCallback(mock(), Json.encodeToString<EmailNotificationData>(callbackData)))
 
         // Assert
-        verify(absoluteUrlProvider).buildPropertyDetailsUri(callback.ownershipId)
+        verify(absoluteUrlProvider).buildLandlordDashboardUri()
+        verify(absoluteUrlProvider, never()).buildPropertyDetailsUri(any())
     }
 
     @Test
@@ -309,8 +310,7 @@ class VirusNotificationEmailHandlerTests {
         recipientName = recipientName,
         certificateType = expectedCertType(certType),
         propertyAddress = "1 Main St\nAnytown\nEngland",
-        prn = null,
-        linkUrl = "http://dashboard",
+        dashboardUrl = "http://dashboard",
     )
 
     @ParameterizedTest
@@ -361,11 +361,13 @@ class VirusNotificationEmailHandlerTests {
 
     @ParameterizedTest
     @EnumSource(CertificateType::class)
-    fun `handleCallback for incomplete-property monitoring email sends to the monitoring team`(certType: CertificateType) {
+    fun `handleCallback for incomplete-property monitoring email sends an email addressed to a generic landlord to the monitoring team`(
+        certType: CertificateType,
+    ) {
         // Arrange
         arrangeSavedJourneyStateForUser(journeyId = "journey-1", userId = "subject-1")
         arrangeUserDetails("subject-1", "Jane Smith", "jane@example.com")
-        val expectedEmail = expectedIncompletePropertyEmail(certType, "Jane Smith")
+        val expectedEmail = expectedIncompletePropertyEmail(certType, "landlord")
         val inner =
             EmailNotificationData.IncompletePropertyEmailNotification(
                 "journey-1",
@@ -412,7 +414,7 @@ class VirusNotificationEmailHandlerTests {
         // Arrange
         arrangeSavedJourneyStateForUser(journeyId = "journey-1", userId = "subject-1")
         arrangeUserDetails("subject-1", "Jane Smith", null)
-        val expectedEmail = expectedIncompletePropertyEmail(CertificateType.Eicr, "Jane Smith")
+        val expectedEmail = expectedIncompletePropertyEmail(CertificateType.Eicr, "landlord")
         val inner =
             EmailNotificationData.IncompletePropertyEmailNotification(
                 "journey-1",
@@ -542,8 +544,7 @@ class VirusNotificationEmailHandlerTests {
                 recipientName = recipientName,
                 certificateType = certificateType,
                 propertyAddress = "123 Main St\nAnytown\nEngland",
-                prn = RegistrationNumberDataModel.fromRegistrationNumber(ownership.registrationNumber).toString(),
-                linkUrl = "http://property",
+                dashboardUrl = "http://dashboard",
             )
     }
 
