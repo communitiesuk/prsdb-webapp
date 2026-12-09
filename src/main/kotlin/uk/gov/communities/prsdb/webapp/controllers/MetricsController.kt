@@ -14,6 +14,8 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbControlle
 import uk.gov.communities.prsdb.webapp.constants.METRICS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.helpers.MetricsDurationHelper
+import uk.gov.communities.prsdb.webapp.helpers.converters.MessageKeyConverter
+import uk.gov.communities.prsdb.webapp.helpers.extensions.MessageSourceExtensions.Companion.getMessageForKey
 import uk.gov.communities.prsdb.webapp.helpers.extensions.replaceBindingFailuresWithValidationErrors
 import uk.gov.communities.prsdb.webapp.models.dataModels.CloudWatchMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.CostMetricsDataModel
@@ -21,6 +23,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.JourneyCompletionRatesD
 import uk.gov.communities.prsdb.webapp.models.dataModels.MetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.ReportingPeriod
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.MetricsDateRangeFormModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import uk.gov.communities.prsdb.webapp.services.CloudWatchMetricsService
@@ -76,6 +79,7 @@ class MetricsController(
                         totalTransactions,
                         costExplorerMetricsService.getMetrics(period, totalTransactions),
                         paymentMetricsService.getMetrics(period),
+                        paymentMetricsService.getSuccessfulPaymentCountsByCardBrand(period),
                     )
                 }
                 ?: emptyList()
@@ -100,6 +104,7 @@ class MetricsController(
         totalTransactions: Long,
         costMetrics: CostMetricsDataModel,
         paymentMetrics: PaymentMetricsDataModel,
+        successfulPaymentCountsByCardBrand: Map<GovUkPayCardBrand, Long>?,
     ): List<SummaryListRowViewModel> =
         listOf(
             countRow("metrics.rows.landlordRegistrations", metrics.numberOfLandlordRegistrations),
@@ -128,7 +133,14 @@ class MetricsController(
             countRow("metrics.rows.failedPayments", paymentMetrics.numberOfFailedPayments),
             amountInPenceRow("metrics.rows.totalSuccessfulPaymentValue", paymentMetrics.totalSuccessfulPaymentAmountInPence),
             amountInPenceRow("metrics.rows.averageSuccessfulPaymentValue", paymentMetrics.averageSuccessfulPaymentAmountInPence),
-        )
+        ) +
+            GovUkPayCardBrand.entries.map { cardBrand ->
+                countRow(
+                    "metrics.rows.successfulPaymentsByCardType",
+                    successfulPaymentCountsByCardBrand?.get(cardBrand),
+                    headingParam = messageSource.getMessageForKey(MessageKeyConverter.convert(cardBrand)),
+                )
+            }
 
     private fun percentRow(
         headingKey: String,
@@ -166,11 +178,13 @@ class MetricsController(
 
     private fun countRow(
         headingKey: String,
-        count: Long,
+        count: Long?,
+        headingParam: Any? = null,
     ): SummaryListRowViewModel =
         SummaryListRowViewModel(
             fieldHeading = headingKey,
-            fieldValue = NumberFormat.getIntegerInstance(Locale.UK).format(count),
+            fieldValue = count?.let { NumberFormat.getIntegerInstance(Locale.UK).format(it) } ?: "metrics.saveAndReturn.noData",
+            optionalFieldHeadingParam = headingParam,
         )
 
     private fun costRow(

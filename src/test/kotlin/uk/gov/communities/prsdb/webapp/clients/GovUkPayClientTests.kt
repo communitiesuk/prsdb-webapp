@@ -21,6 +21,7 @@ import org.springframework.test.web.client.ResponseCreator
 import org.springframework.test.web.client.match.MockRestRequestMatchers.content
 import org.springframework.test.web.client.match.MockRestRequestMatchers.header
 import org.springframework.test.web.client.match.MockRestRequestMatchers.method
+import org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam
 import org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo
 import org.springframework.test.web.client.response.DefaultResponseCreator
 import org.springframework.test.web.client.response.MockRestResponseCreators.withNoContent
@@ -31,6 +32,7 @@ import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientResponseException
 import uk.gov.communities.prsdb.webapp.exceptions.GovUkPayException
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatedPayment
@@ -742,6 +744,56 @@ class GovUkPayClientTests {
 
         // Assert
         motoMockServer.verify()
+    }
+
+    @Test
+    fun `countPayments searches payments by state, card brand and created date range and returns the total`() {
+        // Arrange
+        mockServer
+            .expect(requestTo(startsWith("$BASE_URL/v1/payments?")))
+            .andExpect(method(HttpMethod.GET))
+            .andExpect(queryParam("state", "success"))
+            .andExpect(queryParam("card_brand", "master-card"))
+            .andExpect(queryParam("from_date", "2025-01-01T00:00:00Z"))
+            .andExpect(queryParam("to_date", "2025-02-01T00:00:00Z"))
+            .andExpect(queryParam("display_size", "1"))
+            .andRespond(withSuccess("""{ "total": 42, "count": 1, "page": 1, "results": [] }""", MediaType.APPLICATION_JSON))
+
+        // Act
+        val total =
+            govUkPayClient.countPayments(
+                GovUkPayPaymentStatus.SUCCESS,
+                GovUkPayCardBrand.MASTER_CARD,
+                from = Instant.parse("2025-01-01T00:00:00.123Z"),
+                to = Instant.parse("2025-02-01T00:00:00Z"),
+            )
+
+        // Assert
+        assertEquals(42, total)
+        mockServer.verify()
+    }
+
+    @Test
+    fun `countPayments searches through the MOTO account client when given the MOTO account`() {
+        // Arrange
+        motoMockServer
+            .expect(requestTo(startsWith("$BASE_URL/v1/payments?")))
+            .andRespond(withSuccess("""{ "total": 3 }""", MediaType.APPLICATION_JSON))
+
+        // Act
+        val total =
+            govUkPayClient.countPayments(
+                GovUkPayPaymentStatus.SUCCESS,
+                GovUkPayCardBrand.VISA,
+                Instant.parse("2025-01-01T00:00:00Z"),
+                Instant.parse("2025-02-01T00:00:00Z"),
+                GovUkPayAccount.MOTO,
+            )
+
+        // Assert
+        assertEquals(3, total)
+        motoMockServer.verify()
+        mockServer.verify()
     }
 
     private fun createPaymentRequest(email: String? = null) =
