@@ -15,10 +15,10 @@ import uk.gov.communities.prsdb.webapp.config.security.CrossSiteEntrySecurityCon
 import uk.gov.communities.prsdb.webapp.config.security.LettingAgentSecurityConfig.Companion.LETTING_AGENT_ROUTES_PREFIX
 import uk.gov.communities.prsdb.webapp.constants.ACCESSIBILITY_STATEMENT_URL
 import uk.gov.communities.prsdb.webapp.constants.BETA_FEEDBACK_SURVEY_URL
-import uk.gov.communities.prsdb.webapp.constants.CONFIRM_SIGN_OUT_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.CROWN_COPYRIGHT_URL
 import uk.gov.communities.prsdb.webapp.constants.GOV_LICENCE_URL
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.LOGOUT_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.MHCLG_URL
 import uk.gov.communities.prsdb.webapp.constants.PLAUSIBLE_URL
 import uk.gov.communities.prsdb.webapp.constants.PRIVACY_NOTICE_PATH_SEGMENT
@@ -77,7 +77,7 @@ class GlobalModelAttributes(
         }
 
         // Authenticated header attributes
-        model.addAttribute("confirmSignOutUrl", "/$CONFIRM_SIGN_OUT_PATH_SEGMENT")
+        model.addAttribute("signOutUrl", "/$LOGOUT_PATH_SEGMENT")
         val principal = request.userPrincipal
         val isOneLoginUser =
             principal is OAuth2AuthenticationToken && principal.authorizedClientRegistrationId == "one-login"

@@ -1,0 +1,60 @@
+@import "govuk/base";
+
+// The One Login header styles its nav links with :link/:visited, which never match a <button>. Sign out is a button so
+// it can POST to /logout with a CSRF token, so these copy the header link colours, hover and focus states onto it.
+.prsdb-one-login-header__sign-out-form {
+  display: flex;
+  margin: 0;
+}
+
+.prsdb-one-login-header__sign-out-button {
+  margin: 0;
+  border: 0;
+  background: none;
+  font-family: $govuk-font-family;
+  font-size: inherit;
+  line-height: inherit;
+  color: govuk-colour("white");
+  cursor: pointer;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  &:focus {
+    outline: 3px solid transparent;
+    color: $govuk-focus-text-colour;
+    background-color: $govuk-focus-colour;
+    box-shadow: 0 -2px $govuk-focus-colour, 0 4px $govuk-focus-text-colour;
+  }
+
+  @include govuk-media-query($from: tablet) {
+    &:hover::after,
+    &:active::after {
+      display: block;
+      background-color: govuk-colour("white");
+    }
+
+    &:focus {
+      box-shadow: none;
+    }
+
+    &:focus::after {
+      display: block;
+      background-color: $govuk-focus-text-colour;
+    }
+  }
+
+  @include govuk-media-query($until: tablet) {
+    padding: 0;
+    color: $govuk-link-colour;
+
+    &:hover {
+      text-decoration: underline;
+      text-decoration-thickness: 3px;
+      text-underline-offset: 0.1578em;
+    }
+
+    &:focus {
+      color: $govuk-focus-text-colour;
+    }
+  }
+}

@@ -11,6 +11,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseCo
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ManageLocalCouncilUsersPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SignedOutPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.TeamMembersPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
@@ -31,7 +32,7 @@ class AuthenticatedHeaderTests : IntegrationTestWithImmutableData("data-local.sq
 
         assertThat(dashboard.authenticatedHeader.oneLoginToggleButton).isAttached()
         assertThat(dashboard.authenticatedHeader.oneLoginAccountLink).isAttached()
-        assertThat(dashboard.authenticatedHeader.signOutLink).isVisible()
+        assertThat(dashboard.authenticatedHeader.signOutButton).isVisible()
     }
 
     @Test
@@ -40,7 +41,27 @@ class AuthenticatedHeaderTests : IntegrationTestWithImmutableData("data-local.sq
 
         assertThat(dashboard.authenticatedHeader.oneLoginToggleButton).hasCount(0)
         assertThat(dashboard.authenticatedHeader.oneLoginAccountLink).hasCount(0)
-        assertThat(dashboard.authenticatedHeader.signOutLink).isVisible()
+        assertThat(dashboard.authenticatedHeader.signOutButton).isVisible()
+    }
+
+    @Test
+    fun `selecting sign out in the landlord header signs the user out and shows the signed out page`(page: Page) {
+        val dashboard = navigator.goToLandlordDashboard()
+
+        dashboard.authenticatedHeader.signOutButton.clickAndWait()
+
+        assertPageIs(page, SignedOutPage::class)
+        assertThat(AuthenticatedHeader(page).signOutButton).hasCount(0)
+    }
+
+    @Test
+    fun `selecting sign out in the local council header signs the user out and shows the signed out page`(page: Page) {
+        val dashboard = navigator.goToLocalCouncilDashboard()
+
+        dashboard.authenticatedHeader.signOutButton.clickAndWait()
+
+        assertPageIs(page, SignedOutPage::class)
+        assertThat(AuthenticatedHeader(page).signOutButton).hasCount(0)
     }
 
     @Test
@@ -115,7 +136,7 @@ class AuthenticatedHeaderTests : IntegrationTestWithImmutableData("data-local.sq
 
             assertThat(header.oneLoginToggleButton).hasCount(0)
             assertThat(header.oneLoginAccountLink).hasCount(0)
-            assertThat(header.signOutLink).isVisible()
+            assertThat(header.signOutButton).isVisible()
         }
 
         @Test

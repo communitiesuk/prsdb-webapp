@@ -1,4 +1,4 @@
-<!--/*@thymesVar id="confirmSignOutUrl" type="java.lang.String"*/-->
+<!--/*@thymesVar id="signOutUrl" type="java.lang.String"*/-->
 <header th:fragment="loggedInHeader(navLinks)" class="rebranded-cross-service-header" data-module="one-login-header"
         role="banner">
     <div class="rebranded-one-login-header" data-one-login-header-nav>
@@ -62,10 +62,12 @@
                         </a>
                     </li>
                     <li class="rebranded-one-login-header__nav__list-item">
-                        <a class="rebranded-one-login-header__nav__link" th:href="@{${confirmSignOutUrl}}">
-                            <span class="rebranded-one-login-header__nav__link-content rebranded-one-login-header__nav__link-content--sign-out"
-                                  th:text="#{authenticatedHeader.signOut}">authenticatedHeader.signOut</span>
-                        </a>
+                        <form class="prsdb-one-login-header__sign-out-form" method="post" th:action="@{${signOutUrl}}">
+                            <button type="submit" class="rebranded-one-login-header__nav__link prsdb-one-login-header__sign-out-button">
+                                <span class="rebranded-one-login-header__nav__link-content rebranded-one-login-header__nav__link-content--sign-out"
+                                      th:text="#{authenticatedHeader.signOut}">authenticatedHeader.signOut</span>
+                            </button>
+                        </form>
                     </li>
                 </ul>
             </nav>
