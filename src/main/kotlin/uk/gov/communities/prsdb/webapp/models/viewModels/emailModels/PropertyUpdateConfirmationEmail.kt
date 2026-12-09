@@ -1,6 +1,6 @@
 package uk.gov.communities.prsdb.webapp.models.viewModels.emailModels
 
-data class PropertyUpdateNotificationEmail(
+data class PropertyUpdateConfirmationEmail(
     val recipientName: String,
     val singleLineAddress: String,
     val propertyAddress: String,
@@ -20,7 +20,7 @@ data class PropertyUpdateNotificationEmail(
     private val updaterIsLettingAgentKey = "updater is letting agent"
     private val footerKey = "footer"
 
-    override val template = EmailTemplate.PROPERTY_UPDATE_NOTIFICATION_EMAIL
+    override val template = EmailTemplate.PROPERTY_UPDATE_CONFIRMATION_EMAIL
 
     override fun toHashMap(): HashMap<String, String> =
         hashMapOf(

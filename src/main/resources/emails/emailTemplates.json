@@ -94,9 +94,9 @@
   {
     "test_id": "35f2b441-8d8c-4d36-bdaf-a9f9a4aa339f",
     "prod_id": "346998d7-6be1-4679-8b22-39fc5309bb8a",
-    "enumName": "PROPERTY_UPDATE_NOTIFICATION_EMAIL",
+    "enumName": "PROPERTY_UPDATE_CONFIRMATION_EMAIL",
     "subject": "An update was made to ((single line address))",
-    "bodyLocation": "/emails/PropertyUpdateNotification.md"
+    "bodyLocation": "/emails/PropertyUpdateConfirmation.md"
   },
   {
     "test_id": "f808f0c9-b7c0-48c5-b9a7-f289e999ccd0",
@@ -389,16 +389,9 @@
   {
     "test_id": "024382de-23ee-41bf-8d76-d66d668f1a61",
     "prod_id": "b4a40f0a-2001-47e5-a71a-852c7c76e1b7",
-    "enumName": "PROPERTY_UPDATE_WITH_LETTING_AGENT_REMOVED_CONFIRMATION",
-    "subject": "You updated a property record",
+    "enumName": "PROPERTY_UPDATE_WITH_LETTING_AGENT_REMOVED_CONFIRMATION_EMAIL",
+    "subject": "An update was made to ((single line address))",
     "bodyLocation": "/emails/PropertyUpdateWithLettingAgentRemovedConfirmation.md"
-  },
-  {
-    "test_id": "fedf5c4a-be8d-418f-9881-a7e30bfa8a7d",
-    "prod_id": "79328d1f-e477-4b7d-b502-0928dcfa30b2",
-    "enumName": "JOINT_LANDLORD_PROPERTY_UPDATE_WITH_LETTING_AGENT_REMOVED_NOTIFICATION",
-    "subject": "A joint landlord made an update to a property record",
-    "bodyLocation": "/emails/JointLandlordPropertyUpdateWithLettingAgentRemovedNotification.md"
   },
   {
     "test_id": "ddc927e7-8c05-4521-bb9e-5da1aadd6b3f",

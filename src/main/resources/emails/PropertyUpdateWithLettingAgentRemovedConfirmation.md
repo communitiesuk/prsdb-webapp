@@ -1,16 +1,16 @@
-# You updated a property record
+Dear ((recipient name))
 
-Hello ((name)),
+((updater)) updated a property registration.
 
-You've updated a property record.
-
-# Property
+# Rental property
 
 ((property address))
 
+Rental property number: ((prn))
+
 # What was updated
 
-((updated message))
+((updated bullets))
 
 ## Your letting agent or property manager can no longer provide details
 
@@ -18,7 +18,8 @@ You've updated a property record.
 
 ^ We also removed the letting agent or property manager’s access, since they no longer need to provide details about tenants for the property’s current let. You can add them again when the property is occupied.
 
-[View property record](((property record url)))
+[Go to property](((property record url)))
 
 ---
-This is an automated email - do not reply.
+
+((footer))
