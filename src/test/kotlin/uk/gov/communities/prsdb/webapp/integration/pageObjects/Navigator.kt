@@ -457,6 +457,11 @@ class Navigator(
         return createValidPage(page, LandlordTypePageLandlordRegistration::class)
     }
 
+    fun navigateToLandlordRegistrationLandlordTypePage() {
+        setJourneyStateInSession(LandlordStateSessionBuilder.beforeLandlordType().build())
+        navigateToLandlordRegistrationJourneyStep(LandlordTypeStep.ROUTE_SEGMENT)
+    }
+
     fun skipToLandlordRegistrationOrganisationTypePage(): OrgTypeFormPageLandlordRegistration {
         setJourneyStateInSession(LandlordStateSessionBuilder.beforeOrgType().build())
         navigateToLandlordRegistrationJourneyStep(OrgTypeStep.ROUTE_SEGMENT)

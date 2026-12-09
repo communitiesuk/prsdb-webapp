@@ -527,6 +527,7 @@ class EmailTemplateModelsTests {
                     CancelDelegationLandlordConfirmationEmail(
                         landlordName = "Alice",
                         propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
+                        prn = "P-XXXX-XXXX",
                         lettingAgentEmail = "agent@example.com",
                         propertyRecordUrl = "https://example.com/property",
                     ),
@@ -552,6 +553,7 @@ class EmailTemplateModelsTests {
                     DelegateToLettingAgentConfirmationEmail(
                         recipientName = "James",
                         propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
+                        prn = "P-XXXX-XXXX",
                         lettingAgentEmail = "agent-1@example.com",
                         propertyRecordUrl = "https://example.com/property/1",
                     ),
