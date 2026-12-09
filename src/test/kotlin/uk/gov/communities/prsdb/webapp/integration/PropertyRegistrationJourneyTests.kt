@@ -213,6 +213,7 @@ import kotlin.test.assertTrue
 
 class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-local.sql") {
     private val absoluteLandlordUrl = "www.example.com/landlord"
+    private val absolutePropertyDetailsUrl = "www.example.com/landlord/property-details"
 
     private fun verifyConfirmationEmailSent(
         expectedPrn: String,
@@ -225,7 +226,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
             argThat<PropertyRegistrationConfirmationEmail> {
                 prn == expectedPrn &&
                     multiLineAddress == expectedAddress &&
-                    prsdUrl == absoluteLandlordUrl &&
+                    propertyUrl == absolutePropertyDetailsUrl &&
                     isOccupied == expectedIsOccupied &&
                     jointLandlordEmails == expectedJointLandlordEmails &&
                     !isDelegatedToLettingAgent
@@ -307,9 +308,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         whenever(
             absoluteUrlProvider.buildJointLandlordInvitationUri(any()),
         ).thenReturn(URI("http://localhost/invite/test-token"))
-        whenever(
-            absoluteUrlProvider.buildPropertyDetailsUri(any()),
-        ).thenReturn(URI("http://localhost/property-details/1"))
+        whenever(absoluteUrlProvider.buildPropertyDetailsUri(any())).thenReturn(URI(absolutePropertyDetailsUrl))
         whenever(
             absoluteUrlProvider.buildLettingAgentPropertyDetailsUri(any()),
         ).thenReturn(URI("http://localhost/landlord/letting-agent/property-details/test-token"))
