@@ -86,34 +86,12 @@ class LandlordDashboardTests : IntegrationTestWithImmutableData("data-local.sql"
         }
 
         @Nested
-        inner class WithOnlyIncompleteProperties {
-            @Nested
-            inner class WithOne : NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-one-incomplete-property.sql") {
-                @Test
-                fun `the notification banner loads with correct message for one incomplete property`(page: Page) {
-                    val dashboard = navigator.goToLandlordDashboard()
-                    assertThat(dashboard.notificationBanner.title).containsText("Important")
-                    assertThat(dashboard.notificationBanner.content.heading)
-                        .containsText("You have 1 incomplete property: View incomplete property details")
-                }
-            }
-
-            @Nested
-            inner class WithMultiple : NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-incomplete-properties.sql") {
-                @Test
-                fun `the notification banner loads with correct message for multiple incomplete properties`(page: Page) {
-                    val dashboard = navigator.goToLandlordDashboard()
-                    assertThat(dashboard.notificationBanner.title).containsText("Important")
-                    assertThat(dashboard.notificationBanner.content.heading)
-                        .containsText("You have 2 incomplete properties: View incomplete property details")
-                }
-
-                @Test
-                fun `the view incomplete properties link redirects to the incomplete properties page`(page: Page) {
-                    val dashboard = navigator.goToLandlordDashboard()
-                    dashboard.notificationBanner.incompletePropertiesLink.clickAndWait()
-                    assertPageIs(page, LandlordIncompletePropertiesPage::class)
-                }
+        inner class WithOnlyIncompleteProperties :
+            NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-one-incomplete-property.sql") {
+            @Test
+            fun `incomplete drafts alone do not show the notification banner`() {
+                val dashboard = navigator.goToLandlordDashboard()
+                assertThat(dashboard.notificationBanner).isHidden()
             }
         }
 
@@ -122,20 +100,22 @@ class LandlordDashboardTests : IntegrationTestWithImmutableData("data-local.sql"
             @Nested
             inner class WithOne : NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-one-compliance-action.sql") {
                 @Test
-                fun `the notification banner loads with correct message for one compliance action`(page: Page) {
+                fun `the notification banner loads with correct message for one outstanding action`() {
                     val dashboard = navigator.goToLandlordDashboard()
                     assertThat(dashboard.notificationBanner.content.heading)
-                        .containsText("You have 1 property awaiting compliance information: View outstanding actions")
+                        .hasText("You have a property registration that still needs details or certificates. View outstanding actions.")
+                    assertThat(dashboard.notificationBanner.outstandingActionsLink).isVisible()
                 }
             }
 
             @Nested
             inner class WithMultiple : NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-compliance-actions.sql") {
                 @Test
-                fun `the notification banner loads with correct message for multiple compliance actions`(page: Page) {
+                fun `the notification banner loads with correct message for multiple outstanding actions`() {
                     val dashboard = navigator.goToLandlordDashboard()
                     assertThat(dashboard.notificationBanner.content.heading)
-                        .containsText("You have 5 properties awaiting compliance information: View outstanding actions")
+                        .hasText("You have 4 property registrations that still need details or certificates. View outstanding actions.")
+                    assertThat(dashboard.notificationBanner.outstandingActionsLink).isVisible()
                 }
 
                 @Test
@@ -151,16 +131,13 @@ class LandlordDashboardTests : IntegrationTestWithImmutableData("data-local.sql"
         inner class WithIncompletePropertiesAndComplianceActions :
             NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-incomplete-properties-and-compliance-actions.sql") {
             @Test
-            fun `the notification banner loads with correct heading and messages`(page: Page) {
+            fun `the notification banner excludes incomplete drafts from outstanding actions`() {
                 val dashboard = navigator.goToLandlordDashboard()
-                assertThat(dashboard.notificationBanner.content.heading).containsText("You have 4 outstanding property actions")
-            }
-
-            @Test
-            fun `the view incomplete properties link redirects to the incomplete properties page`(page: Page) {
-                val dashboard = navigator.goToLandlordDashboard()
-                dashboard.notificationBanner.incompletePropertiesLink.clickAndWait()
-                assertPageIs(page, LandlordIncompletePropertiesPage::class)
+                assertThat(dashboard.notificationBanner.content.heading)
+                    .hasText("You have 2 property registrations that still need details or certificates. View outstanding actions.")
+                // TODO PDJB-2006: Remove this assertion when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
+                assertThat(dashboard.notificationBanner.incompletePropertiesLink).isHidden()
+                assertThat(dashboard.notificationBanner.outstandingActionsLink).isVisible()
             }
 
             @Test
@@ -168,6 +145,67 @@ class LandlordDashboardTests : IntegrationTestWithImmutableData("data-local.sql"
                 val dashboard = navigator.goToLandlordDashboard()
                 dashboard.notificationBanner.outstandingActionsLink.clickAndWait()
                 assertPageIs(page, OutstandingActionsPage::class)
+            }
+        }
+
+        // TODO PDJB-2006: Delete this nested class when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
+        @Nested
+        inner class BeforePdjb1606NotificationBanner {
+            @BeforeEach
+            fun disablePropertyRegistrationPhaseThree() {
+                featureFlagManager.disableFeature(PROPERTY_REGISTRATION_PHASE_THREE)
+            }
+
+            @Nested
+            inner class LandlordWithoutIncompletePropertiesOrComplianceActions :
+                NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-properties.sql") {
+                @Test
+                fun `the dashboard loads without a notification banner`() {
+                    val dashboard = navigator.goToLandlordDashboard()
+                    assertThat(dashboard.notificationBanner).isHidden()
+                }
+            }
+
+            @Nested
+            inner class WithOneIncompleteProperty :
+                NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-one-incomplete-property.sql") {
+                @Test
+                fun `the notification banner links to the incomplete properties page`(page: Page) {
+                    val dashboard = navigator.goToLandlordDashboard()
+                    assertThat(dashboard.notificationBanner.content.heading)
+                        .hasText("You have 1 incomplete property: View incomplete property details")
+                    dashboard.notificationBanner.incompletePropertiesLink.clickAndWait()
+                    assertPageIs(page, LandlordIncompletePropertiesPage::class)
+                }
+            }
+
+            @Nested
+            inner class WithOneComplianceAction :
+                NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-one-compliance-action.sql") {
+                @Test
+                fun `the notification banner links to the compliance actions page`(page: Page) {
+                    val dashboard = navigator.goToLandlordDashboard()
+                    assertThat(dashboard.notificationBanner.content.heading)
+                        .hasText("You have 1 property awaiting compliance information: View compliance actions")
+                    dashboard.notificationBanner.complianceActionsLink.clickAndWait()
+                    assertPageIs(page, ComplianceActionsPage::class)
+                }
+            }
+
+            @Nested
+            inner class WithIncompletePropertiesAndComplianceActions :
+                NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-incomplete-properties-and-compliance-actions.sql") {
+                @Test
+                fun `the notification banner shows both incomplete properties and compliance actions`() {
+                    val dashboard = navigator.goToLandlordDashboard()
+                    assertThat(dashboard.notificationBanner.content.heading).hasText("You have 4 outstanding property actions")
+                    assertThat(dashboard.notificationBanner.content)
+                        .containsText("You have 2 incomplete properties: View incomplete property details")
+                    assertThat(dashboard.notificationBanner.content)
+                        .containsText("You have 2 properties awaiting compliance information: View compliance actions")
+                    assertThat(dashboard.notificationBanner.incompletePropertiesLink).isVisible()
+                    assertThat(dashboard.notificationBanner.complianceActionsLink).isVisible()
+                }
             }
         }
     }
