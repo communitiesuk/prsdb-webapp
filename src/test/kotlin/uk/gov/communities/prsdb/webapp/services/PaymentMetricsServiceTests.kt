@@ -32,8 +32,6 @@ class PaymentMetricsServiceTests {
         whenever(paymentRepository.countByStatusAndPaymentCreatedAtBetween(PaymentStatus.FAILED, start, end)).thenReturn(2L)
         whenever(paymentRepository.sumAmountInPenceByStatusAndPaymentCreatedAtBetween(PaymentStatus.SUCCEEDED, start, end))
             .thenReturn(16250L)
-        whenever(paymentRepository.findAverageAmountInPenceByStatusAndPaymentCreatedAtBetween(PaymentStatus.SUCCEEDED, start, end))
-            .thenReturn(5416.67)
 
         // Act
         val metrics = paymentMetricsService.getMetrics(period)
@@ -42,15 +40,15 @@ class PaymentMetricsServiceTests {
         assertEquals(3L, metrics.numberOfSuccessfulPayments)
         assertEquals(2L, metrics.numberOfFailedPayments)
         assertEquals(16250L, metrics.totalSuccessfulPaymentAmountInPence)
-        assertEquals(5416.67, metrics.averageSuccessfulPaymentAmountInPence)
+        assertEquals(16250.0 / 3, metrics.averageSuccessfulPaymentAmountInPence)
     }
 
     @Test
     fun `getMetrics returns a null average when there are no succeeded payments in the period`() {
         whenever(paymentRepository.countByStatusAndPaymentCreatedAtBetween(PaymentStatus.SUCCEEDED, start, end)).thenReturn(0L)
         whenever(paymentRepository.countByStatusAndPaymentCreatedAtBetween(PaymentStatus.FAILED, start, end)).thenReturn(0L)
-        whenever(paymentRepository.findAverageAmountInPenceByStatusAndPaymentCreatedAtBetween(PaymentStatus.SUCCEEDED, start, end))
-            .thenReturn(null)
+        whenever(paymentRepository.sumAmountInPenceByStatusAndPaymentCreatedAtBetween(PaymentStatus.SUCCEEDED, start, end))
+            .thenReturn(0L)
 
         val metrics = paymentMetricsService.getMetrics(period)
 
