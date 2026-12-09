@@ -394,10 +394,10 @@
     "bodyLocation": "/emails/PropertyUpdateWithLettingAgentRemovedConfirmation.md"
   },
   {
-    "test_id": "ddc927e7-8c05-4521-bb9e-5da1aadd6b3f",
-    "prod_id": "59cc4b17-f851-45a1-890e-2561151d53c4",
+    "test_id": "e1027d85-5b24-4c97-87dd-2ac5add97f27",
+    "prod_id": "08ba453c-6b74-4501-816a-e147c0d1c8b4",
     "enumName": "DELEGATE_TO_LETTING_AGENT_INVITATION_EMAIL",
-    "subject": "You can provide details for ((single line address))",
+    "subject": "Request from a landlord: provide details about ((single line address))",
     "bodyLocation": "/emails/DelegateToLettingAgentInvitation.md"
   },
   {

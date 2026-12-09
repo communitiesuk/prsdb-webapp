@@ -87,8 +87,8 @@ class DelegateToLettingAgentEmailService(
             invitationEmailService.sendEmail(
                 lettingAgentEmail,
                 DelegateToLettingAgentInvitationEmail(
-                    landlordName = landlordName,
                     propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                    propertyNumber = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                     invitationLink = invitationLink,
                     singleLineAddress = propertyOwnership.address.singleLineAddress,
                 ),
