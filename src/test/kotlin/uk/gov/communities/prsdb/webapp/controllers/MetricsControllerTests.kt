@@ -169,7 +169,12 @@ class MetricsControllerTests(
                 numberOfLandlordRegistrations = 0L,
                 numberOfVerifiedLandlords = 0L,
                 numberOfProperties = 0L,
+                numberOfPropertiesWithMultipleLandlords = 0L,
+                numberOfPropertiesWithOrganisationalLandlord = 0L,
                 numberOfLandlordsWithAProperty = 0L,
+                numberOfLandlordsWithOneProperty = 0L,
+                numberOfLandlordsWithTwoToNineProperties = 0L,
+                numberOfLandlordsWithTenOrMoreProperties = 0L,
                 medianTimeToFirstProperty = null,
                 p90TimeToFirstProperty = null,
                 p95TimeToFirstProperty = null,
@@ -203,13 +208,18 @@ class MetricsControllerTests(
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `submitMetrics populates thirty-one metric rows for a valid date range`() {
+    fun `submitMetrics populates thirty-six metric rows for a valid date range`() {
         whenever(metricsService.getMetrics(any())).thenReturn(
             MetricsDataModel(
                 numberOfLandlordRegistrations = 5L,
                 numberOfVerifiedLandlords = 4L,
                 numberOfProperties = 3L,
+                numberOfPropertiesWithMultipleLandlords = 14L,
+                numberOfPropertiesWithOrganisationalLandlord = 15L,
                 numberOfLandlordsWithAProperty = 2L,
+                numberOfLandlordsWithOneProperty = 11L,
+                numberOfLandlordsWithTwoToNineProperties = 12L,
+                numberOfLandlordsWithTenOrMoreProperties = 13L,
                 medianTimeToFirstProperty = Duration.ofDays(4),
                 p90TimeToFirstProperty = Duration.ofDays(10),
                 p95TimeToFirstProperty = Duration.ofDays(20),
@@ -245,11 +255,25 @@ class MetricsControllerTests(
                 status { isOk() }
                 view { name("metrics") }
                 model {
-                    attribute("metricRows", hasSize<Any>(31))
+                    attribute("metricRows", hasSize<Any>(36))
                 }
                 content {
                     string(
                         stringContainsInOrder(
+                            "Number of properties",
+                            "3",
+                            "Number of properties with more than one landlord",
+                            "14",
+                            "Number of properties with at least one organisational landlord",
+                            "15",
+                            "Number of landlords with at least 1 property",
+                            "2",
+                            "Number of landlords with exactly 1 property",
+                            "11",
+                            "Number of landlords with 2–9 properties",
+                            "12",
+                            "Number of landlords with 10+ properties",
+                            "13",
                             "Peak memory utilisation",
                             "73.40%",
                             "Average memory utilisation",
@@ -577,7 +601,12 @@ class MetricsControllerTests(
                 numberOfLandlordRegistrations = 5L,
                 numberOfVerifiedLandlords = 4L,
                 numberOfProperties = 3L,
+                numberOfPropertiesWithMultipleLandlords = 0L,
+                numberOfPropertiesWithOrganisationalLandlord = 0L,
                 numberOfLandlordsWithAProperty = 2L,
+                numberOfLandlordsWithOneProperty = 0L,
+                numberOfLandlordsWithTwoToNineProperties = 0L,
+                numberOfLandlordsWithTenOrMoreProperties = 0L,
                 medianTimeToFirstProperty = Duration.ofDays(4),
                 p90TimeToFirstProperty = Duration.ofDays(10),
                 p95TimeToFirstProperty = Duration.ofDays(20),
@@ -633,7 +662,12 @@ class MetricsControllerTests(
                 numberOfLandlordRegistrations = 0L,
                 numberOfVerifiedLandlords = 0L,
                 numberOfProperties = 0L,
+                numberOfPropertiesWithMultipleLandlords = 0L,
+                numberOfPropertiesWithOrganisationalLandlord = 0L,
                 numberOfLandlordsWithAProperty = 0L,
+                numberOfLandlordsWithOneProperty = 0L,
+                numberOfLandlordsWithTwoToNineProperties = 0L,
+                numberOfLandlordsWithTenOrMoreProperties = 0L,
                 medianTimeToFirstProperty = null,
                 p90TimeToFirstProperty = null,
                 p95TimeToFirstProperty = null,
