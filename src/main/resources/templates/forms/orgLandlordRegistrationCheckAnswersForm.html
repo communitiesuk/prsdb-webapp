@@ -20,15 +20,15 @@
         <dl th:replace="~{fragments/summaryList :: summaryList(${landlordDetails})}"></dl>
 
         <th:block th:if="${leadTrusteeCard != null or !#lists.isEmpty(governingBodyMemberCards)}">
-            <h2 class="govuk-heading-m" th:text="#{registerAsALandlord.orgCheckAnswers.governingBody.heading}">registerAsALandlord.orgCheckAnswers.governingBody.heading</h2>
+            <h3 class="govuk-heading-m" th:text="#{registerAsALandlord.orgCheckAnswers.governingBody.heading}">registerAsALandlord.orgCheckAnswers.governingBody.heading</h3>
             <div id="lead-trustee-section" th:if="${leadTrusteeCard != null}">
-                <h3 class="govuk-heading-s" th:text="#{registerAsALandlord.orgCheckAnswers.governingBody.subheading.one}">registerAsALandlord.orgCheckAnswers.governingBody.subheading.one</h3>
-                <div th:replace="~{fragments/summaryCard :: summaryCardWithHeadingLevel(${leadTrusteeCard.title}, ${leadTrusteeCard.cardNumber}, ${leadTrusteeCard.actions}, ${leadTrusteeCard.summaryList}, 'h4')}"></div>
+                <h4 class="govuk-heading-s" th:text="#{registerAsALandlord.orgCheckAnswers.governingBody.subheading.one}">registerAsALandlord.orgCheckAnswers.governingBody.subheading.one</h4>
+                <div th:replace="~{fragments/summaryCard :: summaryCardWithHeadingLevel(${leadTrusteeCard.title}, ${leadTrusteeCard.cardNumber}, ${leadTrusteeCard.actions}, ${leadTrusteeCard.summaryList}, 'h5')}"></div>
             </div>
             <div id="governing-body-members-section" th:unless="${#lists.isEmpty(governingBodyMemberCards)}">
-                <h3 class="govuk-heading-s" th:text="#{registerAsALandlord.orgCheckAnswers.governingBody.subheading.two}">registerAsALandlord.orgCheckAnswers.governingBody.subheading.two</h3>
+                <h4 class="govuk-heading-s" th:text="#{registerAsALandlord.orgCheckAnswers.governingBody.subheading.two}">registerAsALandlord.orgCheckAnswers.governingBody.subheading.two</h4>
                 <th:block th:each="memberCard : ${governingBodyMemberCards}">
-                    <div th:replace="~{fragments/summaryCard :: summaryCardWithHeadingLevel(${memberCard.title}, ${memberCard.cardNumber}, ${memberCard.actions}, ${memberCard.summaryList}, 'h4')}"></div>
+                    <div th:replace="~{fragments/summaryCard :: summaryCardWithHeadingLevel(${memberCard.title}, ${memberCard.cardNumber}, ${memberCard.actions}, ${memberCard.summaryList}, 'h5')}"></div>
                 </th:block>
             </div>
         </th:block>
