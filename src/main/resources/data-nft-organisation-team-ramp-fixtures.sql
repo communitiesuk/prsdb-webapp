@@ -1,4 +1,4 @@
--- Reserve a disjoint pool after the first 101 administrators used by baseline correctness and profile updates.
+-- Reserve a disjoint pool after the profile administrators used by the selected workload.
 -- Invitations are created through the HTTP team journey, never by SQL.
 WITH admins AS (
     SELECT DISTINCT ON (l.id)
@@ -21,7 +21,9 @@ WITH admins AS (
       )
     ORDER BY l.id, u.id
 ), allocated AS (
-    SELECT * FROM admins ORDER BY "organisationId" OFFSET 101 LIMIT 17
+     SELECT * FROM admins ORDER BY "organisationId" OFFSET CASE
+         WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 230 ELSE 101 END LIMIT CASE
+         WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 52 ELSE 17 END
 )
 SELECT COALESCE(json_agg(json_strip_nulls(row_to_json(fixture)) ORDER BY "organisationId"), '[]'::json)
 FROM (

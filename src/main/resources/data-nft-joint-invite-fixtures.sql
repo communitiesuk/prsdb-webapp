@@ -96,7 +96,8 @@ WITH owner_pool AS MATERIALIZED (
     JOIN property_ownership p ON p.id = candidate.property_id
     JOIN owner_counts counts ON counts.landlordship_id = p.id AND counts.owner_count = 1
     JOIN address a ON a.id = p.address_id
-    WHERE NOT EXISTS (
+    WHERE (current_setting('prsdb.spike_fixture_mode', true) IS DISTINCT FROM 'on' OR p.id NOT BETWEEN 100027 AND 110026)
+      AND NOT EXISTS (
           SELECT 1
           FROM joint_landlord_invitation invitation
           WHERE invitation.registered_propertyid = p.id
@@ -124,7 +125,7 @@ WITH owner_pool AS MATERIALIZED (
     FROM ranked_owners owner
     JOIN eligible_invitees invitee ON invitee.pair_rank = owner.pair_rank
     ORDER BY owner.pair_rank
-    LIMIT 101
+     LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 80 ELSE 101 END
 ), fixture_compliance AS MATERIALIZED (
     SELECT eligible.property_id, compliance.id AS compliance_id
     FROM eligible

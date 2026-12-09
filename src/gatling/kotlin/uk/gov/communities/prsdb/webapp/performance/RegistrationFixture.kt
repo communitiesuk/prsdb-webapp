@@ -16,8 +16,10 @@ data class RegistrationFixture(
         fun parse(
             json: String,
             required: Int,
+            maximumFixtures: Int = MAX_FIXTURES,
         ): List<RegistrationFixture> {
-            require(required in 1..MAX_FIXTURES) { "Registration allocations must contain 1 to $MAX_FIXTURES actors" }
+            require(maximumFixtures in 1..SPIKE_MAX_FIXTURES) { "Registration fixture capacity must be between 1 and $SPIKE_MAX_FIXTURES" }
+            require(required in 1..maximumFixtures) { "Registration allocations must contain 1 to $maximumFixtures actors" }
             require(json.isNotBlank()) { "Registration fixtures must be valid JSON" }
             val root =
                 try {
@@ -26,7 +28,7 @@ data class RegistrationFixture(
                     throw IllegalArgumentException("Registration fixtures must be valid JSON", exception)
                 }
             require(root != null) { "Registration fixtures must be valid JSON" }
-            require(root.isArray && root.size() <= MAX_FIXTURES) { "Registration fixtures must be a bounded JSON array" }
+            require(root.isArray && root.size() <= maximumFixtures) { "Registration fixtures must be a bounded JSON array" }
             val fixtures =
                 root.map { fields ->
                     fun text(name: String): String {
@@ -59,5 +61,6 @@ data class RegistrationFixture(
         }
 
         private const val MAX_FIXTURES = 456
+        private const val SPIKE_MAX_FIXTURES = 1_353
     }
 }
