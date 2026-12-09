@@ -110,7 +110,12 @@ class MetricsController(
             countRow("metrics.rows.landlordRegistrations", metrics.numberOfLandlordRegistrations),
             countRow("metrics.rows.verifiedLandlords", metrics.numberOfVerifiedLandlords),
             countRow("metrics.rows.properties", metrics.numberOfProperties),
+            countRow("metrics.rows.propertiesWithMultipleLandlords", metrics.numberOfPropertiesWithMultipleLandlords),
+            countRow("metrics.rows.propertiesWithOrganisationalLandlord", metrics.numberOfPropertiesWithOrganisationalLandlord),
             countRow("metrics.rows.landlordsWithProperty", metrics.numberOfLandlordsWithAProperty),
+            countRow("metrics.rows.landlordsWithOneProperty", metrics.numberOfLandlordsWithOneProperty),
+            countRow("metrics.rows.landlordsWithTwoToNineProperties", metrics.numberOfLandlordsWithTwoToNineProperties),
+            countRow("metrics.rows.landlordsWithTenOrMoreProperties", metrics.numberOfLandlordsWithTenOrMoreProperties),
             durationRow("metrics.rows.medianTimeToFirstProperty", metrics.medianTimeToFirstProperty),
             durationRow("metrics.rows.p90TimeToFirstProperty", metrics.p90TimeToFirstProperty),
             durationRow("metrics.rows.p95TimeToFirstProperty", metrics.p95TimeToFirstProperty),
@@ -159,11 +164,13 @@ class MetricsController(
             fieldHeading = headingKey,
             fieldValue =
                 value?.let {
-                    NumberFormat.getNumberInstance(Locale.UK).apply {
-                        isGroupingUsed = true
-                        minimumFractionDigits = 2
-                        maximumFractionDigits = 2
-                    }.format(it)
+                    NumberFormat
+                        .getNumberInstance(Locale.UK)
+                        .apply {
+                            isGroupingUsed = true
+                            minimumFractionDigits = 2
+                            maximumFractionDigits = 2
+                        }.format(it)
                 } ?: "metrics.saveAndReturn.noData",
         )
 

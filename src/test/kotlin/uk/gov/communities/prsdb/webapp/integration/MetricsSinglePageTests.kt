@@ -136,10 +136,10 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         assertThat(reloadedPage.metricsList.rowValue(0)).containsText("121")
         assertThat(reloadedPage.metricsList.rowValue(1)).containsText("97")
         assertThat(reloadedPage.metricsList.rowValue(2)).containsText("101")
-        assertThat(reloadedPage.metricsList.rowValue(3)).containsText("101")
-        assertThat(reloadedPage.metricsList.rowValue(4)).containsText("50 days")
-        assertThat(reloadedPage.metricsList.rowValue(5)).containsText("90 days")
-        assertThat(reloadedPage.metricsList.rowValue(6)).containsText("95 days")
+        assertThat(reloadedPage.metricsList.rowValue(5)).containsText("101")
+        assertThat(reloadedPage.metricsList.rowValue(9)).containsText("50 days")
+        assertThat(reloadedPage.metricsList.rowValue(10)).containsText("90 days")
+        assertThat(reloadedPage.metricsList.rowValue(11)).containsText("95 days")
     }
 
     @Test
@@ -152,10 +152,10 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         assertThat(reloadedPage.metricsList.rowValue(0)).containsText("120")
         assertThat(reloadedPage.metricsList.rowValue(1)).containsText("72")
         assertThat(reloadedPage.metricsList.rowValue(2)).containsText("100")
-        assertThat(reloadedPage.metricsList.rowValue(3)).containsText("100")
-        assertThat(reloadedPage.metricsList.rowValue(4)).hasText("22 minutes")
-        assertThat(reloadedPage.metricsList.rowValue(5)).hasText("1 day, 6 hours, 21 minutes")
-        assertThat(reloadedPage.metricsList.rowValue(6)).hasText("2 days, 43 minutes")
+        assertThat(reloadedPage.metricsList.rowValue(5)).containsText("100")
+        assertThat(reloadedPage.metricsList.rowValue(9)).hasText("22 minutes")
+        assertThat(reloadedPage.metricsList.rowValue(10)).hasText("1 day, 6 hours, 21 minutes")
+        assertThat(reloadedPage.metricsList.rowValue(11)).hasText("2 days, 43 minutes")
     }
 
     @Test
@@ -168,15 +168,20 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         assertThat(reloadedPage.metricsList.rowValue(0)).containsText("4")
         assertThat(reloadedPage.metricsList.rowValue(1)).containsText("4")
         assertThat(reloadedPage.metricsList.rowValue(2)).containsText("1")
-        assertThat(reloadedPage.metricsList.rowValue(3)).containsText("4")
-        assertThat(reloadedPage.metricsList.rowValue(4)).containsText("2 days")
-        assertThat(reloadedPage.metricsList.rowValue(5)).containsText("2 days")
-        assertThat(reloadedPage.metricsList.rowValue(6)).containsText("2 days")
-        assertThat(reloadedPage.metricsList.rowKey(4))
+        assertThat(reloadedPage.metricsList.rowValue(3)).hasText("1")
+        assertThat(reloadedPage.metricsList.rowValue(4)).hasText("0")
+        assertThat(reloadedPage.metricsList.rowValue(5)).containsText("4")
+        assertThat(reloadedPage.metricsList.rowValue(6)).hasText("4")
+        assertThat(reloadedPage.metricsList.rowValue(7)).hasText("0")
+        assertThat(reloadedPage.metricsList.rowValue(8)).hasText("0")
+        assertThat(reloadedPage.metricsList.rowValue(9)).containsText("2 days")
+        assertThat(reloadedPage.metricsList.rowValue(10)).containsText("2 days")
+        assertThat(reloadedPage.metricsList.rowValue(11)).containsText("2 days")
+        assertThat(reloadedPage.metricsList.rowKey(9))
             .containsText("Median time between registration and first property registration or joining an existing property")
-        assertThat(reloadedPage.metricsList.rowKey(5))
+        assertThat(reloadedPage.metricsList.rowKey(10))
             .containsText("90th percentile time between registration and first property registration or joining an existing property")
-        assertThat(reloadedPage.metricsList.rowKey(6))
+        assertThat(reloadedPage.metricsList.rowKey(11))
             .containsText("95th percentile time between registration and first property registration or joining an existing property")
     }
 
@@ -189,10 +194,10 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         metricsPage.submitDateRange("1", "1", "2032", "31", "12", "2032")
 
         val reloadedPage = assertPageIs(page, MetricsPage::class)
-        assertThat(reloadedPage.metricsList.rowValue(19)).hasText("3")
-        assertThat(reloadedPage.metricsList.rowValue(20)).hasText("2")
-        assertThat(reloadedPage.metricsList.rowValue(21)).hasText("£162.50")
-        assertThat(reloadedPage.metricsList.rowValue(22)).hasText("£54.17")
+        assertThat(reloadedPage.metricsList.rowValue(24)).hasText("3")
+        assertThat(reloadedPage.metricsList.rowValue(25)).hasText("2")
+        assertThat(reloadedPage.metricsList.rowValue(26)).hasText("£162.50")
+        assertThat(reloadedPage.metricsList.rowValue(27)).hasText("£54.17")
     }
 
     @Test
@@ -202,12 +207,30 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         metricsPage.submitDateRange("1", "1", "2032", "31", "12", "2032")
 
         val reloadedPage = assertPageIs(page, MetricsPage::class)
-        assertThat(reloadedPage.metricsList.rowKey(23)).containsText("Number of successful payments by card type: Visa")
-        assertThat(reloadedPage.metricsList.rowValue(23)).hasText("3")
-        assertThat(reloadedPage.metricsList.rowKey(24)).containsText("Number of successful payments by card type: Mastercard")
-        assertThat(reloadedPage.metricsList.rowValue(24)).hasText("1")
-        assertThat(reloadedPage.metricsList.rowKey(30)).containsText("Number of successful payments by card type: UnionPay")
-        assertThat(reloadedPage.metricsList.rowValue(30)).hasText("0")
+        assertThat(reloadedPage.metricsList.rowKey(28)).containsText("Number of successful payments by card type: Visa")
+        assertThat(reloadedPage.metricsList.rowValue(28)).hasText("3")
+        assertThat(reloadedPage.metricsList.rowKey(29)).containsText("Number of successful payments by card type: Mastercard")
+        assertThat(reloadedPage.metricsList.rowValue(29)).hasText("1")
+        assertThat(reloadedPage.metricsList.rowKey(35)).containsText("Number of successful payments by card type: UnionPay")
+        assertThat(reloadedPage.metricsList.rowValue(35)).hasText("0")
+    }
+
+    @Test
+    fun `the 2033 cohort counts landlords by portfolio size and properties with an organisational landlord`(page: Page) {
+        val metricsPage = navigator.goToMetricsPage()
+
+        metricsPage.submitDateRange("1", "1", "2033", "31", "12", "2033")
+
+        val reloadedPage = assertPageIs(page, MetricsPage::class)
+        assertThat(reloadedPage.metricsList.rowValue(0)).hasText("2")
+        assertThat(reloadedPage.metricsList.rowValue(1)).hasText("2")
+        assertThat(reloadedPage.metricsList.rowValue(2)).hasText("14")
+        assertThat(reloadedPage.metricsList.rowValue(3)).hasText("0")
+        assertThat(reloadedPage.metricsList.rowValue(4)).hasText("1")
+        assertThat(reloadedPage.metricsList.rowValue(5)).hasText("3")
+        assertThat(reloadedPage.metricsList.rowValue(6)).hasText("1")
+        assertThat(reloadedPage.metricsList.rowValue(7)).hasText("1")
+        assertThat(reloadedPage.metricsList.rowValue(8)).hasText("1")
     }
 
     @Test
@@ -217,12 +240,12 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         metricsPage.submitDateRange("1", "9", "2024", "30", "6", "2025")
 
         val reloadedPage = assertPageIs(page, MetricsPage::class)
-        assertThat(reloadedPage.metricsList.rowValue(10)).containsText("73.40%")
-        assertThat(reloadedPage.metricsList.rowValue(11)).containsText("41.20%")
-        assertThat(reloadedPage.metricsList.rowValue(12)).containsText("62.50%")
-        assertThat(reloadedPage.metricsList.rowValue(13)).hasText("18.90")
-        assertThat(reloadedPage.metricsList.rowValue(14)).containsText("0.82%")
-        assertThat(reloadedPage.metricsList.rowValue(15)).containsText("0.05%")
+        assertThat(reloadedPage.metricsList.rowValue(15)).containsText("73.40%")
+        assertThat(reloadedPage.metricsList.rowValue(16)).containsText("41.20%")
+        assertThat(reloadedPage.metricsList.rowValue(17)).containsText("62.50%")
+        assertThat(reloadedPage.metricsList.rowValue(18)).hasText("18.90")
+        assertThat(reloadedPage.metricsList.rowValue(19)).containsText("0.82%")
+        assertThat(reloadedPage.metricsList.rowValue(20)).containsText("0.05%")
     }
 
     @Test
@@ -232,10 +255,10 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         metricsPage.submitDateRange("1", "9", "2024", "30", "6", "2025")
 
         val reloadedPage = assertPageIs(page, MetricsPage::class)
-        assertThat(reloadedPage.metricsList.rowValue(7)).containsText("73.20%")
-        assertThat(reloadedPage.metricsList.rowValue(8)).containsText("25.00%")
-        assertThat(reloadedPage.metricsList.rowValue(9)).containsText("33.33%")
-        assertThat(reloadedPage.metricsList.rowValue(16)).containsText("753")
+        assertThat(reloadedPage.metricsList.rowValue(12)).containsText("73.20%")
+        assertThat(reloadedPage.metricsList.rowValue(13)).containsText("25.00%")
+        assertThat(reloadedPage.metricsList.rowValue(14)).containsText("33.33%")
+        assertThat(reloadedPage.metricsList.rowValue(21)).containsText("753")
     }
 
     @Test
@@ -245,7 +268,7 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         metricsPage.submitDateRange("1", "9", "2024", "30", "6", "2025")
 
         val reloadedPage = assertPageIs(page, MetricsPage::class)
-        assertThat(reloadedPage.metricsList.rowValue(17)).containsText("123.45 USD (estimated)")
-        assertThat(reloadedPage.metricsList.rowValue(18)).containsText("0.16 USD (estimated)")
+        assertThat(reloadedPage.metricsList.rowValue(22)).containsText("123.45 USD (estimated)")
+        assertThat(reloadedPage.metricsList.rowValue(23)).containsText("0.16 USD (estimated)")
     }
 }
