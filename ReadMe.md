@@ -427,9 +427,10 @@ GOVUKPAY_BASEURL="https://publicapi.payments.service.gov.uk"
 GOVUKPAY_APIKEY=<GOV.UK Pay test API key from Keeper>
 ```
 
-These override `gov-uk-pay.base-url` and `gov-uk-pay.api-key` in `application-local.yml`. Use one of
-[GOV.UK Pay's test card numbers](https://docs.payments.service.gov.uk/testing_govuk_pay/#use-mock-card-numbers),
-e.g. `4444333322221111`, with any future expiry date and any CVC.
+These override `gov-uk-pay.base-url` and `gov-uk-pay.api-key` in `application-local.yml`. Use a mock card number
+for the payment service provider linked to the test account. For example, use `4444333322221111` from the
+[Worldpay mock card numbers](https://docs.payments.service.gov.uk/testing_govuk_pay/#mock-card-numbers-for-worldpay),
+with any future expiry date and any CVC.
 
 While the app is using the test account:
 
