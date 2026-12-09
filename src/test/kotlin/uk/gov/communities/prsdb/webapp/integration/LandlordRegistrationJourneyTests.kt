@@ -164,6 +164,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         verify(confirmationEmailSender).sendEmail(
             "test@example.com",
             LandlordRegistrationConfirmationEmail(
+                createdLandlord.name,
                 createdLandlordRegNum.toString(),
                 absoluteLandlordUrl,
                 scheduledDeactivationDate = getExpectedScheduledDeactivationDate(createdLandlord.createdDate),
@@ -237,6 +238,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         verify(confirmationEmailSender).sendEmail(
             "test@example.com",
             LandlordRegistrationConfirmationEmail(
+                createdLandlord.name,
                 createdLandlordRegNum.toString(),
                 absoluteLandlordUrl,
                 scheduledDeactivationDate = getExpectedScheduledDeactivationDate(createdLandlord.createdDate),
@@ -291,6 +293,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         verify(confirmationEmailSender).sendEmail(
             "test@example.com",
             LandlordRegistrationConfirmationEmail(
+                createdLandlord.name,
                 createdLandlordRegNum.toString(),
                 absoluteLandlordUrl,
                 scheduledDeactivationDate = getExpectedScheduledDeactivationDate(createdLandlord.createdDate),
