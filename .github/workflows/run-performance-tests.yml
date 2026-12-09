@@ -41,7 +41,7 @@ permissions:
 jobs:
   changes:
     name: Check NFT changes
-    if: github.ref == 'refs/heads/nft' || github.ref == 'refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes'
+    if: github.ref == 'refs/heads/nft'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
