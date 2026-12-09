@@ -181,6 +181,15 @@ class AbsoluteUrlProviderTests {
         )
     }
 
+    @Test
+    fun `buildPropertyDetailsUri returns the landlord property details URL`() {
+        val provider = createProvider(landlordBaseUrl = "example.test/landlord")
+
+        val uri = provider.buildPropertyDetailsUri(42L)
+
+        assertThat(uri.toString()).isEqualTo("https://example.test/landlord/$PROPERTY_DETAILS_SEGMENT/42")
+    }
+
     private fun createProvider(
         landlordBaseUrl: String = "https://example.test/landlord",
         localCouncilBaseUrl: String = "https://example.test/local-council",

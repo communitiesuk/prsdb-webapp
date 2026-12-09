@@ -42,17 +42,17 @@
     "bodyLocation": "/emails/LandlordRegistrationConfirmation.md"
   },
   {
-    "test_id": "d5a11670-e816-4a0f-a46f-8207b89d94b8",
-    "prod_id": "91d89d3b-c213-4dd7-893b-f9e8ceb8d843",
+    "test_id": "d38cea3f-d41f-4ae5-9f53-dd5e0070f8c9",
+    "prod_id": "a2ee06dd-a24f-48a1-8ce2-c34adb6f463e",
     "enumName": "PROPERTY_REGISTRATION_CONFIRMATION",
-    "subject": "You’ve registered a rental property",
+    "subject": "You have registered ((single line address))",
     "bodyLocation": "/emails/PropertyRegistrationConfirmation.md"
   },
   {
-    "test_id": "71714210-1f5a-42fe-bf01-cc5fb8007a02",
-    "prod_id": "98737797-3323-4254-9165-98255e0039c2",
+    "test_id": "c3acc395-e7bf-434a-95e9-02bac2315773",
+    "prod_id": "7aa01958-71fb-49b5-ae1e-1e6a43596a7d",
     "enumName": "PROPERTY_REGISTRATION_CONFIRMATION_WITH_PAYMENT",
-    "subject": "You’ve registered a rental property",
+    "subject": "You have registered ((single line address))",
     "bodyLocation": "/emails/PropertyRegistrationConfirmationWithPayment.md"
   },
   {
