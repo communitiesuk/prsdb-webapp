@@ -160,10 +160,10 @@ checkAnswers:
   households: Number of households
   provideLater: Provide this later
   unoccupiedBodyText: We’ll ask for tenancy details when your property becomes occupied.
-  people: Number of tenants
-  rentIncludesBills: Rent includes bills
-  billsIncluded: Which bills are included
-  furnishedStatus: Furniture provided
-  rentFrequency: When rent is paid
+  people: Number of people
+  rentIncludesBills: Does the rent include bills?
+  billsIncluded: Bills included
+  furnishedStatus: Furnishing type
+  rentFrequency: Rent frequency
   rentAmount: Rent amount
   customFrequencyRentAmountSuffix: per month
