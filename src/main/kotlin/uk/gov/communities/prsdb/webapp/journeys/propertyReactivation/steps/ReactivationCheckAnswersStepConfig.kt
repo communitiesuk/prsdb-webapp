@@ -50,7 +50,6 @@ class ReactivationCheckAnswersStepConfig(
             }
 
         return mapOf(
-            "propertyName" to propertyOwnership.address.singleLineAddress,
             "showLicensing" to showLicensing,
             "showGasSafety" to showGasSafety,
             "showElectricalSafety" to showElectricalSafety,

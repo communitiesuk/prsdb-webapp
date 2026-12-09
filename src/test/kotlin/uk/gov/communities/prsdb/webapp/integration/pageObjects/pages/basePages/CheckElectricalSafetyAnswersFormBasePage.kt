@@ -22,7 +22,7 @@ open class CheckElectricalSafetyAnswersFormBasePage(
 class CheckElectricalSafetyAnswersSummaryList(
     page: Page,
 ) : SummaryList(page, 0) {
-    val electricalCertRow = getRow("Which electrical safety certificate do you have for this property?")
+    val electricalCertRow = getRow("Certificate type")
     val expiryDateRow = getRow("Expiry date")
     val yourCertificateRow = getRow("Your certificate")
 
