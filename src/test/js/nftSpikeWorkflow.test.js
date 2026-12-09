@@ -51,7 +51,7 @@ test('registered Performance Tests workflow routes the exact spike branch into t
     assert.match(performanceWorkflow, /\.base\.ref == "feat\/PDJB-553-nft-latency-gates-and-harness-fixes"/);
     assert.match(performanceWorkflow, /\.base\.sha == "95a7aa8c081d9c29dd921d410a348a7e21b45174"/);
     assert.match(performanceWorkflow, /uses: \.\/\.github\/workflows\/run-spike-tests\.yml/);
-    assert.match(performanceWorkflow, /spike-pr-number: \$\{\{ inputs\.spike-pr-number \}\}/);
+    assert.ok(performanceWorkflow.includes("spike-pr-number: ${{ format('{0}', inputs.spike-pr-number) }}"));
     assert.match(performanceWorkflow, /steps\.changes\.outputs\.run \|\| steps\.skip_spike\.outputs\.run/);
     assert.match(performanceWorkflow, /id: skip_spike[\s\S]*?run: echo 'run=false'/);
     assert.match(performanceWorkflow, /needs\.changes\.outputs\.run == 'false'/);
@@ -65,4 +65,9 @@ test('spike workflow supports a reusable call without changing its separate disp
     assert.match(workflow, /workflow_call:/);
     assert.match(workflow, /github\.event_name == 'workflow_dispatch'/);
     assert.match(workflow, /spike-pr-number:[\s\S]*?required: true[\s\S]*?type: number/);
+});
+
+test('reusable spike PR input is string-typed and remains positive-integer validated', () => {
+    assert.match(workflow, /workflow_call:[\s\S]*?spike-pr-number:[\s\S]*?required: true[\s\S]*?type: string/);
+    assert.match(workflow, /case "\$EXPECTED_SPIKE_PR_NUMBER" in[\s\S]*?''\|0\*\|\*\[!0-9\]\*/);
 });

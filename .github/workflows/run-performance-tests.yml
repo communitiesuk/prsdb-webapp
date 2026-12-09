@@ -136,7 +136,7 @@ jobs:
     uses: ./.github/workflows/run-spike-tests.yml
     with:
       restore-task-definition: ${{ inputs.restore-task-definition }}
-      spike-pr-number: ${{ inputs.spike-pr-number }}
+      spike-pr-number: ${{ format('{0}', inputs.spike-pr-number) }}
     secrets: inherit
     permissions:
       contents: read
