@@ -295,6 +295,7 @@ class LandlordRegistrationServiceTests {
                 eq("john@test.com"),
                 eq(
                     LandlordRegistrationConfirmationEmail(
+                        individualLandlord.name,
                         RegistrationNumberDataModel.fromRegistrationNumber(registrationNumber).toString(),
                         dashboardUri.toString(),
                     ),
@@ -323,6 +324,7 @@ class LandlordRegistrationServiceTests {
                 eq("john@test.com"),
                 eq(
                     LandlordRegistrationConfirmationEmail(
+                        individualLandlord.name,
                         RegistrationNumberDataModel.fromRegistrationNumber(registrationNumber).toString(),
                         dashboardUri.toString(),
                         scheduledDeactivationDate = LocalDate.of(2027, 2, 17),

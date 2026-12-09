@@ -180,6 +180,7 @@ class LandlordRegistrationService(
             registrationConfirmationSender.sendEmail(
                 it,
                 LandlordRegistrationConfirmationEmail(
+                    landlord.name,
                     RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
                     absoluteUrlProvider.buildLandlordDashboardUri().toString(),
                     scheduledDeactivationDate = getScheduledDeactivationDateIfActiveInactiveEnabled(landlord),
