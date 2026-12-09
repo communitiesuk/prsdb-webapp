@@ -36,6 +36,8 @@ interfering with each other.
 1. Ensure the application is running (use the `running-locally` skill)
 2. Read the `SERVER_PORT` from the worktree's `.env` file
 3. Construct the base URL: `http://localhost:<SERVER_PORT>`
+4. When smoke testing payments, follow the GOV.UK Pay test account setup in `ReadMe.md` and use a mock card number
+   appropriate to the payment service provider
 
 ## Common Smoke Test Flows
 

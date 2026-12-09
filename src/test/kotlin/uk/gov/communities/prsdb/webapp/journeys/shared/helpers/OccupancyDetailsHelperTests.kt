@@ -140,8 +140,8 @@ class OccupancyDetailsHelperTests {
         assertEquals(6, rows.size)
         assertEquals("tenancyDetails.checkAnswers.households", rows[0].fieldHeading)
         assertEquals("tenancyDetails.checkAnswers.people", rows[1].fieldHeading)
-        assertEquals("tenancyDetails.checkAnswers.furnishedStatus", rows[2].fieldHeading)
-        assertEquals("tenancyDetails.checkAnswers.rentIncludesBills", rows[3].fieldHeading)
+        assertEquals("tenancyDetails.checkAnswers.rentIncludesBills", rows[2].fieldHeading)
+        assertEquals("tenancyDetails.checkAnswers.furnishedStatus", rows[3].fieldHeading)
         assertEquals("tenancyDetails.checkAnswers.rentFrequency", rows[4].fieldHeading)
         assertEquals("tenancyDetails.checkAnswers.rentAmount", rows[5].fieldHeading)
     }

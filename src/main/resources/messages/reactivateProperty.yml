@@ -44,7 +44,7 @@ confirmation:
   reactivationDetails:
     heading: Reactivation details
     paymentSummary:
-      heading: Payment summary
+      heading: Payment details
     jointLandlords:
       heading: Joint landlords
       paragraph: We have notified all joint landlords that the property has been reactivated.

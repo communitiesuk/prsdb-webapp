@@ -24,7 +24,7 @@ class OrganisationalLandlordContactsViewModelTests {
         val viewModel = OrganisationalLandlordContactsViewModel(orgLandlord, emptyList())
 
         val card = viewModel.mainContactCard
-        assertEquals("landlordDetails.org.mainContactHeading", card.title)
+        assertEquals(orgLandlord.mainContactName, card.title)
         assertEquals("forms.links.change", card.actions!!.single().text)
         assertEquals(
             "${UpdateOrganisationMainContactController.UPDATE_ORG_MAIN_CONTACT_ROUTE}/${OrgMainContactStep.ROUTE_SEGMENT}",
@@ -32,7 +32,6 @@ class OrganisationalLandlordContactsViewModelTests {
         )
         assertEquals(
             listOf(
-                "landlordDetails.org.mainContactName",
                 "landlordDetails.org.mainContactEmail",
                 "landlordDetails.org.mainContactPhone",
             ),
@@ -58,14 +57,13 @@ class OrganisationalLandlordContactsViewModelTests {
                 leadTrusteeAddress = address,
             )
         val card = OrganisationalLandlordContactsViewModel(orgLandlord, emptyList()).leadTrusteeCard!!
-        assertEquals("landlordDetails.org.leadTrusteeHeading", card.title)
+        assertEquals("Anita Locke", card.title)
         assertEquals(
             "${UpdateLeadTrusteeController.UPDATE_LEAD_TRUSTEE_ROUTE}/${LeadTrusteeNameStep.ROUTE_SEGMENT}",
             card.actions!!.single().url,
         )
         assertEquals(
             listOf(
-                "landlordDetails.org.leadTrusteeName",
                 "landlordDetails.org.leadTrusteeDateOfBirth",
                 "landlordDetails.org.leadTrusteeEmail",
                 "landlordDetails.org.leadTrusteePhone",
@@ -88,7 +86,7 @@ class OrganisationalLandlordContactsViewModelTests {
     }
 
     @Test
-    fun `governing body cards are numbered per member with role, name, dob and address`() {
+    fun `governing body cards are titled with the member name and show role, dob and address`() {
         val orgLandlord = MockLandlordData.createOrgLandlord(isCompany = false, companyNumber = null)
         val members =
             listOf(
@@ -112,19 +110,17 @@ class OrganisationalLandlordContactsViewModelTests {
         assertEquals(true, viewModel.showGoverningBody)
         assertEquals(2, viewModel.governingBodyMemberCards.size)
         val first = viewModel.governingBodyMemberCards[0]
-        assertEquals("landlordDetails.org.governingBody.memberCardTitle.director", first.title)
-        assertEquals("1", first.cardNumber)
+        assertEquals("Anita Locke", first.title)
         assertEquals(GoverningBodyMemberType.DIRECTOR, first.summaryList[0].fieldValue)
         assertEquals(
             listOf(
                 "landlordDetails.org.governingBody.role",
-                "landlordDetails.org.governingBody.memberName",
                 "landlordDetails.org.governingBody.memberDateOfBirth",
                 "landlordDetails.org.governingBody.memberAddress",
             ),
             first.summaryList.map { it.fieldHeading },
         )
-        assertEquals("2", viewModel.governingBodyMemberCards[1].cardNumber)
+        assertEquals("Omar Hassan", viewModel.governingBodyMemberCards[1].title)
     }
 
     @Test
@@ -178,16 +174,16 @@ class OrganisationalLandlordContactsViewModelTests {
 
     @Test
     fun `registration contact card has no action and the expected rows`() {
+        val orgLandlord = MockLandlordData.createOrgLandlord()
         val card =
             OrganisationalLandlordContactsViewModel(
-                MockLandlordData.createOrgLandlord(),
+                orgLandlord,
                 emptyList(),
             ).registrationContactCard
-        assertEquals("landlordDetails.org.registrationContactHeading", card.title)
+        assertEquals(orgLandlord.registrantName, card.title)
         assertNull(card.actions)
         assertEquals(
             listOf(
-                "landlordDetails.org.registrationContactName",
                 "landlordDetails.org.registrationContactDateOfBirth",
                 "landlordDetails.org.registrationContactEmail",
                 "landlordDetails.org.registrationContactPhone",

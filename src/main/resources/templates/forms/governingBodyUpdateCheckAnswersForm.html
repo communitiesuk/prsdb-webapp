@@ -11,7 +11,7 @@
         <span class="govuk-caption-l" th:text="#{landlordDetails.heading}">landlordDetails.heading</span>
         <h1 class="govuk-heading-l" th:text="#{forms.checkAnswers.heading}">forms.checkAnswers.heading</h1>
 
-        <h2 class="govuk-heading-m" th:text="#{landlordDetails.org.governingBody.heading}">landlordDetails.org.governingBody.heading</h2>
+        <h2 class="govuk-heading-m" th:text="#{landlordDetails.org.governingBody.checkYourAnswersHeading}">landlordDetails.org.governingBody.checkYourAnswersHeading</h2>
         <th:block th:each="memberCard : ${governingBodyMemberCards}">
             <div th:replace="~{fragments/summaryCard :: summaryCard(${memberCard.title}, ${memberCard.cardNumber}, ${memberCard.actions}, ${memberCard.summaryList})}"></div>
         </th:block>

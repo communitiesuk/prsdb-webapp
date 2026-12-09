@@ -19,12 +19,14 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.CloudWatchMetricsDataMo
 import uk.gov.communities.prsdb.webapp.models.dataModels.CostMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.JourneyCompletionRatesDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.MetricsDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.ReportingPeriod
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.MetricsDateRangeFormModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import uk.gov.communities.prsdb.webapp.services.CloudWatchMetricsService
 import uk.gov.communities.prsdb.webapp.services.CostExplorerMetricsService
 import uk.gov.communities.prsdb.webapp.services.MetricsService
+import uk.gov.communities.prsdb.webapp.services.PaymentMetricsService
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -40,6 +42,7 @@ class MetricsController(
     private val plausibleMetricsService: PlausibleMetricsService,
     private val cloudWatchMetricsService: CloudWatchMetricsService,
     private val costExplorerMetricsService: CostExplorerMetricsService,
+    private val paymentMetricsService: PaymentMetricsService,
     private val messageSource: MessageSource,
     private val validator: Validator,
 ) {
@@ -72,6 +75,7 @@ class MetricsController(
                         cloudWatchMetricsService.getMetrics(period),
                         totalTransactions,
                         costExplorerMetricsService.getMetrics(period, totalTransactions),
+                        paymentMetricsService.getMetrics(period),
                     )
                 }
                 ?: emptyList()
@@ -95,6 +99,7 @@ class MetricsController(
         cloudWatch: CloudWatchMetricsDataModel,
         totalTransactions: Long,
         costMetrics: CostMetricsDataModel,
+        paymentMetrics: PaymentMetricsDataModel,
     ): List<SummaryListRowViewModel> =
         listOf(
             countRow("metrics.rows.landlordRegistrations", metrics.numberOfLandlordRegistrations),
@@ -119,6 +124,10 @@ class MetricsController(
             countRow("metrics.rows.totalTransactions", totalTransactions),
             costRow("metrics.rows.totalAwsCost", costMetrics.totalCost, costMetrics),
             costRow("metrics.rows.costPerTransaction", costMetrics.costPerTransaction, costMetrics),
+            countRow("metrics.rows.successfulPayments", paymentMetrics.numberOfSuccessfulPayments),
+            countRow("metrics.rows.failedPayments", paymentMetrics.numberOfFailedPayments),
+            amountInPenceRow("metrics.rows.totalSuccessfulPaymentValue", paymentMetrics.totalSuccessfulPaymentAmountInPence),
+            amountInPenceRow("metrics.rows.averageSuccessfulPaymentValue", paymentMetrics.averageSuccessfulPaymentAmountInPence),
         )
 
     private fun percentRow(
@@ -193,6 +202,20 @@ class MetricsController(
             optionalFieldValueParam = if (costMetrics.isEstimated) formattedCost else null,
         )
     }
+
+    private fun amountInPenceRow(
+        headingKey: String,
+        amountInPence: Number?,
+    ): SummaryListRowViewModel =
+        SummaryListRowViewModel(
+            fieldHeading = headingKey,
+            fieldValue =
+                amountInPence?.let {
+                    NumberFormat
+                        .getCurrencyInstance(Locale.UK)
+                        .format(BigDecimal(it.toString()).movePointLeft(2).setScale(2, RoundingMode.HALF_UP))
+                } ?: "metrics.saveAndReturn.noData",
+        )
 
     private fun durationRow(
         headingKey: String,

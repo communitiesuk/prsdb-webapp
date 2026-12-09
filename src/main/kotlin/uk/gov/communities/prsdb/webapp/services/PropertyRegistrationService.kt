@@ -231,20 +231,26 @@ class PropertyRegistrationService(
         propertyOwnership: PropertyOwnership,
         landlordReactivated: Boolean,
     ) = with(registrationData) {
-        // TODO: PDJB-1274: Update emails to account for org landlord (check which org email address to use, currently registrant)
+        // TODO PDJB-2415: For organisational landlords, also send this email to the organisation's contact email address
+        // TODO PDJB-1274: For organisational landlords, also send this email to all organisation admins
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        currentUserService.getCurrentEmail()?.let { email ->
+        val currentUser = currentUserService.getRegisteredUserDetails()
+        currentUser.email?.let { email ->
             confirmationEmailSender.sendEmail(
                 email,
                 PropertyRegistrationConfirmationEmail(
-                    RegistrationNumberDataModel
-                        .fromRegistrationNumber(propertyOwnership.registrationNumber)
-                        .toString(),
-                    propertyOwnership.address.toMultiLineAddress(),
-                    absoluteUrlProvider.buildLandlordDashboardUri().toString(),
-                    propertyOwnership.isOccupied,
-                    jointLandlordEmails,
-                    isDelegatedToLettingAgent,
+                    recipientName = currentUser.name,
+                    singleLineAddress = propertyOwnership.address.singleLineAddress,
+                    multiLineAddress = propertyOwnership.address.toMultiLineAddress(),
+                    prn =
+                        RegistrationNumberDataModel
+                            .fromRegistrationNumber(propertyOwnership.registrationNumber)
+                            .toString(),
+                    propertyUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString(),
+                    isOccupied = propertyOwnership.isOccupied,
+                    provideLaterDeadline = propertyOwnership.provideLaterDeadline,
+                    jointLandlordEmails = jointLandlordEmails,
+                    isDelegatedToLettingAgent = isDelegatedToLettingAgent,
                     licenseProvideLater = licenseProvideLater,
                     gasSafetyCertProvideLater = gasSafetyCertProvideLater,
                     electricalSafetyCertProvideLater = electricalSafetyCertProvideLater,

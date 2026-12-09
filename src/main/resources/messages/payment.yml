@@ -9,9 +9,9 @@ summary:
     link: the annual property fee (opens in new tab)
     afterLink: .
   summaryList:
-    heading: Payment summary
+    heading: Payment details
     address: Property address
-    payment: Payment
+    amount: Amount
     paymentDate: Payment date
     renewalDate: Renewal date
   button: Go to payment

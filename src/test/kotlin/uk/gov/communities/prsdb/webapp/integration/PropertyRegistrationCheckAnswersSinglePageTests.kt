@@ -227,10 +227,10 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
                 listOf(
                     "About your property",
                     "Property details",
-                    "People responsible for this property",
+                    "People responsible",
                     "Who the council should contact",
-                    "Tell us if your property’s occupied",
-                    "How your property’s rented out",
+                    "Tell us if this property is occupied",
+                    "How your property is rented out",
                     "Who will provide these details",
                 ),
                 headings,
@@ -308,9 +308,9 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
             taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
             val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
             val headings = checkAnswersPage.sectionHeadings
-            val occupancyIndex = headings.indexOf("Tell us if your property’s occupied")
-            val rentedOutIndex = headings.indexOf("How your property’s rented out")
-            val licensingIndex = headings.indexOf("Tell us if the property needs a licence")
+            val occupancyIndex = headings.indexOf("Tell us if this property is occupied")
+            val rentedOutIndex = headings.indexOf("How your property is rented out")
+            val licensingIndex = headings.indexOf("Tell us if this property needs a licence")
 
             assertTrue(occupancyIndex >= 0 && rentedOutIndex >= 0 && licensingIndex >= 0)
             assertTrue(rentedOutIndex > occupancyIndex, "Rented-out section should appear after occupied section")
@@ -328,7 +328,7 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
             taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
             val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
 
-            BaseComponent.assertThat(checkAnswersPage.heading).containsText("Check your answers for:")
+            BaseComponent.assertThat(checkAnswersPage.heading).containsText("Check this property’s registration details")
             BaseComponent.assertThat(checkAnswersPage.aboutYourPropertyHeading).isVisible()
             BaseComponent.assertThat(checkAnswersPage.propertyDetailsHeading).isVisible()
         }
@@ -467,7 +467,7 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
             val checkAnswersPage = goToJointLandlordsCheckAnswers(page, hasJointLandlords = true)
 
             BaseComponent.assertThat(checkAnswersPage.jointLandlordsHeading).isVisible()
-            assertThat(checkAnswersPage.jointLandlordsSummaryList).containsText("Invitations")
+            assertThat(checkAnswersPage.jointLandlordsSummaryList).containsText("Invited joint landlords")
             assertThat(checkAnswersPage.jointLandlordsSummaryList).containsText("email@address.com")
         }
 
@@ -477,7 +477,7 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
 
             BaseComponent.assertThat(checkAnswersPage.jointLandlordsHeading).isVisible()
             assertThat(checkAnswersPage.summaryList.jointLandlordsAreThereRow.value)
-                .hasText("No, I am the only landlord for this property")
+                .hasText("No")
         }
     }
 
@@ -505,7 +505,7 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
 
             BaseComponent.assertThat(checkAnswersPage.jointLandlordsHeading).isHidden()
             assertThat(checkAnswersPage.summaryList.jointLandlordsAreThereRow.value)
-                .hasText("No, I am the only landlord for this property")
+                .hasText("No")
         }
 
         @Test
@@ -836,9 +836,9 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
                 listOf(
                     "About your property",
                     "Property details",
-                    "People responsible for this property",
+                    "People responsible",
                     "Who the council should contact",
-                    "Tell us if your property’s occupied",
+                    "Tell us if this property is occupied",
                 ),
                 checkAnswersPage.sectionHeadings.take(5),
             )

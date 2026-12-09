@@ -88,7 +88,7 @@ class PaymentSummaryStepConfigTests {
         assertEquals(
             listOf(
                 SummaryListRowViewModel("payment.summary.summaryList.address", listOf("1 Example Road", "EG1 2AB", "England")),
-                SummaryListRowViewModel("payment.summary.summaryList.payment", "£12.34"),
+                SummaryListRowViewModel("payment.summary.summaryList.amount", "£12.34"),
                 SummaryListRowViewModel(
                     "payment.summary.summaryList.paymentDate",
                     today.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)),
