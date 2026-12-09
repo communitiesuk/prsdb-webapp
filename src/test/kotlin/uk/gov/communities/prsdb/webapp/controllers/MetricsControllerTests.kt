@@ -26,9 +26,11 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.CloudWatchMetricsDataMo
 import uk.gov.communities.prsdb.webapp.models.dataModels.CostMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.JourneyCompletionRatesDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.MetricsDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentMetricsDataModel
 import uk.gov.communities.prsdb.webapp.services.CloudWatchMetricsService
 import uk.gov.communities.prsdb.webapp.services.CostExplorerMetricsService
 import uk.gov.communities.prsdb.webapp.services.MetricsService
+import uk.gov.communities.prsdb.webapp.services.PaymentMetricsService
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService
 import java.math.BigDecimal
 import java.time.Duration
@@ -51,9 +53,13 @@ class MetricsControllerTests(
     @MockitoBean
     lateinit var costExplorerMetricsService: CostExplorerMetricsService
 
+    @MockitoBean
+    lateinit var paymentMetricsService: PaymentMetricsService
+
     @BeforeEach
-    fun setUpCostExplorerMetricsService() {
+    fun setUpDefaultStubs() {
         whenever(costExplorerMetricsService.getMetrics(any(), any())).thenReturn(CostMetricsDataModel())
+        whenever(paymentMetricsService.getMetrics(any())).thenReturn(PaymentMetricsDataModel(0L, 0L, 0L, null))
     }
 
     @Test
@@ -149,6 +155,7 @@ class MetricsControllerTests(
             plausibleMetricsService,
             cloudWatchMetricsService,
             costExplorerMetricsService,
+            paymentMetricsService,
         )
     }
 
@@ -194,7 +201,7 @@ class MetricsControllerTests(
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `submitMetrics populates nineteen metric rows for a valid date range`() {
+    fun `submitMetrics populates twenty-three metric rows for a valid date range`() {
         whenever(metricsService.getMetrics(any())).thenReturn(
             MetricsDataModel(
                 numberOfLandlordRegistrations = 5L,
@@ -236,7 +243,7 @@ class MetricsControllerTests(
                 status { isOk() }
                 view { name("metrics") }
                 model {
-                    attribute("metricRows", hasSize<Any>(19))
+                    attribute("metricRows", hasSize<Any>(23))
                 }
                 content {
                     string(
@@ -367,6 +374,104 @@ class MetricsControllerTests(
                             "No data",
                             "Cost per transaction",
                             "No data",
+                        ),
+                    )
+                }
+            }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `submitMetrics renders the successful and failed payment counts and the total and average successful payment amounts`() {
+        stubNonCostMetricsServices()
+        whenever(paymentMetricsService.getMetrics(any())).thenReturn(PaymentMetricsDataModel(1234L, 5L, 6683915L, 5416.67))
+
+        mvc
+            .post(METRICS_URL) {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                param("fromDay", "10")
+                param("fromMonth", "1")
+                param("fromYear", "2025")
+                param("toDay", "20")
+                param("toMonth", "1")
+                param("toYear", "2025")
+                with(csrf())
+            }.andExpect {
+                status { isOk() }
+                content {
+                    string(
+                        stringContainsInOrder(
+                            "Number of successful payments",
+                            "1,234",
+                            "Number of failed payments",
+                            "5",
+                            "Total value of successful payments",
+                            "£66,839.15",
+                            "Average value of successful payments",
+                            "£54.17",
+                        ),
+                    )
+                }
+            }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `submitMetrics renders no data for the average payment amount when there are no successful payments`() {
+        stubNonCostMetricsServices()
+
+        mvc
+            .post(METRICS_URL) {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                param("fromDay", "10")
+                param("fromMonth", "1")
+                param("fromYear", "2025")
+                param("toDay", "20")
+                param("toMonth", "1")
+                param("toYear", "2025")
+                with(csrf())
+            }.andExpect {
+                status { isOk() }
+                content {
+                    string(stringContainsInOrder("Average value of successful payments", "No data"))
+                }
+            }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `getMetrics does not render the payments explanation when there are no metric rows`() {
+        mvc
+            .get(METRICS_URL)
+            .andExpect {
+                status { isOk() }
+                content { string(not(containsString("Payment metrics count payments started in the reporting period"))) }
+            }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `submitMetrics renders the payments explanation when metric rows are populated`() {
+        stubNonCostMetricsServices()
+
+        mvc
+            .post(METRICS_URL) {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                param("fromDay", "10")
+                param("fromMonth", "1")
+                param("fromYear", "2025")
+                param("toDay", "20")
+                param("toMonth", "1")
+                param("toYear", "2025")
+                with(csrf())
+            }.andExpect {
+                status { isOk() }
+                content {
+                    string(
+                        containsString(
+                            "Payment metrics count payments started in the reporting period, including payments taken over the phone. " +
+                                "Failed payments include payments the user abandoned or cancelled, as well as declined payments. " +
+                                "They do not include payments cancelled by the service.",
                         ),
                     )
                 }
