@@ -92,8 +92,8 @@
     "bodyLocation": "/emails/VirusScanUnsuccessful.md"
   },
   {
-    "test_id": "35f2b441-8d8c-4d36-bdaf-a9f9a4aa339f",
-    "prod_id": "346998d7-6be1-4679-8b22-39fc5309bb8a",
+    "test_id": "936eab97-cf32-4cb1-abb4-79f1975a8c6c",
+    "prod_id": "e5b1770e-589b-4e1c-b31c-3a3d8a84ddfd",
     "enumName": "PROPERTY_UPDATE_CONFIRMATION_EMAIL",
     "subject": "An update was made to ((single line address))",
     "bodyLocation": "/emails/PropertyUpdateConfirmation.md"
@@ -387,8 +387,8 @@
     "bodyLocation": "/emails/JointLandlordDelegateToLettingAgentNotification.md"
   },
   {
-    "test_id": "024382de-23ee-41bf-8d76-d66d668f1a61",
-    "prod_id": "b4a40f0a-2001-47e5-a71a-852c7c76e1b7",
+    "test_id": "a1cf9ca6-7bf3-44a6-a872-aedaaf1b780a",
+    "prod_id": "532d75cc-9b20-4ec3-84d8-ecbc9463a19d",
     "enumName": "PROPERTY_UPDATE_WITH_LETTING_AGENT_REMOVED_CONFIRMATION_EMAIL",
     "subject": "An update was made to ((single line address))",
     "bodyLocation": "/emails/PropertyUpdateWithLettingAgentRemovedConfirmation.md"
