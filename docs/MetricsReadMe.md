@@ -49,7 +49,7 @@ The summary list contains 23 rows, in display order:
 | 20 | Number of successful payments | Database (`PaymentMetricsService`) | Payments started in the period with status `SUCCEEDED`. See [Payment metrics](#payment-metrics). |
 | 21 | Number of failed payments | Database (`PaymentMetricsService`) | Payments started in the period with status `FAILED`, including abandoned payments. See below. |
 | 22 | Total value of successful payments | Database (`PaymentMetricsService`) | Sum of the amounts of the successful payments; `£0.00` when there are none. |
-| 23 | Average successful payment amount | Database (`PaymentMetricsService`) | Mean amount of the successful payments; **No data** when there are none. |
+| 23 | Average value of successful payments | Database (`PaymentMetricsService`) | Mean amount of the successful payments; **No data** when there are none. |
 
 > **Completion rates** use visitors for landlord and local council user registration but page views for
 > property registration, because a single landlord may register multiple properties. This is surfaced on

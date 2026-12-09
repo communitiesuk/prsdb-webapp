@@ -127,7 +127,7 @@ class MetricsController(
             countRow("metrics.rows.successfulPayments", paymentMetrics.numberOfSuccessfulPayments),
             countRow("metrics.rows.failedPayments", paymentMetrics.numberOfFailedPayments),
             amountInPenceRow("metrics.rows.totalSuccessfulPaymentValue", paymentMetrics.totalSuccessfulPaymentAmountInPence),
-            amountInPenceRow("metrics.rows.averageSuccessfulPaymentAmount", paymentMetrics.averageSuccessfulPaymentAmountInPence),
+            amountInPenceRow("metrics.rows.averageSuccessfulPaymentValue", paymentMetrics.averageSuccessfulPaymentAmountInPence),
         )
 
     private fun percentRow(

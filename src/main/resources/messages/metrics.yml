@@ -34,7 +34,7 @@ rows:
   successfulPayments: Number of successful payments
   failedPayments: Number of failed payments
   totalSuccessfulPaymentValue: Total value of successful payments
-  averageSuccessfulPaymentAmount: Average successful payment amount
+  averageSuccessfulPaymentValue: Average value of successful payments
 completionRateExplanation: Completion rates for landlord and local council user registration are based on unique visitors. Property registration completion rate is based on page views, as a single landlord may register multiple properties.
 paymentsExplanation: Payment metrics count payments started in the reporting period, including payments taken over the phone. Failed payments include payments the user abandoned or cancelled, as well as declined payments. They do not include payments cancelled by the service.
 cost:

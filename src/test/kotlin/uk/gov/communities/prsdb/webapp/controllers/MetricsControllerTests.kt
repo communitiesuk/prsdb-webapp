@@ -407,7 +407,7 @@ class MetricsControllerTests(
                             "5",
                             "Total value of successful payments",
                             "£66,839.15",
-                            "Average successful payment amount",
+                            "Average value of successful payments",
                             "£54.17",
                         ),
                     )
@@ -433,7 +433,7 @@ class MetricsControllerTests(
             }.andExpect {
                 status { isOk() }
                 content {
-                    string(stringContainsInOrder("Average successful payment amount", "No data"))
+                    string(stringContainsInOrder("Average value of successful payments", "No data"))
                 }
             }
     }
