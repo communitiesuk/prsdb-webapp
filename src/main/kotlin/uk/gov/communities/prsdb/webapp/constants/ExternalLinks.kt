@@ -86,8 +86,6 @@ const val COMPLAINTS_PROCEDURE_URL =
 
 const val INFORMATION_COMMISSIONERS_OFFICE_URL = "https://ico.org.uk/"
 
-const val INFORMATION_COMMISSIONERS_OFFICE_URL_FOR_THE_PUBLIC = "https://ico.org.uk/for-the-public/?"
-
 const val GOV_LICENCE_URL = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
 
 const val CROWN_COPYRIGHT_URL =

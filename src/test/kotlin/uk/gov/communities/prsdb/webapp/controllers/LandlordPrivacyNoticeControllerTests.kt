@@ -6,15 +6,17 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
+import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PRIVACY_NOTICE_URL
 
 @WebMvcTest(LandlordPrivacyNoticeController::class)
 class LandlordPrivacyNoticeControllerTests(
     @Autowired val webContext: WebApplicationContext,
 ) : ControllerTest(webContext) {
     @Test
-    fun `LandlordPrivacyNoticeController returns 200 for unauthenticated user`() {
+    fun `LandlordPrivacyNoticeController redirects unauthenticated user to the GOV UK landlord privacy notice`() {
         mvc.get(LandlordPrivacyNoticeController.LANDLORD_PRIVACY_NOTICE_ROUTE).andExpect {
-            status { isOk() }
+            status { is3xxRedirection() }
+            redirectedUrl(LANDLORD_PRIVACY_NOTICE_URL)
         }
     }
 
@@ -27,9 +29,10 @@ class LandlordPrivacyNoticeControllerTests(
 
     @Test
     @WithMockUser
-    fun `LandlordPrivacyNoticeController returns 200 for authenticated user`() {
+    fun `LandlordPrivacyNoticeController redirects authenticated user to the GOV UK landlord privacy notice`() {
         mvc.get(LandlordPrivacyNoticeController.LANDLORD_PRIVACY_NOTICE_ROUTE).andExpect {
-            status { isOk() }
+            status { is3xxRedirection() }
+            redirectedUrl(LANDLORD_PRIVACY_NOTICE_URL)
         }
     }
 }
