@@ -59,9 +59,7 @@ class LandlordUpdateElectricalSafetyController(
     ): ModelAndView {
         propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
 
-        val annotatedFormData = CertificateUploadHelper.annotateFormDataForMetadataOnlyFileUpload(formData)
-
-        return dispatchJourneyStep(stepPath, propertyOwnershipId, principal) { postStepModelAndView(annotatedFormData) }
+        return dispatchJourneyStep(stepPath, propertyOwnershipId, principal) { postStepModelAndView(formData) }
     }
 
     @PostMapping("/{*stepPath}", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])

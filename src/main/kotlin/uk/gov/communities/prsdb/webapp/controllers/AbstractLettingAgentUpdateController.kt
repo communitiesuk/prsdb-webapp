@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
-import uk.gov.communities.prsdb.webapp.helpers.CertificateUploadHelper
 import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStepDispatcher
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
@@ -32,11 +31,7 @@ abstract class AbstractLettingAgentUpdateController(
         @PathVariable token: UUID,
         @PathVariable stepPath: String,
         @RequestParam formData: FormData,
-    ): ModelAndView {
-        val annotatedFormData = CertificateUploadHelper.annotateFormDataForMetadataOnlyFileUpload(formData)
-
-        return dispatchJourneyStep(stepPath, token) { postStepModelAndView(annotatedFormData) }
-    }
+    ): ModelAndView = dispatchJourneyStep(stepPath, token) { postStepModelAndView(formData) }
 
     protected abstract fun createJourneySteps(
         propertyOwnershipId: Long,

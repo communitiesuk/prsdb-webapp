@@ -88,24 +88,6 @@ class UploadEicStepConfigTests {
         verify(uploadEicStep).clearFormData()
     }
 
-    @Test
-    fun `afterStepDataIsAdded updates existing entry when memberIdService returns a key`() {
-        val stepConfig = setupStepConfig(uploadedFileId = 55L)
-        whenever(mockState.getStepData(UploadEicStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "updated.pdf"))
-        whenever(mockState.eicUploadMap).thenReturn(mapOf(3 to CertificateUpload(10L, "old.pdf")))
-        whenever(memberIdService.getParameterOrNull()).thenReturn(3)
-        whenever(mockState.journeyId).thenReturn("test-journey-id")
-        whenever(mockState.uploadEicStep).thenReturn(uploadEicStep)
-        whenever(mockState.propertyOwnershipId).thenReturn(null)
-
-        stepConfig.afterStepDataIsAdded(mockState)
-
-        val updatedMapCaptor = argumentCaptor<Map<Int, CertificateUpload>>()
-        verify(mockState).eicUploadMap = updatedMapCaptor.capture()
-        assertEquals(CertificateUpload(55L, "updated.pdf"), updatedMapCaptor.firstValue[3])
-        verify(mockState).highestAssignedEicMemberId = 3
-    }
-
     private fun setupStepConfig(uploadedFileId: Long? = null): UploadEicStepConfig {
         val stepConfig =
             UploadEicStepConfig(

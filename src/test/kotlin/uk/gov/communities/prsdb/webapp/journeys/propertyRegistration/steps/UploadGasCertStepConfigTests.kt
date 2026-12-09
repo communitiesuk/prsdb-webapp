@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
-import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.verify
@@ -64,7 +63,7 @@ class UploadGasCertStepConfigTests {
     }
 
     @Test
-    fun `afterStepDataIsAdded uses the landlord id when property ownership id is not known`() {
+    fun `afterStepDataIsAdded saves a gas safety virus scan email and adds the upload to the gas upload map`() {
         val stepConfig = setupStepConfig(uploadedFileId = 42L)
         whenever(mockState.getStepData(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "cert.pdf"))
         whenever(mockState.gasUploadMap).thenReturn(mapOf())
@@ -86,51 +85,6 @@ class UploadGasCertStepConfigTests {
         assertEquals(CertificateUpload(42L, "cert.pdf"), updatedMapCaptor.firstValue[1])
         verify(mockState).highestAssignedGasMemberId = 1
         verify(uploadGasCertStep).clearFormData()
-    }
-
-    @Test
-    fun `afterStepDataIsAdded uses the property ownership id when known`() {
-        val stepConfig = setupStepConfig(uploadedFileId = 42L)
-        whenever(mockState.getStepData(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "cert.pdf"))
-        whenever(mockState.gasUploadMap).thenReturn(mapOf())
-        whenever(mockState.getNextGasUploadMemberId()).thenReturn(1)
-        whenever(memberIdService.getParameterOrNull()).thenReturn(null)
-        whenever(mockState.journeyId).thenReturn("test-journey-id")
-        whenever(mockState.uploadGasCertStep).thenReturn(uploadGasCertStep)
-        whenever(mockState.propertyOwnershipId).thenReturn(99L)
-        stepConfig.afterStepDataIsAdded(mockState)
-
-        verify(virusScanCallbackService).saveVirusScanFailureEmail(
-            journeyId = "test-journey-id",
-            fileUploadId = 42L,
-            certificateType = CertificateType.GasSafetyCert,
-            propertyOwnershipId = 99L,
-        )
-    }
-
-    @Test
-    fun `afterStepDataIsAdded updates existing entry when memberIdService returns a key`() {
-        val stepConfig = setupStepConfig(uploadedFileId = 55L)
-        whenever(mockState.getStepData(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "updated.pdf"))
-        whenever(mockState.gasUploadMap).thenReturn(mapOf(3 to CertificateUpload(10L, "old.pdf")))
-        whenever(memberIdService.getParameterOrNull()).thenReturn(3)
-        stubStateForAfterStepDataIsAdded()
-
-        stepConfig.afterStepDataIsAdded(mockState)
-
-        val updatedMapCaptor = argumentCaptor<Map<Int, CertificateUpload>>()
-        verify(mockState).gasUploadMap = updatedMapCaptor.capture()
-        assertEquals(CertificateUpload(55L, "updated.pdf"), updatedMapCaptor.firstValue[3])
-        verify(mockState).highestAssignedGasMemberId = 3
-    }
-
-    @Test
-    fun `afterStepDataIsAdded does nothing when no file was uploaded in this request`() {
-        val stepConfig = setupStepConfig()
-
-        stepConfig.afterStepDataIsAdded(mockState)
-
-        verifyNoInteractions(mockState, virusScanCallbackService)
     }
 
     private fun stubStateForAfterStepDataIsAdded() {

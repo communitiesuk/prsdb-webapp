@@ -24,11 +24,6 @@ class ElectricalUploadCertificateFormModel : UploadCertificateFormModel() {
                 validatorType = DelegatedPropertyConstraintValidator::class,
                 targetMethod = "isContentLengthValid",
             ),
-            ConstraintDescriptor(
-                messageKey = "forms.uploadCertificate.error.unsuccessfulUpload",
-                validatorType = DelegatedPropertyConstraintValidator::class,
-                targetMethod = "isUploadSuccessfulOrInvalid",
-            ),
         ],
     )
     override val certificate = null
