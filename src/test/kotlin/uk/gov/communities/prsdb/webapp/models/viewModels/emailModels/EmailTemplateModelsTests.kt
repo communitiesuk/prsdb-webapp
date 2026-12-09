@@ -893,6 +893,19 @@ class EmailTemplateModelsTests {
         Assertions.assertEquals("", notDelegated["lettingAgentDeadlineText"])
     }
 
+    @Test
+    fun `property registration email hides the letting agent section when an unoccupied property is delegated`() {
+        val hashMap =
+            createPropertyRegistrationConfirmationEmail(isOccupied = false, isDelegatedToLettingAgent = true)
+                .copy(provideLaterDeadline = null)
+                .toHashMap()
+
+        Assertions.assertEquals("no", hashMap["hasRemainingActions"])
+        Assertions.assertEquals("no", hashMap["hasDelegatedToLettingAgent"])
+        Assertions.assertEquals("", hashMap["lettingAgentProvideList"])
+        Assertions.assertEquals("", hashMap["lettingAgentDeadlineText"])
+    }
+
     @ParameterizedTest
     @CsvSource("true,yes", "false,no")
     fun `organisation registration email includes the feature flag as yes or no personalisation`(

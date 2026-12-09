@@ -61,6 +61,7 @@ data class PropertyRegistrationConfirmationEmail(
     override fun toHashMap(): HashMap<String, String> {
         val missingDetails = buildMissingDetailsList()
         val showMissingDetails = !isDelegatedToLettingAgent && isOccupied && missingDetails.isNotEmpty()
+        val showLettingAgentDetails = isDelegatedToLettingAgent && isOccupied
         val hasJointLandlords = !jointLandlordEmails.isNullOrEmpty()
 
         val baseMap =
@@ -70,24 +71,23 @@ data class PropertyRegistrationConfirmationEmail(
                 addressKey to multiLineAddress,
                 prnKey to prn,
                 propertyUrlKey to propertyUrl,
-                hasRemainingActionsKey to
-                    if (showMissingDetails || isDelegatedToLettingAgent || hasJointLandlords) "yes" else "no",
-                hasMissingDetailsKey to if (showMissingDetails) "yes" else "no",
+                hasRemainingActionsKey to (showMissingDetails || showLettingAgentDetails || hasJointLandlords).toNotifyYesNo(),
+                hasMissingDetailsKey to showMissingDetails.toNotifyYesNo(),
                 missingDetailsListKey to if (showMissingDetails) formatAsBulletList(missingDetails) else "",
                 missingDetailsDeadlineTextKey to
                     if (showMissingDetails) "^ Add these details before ${formatDeadline()}." else "",
-                hasDelegatedToLettingAgentKey to if (isDelegatedToLettingAgent) "yes" else "no",
-                lettingAgentProvideListKey to if (isDelegatedToLettingAgent) buildLettingProvideList() else "",
+                hasDelegatedToLettingAgentKey to showLettingAgentDetails.toNotifyYesNo(),
+                lettingAgentProvideListKey to if (showLettingAgentDetails) buildLettingProvideList() else "",
                 lettingAgentDeadlineTextKey to
-                    if (isDelegatedToLettingAgent) {
+                    if (showLettingAgentDetails) {
                         "^ These details must be provided by ${formatDeadline()}. " +
                             "We’ll notify you by email when any of this information is added."
                     } else {
                         ""
                     },
-                hasJointLandlordsKey to if (hasJointLandlords) "yes" else "no",
+                hasJointLandlordsKey to hasJointLandlords.toNotifyYesNo(),
                 landlordInvitesKey to if (hasJointLandlords) formatAsBulletList(jointLandlordEmails) else "",
-                landlordReactivatedKey to if (landlordReactivated) "yes" else "no",
+                landlordReactivatedKey to landlordReactivated.toNotifyYesNo(),
                 footerKey to GET_HELP_EMAIL_FOOTER,
             )
 
