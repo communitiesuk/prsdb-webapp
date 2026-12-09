@@ -14,7 +14,14 @@ class EmailQueueServiceTests {
     private val emailQueueService = EmailQueueService(sqsTemplate, "test-email-queue")
 
     // This only tests the general email functionality, so any email will do. Replace it if VirusScanUnsuccessfulEmail is ever removed.
-    private val email = VirusScanUnsuccessfulEmail("Gas safety certificate", "1 Example Street, Example Town, EX1 1EX")
+    private val email =
+        VirusScanUnsuccessfulEmail(
+            recipientName = "Jane Smith",
+            certificateType = "Gas safety certificate",
+            propertyAddress = "1 Example Street, Example Town, EX1 1EX",
+            prn = "P-XXXX-YYYY",
+            linkUrl = "https://example.com/property/1",
+        )
 
     @Test
     fun `enqueue throws a TransientEmailSentException when sending fails`() {

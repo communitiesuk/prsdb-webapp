@@ -49,7 +49,14 @@ class PrsdbEmailWorkerApplicationTests {
     @Test
     fun `an email sent with asynchronous sending enabled is delivered by the email queue listener`() {
         featureFlagManager.enableFeature(ASYNCHRONOUS_EMAIL_SENDING)
-        val email = VirusScanUnsuccessfulEmail("Gas safety certificate", "1 Example Street, Example Town, EX1 1EX")
+        val email =
+            VirusScanUnsuccessfulEmail(
+                recipientName = "Jane Smith",
+                certificateType = "Gas safety certificate",
+                propertyAddress = "1 Example Street, Example Town, EX1 1EX",
+                prn = "P-XXXX-YYYY",
+                linkUrl = "https://example.com/property/1",
+            )
 
         emailNotificationService.sendEmail("round-trip@example.com", email)
 

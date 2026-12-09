@@ -26,7 +26,14 @@ class EmailQueueListenerTests {
     private val emailDeliveryService: EmailDeliveryService = mock()
 
     // This only tests the general email functionality, so any email will do. Replace it if VirusScanUnsuccessfulEmail is ever removed.
-    private val email = VirusScanUnsuccessfulEmail("Gas safety certificate", "1 Example Street, Example Town, EX1 1EX")
+    private val email =
+        VirusScanUnsuccessfulEmail(
+            recipientName = "Jane Smith",
+            certificateType = "Gas safety certificate",
+            propertyAddress = "1 Example Street, Example Town, EX1 1EX",
+            prn = "P-XXXX-YYYY",
+            linkUrl = "https://example.com/property/1",
+        )
     private val payload = Json.encodeToString(QueuedEmail.from("recipient@example.com", email))
 
     private fun listener(fallbackAddress: String = "fallback@example.com") = EmailQueueListener(emailDeliveryService, fallbackAddress)

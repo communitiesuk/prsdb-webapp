@@ -215,8 +215,21 @@ class EmailTemplateModelsTests {
                 ),
                 EmailTemplateTestData(
                     VirusScanUnsuccessfulEmail(
+                        recipientName = "Jane Smith",
                         certificateType = "Gas safety certificate",
-                        propertyAddress = "1 Street Name, Town, Country, AB1 2CD",
+                        propertyAddress = "1 Street Name\nTown\nAB1 2CD",
+                        prn = "P-XXXX-YYYY",
+                        linkUrl = "https://example.com/property/1",
+                    ),
+                    "/emails/VirusScanUnsuccessful.md",
+                ),
+                EmailTemplateTestData(
+                    VirusScanUnsuccessfulEmail(
+                        recipientName = "Jane Smith",
+                        certificateType = "Gas safety certificate",
+                        propertyAddress = "1 Street Name\nTown\nAB1 2CD",
+                        prn = null,
+                        linkUrl = "https://example.com/dashboard",
                     ),
                     "/emails/VirusScanUnsuccessful.md",
                 ),
