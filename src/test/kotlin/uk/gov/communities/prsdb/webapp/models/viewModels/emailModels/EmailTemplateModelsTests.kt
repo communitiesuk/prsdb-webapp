@@ -365,7 +365,12 @@ class EmailTemplateModelsTests {
                     "/emails/IncompletePropertyReminder.md",
                 ),
                 EmailTemplateTestData(
-                    JointLandlordInvitationEmail("John Smith", "1 Fake Street, London", URI("invitationUrl")),
+                    JointLandlordInvitationEmail(
+                        senderName = "John Smith",
+                        propertyAddress = "1 Fake Street\nLondon",
+                        singleLineAddress = "1 Fake Street, London",
+                        invitationUri = URI("invitationUrl"),
+                    ),
                     "/emails/JointLandlordInvitation.md",
                 ),
                 EmailTemplateTestData(

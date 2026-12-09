@@ -61,7 +61,7 @@ class JourneyStateService(
         val metadata = JourneyMetadata.createNew(journeyToRestore, basePath = currentRequestBasePath())
         journeyStateMetadataStore += metadata
 
-        session.setAttribute(metadata.journeyId, stateToRestore)
+        session.setAttribute(sessionKey(metadata.journeyId), stateToRestore)
         return metadata
     }
 
@@ -74,20 +74,20 @@ class JourneyStateService(
                     basePath = journeyStateMetadataStore[journeyId]?.basePath,
                 )
         journeyStateMetadataStore += newMetadata.copy(lastUpdated = Clock.System.now())
-        val journeyState = session.getAttribute(journeyId) ?: mapOf<String, Any?>()
-        session.setAttribute(newMetadata.journeyId, journeyState)
+        val journeyState = session.getAttribute(sessionKey(journeyId)) ?: mapOf<String, Any?>()
+        session.setAttribute(sessionKey(newMetadata.journeyId), journeyState)
     }
 
-    fun save(): SavedJourneyState = persistenceService.saveJourneyStateData(session.getAttribute(journeyId), journeyId)
+    fun save(): SavedJourneyState = persistenceService.saveJourneyStateData(session.getAttribute(sessionKey(journeyId)), journeyId)
 
     fun getValue(key: String): Any? {
         ensureJourneyDataLoaded()
-        return objectToStringKeyedMap(session.getAttribute(journeyId))?.get(key)
+        return objectToStringKeyedMap(session.getAttribute(sessionKey(journeyId)))?.get(key)
     }
 
     private fun ensureJourneyDataLoaded() {
         if (journeyId in loadAttempted) return
-        if (session.getAttribute(journeyId) != null) return
+        if (session.getAttribute(sessionKey(journeyId)) != null) return
         if (journeyStateMetadataStore.contains(journeyId)) return
 
         loadAttempted.add(journeyId)
@@ -113,8 +113,8 @@ class JourneyStateService(
         key: String,
         value: Any?,
     ) {
-        val journeyState = objectToStringKeyedMap(session.getAttribute(journeyId)) ?: mapOf()
-        session.setAttribute(journeyId, journeyState + (key to value))
+        val journeyState = objectToStringKeyedMap(session.getAttribute(sessionKey(journeyId))) ?: mapOf()
+        session.setAttribute(sessionKey(journeyId), journeyState + (key to value))
         updateLastUpdated()
     }
 
@@ -127,12 +127,12 @@ class JourneyStateService(
         val dependentJourneys = journeyStateMetadataStore.filter { it.baseJourneyId == journeyIdToDelete }
 
         dependentJourneys.forEach {
-            session.removeAttribute(it.journeyId)
+            session.removeAttribute(sessionKey(it.journeyId))
             persistenceService.deleteJourneyStateData(it.journeyId)
             journeyStateMetadataStore -= it.journeyId
         }
 
-        session.removeAttribute(journeyIdToDelete)
+        session.removeAttribute(sessionKey(journeyIdToDelete))
 
         persistenceService.deleteJourneyStateData(journeyIdToDelete)
 
@@ -143,7 +143,7 @@ class JourneyStateService(
         journeyId: String,
         key: String,
     ): String? {
-        val storedValue = objectToStringKeyedMap(session.getAttribute(journeyId))?.get(key) as? String ?: return null
+        val storedValue = objectToStringKeyedMap(session.getAttribute(sessionKey(journeyId)))?.get(key) as? String ?: return null
         return runCatching { Json.decodeFromString<String>(storedValue) }.getOrNull()
     }
 
@@ -182,6 +182,9 @@ class JourneyStateService(
     companion object {
         private const val STEP_DATA_KEY = "journeyData"
         private const val JOURNEY_STATE_METADATA_STORE_KEY = "journeyStateKeyStore"
+
+        // Journey ids come from the URL, so they must never be used as a session attribute name directly
+        internal fun sessionKey(journeyId: String) = "journey:$journeyId"
 
         // Set on the request by the journey dispatcher and read once, when a journey is first created, so the
         // base path can be stored against the journey (JourneyMetadata.basePath). URLs are NOT resolved against
