@@ -250,7 +250,7 @@ class LandlordService(
     }
 
     @Transactional
-    fun updateOrganisationLandlordForUser(orgLandlordUpdate: OrganisationLandlordUpdateModel): Landlord {
+    fun updateOrganisationLandlordForUser(orgLandlordUpdate: OrganisationLandlordUpdateModel): OrganisationalLandlord {
         val landlordEntity = userToLandlordService.getCurrentOrganisationLandlordForUser()
 
         orgLandlordUpdate.name?.let { landlordEntity.name = it }
@@ -296,18 +296,20 @@ class LandlordService(
 
     @Transactional
     fun updateOrganisationLandlordName(orgName: String) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(name = orgName),
-        )
-        sendOrgUpdateConfirmationEmail("organisation name")
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(name = orgName),
+            )
+        sendOrgUpdateConfirmationEmail(landlord, "organisation name")
     }
 
     @Transactional
     fun updateOrganisationLandlordEmail(email: String) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(email = email),
-        )
-        sendOrgUpdateConfirmationEmail("organisation email address")
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(email = email),
+            )
+        sendOrgUpdateConfirmationEmail(landlord, "organisation email address")
     }
 
     @Transactional
@@ -315,7 +317,7 @@ class LandlordService(
         val landlordEntity = userToLandlordService.getCurrentOrganisationLandlordForUser()
         landlordEntity.companyNumber = companyNumber
         organisationGoverningBodyMemberService.clearGoverningBodyMembers(landlordEntity)
-        sendOrgUpdateConfirmationEmail("company registration information")
+        sendOrgUpdateConfirmationEmail(landlordEntity, "company registration information")
     }
 
     @Transactional
@@ -324,7 +326,7 @@ class LandlordService(
         landlordEntity.companyNumber = null
         organisationGoverningBodyMemberService.clearGoverningBodyMembers(landlordEntity)
         organisationGoverningBodyMemberService.createGoverningBodyMembers(landlordEntity, governingBodyMembers)
-        sendOrgUpdateConfirmationEmail("company registration information and governing body details")
+        sendOrgUpdateConfirmationEmail(landlordEntity, "company registration information and governing body details")
     }
 
     @Transactional
@@ -333,24 +335,26 @@ class LandlordService(
         email: String,
         phone: String,
     ) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(
-                mainContactName = name,
-                mainContactEmail = email,
-                mainContactPhone = phone,
-            ),
-        )
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(
+                    mainContactName = name,
+                    mainContactEmail = email,
+                    mainContactPhone = phone,
+                ),
+            )
 
-        sendOrgUpdateConfirmationEmail("main contact")
+        sendOrgUpdateConfirmationEmail(landlord, "main contact")
     }
 
     @Transactional
     fun updateOrganisationLandlordPhoneNumber(phoneNumber: String) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(phoneNumber = phoneNumber),
-        )
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(phoneNumber = phoneNumber),
+            )
 
-        sendOrgUpdateConfirmationEmail("organisation phone number")
+        sendOrgUpdateConfirmationEmail(landlord, "organisation phone number")
     }
 
     @Transactional
@@ -359,15 +363,16 @@ class LandlordService(
         isCharity: Boolean,
         isTrust: Boolean,
     ) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(
-                isCompany = isCompany,
-                isCharity = isCharity,
-                isTrust = isTrust,
-            ),
-        )
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(
+                    isCompany = isCompany,
+                    isCharity = isCharity,
+                    isTrust = isTrust,
+                ),
+            )
 
-        sendOrgUpdateConfirmationEmail("organisation type")
+        sendOrgUpdateConfirmationEmail(landlord, "organisation type")
     }
 
     @Transactional
@@ -381,20 +386,21 @@ class LandlordService(
         leadTrusteePhone: String? = null,
         leadTrusteeAddress: AddressDataModel? = null,
     ) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(
-                isCompany = isCompany,
-                isCharity = isCharity,
-                isTrust = isTrust,
-                leadTrusteeName = leadTrusteeName,
-                leadTrusteeDateOfBirth = leadTrusteeDateOfBirth,
-                leadTrusteeEmail = leadTrusteeEmail,
-                leadTrusteePhone = leadTrusteePhone,
-                leadTrusteeAddress = leadTrusteeAddress,
-            ),
-        )
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(
+                    isCompany = isCompany,
+                    isCharity = isCharity,
+                    isTrust = isTrust,
+                    leadTrusteeName = leadTrusteeName,
+                    leadTrusteeDateOfBirth = leadTrusteeDateOfBirth,
+                    leadTrusteeEmail = leadTrusteeEmail,
+                    leadTrusteePhone = leadTrusteePhone,
+                    leadTrusteeAddress = leadTrusteeAddress,
+                ),
+            )
 
-        sendOrgUpdateConfirmationEmail("organisation type and lead trustee details")
+        sendOrgUpdateConfirmationEmail(landlord, "organisation type and lead trustee details")
     }
 
     @Transactional
@@ -414,15 +420,16 @@ class LandlordService(
         charityRegisteredWith: CharityRegulator?,
         charityNumber: String?,
     ) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(
-                isRegisteredCharity = charityRegisteredWith != null,
-                charityRegisteredWith = charityRegisteredWith,
-                charityNumber = charityNumber,
-            ),
-        )
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(
+                    isRegisteredCharity = charityRegisteredWith != null,
+                    charityRegisteredWith = charityRegisteredWith,
+                    charityNumber = charityNumber,
+                ),
+            )
 
-        sendOrgUpdateConfirmationEmail("charity registration details")
+        sendOrgUpdateConfirmationEmail(landlord, "charity registration details")
     }
 
     @Transactional
@@ -433,25 +440,27 @@ class LandlordService(
         phone: String,
         addressDataModel: AddressDataModel,
     ) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(
-                leadTrusteeName = name,
-                leadTrusteeDateOfBirth = dateOfBirth,
-                leadTrusteeEmail = email,
-                leadTrusteePhone = phone,
-                leadTrusteeAddress = addressDataModel,
-            ),
-        )
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(
+                    leadTrusteeName = name,
+                    leadTrusteeDateOfBirth = dateOfBirth,
+                    leadTrusteeEmail = email,
+                    leadTrusteePhone = phone,
+                    leadTrusteeAddress = addressDataModel,
+                ),
+            )
 
-        sendOrgUpdateConfirmationEmail("lead trustee details")
+        sendOrgUpdateConfirmationEmail(landlord, "lead trustee details")
     }
 
     @Transactional
     fun updateOrganisationLandlordAddress(address: AddressDataModel) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(address = address),
-        )
-        sendOrgUpdateConfirmationEmail("organisation address")
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(address = address),
+            )
+        sendOrgUpdateConfirmationEmail(landlord, "organisation address")
     }
 
     fun searchForLandlords(
@@ -536,14 +545,16 @@ class LandlordService(
         val landlord = userToLandlordService.getCurrentOrganisationLandlordForUser()
         organisationGoverningBodyMemberService.clearGoverningBodyMembers(landlord)
         organisationGoverningBodyMemberService.createGoverningBodyMembers(landlord, members)
-        sendOrgUpdateConfirmationEmail("governing body members")
+        sendOrgUpdateConfirmationEmail(landlord, "governing body members")
     }
 
-    private fun sendOrgUpdateConfirmationEmail(updatedDetail: String) {
+    private fun sendOrgUpdateConfirmationEmail(
+        landlord: OrganisationalLandlord,
+        updatedDetail: String,
+    ) {
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
         val currentUser = currentUserService.getRegisteredUserDetails()
         currentUser.email?.let { email ->
-            val landlord = userToLandlordService.getCurrentOrganisationLandlordForUser()
             orgUpdateConfirmationSender.sendEmail(
                 email,
                 OrganisationalLandlordUpdateConfirmation(
