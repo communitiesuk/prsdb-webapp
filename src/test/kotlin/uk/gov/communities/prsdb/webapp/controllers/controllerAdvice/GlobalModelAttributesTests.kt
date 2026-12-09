@@ -20,7 +20,6 @@ import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.ui.ExtendedModelMap
 import uk.gov.communities.prsdb.webapp.config.security.CrossSiteEntrySecurityConfig.Companion.CROSS_SITE_ENTRY_ROUTES_PREFIX
 import uk.gov.communities.prsdb.webapp.config.security.LettingAgentSecurityConfig.Companion.LETTING_AGENT_ROUTES_PREFIX
-import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PRIVACY_NOTICE_URL
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.ActingAsLandlordController.Companion.STOP_ACTING_ROUTE
@@ -137,9 +136,10 @@ class GlobalModelAttributesTests {
     }
 
     @Test
-    fun `addGlobalModelAttributes sets privacyUrl to the GOV UK landlord privacy notice`() {
+    fun `addGlobalModelAttributes sets accessibilityStatementUrl with a backUrl query param so its page renders a back link`() {
         whenever(messageSource.getMessage(eq("serviceName"), anyOrNull(), any<String>(), any()))
             .thenReturn(defaultServiceName)
+        whenever(backUrlStorageService.storeCurrentUrlReturningKey()).thenReturn(42)
         val globalModelAttributes = createGlobalModelAttributes()
         val model = ExtendedModelMap()
         val request = MockHttpServletRequest()
@@ -147,7 +147,7 @@ class GlobalModelAttributesTests {
 
         globalModelAttributes.addGlobalModelAttributes(model, request)
 
-        assertEquals(LANDLORD_PRIVACY_NOTICE_URL, model["privacyUrl"])
+        assertEquals("/accessibility-statement?withBackUrl=42", model["accessibilityStatementUrl"])
     }
 
     @Test

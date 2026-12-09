@@ -16,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.OrgType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrRejectJointLandlordInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrganisationalLandlordUserInvitationController
+import uk.gov.communities.prsdb.webapp.controllers.AccessibilityStatementController.Companion.ACCESSIBILITY_STATEMENT_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.CancelJointLandlordInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.CancelLettingAgentDelegationController
 import uk.gov.communities.prsdb.webapp.controllers.ChangeOrgTeamMemberAccessLevelController
@@ -64,6 +65,7 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipTypeController
 import uk.gov.communities.prsdb.webapp.controllers.UpdatePropertyManagerController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateSystemOperatorLandlordNotesController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateSystemOperatorPropertyNotesController
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.AccessibilityStatementPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ActingAsLandlordDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.CancelLocalCouncilAdminInvitationPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ComplianceActionsPage
@@ -2152,6 +2154,11 @@ class Navigator(
     fun goToCookiesPage(): CookiesPage {
         navigate(COOKIES_ROUTE)
         return createValidPage(page, CookiesPage::class)
+    }
+
+    fun goToAccessibilityStatementPage(): AccessibilityStatementPage {
+        navigate(ACCESSIBILITY_STATEMENT_ROUTE)
+        return createValidPage(page, AccessibilityStatementPage::class)
     }
 
     fun goToCookiesPageWithReferrerPath(referrerPath: String): CookiesPage {
