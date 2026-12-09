@@ -280,10 +280,10 @@ payment.
 We don't store the card brand, so these rows come from the GOV.UK Pay search payments API
 (`GovUkPayClient.countPayments`). For each of GOV.UK Pay's 8 card brands and each account (online and
 MOTO), the service searches for `state=success` payments created in the period with `display_size=1`
-and reads the response's `total`, so each refresh makes 16 calls. GOV.UK Pay's `to_date` is exclusive
-and only accurate to the second, so the period's end is rounded down to the second and one second is
-added. Rate-limited calls are retried. If any call fails, the service logs a warning and all 8 rows
-show **"No data"**, rather than a partial breakdown.
+and reads the response's `total`, so each refresh makes 16 calls. GOV.UK Pay's `to_date` is exclusive,
+so one second is added to the period's end, and the client rounds both dates down to the second, as
+GOV.UK Pay requires. Rate-limited calls are retried. If any call fails, the service logs the failure and
+all 8 rows show **"No data"**, rather than a partial breakdown.
 
 These counts can differ slightly from **Number of successful payments**:
 
@@ -292,4 +292,6 @@ These counts can differ slightly from **Number of successful payments**:
 - GOV.UK Pay's search results are eventually consistent, so a very recent payment may be missing.
 
 Locally, GOV.UK Pay is served by `MockGovUkPayController`, which pays every payment with a Visa card and
-treats requests made with the MOTO API key as searches of the MOTO account.
+treats requests made with the MOTO API key as searches of the MOTO account. Its search only covers
+payments it holds in memory, that is payments created through it or looked up since the app started, so
+seeded payments such as the 2032 metrics cohort show as 0 in the card type rows.

@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.boot.env.YamlPropertySourceLoader
 import org.springframework.context.annotation.AnnotationConfigApplicationContext
@@ -746,29 +748,29 @@ class MockGovUkPayControllerTests {
     }
 
     @Test
-    fun `searching payments with the MOTO API key only counts payments saved as MOTO`() {
+    fun `searching payments with the MOTO API key only counts MOTO payments, including saved ones the mock has looked up`() {
         // Arrange
-        whenever(mockPaymentRepository.findAll()).thenReturn(
-            listOf(
-                createPayment(
-                    paymentId = "online-payment",
-                    status = PaymentStatus.SUCCEEDED,
-                    paymentCreatedAt = Instant.parse("2032-03-01T09:00:00Z"),
-                ),
-                createPayment(
-                    paymentId = "moto-payment",
-                    status = PaymentStatus.SUCCEEDED,
-                    paymentCreatedAt = Instant.parse("2032-03-01T09:00:00Z"),
-                    isMoto = true,
-                ),
-            ),
+        val onlinePaymentId = createCapturablePaymentAndGetId()
+        mvc.perform(post("/local/gov-uk-pay/v1/payments/$onlinePaymentId/capture"))
+        whenever(mockPaymentRepository.findById(SAVED_PAYMENT_ID)).thenReturn(
+            Optional.of(createPayment(paymentId = SAVED_PAYMENT_ID, status = PaymentStatus.SUCCEEDED, isMoto = true)),
         )
+        mvc.perform(get("/local/gov-uk-pay/v1/payments/$SAVED_PAYMENT_ID"))
 
         // Act, Assert
         mvc
             .perform(get("/local/gov-uk-pay/v1/payments").header("Authorization", "Bearer $MOTO_API_KEY").param("state", "success"))
             .andExpect(jsonPath("$.total").value(1))
-            .andExpect(jsonPath("$.results[0].payment_id").value("moto-payment"))
+            .andExpect(jsonPath("$.results[0].payment_id").value(SAVED_PAYMENT_ID))
+    }
+
+    @Test
+    fun `searching payments does not load saved payments the mock has not looked up`() {
+        mvc
+            .perform(get("/local/gov-uk-pay/v1/payments").param("state", "success"))
+            .andExpect(jsonPath("$.total").value(0))
+
+        verify(mockPaymentRepository, never()).findAll()
     }
 
     private fun createSavedPayment(status: PaymentStatus) =

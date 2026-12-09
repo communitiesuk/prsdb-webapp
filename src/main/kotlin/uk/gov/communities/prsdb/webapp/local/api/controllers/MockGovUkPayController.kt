@@ -56,7 +56,9 @@ import kotlin.random.Random
  * After the mock card page, a payment stays in progress for `gov-uk-pay.mock-card-entry-delay-seconds`, as a real
  * payment can while GOV.UK Pay finishes processing it, so that our payment processing page can be seen locally.
  *
- * Searching payments supports filtering by state, card brand and created date, with paging.
+ * Searching payments supports filtering by state, card brand and created date, with paging. It only searches the
+ * payments held in memory (those created through this mock, or looked up, since the app started) rather than the
+ * whole payment table, so that it stays cheap with NFT's seeded payments.
  *
  * Set `gov-uk-pay.mock-failing-calls-from-capture` to make that many of a payment's calls fail with `503`, starting
  * with its first capture, and `gov-uk-pay.mock-failing-capture-takes-payment` to choose whether that failing capture
@@ -288,12 +290,7 @@ class MockGovUkPayController(
         return payment?.also { it.completeCardEntryIfDue() }
     }
 
-    private fun allPayments(): Collection<StoredPayment> {
-        paymentRepository.findAll().forEach { savedPayment ->
-            payments.computeIfAbsent(savedPayment.paymentId) { savedPayment.toStoredPayment() }
-        }
-        return payments.values.onEach { it.completeCardEntryIfDue() }
-    }
+    private fun allPayments(): Collection<StoredPayment> = payments.values.onEach { it.completeCardEntryIfDue() }
 
     private fun Payment.toStoredPayment(): StoredPayment {
         val storedPayment =

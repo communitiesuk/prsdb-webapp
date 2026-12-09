@@ -1,6 +1,5 @@
 package uk.gov.communities.prsdb.webapp.services
 
-import org.slf4j.LoggerFactory
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.clients.GovUkPayClient
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
@@ -10,7 +9,6 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.ReportingPeriod
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
-import java.time.temporal.ChronoUnit
 
 @PrsdbWebService
 class PaymentMetricsService(
@@ -34,8 +32,8 @@ class PaymentMetricsService(
     }
 
     fun getSuccessfulPaymentCountsByCardBrand(period: ReportingPeriod): Map<GovUkPayCardBrand, Long>? {
-        // GOV.UK Pay's to_date is exclusive and only accurate to the second, but the reporting period's end is inclusive
-        val toDate = period.end.truncatedTo(ChronoUnit.SECONDS).plusSeconds(1)
+        // GOV.UK Pay's to_date is exclusive, but the reporting period's end is inclusive. The client rounds it down to the second
+        val toDate = period.end.plusSeconds(1)
         return try {
             GovUkPayCardBrand.entries.associateWith { cardBrand ->
                 GovUkPayAccount.entries.sumOf { account ->
@@ -44,14 +42,10 @@ class PaymentMetricsService(
                         .toLong()
                 }
             }
-        } catch (exception: Exception) {
+        } catch (e: Exception) {
             // Show no breakdown rather than a misleading partial one if any search fails
-            logger.warn("Failed to fetch payment counts by card brand from GOV.UK Pay", exception)
+            println("Failed to fetch payment counts by card brand from GOV.UK Pay: ${e.message}")
             null
         }
-    }
-
-    companion object {
-        private val logger = LoggerFactory.getLogger(PaymentMetricsService::class.java)
     }
 }
