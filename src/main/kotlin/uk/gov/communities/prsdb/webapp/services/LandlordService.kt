@@ -541,12 +541,20 @@ class LandlordService(
 
     private fun sendOrgUpdateConfirmationEmail(updatedDetail: String) {
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        currentUserService.getCurrentEmail()?.let {
+        val currentUser = currentUserService.getRegisteredUserDetails()
+        currentUser.email?.let { email ->
+            val landlord = userToLandlordService.getCurrentOrganisationLandlordForUser()
             orgUpdateConfirmationSender.sendEmail(
-                it,
+                email,
                 OrganisationalLandlordUpdateConfirmation(
+                    recipientName = currentUser.name,
+                    organisationName = landlord.name,
+                    registrationNumber =
+                        RegistrationNumberDataModel
+                            .fromRegistrationNumber(landlord.registrationNumber)
+                            .toString(),
                     dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri(),
-                    updatedDetail = "The $updatedDetail.",
+                    updatedDetail = updatedDetail,
                 ),
             )
         }

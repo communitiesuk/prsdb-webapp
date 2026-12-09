@@ -226,6 +226,16 @@ class EmailTemplateModelsTests {
                     "/emails/IndividualLandlordUpdateConfirmation.md",
                 ),
                 EmailTemplateTestData(
+                    OrganisationalLandlordUpdateConfirmation(
+                        "Jane Smith",
+                        "Organisation name",
+                        "L-XXXX-XXXX",
+                        URI("dashboardUrl"),
+                        "thing you changed",
+                    ),
+                    "/emails/OrganisationalLandlordUpdateConfirmation.md",
+                ),
+                EmailTemplateTestData(
                     ComplianceUpdateConfirmationEmail(
                         landlordName = "landlordName",
                         multiLineAddress = "multi\nline\naddress",
@@ -1014,6 +1024,20 @@ class EmailTemplateModelsTests {
         val email = IndividualLandlordUpdateConfirmation("Jane Smith", "L-XXXX-XXXX", URI("dashboardUrl"), "email address")
 
         Assertions.assertEquals("* email address", email.toHashMap()["updated detail"])
+    }
+
+    @Test
+    fun `organisational landlord update email shows the updated detail as a single item bullet list`() {
+        val email =
+            OrganisationalLandlordUpdateConfirmation(
+                "Jane Smith",
+                "Organisation name",
+                "L-XXXX-XXXX",
+                URI("dashboardUrl"),
+                "organisation name",
+            )
+
+        Assertions.assertEquals("* organisation name", email.toHashMap()["updated detail"])
     }
 
     private fun createPropertyReactivationConfirmationEmail(
