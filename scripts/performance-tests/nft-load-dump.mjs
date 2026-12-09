@@ -98,6 +98,18 @@ function postgresEnvironment(env = process.env) {
   return environment;
 }
 
+function fixtureQueryEnvironment(env) {
+  const spikeMode = env.NFT_SPIKE_FIXTURE_MODE ?? 'false';
+  requireCondition(spikeMode === 'true' || spikeMode === 'false', 'Invalid NFT spike fixture mode');
+  return {
+    spikeMode: spikeMode === 'true',
+    environment: {
+      ...postgresEnvironment(env),
+      PGOPTIONS: `-c default_transaction_read_only=on${spikeMode === 'true' ? ' -c prsdb.spike_fixture_mode=on' : ''}`,
+    },
+  };
+}
+
 async function downloadDump({bucket: objectBucket, key: objectKey, versionId, ifMatch, destinationPath}) {
   const args = [
     's3api',
@@ -341,12 +353,17 @@ export async function exportSavedRegistrationFixtures(outputPath, {
   aws = awsCommand, env = process.env, executeCommand = run, save = writeFile, log = console.log,
 } = {}) {
   requireCondition(typeof outputPath === 'string' && outputPath.trim(), 'An output path is required for saved-registration fixtures');
-  const environment = {...postgresEnvironment(env), PGOPTIONS: '-c default_transaction_read_only=on'};
+  const {environment, spikeMode} = fixtureQueryEnvironment(env);
   requireCondition((await aws('sts', 'get-caller-identity')).Account === account, 'Wrong NFT AWS account');
   const sql = await readFile(new URL('../../src/main/resources/data-nft-saved-registration-fixtures.sql', import.meta.url), 'utf8');
   const fixtures = JSON.parse(await runPsql(environment, sql, executeCommand));
-  requireCondition(Array.isArray(fixtures) && fixtures.length >= 92 && fixtures.length <= 101,
-    'Saved-registration fixtures need 92 to 101 distinct owners for correctness and mixed load');
+  const requiredCount = spikeMode ? 230 : undefined;
+  requireCondition(Array.isArray(fixtures) && (spikeMode
+    ? fixtures.length === requiredCount
+    : fixtures.length >= 92 && fixtures.length <= 101),
+  spikeMode
+    ? `Spike saved-registration fixtures need exactly ${requiredCount} distinct owners`
+    : 'Saved-registration fixtures need 92 to 101 distinct owners for correctness and mixed load');
   requireCondition(fixtures.every(row =>
     ['subject', 'resumeJourneyId', 'deleteJourneyId', 'address'].every(field =>
       typeof row?.[field] === 'string' && row[field].trim())),
@@ -364,12 +381,17 @@ export async function exportCompletedPropertyFixtures(outputPath, {
   aws = awsCommand, env = process.env, executeCommand = run, save = writeFile, log = console.log,
 } = {}) {
   requireCondition(typeof outputPath === 'string' && outputPath.trim(), 'An output path is required for completed-property fixtures');
-  const environment = {...postgresEnvironment(env), PGOPTIONS: '-c default_transaction_read_only=on'};
+  const {environment, spikeMode} = fixtureQueryEnvironment(env);
   requireCondition((await aws('sts', 'get-caller-identity')).Account === account, 'Wrong NFT AWS account');
   const sql = await readFile(new URL('../../src/main/resources/data-nft-completed-property-fixtures.sql', import.meta.url), 'utf8');
   const fixtures = JSON.parse(await runPsql(environment, sql, executeCommand));
-  requireCondition(Array.isArray(fixtures) && fixtures.length >= 109 && fixtures.length <= 121,
-    'Completed-property fixtures need 109 to 121 distinct owners for correctness and mixed load');
+  const requiredCount = spikeMode ? 282 : undefined;
+  requireCondition(Array.isArray(fixtures) && (spikeMode
+    ? fixtures.length === requiredCount
+    : fixtures.length >= 109 && fixtures.length <= 121),
+  spikeMode
+    ? `Spike completed-property fixtures need exactly ${requiredCount} distinct owners`
+    : 'Completed-property fixtures need 109 to 121 distinct owners for correctness and mixed load');
   requireCondition(fixtures.every(row =>
     typeof row?.subject === 'string' && row.subject.trim() &&
     typeof row?.address === 'string' && row.address.trim() &&
@@ -416,24 +438,28 @@ export async function exportJourneyFixtures(family, outputPath, {
       unique: ['subject', 'uprn'],
       minimum: 456,
       maximum: 456,
+      spikeLimit: 1353,
     },
     'council-read': {
       strings: ['subject', 'actorName', 'councilName', 'targetName', 'targetEmail', 'targetSubject', 'address', 'uprn', 'landlordName'],
       integers: ['councilId', 'targetId', 'propertyId', 'propertyRegistrationNumber', 'landlordId', 'landlordRegistrationNumber'],
       unique: ['subject', 'councilId', 'targetId', 'propertyId'],
       minimum: 18,
+      spikeLimit: 53,
     },
     operator: {
       strings: ['subject', 'councilName', 'targetName', 'targetEmail', 'targetSubject'],
       integers: ['councilId', 'targetId'],
       unique: ['subject', 'targetId'],
       minimum: 28,
+      spikeLimit: 63,
     },
     agent: {
       strings: ['ownerSubject', 'address'],
       integers: ['propertyOwnershipId'],
       unique: ['ownerSubject', 'propertyOwnershipId'],
       minimum: 28,
+      spikeLimit: 80,
       sqlFile: 'data-nft-agent-fixtures.sql',
     },
     joint: {
@@ -441,6 +467,7 @@ export async function exportJourneyFixtures(family, outputPath, {
       integers: ['propertyOwnershipId'],
       unique: ['ownerSubject', 'propertyOwnershipId', 'inviteeSubject', 'invitedEmail'],
       minimum: 28,
+      spikeLimit: 80,
       sqlFile: 'data-nft-joint-invite-fixtures.sql',
     },
     'joint-accept': {
@@ -448,6 +475,7 @@ export async function exportJourneyFixtures(family, outputPath, {
       integers: ['propertyOwnershipId', 'invitationId'],
       unique: ['ownerSubject', 'propertyOwnershipId', 'token', 'invitationId', 'inviteeSubject', 'invitedEmail'],
       minimum: 28,
+      spikeLimit: 80,
       sqlFile: 'data-nft-joint-accept-fixtures.sql',
     },
     'agent-access': {
@@ -455,6 +483,7 @@ export async function exportJourneyFixtures(family, outputPath, {
       integers: ['propertyOwnershipId'],
       unique: ['ownerSubject', 'propertyOwnershipId', 'token', 'invitedEmail'],
       minimum: 28,
+      spikeLimit: 80,
       sqlFile: 'data-nft-agent-access-fixtures.sql',
     },
     'organisation-team-ramp-preparation': {
@@ -462,6 +491,7 @@ export async function exportJourneyFixtures(family, outputPath, {
       integers: ['organisationId', 'registrationNumber'],
       unique: ['subject', 'organisationId', 'registrationNumber'],
       minimum: 17,
+      spikeLimit: 52,
       sqlFile: 'data-nft-organisation-team-ramp-fixtures.sql',
     },
     'organisation-team-ramp': {
@@ -469,6 +499,7 @@ export async function exportJourneyFixtures(family, outputPath, {
       integers: ['organisationId', 'registrationNumber'],
       unique: ['subject', 'organisationId', 'registrationNumber', 'invitationToken', 'invitedEmail'],
       minimum: 17,
+      spikeLimit: 52,
       sqlFile: 'data-nft-organisation-team-ramp-fixtures.sql',
     },
     'organisation-team-preparation': {
@@ -476,6 +507,7 @@ export async function exportJourneyFixtures(family, outputPath, {
       integers: ['organisationId', 'registrationNumber'],
       unique: ['subject', 'organisationId', 'registrationNumber'],
       minimum: 17,
+      spikeLimit: 17,
       sqlFile: 'data-nft-organisation-team-fixtures.sql',
     },
     'organisation-team': {
@@ -483,6 +515,7 @@ export async function exportJourneyFixtures(family, outputPath, {
       integers: ['organisationId', 'registrationNumber'],
       unique: ['subject', 'organisationId', 'registrationNumber', 'invitationToken'],
       minimum: 17,
+      spikeLimit: 17,
       sqlFile: 'data-nft-organisation-team-fixtures.sql',
     },
     offboarding: {
@@ -490,6 +523,7 @@ export async function exportJourneyFixtures(family, outputPath, {
       integers: ['propertyOwnershipId'],
       unique: ['subject', 'propertyOwnershipId'],
       minimum: 28,
+      spikeLimit: 80,
       sqlFile: 'data-nft-joint-offboarding-deregister-property-fixtures.sql',
       action: 'deregister-property',
     },
@@ -497,15 +531,17 @@ export async function exportJourneyFixtures(family, outputPath, {
   const schema = Object.hasOwn(schemas, family) && schemas[family];
   requireCondition(schema, 'Unsupported journey fixtures family');
   requireCondition(typeof outputPath === 'string' && outputPath.trim(), 'An output path is required for journey fixtures');
-  const environment = {...postgresEnvironment(env), PGOPTIONS: '-c default_transaction_read_only=on'};
+  const {environment, spikeMode} = fixtureQueryEnvironment(env);
   requireCondition((await aws('sts', 'get-caller-identity')).Account === account, 'Wrong NFT AWS account');
   const sql = await readFile(
     new URL(`../../src/main/resources/${schema.sqlFile ?? `data-nft-${family}-fixtures.sql`}`, import.meta.url),
     'utf8',
   );
   const fixtures = JSON.parse(await runPsql(environment, sql, executeCommand));
-  requireCondition(Array.isArray(fixtures) && fixtures.length >= schema.minimum && fixtures.length <= (schema.maximum ?? 101),
-    `Journey fixtures need ${schema.minimum} to ${schema.maximum ?? 101} distinct actors`);
+  const minimum = spikeMode ? schema.spikeLimit ?? schema.minimum : schema.minimum;
+  const maximum = spikeMode ? minimum : schema.maximum ?? 101;
+  requireCondition(Array.isArray(fixtures) && fixtures.length >= minimum && fixtures.length <= maximum,
+    `Journey fixtures need ${minimum} to ${maximum} distinct actors`);
   requireCondition(fixtures.every(row =>
     schema.strings.every(field => typeof row?.[field] === 'string' && row[field].trim()) &&
     schema.integers.every(field => Number.isSafeInteger(row?.[field]) && row[field] > 0)),
@@ -559,12 +595,17 @@ export async function exportOrganisationFixtures(outputPath, {
   aws = awsCommand, env = process.env, executeCommand = run, save = writeFile, log = console.log,
 } = {}) {
   requireCondition(typeof outputPath === 'string' && outputPath.trim(), 'An output path is required for organisation fixtures');
-  const environment = {...postgresEnvironment(env), PGOPTIONS: '-c default_transaction_read_only=on'};
+  const {environment, spikeMode} = fixtureQueryEnvironment(env);
   requireCondition((await aws('sts', 'get-caller-identity')).Account === account, 'Wrong NFT AWS account');
   const sql = await readFile(new URL('../../src/main/resources/data-nft-organisation-fixtures.sql', import.meta.url), 'utf8');
   const fixtures = JSON.parse(await runPsql(environment, sql, executeCommand));
-  requireCondition(Array.isArray(fixtures) && fixtures.length >= 92 && fixtures.length <= 101,
-    'Organisation fixtures need 92 to 101 distinct administrators for correctness and mixed load');
+  const requiredCount = spikeMode ? 230 : undefined;
+  requireCondition(Array.isArray(fixtures) && (spikeMode
+    ? fixtures.length === requiredCount
+    : fixtures.length >= 92 && fixtures.length <= 101),
+  spikeMode
+    ? `Spike organisation fixtures need exactly ${requiredCount} distinct administrators`
+    : 'Organisation fixtures need 92 to 101 distinct administrators for correctness and mixed load');
   requireCondition(fixtures.every(row =>
     typeof row?.subject === 'string' && row.subject.trim() &&
     typeof row?.name === 'string' && row.name.trim() &&

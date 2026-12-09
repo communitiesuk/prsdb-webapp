@@ -48,6 +48,88 @@ test('journey export CLI rejects an unsupported or missing family without restor
   }
 });
 
+test('spike fixture exports use an explicit read-only mode and reject insufficient inventory', async () => {
+  const deps = dependencies();
+  const env = {...deps.env, NFT_SPIKE_FIXTURE_MODE: 'true'};
+  const runExport = async count => loader.exportJourneyFixtures('paid-registration', 'spike.json', {
+    aws: deps.aws, env, log: deps.log,
+    executeCommand: async (_command, args, options) => {
+      assert.equal(options.env.PGOPTIONS,
+        '-c default_transaction_read_only=on -c prsdb.spike_fixture_mode=on');
+      assert.match(args.at(-1), /spike_fixture_mode/);
+      return {stdout: JSON.stringify(journeyFixtures('paid-registration', count))};
+    },
+    save: async () => {},
+  });
+
+  await runExport(1353);
+  await assert.rejects(runExport(1352), /Journey fixtures need 1353 to 1353 distinct actors/);
+  await assert.rejects(loader.exportJourneyFixtures('paid-registration', 'spike.json', {
+    aws: deps.aws, env: {...deps.env, NFT_SPIKE_FIXTURE_MODE: 'yes'}, log: deps.log,
+    executeCommand: async () => { throw new Error('must reject before database access'); },
+    save: async () => {},
+  }), /Invalid NFT spike fixture mode/);
+});
+
+test('spike fixture SQL keeps bounded larger pools behind the read-only mode switch', async () => {
+  for (const [file, limits] of [
+    ['data-nft-paid-registration-fixtures.sql', [1353]],
+    ['data-nft-saved-registration-fixtures.sql', [230]],
+    ['data-nft-completed-property-fixtures.sql', [1400, 282]],
+    ['data-nft-organisation-fixtures.sql', [230]],
+    ['data-nft-agent-fixtures.sql', [80]],
+    ['data-nft-agent-access-fixtures.sql', [80]],
+    ['data-nft-joint-invite-fixtures.sql', [80]],
+    ['data-nft-joint-accept-fixtures.sql', [80]],
+    ['data-nft-joint-offboarding-deregister-property-fixtures.sql', [80]],
+    ['data-nft-operator-fixtures.sql', [63]],
+    ['data-nft-council-read-fixtures.sql', [53]],
+    ['data-nft-organisation-team-ramp-fixtures.sql', [52]],
+  ]) {
+    const sql = await readFile(new URL(`../../main/resources/${file}`, import.meta.url), 'utf8');
+    assert.match(sql, /current_setting\('prsdb\.spike_fixture_mode', true\)/, file);
+    for (const limit of limits) assert.match(sql, new RegExp(`THEN ${limit} ELSE`), file);
+  }
+  const sequentialTeamSql = await readFile(new URL('../../main/resources/data-nft-organisation-team-fixtures.sql', import.meta.url), 'utf8');
+  assert.match(sequentialTeamSql, /THEN 282 ELSE 118 END LIMIT 17/);
+});
+
+test('spike saved, property and organisation exports enforce their exact full-lifecycle inventories', async () => {
+  const deps = dependencies();
+  const env = {...deps.env, NFT_SPIKE_FIXTURE_MODE: 'true'};
+  const saved = Array.from({length: 230}, (_, i) => ({
+    subject: `spike-owner-${i}`, resumeJourneyId: `resume-${i}`, deleteJourneyId: `delete-${i}`, address: `${i} Fixture Road`,
+  }));
+  const properties = Array.from({length: 282}, (_, i) => ({
+    subject: `spike-owner-${i}`, propertyOwnershipId: i + 100, address: `${i} Fixture Road`, files: [],
+  }));
+  const organisations = Array.from({length: 230}, (_, i) => ({
+    subject: `spike-admin-${i}`, organisationId: i + 100, registrationNumber: i + 200, name: `Fixture organisation ${i}`,
+  }));
+  for (const [exportFixtures, fixtures] of [
+    [loader.exportSavedRegistrationFixtures, saved],
+    [loader.exportCompletedPropertyFixtures, properties],
+    [loader.exportOrganisationFixtures, organisations],
+  ]) {
+    let written = false;
+    await exportFixtures('spike.json', {
+      aws: deps.aws, env, log: deps.log,
+      executeCommand: async (_command, _args, options) => {
+        assert.match(options.env.PGOPTIONS, /default_transaction_read_only=on/);
+        assert.match(options.env.PGOPTIONS, /prsdb\.spike_fixture_mode=on/);
+        return {stdout: JSON.stringify(fixtures)};
+      },
+      save: async () => { written = true; },
+    });
+    assert.equal(written, true);
+  }
+  await assert.rejects(loader.exportSavedRegistrationFixtures('spike.json', {
+    aws: deps.aws, env, log: deps.log,
+    executeCommand: async () => ({stdout: JSON.stringify(saved.slice(1))}),
+    save: async () => {},
+  }), /exactly 230 distinct owners/);
+});
+
 const savedFixtures = Array.from({length: 92}, (_, i) => ({
   subject: `owner-${i}`, resumeJourneyId: `resume-${i}`, deleteJourneyId: `delete-${i}`, address: `${i} Fixture Road`,
 }));
@@ -109,7 +191,7 @@ test('exports role-correct organisation fixtures read-only through guarded NFT t
   assert.equal(written[2].mode, 0o600);
   assert.equal(commands[0][2].env.PGOPTIONS, '-c default_transaction_read_only=on');
   assert.match(commands[0][1].at(-1), /u\.role = 0/);
-  assert.match(commands[0][1].at(-1), /LIMIT 101/);
+  assert.match(commands[0][1].at(-1), /current_setting\('prsdb\.spike_fixture_mode', true\).*THEN 230 ELSE 101/s);
   assert.doesNotMatch(commands[0][1].at(-1), /\b(INSERT|UPDATE|DELETE|TRUNCATE|ALTER|DROP)\b/i);
 });
 
@@ -150,7 +232,7 @@ test('exports completed-property fixtures read-only through guarded NFT tunnel',
   assert.deepEqual(JSON.parse(written[1]), propertyFixtures);
   assert.equal(written[2].mode, 0o600);
   assert.equal(commands[0][2].env.PGOPTIONS, '-c default_transaction_read_only=on');
-  assert.match(commands[0][1].at(-1), /LIMIT 121/);
+  assert.match(commands[0][1].at(-1), /THEN 282 ELSE 121 END/);
   assert.doesNotMatch(commands[0][1].at(-1), /\b(INSERT|UPDATE|DELETE|TRUNCATE|ALTER|DROP)\b/i);
 });
 
@@ -262,7 +344,7 @@ test('exports bounded saved-registration fixtures read-only through guarded NFT 
   assert.deepEqual(JSON.parse(written[1]), savedFixtures);
   assert.equal(written[2].mode, 0o600);
   assert.equal(commands[0][2].env.PGOPTIONS, '-c default_transaction_read_only=on');
-  assert.match(commands[0][1].at(-1), /LIMIT 101/);
+  assert.match(commands[0][1].at(-1), /THEN 230 ELSE 101 END/);
   assert.doesNotMatch(commands[0][1].at(-1), /\b(INSERT|UPDATE|DELETE|TRUNCATE|ALTER|DROP)\b/i);
 });
 
@@ -833,9 +915,9 @@ for (const [family, mutate] of [
 
 test('concurrent team fixture allocation is disjoint from profile and sequential pools', async () => {
   const sql = await readFile(new URL('../../main/resources/data-nft-organisation-team-ramp-fixtures.sql', import.meta.url), 'utf8');
-  assert.match(sql, /OFFSET 101 LIMIT 17/);
+  assert.match(sql, /OFFSET CASE[\s\S]*THEN 230 ELSE 101 END LIMIT CASE[\s\S]*THEN 52 ELSE 17/);
   const sequential = await readFile(new URL('../../main/resources/data-nft-organisation-team-fixtures.sql', import.meta.url), 'utf8');
-  assert.match(sequential, /OFFSET 118 LIMIT 17/);
+  assert.match(sequential, /OFFSET CASE[\s\S]*THEN 282 ELSE 118 END LIMIT 17/);
   assert.match(sql, /LEFT JOIN organisational_landlord_invitation/);
   assert.match(sql, /json_strip_nulls/);
 });
@@ -870,12 +952,37 @@ test('certificate fixture SQL exports exact object versions and recognizes only 
 
 test('prepared token SQL is restricted to the reserved actor pools and recent invitations', async () => {
   const sqlFor = name => readFile(new URL(`../../main/resources/data-nft-${name}-fixtures.sql`, import.meta.url), 'utf8');
+  const agentFixtures = await sqlFor('agent');
   const agent = await sqlFor('agent-access');
   const joint = await sqlFor('joint-accept');
-  assert.match(agent, /OFFSET 1400 LIMIT 200/);
+  const spikeAgentWindow = /OFFSET 1400 LIMIT CASE WHEN current_setting\('prsdb\.spike_fixture_mode', true\) = 'on' THEN 400 ELSE 200 END/;
+  assert.match(agentFixtures, spikeAgentWindow);
+  assert.match(agent, spikeAgentWindow);
+  assert.match(agentFixtures, /LIMIT CASE WHEN current_setting\('prsdb\.spike_fixture_mode', true\) = 'on' THEN 80 ELSE 101 END/);
+  assert.match(agent, /LIMIT CASE WHEN current_setting\('prsdb\.spike_fixture_mode', true\) = 'on' THEN 80 ELSE 101 END/);
+  assert.match(agentFixtures, /ORDER BY l\.individual_subject_identifier, p\.id/);
+  assert.match(agent, /ORDER BY owner\.individual_subject_identifier, property\.id/);
   assert.match(agent, /access\.created_date >= current_timestamp - interval '1 day'/);
   assert.match(agent, /access\.invited_email = 'agent-access-' \|\| property\.id/);
   assert.match(joint, /OFFSET 2200 LIMIT 200/);
   assert.match(joint, /OFFSET 2400 LIMIT 200/);
   assert.match(joint, /invitation\.created_date >= current_timestamp - interval '1 day'/);
+});
+
+test('spike property writers and operator targets exclude read-only council witnesses', async () => {
+  for (const [file, alias] of [
+    ['data-nft-completed-property-fixtures.sql', 'p'],
+    ['data-nft-agent-fixtures.sql', 'p'],
+    ['data-nft-joint-invite-fixtures.sql', 'p'],
+    ['data-nft-joint-offboarding-deregister-property-fixtures.sql', 'p'],
+  ]) {
+    const sql = await readFile(new URL(`../../main/resources/${file}`, import.meta.url), 'utf8');
+    assert.match(sql, new RegExp(
+      `current_setting\\('prsdb\\.spike_fixture_mode', true\\) IS DISTINCT FROM 'on' OR ${alias}\\.id NOT BETWEEN 100027 AND 110026`,
+    ), file);
+  }
+  const operator = await readFile(new URL('../../main/resources/data-nft-operator-fixtures.sql', import.meta.url), 'utf8');
+  const council = await readFile(new URL('../../main/resources/data-nft-council-read-fixtures.sql', import.meta.url), 'utf8');
+  assert.match(operator, /current_setting\('prsdb\.spike_fixture_mode', true\) IS DISTINCT FROM 'on' OR u\.id % 4 = 1/);
+  assert.match(council, /current_setting\('prsdb\.spike_fixture_mode', true\) IS DISTINCT FROM 'on' OR target\.id % 4 = 3/);
 });

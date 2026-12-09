@@ -1,7 +1,9 @@
 import {spawn, spawnSync} from 'node:child_process';
+import {createReadStream} from 'node:fs';
 import {chmod, cp, lstat, mkdir, open, readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {createInterface} from 'node:readline';
 import {pathToFileURL} from 'node:url';
 
 const bucket = 'prsdb-seed-data-nft';
@@ -27,6 +29,8 @@ const stages = new Set([
   'prepareJointInvitations',
   'jointAcceptanceJourneys',
   'offboardingJourneys',
+  'spikeLoad',
+  'spikeRecovery',
 ]);
 
 function requireRunIdentity(env) {
@@ -84,6 +88,17 @@ async function validateReportTree(directory) {
   }
   await visit(directory, true);
   if (!hasIndex || !hasSimulationLog) throw reportError('missing');
+}
+
+async function gatlingLogIsTruncated(paths) {
+  const truncatedRecord = /Log file is truncated after record \d+, can only generate partial results\./;
+  for (const path of paths) {
+    const lines = createInterface({input: createReadStream(path), crlfDelay: Infinity});
+    for await (const line of lines) {
+      if (truncatedRecord.test(line)) return true;
+    }
+  }
+  return false;
 }
 
 async function retainStageReport({cwd, outputDirectory, stage, previousReports}) {
@@ -281,6 +296,7 @@ export async function runGatlingStage({
   const aborted = Boolean(childResult.signal || childResult.requestedSignal);
   let reportStatus;
   try {
+    if (await gatlingLogIsTruncated([stdoutPath, stderrPath])) throw reportError('truncated');
     await retainStageReport({cwd, outputDirectory, stage, previousReports});
     reportStatus = 'complete';
   } catch (error) {

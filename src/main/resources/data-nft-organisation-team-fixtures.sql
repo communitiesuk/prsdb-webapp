@@ -1,4 +1,4 @@
--- Reserve sequential correctness actors after the concurrent profile and team pools.
+-- Reserve sequential correctness actors after the profile and concurrent team pools.
 -- Invitations are created through the HTTP team journey, never by SQL.
 WITH admins AS (
     SELECT DISTINCT ON (l.id)
@@ -21,7 +21,8 @@ WITH admins AS (
       )
     ORDER BY l.id, u.id
 ), allocated AS (
-    SELECT * FROM admins ORDER BY "organisationId" OFFSET 118 LIMIT 17
+     SELECT * FROM admins ORDER BY "organisationId" OFFSET CASE
+         WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 282 ELSE 118 END LIMIT 17
 )
 SELECT COALESCE(json_agg(json_strip_nulls(row_to_json(fixture)) ORDER BY "organisationId"), '[]'::json)
 FROM (

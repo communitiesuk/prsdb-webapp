@@ -3,7 +3,7 @@ WITH landlord_pool AS MATERIALIZED (
     FROM landlord
     WHERE individual_subject_identifier LIKE 'urn:fdc:gov.uk:2022:%'
     ORDER BY individual_subject_identifier
-    OFFSET 1400 LIMIT 200
+    OFFSET 1400 LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 400 ELSE 200 END
 ), app_created_properties AS MATERIALIZED (
     -- Properties created by app journeys after the base load, or holding non-seed uploads, belong to other families.
     SELECT created.id AS property_ownership_id
@@ -65,6 +65,7 @@ WITH landlord_pool AS MATERIALIZED (
       AND p.is_active
       AND p.is_occupied
       AND p.tenancy_provide_later IS NOT TRUE
+      AND (current_setting('prsdb.spike_fixture_mode', true) IS DISTINCT FROM 'on' OR p.id NOT BETWEEN 100027 AND 110026)
       AND p.marked_joint_landlord IS NOT TRUE
       AND NOT EXISTS (
           SELECT 1
@@ -77,7 +78,7 @@ WITH landlord_pool AS MATERIALIZED (
           WHERE incomplete.user_id = l.individual_subject_identifier
       )
     ORDER BY l.individual_subject_identifier, p.id
-    LIMIT 101
+     LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 80 ELSE 101 END
 ), fixture_compliance AS MATERIALIZED (
     SELECT eligible.property_id, compliance.id AS compliance_id
     FROM eligible

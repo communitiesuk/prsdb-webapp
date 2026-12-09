@@ -67,7 +67,7 @@ WITH owner_pool AS MATERIALIZED (
     FROM ranked
     WHERE owner_rank = 1 AND invitee_rank = 1
     ORDER BY invitation_id
-    LIMIT 101
+     LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 80 ELSE 101 END
 ), fixture_compliance AS MATERIALIZED (
     SELECT eligible.property_id, compliance.id AS compliance_id
     FROM eligible

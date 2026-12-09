@@ -29,9 +29,13 @@ on:
       expected-app-sha:
         description: Deployed app SHA for test-only revisions (otherwise require the workflow SHA)
         type: string
+      spike-pr-number:
+        description: Exact open spike PR number (required only for spike runs)
+        type: number
+        default: 0
 
 concurrency:
-  group: nft-app-service-operation
+  group: ${{ github.ref == 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing' && format('nft-spike-dispatch-{0}', github.run_id) || 'nft-app-service-operation' }}
   cancel-in-progress: false
 
 permissions:
@@ -43,7 +47,8 @@ jobs:
     name: Check NFT changes
     if: >-
       github.event_name == 'workflow_dispatch' &&
-      (github.ref == 'refs/heads/nft' || github.ref == 'refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes')
+      (github.ref == 'refs/heads/nft' || github.ref == 'refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes' ||
+       github.ref == 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -51,7 +56,7 @@ jobs:
       actions: read
       pull-requests: read
     outputs:
-      run: ${{ steps.changes.outputs.run }}
+      run: ${{ steps.changes.outputs.run || steps.skip_spike.outputs.run }}
       sha: ${{ steps.changes.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
@@ -61,32 +66,83 @@ jobs:
       - name: Authorise performance dispatch
         env:
           GH_TOKEN: ${{ github.token }}
+          EXPECTED_SPIKE_PR_NUMBER: ${{ inputs.spike-pr-number }}
         run: |
           set -o pipefail
-          case "$GITHUB_EVENT_NAME:$GITHUB_REPOSITORY:$GITHUB_REF" in
-            workflow_dispatch:communitiesuk/prsdb-webapp:refs/heads/nft) exit 0 ;;
-            workflow_dispatch:communitiesuk/prsdb-webapp:refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes) ;;
-            *) echo '::error::Unauthorised performance dispatch.'; exit 1 ;;
-          esac
-          if ! gh api "repos/$GITHUB_REPOSITORY/pulls/2575" | jq -e --arg sha "$GITHUB_SHA" '
-            .state == "open" and .merged == false and .merged_at == null and
-            .head.ref == "feat/PDJB-553-nft-latency-gates-and-harness-fixes" and
-            .head.sha == $sha and .head.repo.full_name == "communitiesuk/prsdb-webapp" and
-            .base.ref == "main" and .base.repo.full_name == "communitiesuk/prsdb-webapp"
-          ' >/dev/null; then
-            echo '::error::The exact feature-branch revision must belong to open PR 2575.'
-            exit 1
+          if [ "$GITHUB_REF" = 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing' ]; then
+            case "$GITHUB_EVENT_NAME:$GITHUB_REPOSITORY:$GITHUB_REF" in
+              workflow_dispatch:communitiesuk/prsdb-webapp:refs/heads/richmadetech-feat/PDJB-554-spike-load-testing) ;;
+              *) echo '::error::Unauthorised spike dispatch.'; exit 1 ;;
+            esac
+            case "$EXPECTED_SPIKE_PR_NUMBER" in
+              ''|0*|*[!0-9]*) echo '::error::A positive exact spike PR number is required.'; exit 1 ;;
+            esac
+            if ! gh api "repos/$GITHUB_REPOSITORY/pulls/$EXPECTED_SPIKE_PR_NUMBER" \
+              | jq -e --arg sha "$GITHUB_SHA" --arg expected_pr "$EXPECTED_SPIKE_PR_NUMBER" '
+              (.number | tostring) == $expected_pr and
+              .state == "open" and .merged == false and .merged_at == null and
+              .head.ref == "richmadetech-feat/PDJB-554-spike-load-testing" and
+              .head.sha == $sha and .head.repo.full_name == "communitiesuk/prsdb-webapp" and
+              .base.ref == "feat/PDJB-553-nft-latency-gates-and-harness-fixes" and
+              .base.sha == "95a7aa8c081d9c29dd921d410a348a7e21b45174" and
+              .base.repo.full_name == "communitiesuk/prsdb-webapp"
+            ' >/dev/null; then
+              echo '::error::The supplied spike PR must be open at this exact head and target the verified PDJB-553 branch.'
+              exit 1
+            fi
+            EXPECTED_APP_SHA=d90b9f2bdbc2ac47835bb08ccd38231bfc41eddd
+            export EXPECTED_APP_SHA
+            node scripts/performance-tests/nft-workload.mjs --spike-check
+          else
+            case "$GITHUB_EVENT_NAME:$GITHUB_REPOSITORY:$GITHUB_REF" in
+              workflow_dispatch:communitiesuk/prsdb-webapp:refs/heads/nft) exit 0 ;;
+              workflow_dispatch:communitiesuk/prsdb-webapp:refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes) ;;
+              *) echo '::error::Unauthorised performance dispatch.'; exit 1 ;;
+            esac
+            if ! gh api "repos/$GITHUB_REPOSITORY/pulls/2575" | jq -e --arg sha "$GITHUB_SHA" '
+              .state == "open" and .merged == false and .merged_at == null and
+              .head.ref == "feat/PDJB-553-nft-latency-gates-and-harness-fixes" and
+              .head.sha == $sha and .head.repo.full_name == "communitiesuk/prsdb-webapp" and
+              .base.ref == "main" and .base.repo.full_name == "communitiesuk/prsdb-webapp"
+            ' >/dev/null; then
+              echo '::error::The exact feature-branch revision must belong to open PR 2575.'
+              exit 1
+            fi
           fi
       - name: Validate the approved workload revision before AWS operations
+        if: github.ref != 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing'
         env:
           EXPECTED_APP_SHA: ${{ inputs.expected-app-sha }}
         run: node scripts/performance-tests/nft-workload.mjs --check
       - name: Compare NFT head with previous success
         id: changes
+        if: github.ref != 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing'
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE_READINESS: ${{ inputs.force == true || inputs.fail-smoke == true || inputs.fail-gatling == true || inputs.fail-seed-verification == true }}
         run: node scripts/performance-tests/nft-change-check.mjs
+      - name: Skip normal performance change tracking for spike dispatch
+        id: skip_spike
+        if: github.ref == 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing'
+        run: echo 'run=false' >> "$GITHUB_OUTPUT"
+
+  run-spike-tests:
+    name: Run guarded PDJB-554 spike lifecycle
+    needs: changes
+    if: >-
+      github.ref == 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing' &&
+      needs.changes.result == 'success' &&
+      needs.changes.outputs.run == 'false'
+    uses: ./.github/workflows/run-spike-tests.yml
+    with:
+      restore-task-definition: ${{ inputs.restore-task-definition }}
+      spike-pr-number: ${{ inputs.spike-pr-number }}
+    secrets: inherit
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      id-token: write
 
   compile-gatling:
     name: Compile Gatling while the database restores
