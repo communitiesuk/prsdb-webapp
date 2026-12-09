@@ -76,8 +76,8 @@ class DelegateToLettingAgentEmailService(
             invitationWithDeadlineEmailService.sendEmail(
                 lettingAgentEmail,
                 DelegateToLettingAgentInvitationWithDeadlineEmail(
-                    landlordName = landlordName,
                     propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                    propertyNumber = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                     invitationLink = invitationLink,
                     deadlineDate = deadlineDate,
                     singleLineAddress = propertyOwnership.address.singleLineAddress,

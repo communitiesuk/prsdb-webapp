@@ -67,6 +67,9 @@ const val ASSOCIATED_PARTY_PRIVACY_NOTICE_URL =
 
 const val LANDLORD_RESPONSIBILITIES_URL = "https://www.gov.uk/renting-out-a-property"
 
+const val LETTING_AGENT_PRIVACY_NOTICE_URL =
+    "https://www.gov.uk/government/publications/register-your-rental-property-letting-agent-privacy-notice"
+
 const val PROPERTY_FEE_GUIDANCE_URL =
     "https://www.gov.uk/guidance/register-your-rental-property-service-guidance-for-landlords#fee-for-the-service"
 

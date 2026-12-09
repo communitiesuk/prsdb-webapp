@@ -213,6 +213,7 @@ class DelegateToLettingAgentEmailServiceTests {
         val token = UUID.randomUUID()
         whenever(mockAbsoluteUrlProvider.buildLettingAgentPropertyDetailsUri(token))
             .thenReturn(URI("https://example.com/landlord/letting-agent/property-details/$token"))
+        val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
 
         emailService.sendDelegationEmailToLettingAgent(
             propertyOwnership,
@@ -225,7 +226,7 @@ class DelegateToLettingAgentEmailServiceTests {
         verify(mockInvitationWithDeadlineEmailService).sendEmail(
             eq(agentEmail),
             argThat<DelegateToLettingAgentInvitationWithDeadlineEmail> {
-                this.landlordName == "Wallis Smith" && this.deadlineDate == "13 June 2026" &&
+                this.propertyNumber == expectedPrn && this.deadlineDate == "13 June 2026" &&
                     this.invitationLink == "https://example.com/landlord/letting-agent/property-details/$token"
             },
         )

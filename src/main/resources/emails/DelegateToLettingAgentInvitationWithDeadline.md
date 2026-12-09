@@ -1,32 +1,39 @@
-((landlord name)) has given you access to provide details for a rental property’s registration:
+A landlord has added you as the letting agent or property manager for a rental property.
+
+You can now add details to its registration on GOV.UK.
+
+# Rental property
 
 ((property address))
 
-Provide details now by using this link:
+Rental property number: ((property number))
 
-((invitation link))
+# Provide details now
 
-Only share this link with colleagues who manage this property.
+You can provide details about this property’s:
 
-^ You have until ((deadline date)) to add any remaining details. This will keep the landlord’s property registered.
-
-# Why you’ve received this email
-
-Landlords must now register their rental properties on GOV.UK. A landlord has listed you as their letting agent and given you access to provide some of the details we need.
-
-Speak to the landlord if you were not expecting this.
-
-# Which details you can provide
-
-As a letting agent, you can provide details about the property’s:
-
-* license (if it has one)
+* licence (if it has one)
 * compliance certificates
 * current tenancy
 
-# Updating this registration in the future
+You can also keep these details up to date.
 
-We’ll ask you to create a password when you open this link. This password lets you keep using this link and update the property’s registration details in the future.
+To do this, use this access link:
+
+((invitation link))
+
+^ Add any missing details before ((deadline date)) to keep this landlord’s property registered.
+
+# How to use and share this link
+
+The first time you open this link, we’ll ask you to set a password. You’ll use this password every time you access the property’s registration.
+
+You can share the link and password with colleagues who also manage this property. Do this using a password manager for security.
+
+# Privacy policy
+
+Read about how we use data in [our letting agent privacy policy](((letting agent privacy notice url))).
 
 ---
-This is an automated email – do not reply.
+
+((footer))
