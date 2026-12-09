@@ -788,37 +788,43 @@ class PropertyOwnershipService(
         }
     }
 
+    // TODO PDJB-2006: Remove getNumberOfIncompleteCompliancesForLandlord when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
     fun getNumberOfIncompleteCompliancesForLandlord(landlord: Landlord): Int {
         val propertyOwnerships = retrieveAllActivePropertiesForLandlord(landlord)
         return propertyOwnerships.count { it.isOccupied && it.propertyCompliance == null }
     }
 
+    fun getNumberOfOutstandingActionsForLandlord(landlord: Landlord): Int = getAllOutstandingActionsForLandlord(landlord).size
+
     fun getOutstandingActionsForLandlord(
         landlord: Landlord,
         requestedPageIndex: Int,
     ): Page<OutstandingActionsDataModel> {
-        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled
-        val isGas14MonthExpiryEnabled = featureFlagManager.checkFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY)
-        // TODO PDJB-1679: Remove isEicIssueDateEnabled when the EIC_ISSUE_DATE flag is removed
-        val isEicIssueDateEnabled = featureFlagManager.checkFeature(EIC_ISSUE_DATE)
-        val allOutstandingActions =
-            retrieveAllActivePropertiesForLandlord(landlord)
-                .map { propertyOwnership ->
-                    val propertyCompliance = propertyOwnership.propertyCompliance
-                    OutstandingActionsDataModel.fromPropertyOwnership(
-                        propertyOwnership,
-                        eicIssueDate = propertyCompliance?.takeIf { isEicIssueDateEnabled }?.let(eicDateService::issueDateFrom),
-                        electricalSafetyExpiryDate =
-                            propertyCompliance?.let {
-                                PropertyComplianceService.getElectricalSafetyExpiryDate(it, eicDateService)
-                            },
-                        isGas14MonthExpiryEnabled = isGas14MonthExpiryEnabled,
-                    )
-                }.filter { it.shouldShowOnOutstandingActionsPage }
+        val allOutstandingActions = getAllOutstandingActionsForLandlord(landlord)
         val pageRequest = PageRequest.of(requestedPageIndex, MAX_ENTRIES_IN_OUTSTANDING_ACTIONS_PAGE)
         val fromIndex = pageRequest.offset.toInt().coerceAtMost(allOutstandingActions.size)
         val toIndex = (fromIndex + pageRequest.pageSize).coerceAtMost(allOutstandingActions.size)
         return PageImpl(allOutstandingActions.subList(fromIndex, toIndex), pageRequest, allOutstandingActions.size.toLong())
+    }
+
+    private fun getAllOutstandingActionsForLandlord(landlord: Landlord): List<OutstandingActionsDataModel> {
+        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled
+        val isGas14MonthExpiryEnabled = featureFlagManager.checkFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY)
+        // TODO PDJB-1679: Remove isEicIssueDateEnabled when the EIC_ISSUE_DATE flag is removed
+        val isEicIssueDateEnabled = featureFlagManager.checkFeature(EIC_ISSUE_DATE)
+        return retrieveAllActivePropertiesForLandlord(landlord)
+            .map { propertyOwnership ->
+                val propertyCompliance = propertyOwnership.propertyCompliance
+                OutstandingActionsDataModel.fromPropertyOwnership(
+                    propertyOwnership,
+                    eicIssueDate = propertyCompliance?.takeIf { isEicIssueDateEnabled }?.let(eicDateService::issueDateFrom),
+                    electricalSafetyExpiryDate =
+                        propertyCompliance?.let {
+                            PropertyComplianceService.getElectricalSafetyExpiryDate(it, eicDateService)
+                        },
+                    isGas14MonthExpiryEnabled = isGas14MonthExpiryEnabled,
+                )
+            }.filter { it.shouldShowOnOutstandingActionsPage }
     }
 
     fun doesLandlordHaveRegisteredProperties(landlord: Landlord): Boolean =
