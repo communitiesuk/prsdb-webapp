@@ -4,6 +4,18 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {journeyFixtures, uuidFor} from './nftJourneyFixtures.js';
 
+test('startup fixtures are reverified after the temporary task switch and before any load', async () => {
+  const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
+  const prepare = workflow.indexOf('      - name: Prepare environment\n');
+  const verify = workflow.indexOf('      - name: Verify initialized fixtures before load\n');
+  const load = workflow.indexOf('nft-gatling.mjs basicJourneys');
+  assert.ok(prepare > 0 && verify > prepare && load > verify);
+  const step = workflow.slice(verify).split('\n      - ')[0];
+  assert.match(step, /uses: \.\/\.github\/actions\/verify-nft-database/);
+  assert.match(step, /mode: initialized/);
+  assert.doesNotMatch(step, /continue-on-error/);
+});
+
 test('normal performance dispatch is restricted to the NFT branch and matching application revision', async () => {
   const {runInNewContext} = await import('node:vm');
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');

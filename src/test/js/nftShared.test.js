@@ -14,10 +14,12 @@ function nftTask() {
         {name: 'GOV_UK_PAY_MOCK_BASE_URL', value: 'https://old.example.test'},
         {name: 'EPC_REGISTER_CLIENT_ID', value: 'old-id'},
         {name: 'PERFORMANCE_TEST_INTERNAL_ACCESS_PUBLIC_ORIGIN', value: 'https://old.example.test'},
+        {name: 'SPRING_SQL_INIT_MODE', value: 'always'},
       ],
       secrets: [
         {name: 'EPC_REGISTER_CLIENT_SECRET', valueFrom: 'secret-reference'},
         {name: 'PERFORMANCE_TEST_INTERNAL_ACCESS_PUBLIC_ORIGIN', valueFrom: 'old-origin-reference'},
+        {name: 'SPRING_SQL_INIT_MODE', valueFrom: 'old-init-reference'},
       ],
     }],
   };
@@ -34,6 +36,10 @@ test('per-run app clone enables controlled payment, EPC and council mocks withou
   assert.equal(container.environment.find(value => value.name === 'SPRING_PROFILES_ACTIVE').value,
     'default, nft, redis-cluster,one-login-simulator,performance-test');
   assert.equal(env.SPRING_DATA_REDIS_CLUSTER_NODES, 'redis.example.test:6379');
+  assert.deepEqual(container.environment.filter(value => value.name === 'SPRING_SQL_INIT_MODE'),
+    [{name: 'SPRING_SQL_INIT_MODE', value: 'never'}],
+    'Scale-out tasks must not reinitialize fixtures or reset sequences during live writes');
+  assert.equal(container.secrets.some(value => value.name === 'SPRING_SQL_INIT_MODE'), false);
   assert.equal(env.GOV_UK_PAY_MOCK_BASE_URL, `${appOrigin}/local/gov-uk-pay`);
   assert.equal(env.EPC_REGISTER_CLIENT_ID, 'performance-test');
   assert.equal(env.EPC_REGISTER_CLIENT_SECRET, 'performance-test');

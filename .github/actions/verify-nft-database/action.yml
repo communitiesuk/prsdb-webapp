@@ -27,6 +27,7 @@ runs:
             export NFT_SEED_MIGRATION_RECEIPT="$RUNNER_TEMP/nft-seed-migrations-validated"
             rm -f -- "$NFT_SEED_MIGRATION_RECEIPT"
             ;;
+          initialized) check_option=--verify-initialized ;;
           cleanup) check_option=--cleanup-owned ;;
           qa) check_option=--verify-qa ;;
           fixtures) check_option=--export-saved-fixtures ;;

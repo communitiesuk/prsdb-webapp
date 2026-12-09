@@ -201,6 +201,13 @@ its recovery jobs restore the original app configuration, stop the simulator, re
 actual database writers, reset to the QA baseline, and verify app health and the QA fixtures. The recorded async worker
 revision and count are restored only after the reset, app recovery and QA verification succeed.
 
+Seed verification checks the required performance lookup addresses before the original NFT app starts; a second
+read-only audit verifies the required landlord, lookup rows and dataset integrity after the temporary task switch,
+before any load. Neither audit relies on startup SQL completing without errors.
+Temporary simulator/load-test app revisions set `SPRING_SQL_INIT_MODE=never`: startup fixtures have already been
+initialized, and rerunning their sequence resets during scale-out can collide with live writes. The original NFT
+task definition and QA recovery retain their existing initialization behaviour.
+
 Recovery jobs can be retried within the same workflow run. Their private S3 checkpoints are attempt-versioned;
 recovery selects the latest validated checkpoints belonging to that run rather than requiring the current attempt to
 have created them. The checkpoints retain the original task revisions and ownership information.
