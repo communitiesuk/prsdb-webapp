@@ -61,7 +61,6 @@ open class UploadCertificateFormModel : FormModel {
 
     fun isContentLengthValid() = name.isBlank() || !isFileTypeValid() || contentLength <= maxContentLength
 
-    // A metadata-only submission never uploads a file, so it can only be used to show the earlier validation errors
     fun isUploadSuccessfulOrInvalid() = !hasUploadFailed && !isUserSubmittedMetadataOnly
 
     companion object {
