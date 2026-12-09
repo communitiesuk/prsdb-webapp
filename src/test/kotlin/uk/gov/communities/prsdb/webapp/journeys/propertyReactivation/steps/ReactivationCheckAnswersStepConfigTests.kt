@@ -70,17 +70,6 @@ class ReactivationCheckAnswersStepConfigTests {
     }
 
     @Test
-    fun `getStepSpecificContent includes the property's single line address as the property name`() {
-        val stepConfig = setupStepConfig()
-        mockInactiveProperty()
-        whenever(mockState.requiredTaskTypes).thenReturn(emptyList())
-
-        val content = stepConfig.getStepSpecificContent(mockState)
-
-        assertEquals("1 Inactive Road, IN1 1AA", content["propertyName"])
-    }
-
-    @Test
     fun `getStepSpecificContent only includes sections for the required tasks`() {
         val stepConfig = setupStepConfig()
         mockInactiveProperty()

@@ -361,7 +361,8 @@ checkPropertyAnswers:
     heading: How your property is rented out
   jointLandlordsDetails:
     heading: Joint landlords
-    invitations: Invited joint landlords
+    invitations: Invitations
+    invitedJointLandlords: Invited joint landlords
     # TODO PDJB-2016: Remove jointLandlordInvitations when ASSOCIATED_PARTIES is removed
     jointLandlordInvitations: Joint landlord invitations
     areThereJointLandlords: Are there any joint landlords?
