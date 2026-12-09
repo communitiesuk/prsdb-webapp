@@ -207,12 +207,30 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         metricsPage.submitDateRange("1", "1", "2032", "31", "12", "2032")
 
         val reloadedPage = assertPageIs(page, MetricsPage::class)
-        assertThat(reloadedPage.metricsList.rowKey(23)).containsText("Number of successful payments by card type: Visa")
-        assertThat(reloadedPage.metricsList.rowValue(23)).hasText("3")
-        assertThat(reloadedPage.metricsList.rowKey(24)).containsText("Number of successful payments by card type: Mastercard")
-        assertThat(reloadedPage.metricsList.rowValue(24)).hasText("1")
-        assertThat(reloadedPage.metricsList.rowKey(30)).containsText("Number of successful payments by card type: UnionPay")
-        assertThat(reloadedPage.metricsList.rowValue(30)).hasText("0")
+        assertThat(reloadedPage.metricsList.rowKey(28)).containsText("Number of successful payments by card type: Visa")
+        assertThat(reloadedPage.metricsList.rowValue(28)).hasText("3")
+        assertThat(reloadedPage.metricsList.rowKey(29)).containsText("Number of successful payments by card type: Mastercard")
+        assertThat(reloadedPage.metricsList.rowValue(29)).hasText("1")
+        assertThat(reloadedPage.metricsList.rowKey(35)).containsText("Number of successful payments by card type: UnionPay")
+        assertThat(reloadedPage.metricsList.rowValue(35)).hasText("0")
+    }
+
+    @Test
+    fun `the 2033 cohort counts landlords by portfolio size and properties with an organisational landlord`(page: Page) {
+        val metricsPage = navigator.goToMetricsPage()
+
+        metricsPage.submitDateRange("1", "1", "2033", "31", "12", "2033")
+
+        val reloadedPage = assertPageIs(page, MetricsPage::class)
+        assertThat(reloadedPage.metricsList.rowValue(0)).hasText("2")
+        assertThat(reloadedPage.metricsList.rowValue(1)).hasText("2")
+        assertThat(reloadedPage.metricsList.rowValue(2)).hasText("14")
+        assertThat(reloadedPage.metricsList.rowValue(3)).hasText("0")
+        assertThat(reloadedPage.metricsList.rowValue(4)).hasText("1")
+        assertThat(reloadedPage.metricsList.rowValue(5)).hasText("3")
+        assertThat(reloadedPage.metricsList.rowValue(6)).hasText("1")
+        assertThat(reloadedPage.metricsList.rowValue(7)).hasText("1")
+        assertThat(reloadedPage.metricsList.rowValue(8)).hasText("1")
     }
 
     @Test
