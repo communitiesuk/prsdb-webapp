@@ -823,6 +823,7 @@ class JointLandlordInvitationServiceTests {
                 JointLandlordInvitationEmail(
                     senderName = "John Smith",
                     propertyAddress = "123 Test Street\nLondon\nSW1A 1AA\nEngland",
+                    singleLineAddress = "123 Test Street, London, SW1A 1AA",
                     invitationUri = invitationUri,
                 ),
             )
