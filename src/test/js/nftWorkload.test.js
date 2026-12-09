@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {selectSpikeWorkload, selectWorkload} from '../../../scripts/performance-tests/nft-workload.mjs';
+import {selectWorkload, spikeWorkloadFiles} from '../../../scripts/performance-tests/nft-workload.mjs';
 
 const workflowSha = 'a'.repeat(40);
 const appSha = 'd90b9f2bdbc2ac47835bb08ccd38231bfc41eddd';
@@ -57,71 +57,28 @@ test('historical selection fails closed for other revisions, refs, repositories,
     }));
 });
 
-test('spike workload uses the exact guarded PR sources with message resources from the verified deployed app', async () => {
-    const spikeContext = {
-        GITHUB_EVENT_NAME: 'workflow_dispatch',
-        GITHUB_REPOSITORY: 'communitiesuk/prsdb-webapp',
-        GITHUB_REF: 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing',
-        GITHUB_SHA: workflowSha,
-        EXPECTED_APP_SHA: appSha,
-    };
+const spikeContext = {...context, GITHUB_REF: 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing'};
+
+test('spike workload restores the proven workload then overlays only the spike sources from the workflow revision', async () => {
     const calls = [];
-    const result = await selectSpikeWorkload(spikeContext, async args => {
+    const result = await selectWorkload(spikeContext, async args => {
         calls.push(args);
         return `${workflowSha}\n`;
     });
-
-    assert.deepEqual(result, {workflowSha, workloadSha: workflowSha, appSha});
+    assert.deepEqual(result, {workflowSha, workloadSha: provenSha, spikeSourcesSha: workflowSha, appSha});
     assert.deepEqual(calls, [
         ['rev-parse', 'HEAD'],
-        ['fetch', '--no-tags', '--depth=1', 'origin', appSha],
-        ['restore', `--source=${appSha}`, '--worktree', '--', 'src/main/resources/messages'],
+        ['fetch', '--no-tags', '--depth=1', 'origin', provenSha],
+        ['restore', `--source=${provenSha}`, '--worktree', '--', 'src/gatling', 'src/main/resources/messages'],
+        ['restore', `--source=${workflowSha}`, '--worktree', '--', ...spikeWorkloadFiles],
+    ]);
+    assert.deepEqual(spikeWorkloadFiles.map(path => path.split('/').pop()), [
+        'BaselineLoadSimulation.kt', 'RampScheduleTests.kt', 'RegistrationFixture.kt', 'RegistrationFixtureTests.kt', 'SpikeLoadProfile.kt',
     ]);
 });
 
-test('spike workload accepts the registered Performance Tests reusable call without replacing spike sources', async () => {
-    const spikeContext = {
-        GITHUB_EVENT_NAME: 'workflow_call',
-        GITHUB_REPOSITORY: 'communitiesuk/prsdb-webapp',
-        GITHUB_REF: 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing',
-        GITHUB_SHA: workflowSha,
-        EXPECTED_APP_SHA: appSha,
-    };
-    const calls = [];
-    const result = await selectSpikeWorkload(spikeContext, async args => {
-        calls.push(args);
-        return `${workflowSha}\n`;
-    });
-
-    assert.deepEqual(result, {workflowSha, workloadSha: workflowSha, appSha});
-    assert.deepEqual(calls, [
-        ['rev-parse', 'HEAD'],
-        ['fetch', '--no-tags', '--depth=1', 'origin', appSha],
-        ['restore', `--source=${appSha}`, '--worktree', '--', 'src/main/resources/messages'],
-    ]);
-});
-
-test('spike workload rejects other app revisions and unapproved dispatch contexts', async () => {
-    const spikeContext = {
-        GITHUB_EVENT_NAME: 'workflow_dispatch',
-        GITHUB_REPOSITORY: 'communitiesuk/prsdb-webapp',
-        GITHUB_REF: 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing',
-        GITHUB_SHA: workflowSha,
-        EXPECTED_APP_SHA: appSha,
-    };
-    for (const override of [
-        {EXPECTED_APP_SHA: workflowSha},
-        {EXPECTED_APP_SHA: ''},
-        {GITHUB_REF: 'refs/heads/nft'},
-        {GITHUB_REF: 'refs/pull/42/merge'},
-        {GITHUB_REPOSITORY: 'someone/fork'},
-        {GITHUB_EVENT_NAME: 'push'},
-        {GITHUB_SHA: 'invalid'},
-    ]) {
-        await assert.rejects(selectSpikeWorkload({...spikeContext, ...override}, async () => workflowSha));
+test('spike workload fails closed unless it targets the deployed NFT app', async () => {
+    for (const override of [{EXPECTED_APP_SHA: ''}, {EXPECTED_APP_SHA: workflowSha}, {EXPECTED_APP_SHA: 'b'.repeat(40)}]) {
+        await assert.rejects(selectWorkload({...spikeContext, ...override}, async () => workflowSha));
     }
-    await assert.rejects(selectSpikeWorkload(spikeContext, async () => 'b'.repeat(40)));
-    await assert.rejects(selectSpikeWorkload(spikeContext, async () => {
-        throw new Error('git failed');
-    }));
 });

@@ -9,6 +9,20 @@ import kotlin.test.assertTrue
 
 class BaselineWorkflowTests {
     @Test
+    fun `spike phases supply a run-scoped linked registration subject prefix`() {
+        val workflow = Files.readString(Path.of(".github/workflows/run-performance-tests.yml"))
+        val linkedSubjectArgument =
+            workflow.lineSequence()
+                .map { it.trim().removeSuffix("\\").trim() }
+                .firstOrNull { it.startsWith("-Dgatling.spike.linkedRegistrationSubject=") }
+
+        assertEquals(
+            "-Dgatling.spike.linkedRegistrationSubject=\"urn:fdc:gov.uk:2026:PERF-SPIKE-LINKED-\${GITHUB_RUN_ID}-\${GITHUB_RUN_ATTEMPT}\"",
+            linkedSubjectArgument,
+        )
+    }
+
+    @Test
     fun `workflow ramp supplies all mandatory basic configuration`() {
         val workflow = Files.readString(Path.of(".github/workflows/run-performance-tests.yml"))
         val command =

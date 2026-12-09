@@ -30,6 +30,7 @@ const stages = [
   'jointAcceptanceJourneys',
   'offboardingJourneys',
 ];
+const spikeStages = ['spikeLoad', 'spikeRecovery'];
 
 async function setup(t, {gradleExitCode = 0, gradleDelayMs = 0} = {}) {
   const directory = await mkdtemp(join(process.env.RUNNER_TEMP || tmpdir(), 'nft-gatling-output-'));
@@ -159,7 +160,11 @@ test('all workflow Gatling launches use the fixed-stage output gate', async () =
     .map(match => match[1]);
   const directGradleLaunches = workflow.match(/^\s+\.\/gradlew gatlingRun --no-daemon --non-interactive/gm) ?? [];
 
+  const spikeLaunches = [...workflow.matchAll(/node scripts\/performance-tests\/nft-gatling\.mjs ([A-Za-z]+) -- \.\/gradlew gatlingRun --simulation /g)]
+    .map(match => match[1]);
+
   assert.deepEqual(launches, stages);
+  assert.deepEqual(spikeLaunches, spikeStages);
   assert.equal(directGradleLaunches.length, 0);
   const credentials = workflow.indexOf('- name: Refresh credentials for private recovery checkpoint');
   const publisher = workflow.indexOf('- name: Publish private Gatling diagnostics');
@@ -196,10 +201,12 @@ test('every workflow Gatling command runs through the gate without publishing ca
       index++;
       command = `${command.slice(0, -1)} ${lines[index].trim()}`;
     }
-    commands.push(command.replace('node scripts/performance-tests/nft-gatling.mjs', `node "${helperPath}"`));
+    commands.push(command.replace('node scripts/performance-tests/nft-gatling.mjs', `node "${helperPath}"`)
+      .replace(/\$\{\{[^}]*}}/g, '1'));
   }
 
-  assert.equal(commands.length, stages.length);
+  const launched = stages.length + spikeStages.length;
+  assert.equal(commands.length, launched);
   for (const command of commands) {
     const result = spawnSync('/bin/bash', ['-c', command], {
       cwd: state.directory,
@@ -209,14 +216,14 @@ test('every workflow Gatling command runs through the gate without publishing ca
     assert.equal(result.status, 0);
     assert.doesNotMatch(result.stdout + result.stderr, /PRIVATE_|private-token|private-body|private-cookie|private\.test/);
   }
-  assert.equal((await readFile(state.gradleArgs, 'utf8')).trim().split('\n').length, stages.length);
+  assert.equal((await readFile(state.gradleArgs, 'utf8')).trim().split('\n').length, launched);
   const localFiles = await privateObjects({...state, privateDirectory: join(state.runnerTemp, 'nft-gatling-diagnostics', '123-2')});
-  assert.equal(localFiles.length, stages.length * 2);
+  assert.equal(localFiles.length, launched * 2);
   const published = publishHelper(state);
   assert.equal(published.status, 0);
   assert.doesNotMatch(published.stdout + published.stderr, /PRIVATE_|private-token|private-body|private-cookie|private\.test/);
-  assert.match(published.stdout, /NFT_GATLING_DIAGNOSTICS status=complete elapsed_seconds=\d+ uploaded_file_count=39 exit_code=0 report_archive_status=complete/);
-  assert.equal((await privateObjects(state)).length, stages.length * 2);
+  assert.match(published.stdout, new RegExp(`NFT_GATLING_DIAGNOSTICS status=complete elapsed_seconds=\\d+ uploaded_file_count=${launched * 2 + 1} exit_code=0 report_archive_status=complete`));
+  assert.equal((await privateObjects(state)).length, launched * 2);
 });
 
 test('successful launch keeps canaries private and publishes only fixed progress', async t => {
