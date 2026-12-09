@@ -15,7 +15,7 @@ on:
       spike-pr-number:
         description: Exact open spike PR number
         required: true
-        type: number
+        type: string
       restore-task-definition:
         description: Optional exact active restore worker revision (otherwise discover the active managed revision)
         type: string
