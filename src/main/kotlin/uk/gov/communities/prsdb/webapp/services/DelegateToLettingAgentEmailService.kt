@@ -65,7 +65,6 @@ class DelegateToLettingAgentEmailService(
 
     fun sendDelegationEmailToLettingAgent(
         propertyOwnership: PropertyOwnership,
-        landlordName: String,
         lettingAgentEmail: String,
         deadlineDate: String? = null,
         invitationToken: UUID,
@@ -77,7 +76,10 @@ class DelegateToLettingAgentEmailService(
                 lettingAgentEmail,
                 DelegateToLettingAgentInvitationWithDeadlineEmail(
                     propertyAddress = propertyOwnership.address.toMultiLineAddress(),
-                    propertyNumber = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+                    registrationNumber =
+                        RegistrationNumberDataModel.fromRegistrationNumber(
+                            propertyOwnership.registrationNumber,
+                        ).toString(),
                     invitationLink = invitationLink,
                     deadlineDate = deadlineDate,
                     singleLineAddress = propertyOwnership.address.singleLineAddress,
@@ -88,7 +90,10 @@ class DelegateToLettingAgentEmailService(
                 lettingAgentEmail,
                 DelegateToLettingAgentInvitationEmail(
                     propertyAddress = propertyOwnership.address.toMultiLineAddress(),
-                    propertyNumber = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+                    registrationNumber =
+                        RegistrationNumberDataModel.fromRegistrationNumber(
+                            propertyOwnership.registrationNumber,
+                        ).toString(),
                     invitationLink = invitationLink,
                     singleLineAddress = propertyOwnership.address.singleLineAddress,
                 ),

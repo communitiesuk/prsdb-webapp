@@ -613,7 +613,7 @@ class EmailTemplateModelsTests {
                 EmailTemplateTestData(
                     DelegateToLettingAgentInvitationEmail(
                         propertyAddress = "11 Street\nTown\nPostcode",
-                        propertyNumber = "P-CCCC-CCCC",
+                        registrationNumber = "P-CCCC-CCCC",
                         invitationLink = "https://example.com/start/abc123",
                         singleLineAddress = "11 Street, Town, Postcode",
                     ),
@@ -622,7 +622,7 @@ class EmailTemplateModelsTests {
                 EmailTemplateTestData(
                     DelegateToLettingAgentInvitationWithDeadlineEmail(
                         propertyAddress = "11 Street\nTown\nPostcode",
-                        propertyNumber = "P-CCCC-CCCC",
+                        registrationNumber = "P-CCCC-CCCC",
                         invitationLink = "https://example.com/start/abc123",
                         deadlineDate = "13 June 2026",
                         singleLineAddress = "11 Street, Town, Postcode",

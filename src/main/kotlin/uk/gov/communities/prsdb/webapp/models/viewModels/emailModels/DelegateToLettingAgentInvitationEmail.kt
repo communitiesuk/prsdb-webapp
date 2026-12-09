@@ -4,12 +4,12 @@ import uk.gov.communities.prsdb.webapp.constants.LETTING_AGENT_PRIVACY_NOTICE_UR
 
 data class DelegateToLettingAgentInvitationEmail(
     val propertyAddress: String,
-    val propertyNumber: String,
+    val registrationNumber: String,
     val invitationLink: String,
     val singleLineAddress: String,
 ) : EmailTemplateModel {
     private val propertyAddressKey = "property address"
-    private val propertyNumberKey = "property number"
+    private val registrationNumberKey = "registration number"
     private val invitationLinkKey = "invitation link"
     private val singleLineAddressKey = "single line address"
     private val footerKey = "footer"
@@ -20,7 +20,7 @@ data class DelegateToLettingAgentInvitationEmail(
     override fun toHashMap(): HashMap<String, String> =
         hashMapOf(
             propertyAddressKey to propertyAddress,
-            propertyNumberKey to propertyNumber,
+            registrationNumberKey to registrationNumber,
             invitationLinkKey to invitationLink,
             singleLineAddressKey to singleLineAddress,
             footerKey to GET_HELP_EMAIL_FOOTER,

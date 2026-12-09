@@ -6,7 +6,7 @@ You can now add details to its registration on GOV.UK.
 
 ((property address))
 
-Rental property number: ((property number))
+Rental property number: ((registration number))
 
 # Provide details now
 
