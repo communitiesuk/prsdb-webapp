@@ -412,6 +412,33 @@ separate, future work (PDJB-430).
 If you need to instead log in as an org landlord to see their dashboard & other views locally, run the `local-org-landlord`
 run config or enable the `local-org-landlord` profile. You may need to log out & log in again after enabling this.
 
+### GOV.UK Pay
+
+When you start the app using the `local` run configuration, payments go to a mock GOV.UK Pay in this app
+(`MockGovUkPayController`). Its mock card page skips card entry and sends you straight back to the service, so you
+won't be asked for card details.
+
+#### Using the GOV.UK Pay test account
+
+To see GOV.UK Pay's real card details page, add these lines to your `.env` file and restart the app:
+
+```
+GOVUKPAY_BASEURL="https://publicapi.payments.service.gov.uk"
+GOVUKPAY_APIKEY=<GOV.UK Pay test API key from Keeper>
+```
+
+These override `gov-uk-pay.base-url` and `gov-uk-pay.api-key` in `application-local.yml`. Use one of
+[GOV.UK Pay's test card numbers](https://docs.payments.service.gov.uk/testing_govuk_pay/#use-mock-card-numbers),
+e.g. `4444333322221111`, with any future expiry date and any CVC.
+
+While the app is using the test account:
+
+- the payments seeded by `data-local.sql` only exist in the mock, so checking their status will fail
+- the system operator (MOTO) payment journey sends card details to the same base URL, so it also needs
+  `GOVUKPAY_MOTOAPIKEY` set to a test MOTO API key
+
+Remove the lines from `.env` and restart the app to go back to the mock.
+
 ### Connecting to AWS
 
 When the service runs in AWS it has the profile of the ECS service it is running on.
