@@ -207,13 +207,17 @@ class EmailTemplateModelsTests {
                     "/emails/VirusScanUnsuccessful.md",
                 ),
                 EmailTemplateTestData(
-                    PropertyUpdateConfirmation(
-                        "1 Street Name, Town, AB1 2CD",
-                        "P-XXXX-XXXX",
-                        listOf("Thing you changed"),
-                        URI("dashboardUrl"),
+                    PropertyUpdateNotificationEmail(
+                        recipientName = "Lois",
+                        singleLineAddress = "Flat 1, 11 Elm Street, London, NW1 1AA",
+                        propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
+                        prn = "P-XXXX-YYYY",
+                        updater = PropertyUpdateNotificationEmail.LETTING_AGENT,
+                        updatedBullets = listOf("The ownership type"),
+                        propertyRecordUrl = "https://example.com/property/1",
+                        updaterIsLettingAgent = true,
                     ),
-                    "/emails/PropertyUpdateConfirmation.md",
+                    "/emails/PropertyUpdateNotification.md",
                 ),
                 EmailTemplateTestData(
                     IndividualLandlordUpdateConfirmation("L-XXXX-XXXX", URI("dashboardUrl"), "Thing you changed"),
@@ -400,15 +404,6 @@ class EmailTemplateModelsTests {
                         propertyRecordUrl = "https://example.com/property",
                     ),
                     "/emails/JointLandlordInvitationAcceptedOtherLandlord.md",
-                ),
-                EmailTemplateTestData(
-                    JointLandlordPropertyUpdateNotificationEmail(
-                        recipientName = "Lois",
-                        propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
-                        updatedBullets = listOf("The ownership type"),
-                        propertyRecordUrl = "https://example.com/property",
-                    ),
-                    "/emails/JointLandlordPropertyUpdateNotification.md",
                 ),
                 EmailTemplateTestData(
                     SwitchToIndividualConfirmationEmail(
@@ -606,16 +601,6 @@ class EmailTemplateModelsTests {
                         singleLineAddress = "11 Street, Town, Postcode",
                     ),
                     "/emails/DelegateToLettingAgentInvitationWithDeadline.md",
-                ),
-                EmailTemplateTestData(
-                    LettingAgentPropertyUpdateNotificationEmail(
-                        recipientName = "James Smithson",
-                        propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
-                        registrationNumber = "P-XXXX-YYYY",
-                        updatedBullets = listOf("The licensing information"),
-                        propertyRecordUrl = "https://example.com/property/1",
-                    ),
-                    "/emails/LettingAgentPropertyUpdateNotification.md",
                 ),
                 EmailTemplateTestData(
                     LettingAgentComplianceUpdateNotificationEmail(

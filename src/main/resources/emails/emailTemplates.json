@@ -94,9 +94,9 @@
   {
     "test_id": "35f2b441-8d8c-4d36-bdaf-a9f9a4aa339f",
     "prod_id": "346998d7-6be1-4679-8b22-39fc5309bb8a",
-    "enumName": "PROPERTY_UPDATE_CONFIRMATION",
-    "subject": "You have updated a rental property registration",
-    "bodyLocation": "/emails/PropertyUpdateConfirmation.md"
+    "enumName": "PROPERTY_UPDATE_NOTIFICATION_EMAIL",
+    "subject": "An update was made to ((single line address))",
+    "bodyLocation": "/emails/PropertyUpdateNotification.md"
   },
   {
     "test_id": "f808f0c9-b7c0-48c5-b9a7-f289e999ccd0",
@@ -252,13 +252,6 @@
     "enumName": "JOINT_LANDLORD_INVITATION_ACCEPTED_OTHER_LANDLORD_EMAIL",
     "subject": "((invitee name)) has accepted their invitation to be a landlord for a property",
     "bodyLocation": "/emails/JointLandlordInvitationAcceptedOtherLandlord.md"
-  },
-  {
-    "test_id": "77de82a1-97c7-41f5-beb9-913c1a8aa9fa",
-    "prod_id": "5544d8c3-5479-4d2a-8d72-700fde69af47",
-    "enumName": "JOINT_LANDLORD_PROPERTY_UPDATE_NOTIFICATION_EMAIL",
-    "subject": "A joint landlord made an update to a property record",
-    "bodyLocation": "/emails/JointLandlordPropertyUpdateNotification.md"
   },
   {
     "test_id": "4f8e73b9-1ba6-40ff-a3fe-6e994e06af13",
@@ -420,13 +413,6 @@
     "enumName": "DELEGATE_TO_LETTING_AGENT_INVITATION_WITH_DEADLINE_EMAIL",
     "subject": "You can provide details for ((single line address))",
     "bodyLocation": "/emails/DelegateToLettingAgentInvitationWithDeadline.md"
-  },
-  {
-    "test_id": "eadf7eaa-e7c0-4248-8346-1eda09044d80",
-    "prod_id": "11bb66e7-f171-4981-b699-c8e7d6805406",
-    "enumName": "LETTING_AGENT_PROPERTY_UPDATE_NOTIFICATION_EMAIL",
-    "subject": "Your letting agent or property manager made an update to a property record",
-    "bodyLocation": "/emails/LettingAgentPropertyUpdateNotification.md"
   },
   {
     "test_id": "326a1f07-d521-4dd0-b11a-d435a2e7668c",
