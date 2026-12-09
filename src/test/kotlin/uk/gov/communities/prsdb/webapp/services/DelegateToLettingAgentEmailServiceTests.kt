@@ -12,6 +12,7 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationJointLandlordNotificationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationLandlordConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationLettingAgentNotificationEmail
@@ -105,10 +106,11 @@ class DelegateToLettingAgentEmailServiceTests {
 
         emailService.sendDelegationEmailToLandlords(propertyOwnershipId, agentEmail)
 
+        val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
         verify(mockConfirmationEmailService).sendEmail(
             eq("current-user@example.com"),
             argThat<DelegateToLettingAgentConfirmationEmail> {
-                this.recipientName == "Current User" && this.lettingAgentEmail == agentEmail
+                this.recipientName == "Current User" && this.lettingAgentEmail == agentEmail && this.prn == expectedPrn
             },
         )
     }
@@ -275,6 +277,10 @@ class DelegateToLettingAgentEmailServiceTests {
         assertEquals(agentEmail, captor.firstValue.lettingAgentEmail)
         assertEquals(propertyOwnership.address.toMultiLineAddress(), captor.firstValue.propertyAddress)
         assertEquals("https://example.com/property/5", captor.firstValue.propertyRecordUrl)
+        assertEquals(
+            RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+            captor.firstValue.prn,
+        )
     }
 
     @Test

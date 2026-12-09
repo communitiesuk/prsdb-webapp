@@ -34,6 +34,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryCa
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import uk.gov.communities.prsdb.webapp.services.LandlordRegistrationService
 import uk.gov.communities.prsdb.webapp.services.SecurityContextService
+import uk.gov.communities.prsdb.webapp.services.UserRolesService
 
 // This mirrors AssistedLandlordRegistrationCyaStepConfig and must be kept in sync with it.
 @JourneyFrameworkComponent
@@ -42,6 +43,7 @@ class LandlordRegistrationCyaStepConfig(
     private val securityContextService: SecurityContextService,
     private val messageSource: MessageSource,
     private val orgCompaniesHouseDetailsHelper: OrgCompaniesHouseDetailsHelper,
+    private val userRolesService: UserRolesService,
 ) : AbstractCheckYourAnswersStepConfig<LandlordRegistrationState>() {
     override fun chooseTemplate(state: LandlordRegistrationState) =
         if (isOrgLandlord(state)) {
@@ -56,6 +58,10 @@ class LandlordRegistrationCyaStepConfig(
         } else {
             getIndividualStepContent(state)
         }
+
+    // We don't check if the user is already registered for assisted registration, as that always makes a new user account
+    override fun beforeAttemptingToReachStep(state: LandlordRegistrationState): Boolean =
+        !userRolesService.getUserHasLandlordRole(getCurrentUserId())
 
     override fun afterStepDataIsAdded(state: LandlordRegistrationState) {
         if (isOrgLandlord(state)) {
@@ -84,7 +90,7 @@ class LandlordRegistrationCyaStepConfig(
                 }
 
             landlordRegistrationService.registerOrganisationLandlord(
-                baseUserId = SecurityContextHolder.getContext().authentication!!.name,
+                baseUserId = getCurrentUserId(),
                 organisationTypes = organisationTypes,
                 organisationHasCompanyNumber = hasCompanyNumber,
                 orgIsRegisteredCharity = isRegisteredCharity,
@@ -144,7 +150,7 @@ class LandlordRegistrationCyaStepConfig(
             )
         } else {
             landlordRegistrationService.registerIndividualLandlord(
-                baseUserId = SecurityContextHolder.getContext().authentication!!.name,
+                baseUserId = getCurrentUserId(),
                 name = state.identityTask.getName(),
                 email =
                     state.emailStep.formModel
@@ -176,6 +182,8 @@ class LandlordRegistrationCyaStepConfig(
     ): Destination = defaultDestination
 
     private fun isOrgLandlord(state: LandlordRegistrationState): Boolean = state.landlordTypeStep.outcome == LandlordTypeMode.ORGANISATION
+
+    private fun getCurrentUserId(): String = SecurityContextHolder.getContext().authentication!!.name
 
     // Individual landlord content
     private fun getIndividualStepContent(state: LandlordRegistrationState): Map<String, Any?> =

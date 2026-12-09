@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.services
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationJointLandlordNotificationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationLandlordConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationLettingAgentNotificationEmail
@@ -41,6 +42,7 @@ class DelegateToLettingAgentEmailService(
                 DelegateToLettingAgentConfirmationEmail(
                     recipientName = currentUser.name,
                     propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                     lettingAgentEmail = invitedLettingAgentEmail,
                     propertyRecordUrl = propertyRecordUrl,
                 ),
@@ -101,6 +103,7 @@ class DelegateToLettingAgentEmailService(
         val actingLandlord = userToLandlordService.getCurrentLandlordForUser()
         val currentUser = currentUserService.getRegisteredUserDetails()
         val propertyAddress = propertyOwnership.address.toMultiLineAddress()
+        val prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
         val propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString()
 
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
@@ -110,6 +113,7 @@ class DelegateToLettingAgentEmailService(
                 CancelDelegationLandlordConfirmationEmail(
                     landlordName = currentUser.name,
                     propertyAddress = propertyAddress,
+                    prn = prn,
                     lettingAgentEmail = lettingAgentEmail,
                     propertyRecordUrl = propertyRecordUrl,
                 ),
