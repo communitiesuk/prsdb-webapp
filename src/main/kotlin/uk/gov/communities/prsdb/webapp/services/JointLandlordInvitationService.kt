@@ -118,6 +118,7 @@ class JointLandlordInvitationService(
             JointLandlordInvitationEmail(
                 senderName = invitation.invitingLandlordName,
                 propertyAddress = invitation.registeredOwnership.address.toMultiLineAddress(),
+                singleLineAddress = invitation.registeredOwnership.address.singleLineAddress,
                 invitationUri = absoluteUrlProvider.buildJointLandlordInvitationUri(invitation.token.toString()),
             ),
         )
@@ -208,6 +209,7 @@ class JointLandlordInvitationService(
             JointLandlordInvitationEmail(
                 senderName = invitingLandlord.name,
                 propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                singleLineAddress = propertyOwnership.address.singleLineAddress,
                 invitationUri = invitationUri,
             ),
         )

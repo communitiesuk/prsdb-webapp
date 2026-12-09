@@ -326,7 +326,7 @@ class JointLandlordInvitationServiceTests {
         }
 
         @Test
-        fun `sendInvitationEmails includes correct sender name and property address in email`() {
+        fun `sendInvitationEmails includes correct sender name, property address and single line address in email`() {
             val jointLandlordEmails = listOf("landlord1@example.com")
             val landlord = MockLandlordData.createIndividualLandlord(name = "John Smith")
             val address = MockLandlordData.createAddress(singleLineAddress = "123 Test Street, London, SW1A 1AA")
@@ -348,6 +348,7 @@ class JointLandlordInvitationServiceTests {
 
             assertEquals("John Smith", emailModelCaptor.firstValue.senderName)
             assertEquals("123 Test Street\nLondon\nSW1A 1AA\nEngland", emailModelCaptor.firstValue.propertyAddress)
+            assertEquals("123 Test Street, London, SW1A 1AA", emailModelCaptor.firstValue.singleLineAddress)
             assertEquals(mockUri, emailModelCaptor.firstValue.invitationUri)
         }
 
@@ -823,6 +824,7 @@ class JointLandlordInvitationServiceTests {
                 JointLandlordInvitationEmail(
                     senderName = "John Smith",
                     propertyAddress = "123 Test Street\nLondon\nSW1A 1AA\nEngland",
+                    singleLineAddress = "123 Test Street, London, SW1A 1AA",
                     invitationUri = invitationUri,
                 ),
             )
