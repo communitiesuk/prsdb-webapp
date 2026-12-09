@@ -224,6 +224,16 @@ at the dispatched revision. The check fails closed if GitHub cannot verify the P
 it disables future branch dispatches but does not stop a run that already passed the check. The
 temporary allowance remains in the workflow code until explicitly removed.
 
+For the approved rerun against deployed app `d90b9f2bdbc2ac47835bb08ccd38231bfc41eddd`,
+that temporary PR-branch path selects `src/gatling` and its `src/main/resources/messages`
+dependency from immutable proven workload `94c1786b890625061e1e46e78c571cdd1942356b` on both
+ephemeral compile and load runners. All application code, dependencies, build configuration,
+migrations and orchestration remain at the dispatched workflow revision. Normal NFT/current-main
+runs keep current sources; other differing-SHA combinations fail before AWS operations.
+The compile artifact's `nft-workload.json` and job summaries distinguish workflow SHA,
+workload-source SHA and expected application SHA. This does not deploy or rewind a branch.
+The compatibility app-SHA variable below must contain the new workflow/reset SHA, not `d90b9f2b`.
+
 Before correctness and load stages, `start-async` clones the original worker task, retaining its roles
 and NFT destinations, enables the email and scan-result worker profiles and pins the running candidate app's
 image digest. It does not activate the web server or One Login simulator profile. The gate checks queue identity,

@@ -85,6 +85,26 @@ test('combined workflow requires paid and council exports and preserves full-run
   assert.ok(!markerCondition.includes("== 'skipped'"));
 });
 
+test('workload selection is validated before restore and applied on both compile and load runners', async () => {
+  const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
+  const job = name => workflow.split(`\n  ${name}:\n`)[1].split(/\n  [a-z][a-z-]+:/)[0];
+  assert.ok(job('changes').indexOf('Authorise performance dispatch') < job('changes').indexOf('nft-workload.mjs --check'));
+  assert.ok(job('changes').indexOf('nft-workload.mjs --check') < job('changes').indexOf('id: changes'));
+  for (const [name, next] of [
+    ['compile-gatling', './gradlew gatlingClasses'],
+    ['performance-tests', 'actions/download-artifact@'],
+  ]) {
+    const source = job(name);
+    assert.match(source, /EXPECTED_APP_SHA: \$\{\{ inputs.expected-app-sha }}/);
+    assert.ok(source.indexOf('run: node scripts/performance-tests/nft-workload.mjs\n') < source.indexOf(next));
+    assert.doesNotMatch(source.split('Select the application-matched workload')[1].split('\n      - ')[0], /continue-on-error/);
+  }
+  assert.match(job('compile-gatling'), /build\/nft-workload\.json/);
+  assert.match(job('restore-dataset'), /needs: changes/);
+  const deploy = await readFile(new URL('../../../.github/workflows/build-and-deploy-nft.yml', import.meta.url), 'utf8');
+  assert.doesNotMatch(deploy, /feat\/PDJB-553|workflow_dispatch/);
+});
+
 test('concurrent preparation precedes ramp and correctness journeys use fresh exports', async () => {
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
   const position = name => {

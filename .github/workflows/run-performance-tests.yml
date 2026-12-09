@@ -77,6 +77,10 @@ jobs:
             echo '::error::The exact feature-branch revision must belong to open PR 2575.'
             exit 1
           fi
+      - name: Validate the approved workload revision before AWS operations
+        env:
+          EXPECTED_APP_SHA: ${{ inputs.expected-app-sha }}
+        run: node scripts/performance-tests/nft-workload.mjs --check
       - name: Compare NFT head with previous success
         id: changes
         env:
@@ -102,7 +106,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Compile the exact workflow revision
+      - name: Select the application-matched workload and message resources
+        env:
+          EXPECTED_APP_SHA: ${{ inputs.expected-app-sha }}
+        run: node scripts/performance-tests/nft-workload.mjs
+      - name: Compile the selected workload against the workflow application code
         run: ./gradlew gatlingClasses --no-daemon --console=plain
       - uses: actions/upload-artifact@v7
         with:
@@ -111,6 +119,7 @@ jobs:
           path: |
             build/classes/
             build/resources/
+            build/nft-workload.json
           if-no-files-found: error
           retention-days: 7
 
@@ -263,6 +272,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Select the application-matched workload and message resources
+        env:
+          EXPECTED_APP_SHA: ${{ inputs.expected-app-sha }}
+        run: node scripts/performance-tests/nft-workload.mjs
       - uses: actions/download-artifact@v8
         with:
           name: gatling-classes-${{ github.run_id }}
