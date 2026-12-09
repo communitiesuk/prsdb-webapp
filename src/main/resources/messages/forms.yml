@@ -332,7 +332,7 @@ numberOfBedrooms:
     two: living rooms or other rooms that have been converted into a bedroom
   label: How many bedrooms does this property have?
 checkPropertyAnswers:
-  headingPrefix: 'Check your answers for:'
+  heading: Check this property’s registration details
   warning: Do not provide any false or misleading information. By submitting this information, you confirm it’s accurate to the best of your knowledge.
   aboutYourProperty:
     heading: About your property
@@ -344,7 +344,7 @@ checkPropertyAnswers:
   ownershipAndLandlords:
     heading: Ownership and landlords
   peopleResponsibleForThisProperty:
-    heading: People responsible for this property
+    heading: People responsible
     otherPeopleInOwnershipChain:
       heading: Other people in the property’s ownership chain
     propertyManager:
@@ -354,17 +354,18 @@ checkPropertyAnswers:
     emailAddress: Email address
     postalAddress: Postal address
   occupancy:
-    heading: Tell us if your property’s occupied
+    heading: Tell us if this property is occupied
     question: Is this property occupied by tenants?
   rentedOut:
-    heading: How your property’s rented out
+    heading: How your property is rented out
   jointLandlordsDetails:
     heading: Joint landlords
     invitations: Invitations
+    invitedJointLandlords: Invited joint landlords
     # TODO PDJB-2016: Remove jointLandlordInvitations when ASSOCIATED_PARTIES is removed
     jointLandlordInvitations: Joint landlord invitations
-    areThereJointLandlords: Are there any other landlords for this property?
-    noJointLandlords: No, I am the only landlord for this property
+    areThereJointLandlords: Are there any joint landlords?
+    noJointLandlords: 'No'
   lettingAgentDelegation:
     heading: How your property’s rented out
     subheading: Who will provide these details

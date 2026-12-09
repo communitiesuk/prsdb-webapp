@@ -31,7 +31,7 @@ class LicensingDetailsHelperTests {
 
         // Assert
         summaryList.single().let { row ->
-            assertEquals("propertyDetails.propertyRecord.licensingInformation.licensingType", row.fieldHeading)
+            assertEquals("licensing.checkAnswers.licenceType", row.fieldHeading)
             assertEquals(LicensingType.NO_LICENSING, row.fieldValue)
             assertEquals(
                 listOf(SummaryListRowActionsViewModel("forms.links.change", "licensing-type?journeyId=$childJourneyId")),
@@ -53,7 +53,7 @@ class LicensingDetailsHelperTests {
         assertEquals(2, summaryList.size)
 
         summaryList[0].let { row ->
-            assertEquals("propertyDetails.propertyRecord.licensingInformation.licensingType", row.fieldHeading)
+            assertEquals("licensing.checkAnswers.licenceType", row.fieldHeading)
             assertEquals(LicensingType.HMO_MANDATORY_LICENCE, row.fieldValue)
             assertEquals(
                 listOf(SummaryListRowActionsViewModel("forms.links.change", "licensing-type?journeyId=$childJourneyId")),
@@ -62,7 +62,7 @@ class LicensingDetailsHelperTests {
         }
 
         summaryList[1].let { row ->
-            assertEquals("propertyDetails.propertyRecord.licensingInformation.licensingNumber", row.fieldHeading)
+            assertEquals("licensing.checkAnswers.licenceNumber", row.fieldHeading)
             assertEquals(licenceNumber, row.fieldValue)
             assertEquals(
                 listOf(SummaryListRowActionsViewModel("forms.links.change", "licence-number?journeyId=$childJourneyId")),
