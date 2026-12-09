@@ -213,7 +213,7 @@ download the private report. Do not attach checkpoints, raw logs or reports to p
 requests or artifacts. Raw Gatling logs are captured in mode-0600 runner-temporary files; private
 upload failure fails the job.
 
-### Scan-result worker gate
+### Email and scan-result worker gate
 
 The workflow records the original async task revision and desired count, including zero, and requires
 an active baseline revision. It stops actual worker tasks during database replacement. A nonempty or
@@ -225,10 +225,21 @@ it disables future branch dispatches but does not stop a run that already passed
 temporary allowance remains in the workflow code until explicitly removed.
 
 Before correctness and load stages, `start-async` clones the original worker task, retaining its roles
-and NFT destinations, enables only the scan-result worker profile and pins the running candidate app's
-image digest. It does not activate the web server or email consumer. The gate checks queue identity,
+and NFT destinations, enables the email and scan-result worker profiles and pins the running candidate app's
+image digest. It does not activate the web server or One Login simulator profile. The gate checks queue identity,
 ECS rollout and the actual worker task and image. These checks do not prove the real listener or
 scanning path works: an approved live upload canary remains necessary.
+
+The worker inherits its Notify secret reference unchanged. Before starting it for performance tests,
+verify authoritatively that the actual inherited credential is a Notify TEST key, which prevents real
+deliveries. A key's name, secret metadata or `EMAILNOTIFICATIONS_USE_PRODUCTION_NOTIFY=false` is not
+sufficient evidence: the deployed listener can resend allowlist rejections to a real fallback address.
+If TEST key type cannot be verified, do not start the worker or dispatch a run.
+
+The successful normal-load runs at `94c1786b890625061e1e46e78c571cdd1942356b` used a scan-only clone;
+they do not demonstrate concurrent email consumption. A subsequent approved load run must record email
+queue arrivals and deletions, depth and oldest-message age, DLQ depth and errors, worker health and CPU,
+and application/database effects. Record monitoring gaps rather than treating missing samples as zero.
 
 Candidate ownership and partial failures are retained in the private worker checkpoint. Cleanup drains
 and stops candidate tasks, restores the baseline revision at zero, and retires only an unreferenced
