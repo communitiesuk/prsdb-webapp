@@ -16,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.UploadCertificateFormModel
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
 import uk.gov.communities.prsdb.webapp.services.UploadService
+import uk.gov.communities.prsdb.webapp.services.UploadedFileIdService
 import java.nio.file.InvalidPathException
 
 @PrsdbWebService
@@ -23,6 +24,7 @@ class CertificateUploadHelper(
     private val fileUploadCookieService: FileUploadCookieService,
     private val uploadService: UploadService,
     private val validator: Validator,
+    private val uploadedFileIdService: UploadedFileIdService,
 ) {
     fun uploadFileAndReturnFormModel(
         uploadFileObjectKey: String,
@@ -55,22 +57,18 @@ class CertificateUploadHelper(
             } else {
                 null
             }
+        uploadedFileIdService.recordUploadedFileId(fileUploadId)
 
         fileInputIterator.discardRemainingFields()
 
-        return UploadCertificateFormModel
-            .fromUploadedFile(
-                file,
-                request.contentLengthLong,
-                fileUploadId,
-            ).toPageData()
+        return UploadCertificateFormModel.fromUploadedFile(file, request.contentLengthLong).toPageData()
     }
 
     private fun isFileValid(
         file: FileItemInput,
         fileLength: Long,
     ): Boolean {
-        val fileFormModel = UploadCertificateFormModel.fromUploadedFileMetadata(file, fileLength)
+        val fileFormModel = UploadCertificateFormModel.fromUploadedFile(file, fileLength)
         return !validator.validateObject(fileFormModel).hasErrors()
     }
 
@@ -89,10 +87,5 @@ class CertificateUploadHelper(
     companion object {
         // Matches the length of the file_upload.file_name column
         const val MAX_FILE_NAME_LENGTH = 255
-
-        fun annotateFormDataForMetadataOnlyFileUpload(formData: FormData): FormData =
-            // We must ensure that we can distinguish between a metadata-only file upload and a normal file upload when
-            // postJourneyData() is used for a file upload endpoint.
-            formData + (UploadCertificateFormModel::isUserSubmittedMetadataOnly.name to true)
     }
 }
