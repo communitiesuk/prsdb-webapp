@@ -7,6 +7,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebServic
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 
 @PrsdbWebService
 class CurrentUserService(
@@ -24,7 +25,9 @@ class CurrentUserService(
 
         val matchingUsers =
             listOfNotNull(
-                individualLandlord?.let { RegisteredUserDetails(name = it.name, email = it.email) },
+                individualLandlord?.let {
+                    RegisteredUserDetails(name = it.name, email = it.email, address = AddressDataModel.fromAddress(it.address))
+                },
             ) + organisationalUsers.map { RegisteredUserDetails(name = it.name, email = it.email) }
 
         if (matchingUsers.size > 1) {
@@ -41,5 +44,7 @@ class CurrentUserService(
     data class RegisteredUserDetails(
         val name: String,
         val email: String?,
+        // Organisational landlord users have no personal address
+        val address: AddressDataModel? = null,
     )
 }

@@ -4,8 +4,10 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebCompon
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentHandler
 import uk.gov.communities.prsdb.webapp.models.dataModels.CardholderName
+import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.services.AddressAvailabilityService
+import uk.gov.communities.prsdb.webapp.services.CurrentUserService
 import uk.gov.communities.prsdb.webapp.services.PaymentService
 import java.time.LocalDate
 
@@ -14,11 +16,20 @@ class PropertyRegistrationPaymentHandler(
     private val paymentService: PaymentService,
     private val propertyRegistrationDataModelFactory: PropertyRegistrationDataModelFactory,
     private val addressAvailabilityService: AddressAvailabilityService,
+    private val currentUserService: CurrentUserService,
 ) : PaymentHandler {
     override fun getQuote(quoteDate: LocalDate) = paymentService.getPropertyRegistrationPaymentQuote(quoteDate)
 
-    override fun createPayment(quote: PropertyPaymentQuote) =
-        paymentService.createPropertyRegistrationPayment(state.journeyId, state.loggedInLandlordEmailAtStartOfJourney, quote)
+    override fun createPayment(quote: PropertyPaymentQuote): PaymentCreationResult {
+        val payer = currentUserService.getRegisteredUserDetails()
+        return paymentService.createPropertyRegistrationPayment(
+            state.journeyId,
+            state.loggedInLandlordEmailAtStartOfJourney,
+            quote,
+            payer.name,
+            payer.address,
+        )
+    }
 
     override fun createMotoPayment(
         quote: PropertyPaymentQuote,
@@ -49,7 +60,14 @@ class PropertyRegistrationPaymentHandlerFactory(
     private val paymentService: PaymentService,
     private val propertyRegistrationDataModelFactory: PropertyRegistrationDataModelFactory,
     private val addressAvailabilityService: AddressAvailabilityService,
+    private val currentUserService: CurrentUserService,
 ) {
     fun create(state: PropertyRegistrationJourneyState): PaymentHandler =
-        PropertyRegistrationPaymentHandler(state, paymentService, propertyRegistrationDataModelFactory, addressAvailabilityService)
+        PropertyRegistrationPaymentHandler(
+            state,
+            paymentService,
+            propertyRegistrationDataModelFactory,
+            addressAvailabilityService,
+            currentUserService,
+        )
 }

@@ -41,6 +41,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymen
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentLinks
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentState
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPrefilledCardholderDetails
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPaySettlementSummary
 import java.io.IOException
 import java.time.Duration
@@ -117,6 +118,41 @@ class GovUkPayClientTests {
 
         // Act
         govUkPayClient.createPayment(createPaymentRequest())
+
+        // Assert
+        mockServer.verify()
+    }
+
+    @Test
+    fun `createPayment posts organisation user details without a billing address`() {
+        // Arrange
+        mockServer
+            .expect(requestTo("$BASE_URL/v1/payments"))
+            .andExpect(
+                content().json(
+                    """
+                    {
+                        "amount": $AMOUNT,
+                        "reference": "$REFERENCE",
+                        "description": "$DESCRIPTION",
+                        "return_url": "$RETURN_URL",
+                        "email": "$EMAIL",
+                        "prefilled_cardholder_details": {
+                            "cardholder_name": "Local Registrant"
+                        },
+                        "delayed_capture": true
+                    }
+                    """,
+                    JsonCompareMode.STRICT,
+                ),
+            ).andRespond(createdResponse())
+        val request =
+            createPaymentRequest(email = EMAIL).copy(
+                prefilledCardholderDetails = GovUkPayPrefilledCardholderDetails("Local Registrant", null),
+            )
+
+        // Act
+        govUkPayClient.createPayment(request)
 
         // Assert
         mockServer.verify()
