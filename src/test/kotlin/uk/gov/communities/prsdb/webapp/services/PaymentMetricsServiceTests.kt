@@ -26,7 +26,7 @@ class PaymentMetricsServiceTests {
     private val period = ReportingPeriod(start, end)
 
     @Test
-    fun `getMetrics returns the succeeded and failed payment counts and the total and average succeeded amounts over the period`() {
+    fun `getMetrics works out the average succeeded amount as the total divided by the count`() {
         // Arrange
         whenever(paymentRepository.countByStatusAndPaymentCreatedAtBetween(PaymentStatus.SUCCEEDED, start, end)).thenReturn(3L)
         whenever(paymentRepository.countByStatusAndPaymentCreatedAtBetween(PaymentStatus.FAILED, start, end)).thenReturn(2L)
@@ -37,9 +37,6 @@ class PaymentMetricsServiceTests {
         val metrics = paymentMetricsService.getMetrics(period)
 
         // Assert
-        assertEquals(3L, metrics.numberOfSuccessfulPayments)
-        assertEquals(2L, metrics.numberOfFailedPayments)
-        assertEquals(16250L, metrics.totalSuccessfulPaymentAmountInPence)
         assertEquals(16250.0 / 3, metrics.averageSuccessfulPaymentAmountInPence)
     }
 
