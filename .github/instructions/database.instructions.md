@@ -79,16 +79,26 @@ interface PropertyOwnershipRepository :
 `V<major>_<minor>_<fix>__<descriptive_name>.sql`
 
 Examples:
-- `V1_0_0__create_landlord_table.sql`
-- `V1_1_0__add_property_compliance.sql`
-- `V1_1_1__fix_column_type.sql`
+- `V2_1_0__create_landlord_table.sql`
+- `V2_2_0__add_property_compliance.sql`
+- `V2_2_1__fix_column_type.sql`
 
 ### Migration Location
 `src/main/resources/db/migrations/`
 
+### Baseline Migration
+
+`B2_0_0__baseline.sql` is a Flyway baseline migration containing the whole schema after the `V1_*` migrations. New
+databases (tests, clean local databases, new environments) run only the baseline. Databases that already have `V1_*`
+migrations applied ignore it and carry on applying versioned migrations.
+
+- Number new migrations above the baseline, from `V2_1_0`. New databases skip any `V1_*` migration.
+- Don't edit `B2_0_0__baseline.sql` or any `V1_*` migration: they have been applied to deployed databases.
+- `BaselineMigrationTests` checks that the baseline builds the same database as the `V1_*` migrations.
+
 ### Migration Content
 ```sql
--- V1_2_0__add_example_table.sql
+-- V2_3_0__add_example_table.sql
 CREATE TABLE example_table (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,

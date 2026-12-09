@@ -457,6 +457,11 @@ class Navigator(
         return createValidPage(page, LandlordTypePageLandlordRegistration::class)
     }
 
+    fun navigateToLandlordRegistrationLandlordTypePage() {
+        setJourneyStateInSession(LandlordStateSessionBuilder.beforeLandlordType().build())
+        navigateToLandlordRegistrationJourneyStep(LandlordTypeStep.ROUTE_SEGMENT)
+    }
+
     fun skipToLandlordRegistrationOrganisationTypePage(): OrgTypeFormPageLandlordRegistration {
         setJourneyStateInSession(LandlordStateSessionBuilder.beforeOrgType().build())
         navigateToLandlordRegistrationJourneyStep(OrgTypeStep.ROUTE_SEGMENT)
@@ -2153,6 +2158,14 @@ class Navigator(
 
     fun goToCookiesPage(): CookiesPage {
         navigate(COOKIES_ROUTE)
+        return createValidPage(page, CookiesPage::class)
+    }
+
+    fun goToCookiesPageWithReferrerPath(referrerPath: String): CookiesPage {
+        page.navigate(
+            "http://localhost:$port$COOKIES_ROUTE",
+            Page.NavigateOptions().setReferer("http://localhost:$port$referrerPath"),
+        )
         return createValidPage(page, CookiesPage::class)
     }
 

@@ -12,10 +12,8 @@ import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
-import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.MANUAL_ADDRESS_CHOSEN
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
-import uk.gov.communities.prsdb.webapp.constants.ORG_LANDLORD_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
@@ -93,6 +91,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mockuser-not-landlord.sql") {
     private val phoneNumberUtil = PhoneNumberUtil.getInstance()
@@ -173,13 +172,11 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
 
         val confirmationPage = assertPageIs(page, ConfirmationPageLandlordRegistration::class)
         assertEquals(createdLandlordRegNum.toString(), confirmationPage.confirmationBanner.registrationNumberText)
-        assertThat(confirmationPage.surveyLink).isVisible()
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL)
         val expectedScheduledDeactivationDate = formatExpectedScheduledDeactivationDate(createdLandlord.createdDate)
         assertThat(confirmationPage.deactivationParagraph).containsText(
             "If you do not submit a property registration by $expectedScheduledDeactivationDate your landlord account will be deactivated.",
         )
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
         val dashboard = assertPageIs(page, LandlordDashboardPage::class)
 
         assertThat(dashboard.dashboardBannerSubHeading).containsText("Landlord registration number")
@@ -248,9 +245,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
 
         val confirmationPage = assertPageIs(page, ConfirmationPageLandlordRegistration::class)
         assertEquals(createdLandlordRegNum.toString(), confirmationPage.confirmationBanner.registrationNumberText)
-        assertThat(confirmationPage.surveyLink).isVisible()
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL)
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
         assertPageIs(page, LandlordDashboardPage::class)
     }
 
@@ -304,10 +299,8 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
 
         val confirmationPage = assertPageIs(page, ConfirmationPageLandlordRegistration::class)
         assertEquals(createdLandlordRegNum.toString(), confirmationPage.confirmationBanner.registrationNumberText)
-        assertThat(confirmationPage.surveyLink).isVisible()
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL)
         assertThat(confirmationPage.whatYouCanDoNowHeading).not().isVisible()
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
         assertPageIs(page, LandlordDashboardPage::class)
     }
 
@@ -420,13 +413,12 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         orgMainContactPage.submit("Test Contact", "contact@example.com", "07123456789")
 
         val checkAnswersPage = assertPageIs(page, OrgCheckAnswersPageLandlordRegistration::class)
-        assertThat(checkAnswersPage.yourDetailsCard.title).hasText("Your details")
-        assertThat(checkAnswersPage.yourDetailsCard).containsText("registrant@example.com")
-        assertThat(checkAnswersPage.yourDetailsCard).containsText("07123456789")
+        assertThat(checkAnswersPage.yourDetails.emailRow.value).containsText("registrant@example.com")
+        assertThat(checkAnswersPage.yourDetails.phoneNumberRow.value).containsText("07123456789")
         assertThat(checkAnswersPage.landlordDetails.landlordTypeRow).containsText("Organisation")
         assertThat(checkAnswersPage.landlordDetails.organisationNameRow).containsText("Test Organisation Name")
         assertThat(checkAnswersPage.landlordDetails.organisationTypeRow).containsText("Company")
-        assertThat(checkAnswersPage.mainContactCard.title).hasText("Main contact")
+        assertThat(checkAnswersPage.mainContactCard.title).hasText("Test Contact")
 
         checkAnswersPage.confirmAndSubmit()
 
@@ -452,15 +444,13 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
 
         val confirmationPage = assertPageIs(page, ConfirmationPageLandlordRegistration::class)
         assertEquals(createdOrgLandlordRegNum.toString(), confirmationPage.confirmationBanner.registrationNumberText)
-        assertThat(confirmationPage.surveyLink).isVisible()
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", ORG_LANDLORD_REGISTRATION_SURVEY_URL)
         assertThat(confirmationPage.whatYouCanDoNowHeading).isVisible()
         val expectedScheduledDeactivationDate = formatExpectedScheduledDeactivationDate(createdOrgLandlord.createdDate)
         assertThat(confirmationPage.deactivationParagraph).containsText(
             "If your organisation does not submit a property registration by $expectedScheduledDeactivationDate " +
                 "your landlord account will be deactivated.",
         )
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
 
         val dashboardPage = assertPageIs(page, LandlordDashboardPage::class)
         assertThat(dashboardPage.dashboardBannerHeading).hasText("Test Organisation Name")
@@ -1125,6 +1115,126 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
     }
 
     @Test
+    fun `Abandoning an edit then opening another member directly shows and saves only their details`(page: Page) {
+        var memberListPage =
+            navigator.skipToOrgLandlordRegistrationGovBodyMemberListPage(
+                mapOf(
+                    1 to
+                        createTestGovBodyMember(
+                            name = "Alice Smith",
+                            type = GoverningBodyMemberType.TRUSTEE,
+                            dateOfBirth = kotlinx.datetime.LocalDate(1985, 4, 9),
+                            addressInUk = true,
+                            addressSearchPostcode = "EG1 2AA",
+                            addressSearchHouseNameOrNumber = "1",
+                            selectedAddress = MANUAL_ADDRESS_CHOSEN,
+                            manualAddressLineOne = "1 Alice Road",
+                            manualTownOrCity = "London",
+                            manualPostcode = "EG1 2AA",
+                            manualCountry = "England",
+                        ),
+                    2 to
+                        createTestGovBodyMember(
+                            name = "Bob Jones",
+                            type = GoverningBodyMemberType.DIRECTOR,
+                            dateOfBirth = kotlinx.datetime.LocalDate(1990, 7, 20),
+                            addressInUk = true,
+                            addressSearchPostcode = "EG2 3BB",
+                            addressSearchHouseNameOrNumber = "123",
+                            selectedAddress = MANUAL_ADDRESS_CHOSEN,
+                            manualAddressLineOne = "123 Main Street",
+                            manualTownOrCity = "Greater London",
+                            manualPostcode = "EG2 3BB",
+                            manualCountry = "England",
+                        ),
+                ),
+            )
+
+        // Keep member 2's Change link to open later without reloading the list, as when it's restored from browser cache
+        val member2ChangeUrl = memberListPage.getChangeActionLink(1).link.locator.evaluate("link => link.href") as String
+
+        // Start editing member 1 and submit some answers without saving
+        memberListPage.getChangeActionLink(0).clickAndWait()
+        assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
+
+        page.navigate(member2ChangeUrl)
+
+        val whoToProvidePage = assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
+        assertEquals("DIRECTOR", whoToProvidePage.form.radios.selectedValue)
+        whoToProvidePage.form.submit()
+
+        val namePage = assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class)
+        assertThat(namePage.form.nameInput).hasValue("Bob Jones")
+        namePage.form.nameInput.fill("Robert Jones")
+        namePage.form.submit()
+
+        val dobPage = assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
+        assertThat(dobPage.form.dayInput).hasValue("20")
+        assertThat(dobPage.form.monthInput).hasValue("7")
+        assertThat(dobPage.form.yearInput).hasValue("1990")
+        dobPage.form.submit()
+
+        assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class).form.submit()
+
+        val selectAddressPage = assertPageIs(page, OrgGovBodyMemberSelectAddressFormPageLandlordRegistration::class)
+        assertEquals(MANUAL_ADDRESS_CHOSEN, selectAddressPage.form.addressRadios.selectedValue)
+        selectAddressPage.form.submit()
+
+        val manualAddressPage = assertPageIs(page, OrgGovBodyMemberManualAddressFormPageLandlordRegistration::class)
+        assertThat(manualAddressPage.form.addressLineOneInput).hasValue("123 Main Street")
+        assertThat(manualAddressPage.form.townOrCityInput).hasValue("Greater London")
+        assertThat(manualAddressPage.form.postcodeInput).hasValue("EG2 3BB")
+        manualAddressPage.form.submit()
+
+        // The edit is saved against member 2 only, leaving member 1 unchanged and no new member added
+        memberListPage = assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class)
+        assertThat(memberListPage.heading).containsText("added 2 people")
+        assertThat(memberListPage.summaryList.getRowByIndex(0).value).containsText("Alice Smith")
+        assertThat(memberListPage.summaryList.getRowByIndex(1).value).containsText("Robert Jones")
+    }
+
+    @Test
+    fun `Abandoning an edit via back links then adding a new member starts with blank answers`(page: Page) {
+        val memberListPage =
+            navigator.skipToOrgLandlordRegistrationGovBodyMemberListPage(
+                mapOf(
+                    1 to
+                        createTestGovBodyMember(
+                            name = "Alice Smith",
+                            type = GoverningBodyMemberType.TRUSTEE,
+                        ),
+                ),
+            )
+
+        // TODO PDJB-2412: Once adding a member goes through an internal step that clears answers, navigate directly to the add
+        //  route without reloading the list, like the edit test above, instead of reloading it via the back links
+        // Start editing member 1 and submit some answers, then go back to the list without saving
+        memberListPage.getChangeActionLink(0).clickAndWait()
+        assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class).form.submit()
+        assertPageIs(page, OrgGovBodyMemberDobFormPageLandlordRegistration::class)
+        BackLink.default(page).clickAndWait()
+        assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class)
+        BackLink.default(page).clickAndWait()
+        assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
+        BackLink.default(page).clickAndWait()
+
+        // Reloading the list page clears the abandoned answers. The add link goes straight to the first question,
+        // so if the list were shown from the browser cache instead, the abandoned answers would not be cleared
+        assertPageIs(page, OrgGovBodyMemberListFormPageLandlordRegistration::class).addAnotherButton.click()
+
+        val whoToProvidePage = assertPageIs(page, OrgGovBodyWhoToProvideFormPageLandlordRegistration::class)
+        assertNull(whoToProvidePage.form.radios.selectedValue)
+        whoToProvidePage.submitWhoToProvide(GoverningBodyMemberType.DIRECTOR)
+
+        val namePage = assertPageIs(page, OrgGovBodyMemberNameFormPageLandlordRegistration::class)
+        assertThat(namePage.form.nameInput).hasValue("")
+    }
+
+    @Test
     fun `Editing a governing body member pre-fills all questions including looked-up address`(page: Page) {
         val memberListPage =
             navigator.skipToOrgLandlordRegistrationGovBodyMemberListPage(
@@ -1413,8 +1523,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         type = type,
         dateOfBirth = dateOfBirth,
         address =
-            uk.gov.communities.prsdb.webapp.models.dataModels
-                .AddressDataModel(singleLineAddress = "Test Address"),
+            AddressDataModel(singleLineAddress = "Test Address"),
         addressInUk = addressInUk,
         addressSearchPostcode = addressSearchPostcode,
         addressSearchHouseNameOrNumber = addressSearchHouseNameOrNumber,

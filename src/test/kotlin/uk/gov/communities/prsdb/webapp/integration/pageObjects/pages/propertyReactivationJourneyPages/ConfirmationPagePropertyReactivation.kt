@@ -22,7 +22,7 @@ class ConfirmationPagePropertyReactivation(
         get() = page.locator("h2:has-text(\"Reactivation details\")")
 
     val paymentSummaryHeading
-        get() = page.locator("h3:has-text(\"Payment summary\")")
+        get() = page.locator("h3:has-text(\"Payment details\")")
 
     val paymentSummaryList = PaymentSummaryList(page)
 
@@ -38,7 +38,7 @@ class ConfirmationPagePropertyReactivation(
     class PaymentSummaryList(
         page: Page,
     ) : SummaryList(page) {
-        val paymentRow = getRow(Pattern.compile("^Payment$"))
+        val amountRow = getRow(Pattern.compile("^Amount$"))
         val paymentDateRow = getRow("Payment date")
         val renewalDateRow = getRow("Renewal date")
     }

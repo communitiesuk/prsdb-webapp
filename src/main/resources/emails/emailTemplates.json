@@ -345,10 +345,10 @@
     "bodyLocation": "/emails/OrganisationalLandlordDeregistrationConfirmation.md"
   },
   {
-    "test_id": "370f632f-b5ac-4b0d-ae2d-c2b21b57728a",
-    "prod_id": "3e210af5-5e77-4dad-9895-fedac9853869",
+    "test_id": "a51807b1-e7cb-4243-94a0-e3b995aadbca",
+    "prod_id": "298f5ce9-6efd-4f58-9272-ddd0db711efa",
     "enumName": "LETTING_AGENT_CANCEL_DELEGATION_LANDLORD_CONFIRMATION_EMAIL",
-    "subject": "You updated a property record",
+    "subject": "A letting agent or property manager has been removed from a rental property's registration",
     "bodyLocation": "/emails/CancelDelegationLandlordConfirmation.md"
   },
   {
@@ -359,8 +359,8 @@
     "bodyLocation": "/emails/CancelDelegationJointLandlordNotification.md"
   },
   {
-    "test_id": "9aaed08b-f62d-4104-a88a-3458ec06c939",
-    "prod_id": "3920bfb3-d46f-4b67-a45b-fceba5f34b48",
+    "test_id": "f6962271-f8e1-449e-a980-d4d45b9ed753",
+    "prod_id": "0d989e0c-59e1-4eb4-b856-c708227de858",
     "enumName": "LETTING_AGENT_CANCEL_DELEGATION_LETTING_AGENT_NOTIFICATION_EMAIL",
     "subject": "You can no longer update ((single line address))",
     "bodyLocation": "/emails/CancelDelegationLettingAgentNotification.md"
@@ -380,10 +380,10 @@
     "bodyLocation": "/emails/PropertyDeactivationInviteeCancellation.md"
   },
   {
-    "test_id": "12c79488-bdd6-4832-9365-80e4025c82fa",
-    "prod_id": "b3f8620c-67b8-4988-98c7-1d8bf7738aea",
+    "test_id": "7b071193-7b94-43a9-b865-03f3780303e2",
+    "prod_id": "92853198-ac7b-431d-9ab8-504136edcd15",
     "enumName": "DELEGATE_TO_LETTING_AGENT_CONFIRMATION_EMAIL",
-    "subject": "You updated a property record",
+    "subject": "A letting agent or property manager can now update a rental property's registration",
     "bodyLocation": "/emails/DelegateToLettingAgentConfirmation.md"
   },
   {

@@ -33,6 +33,7 @@ import uk.gov.communities.prsdb.webapp.services.AbsoluteUrlProvider
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
+import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationService
 import uk.gov.communities.prsdb.webapp.services.LandlordRegistrationService
 import uk.gov.communities.prsdb.webapp.services.LandlordService
 import uk.gov.communities.prsdb.webapp.services.OneLoginIdentityService
@@ -110,6 +111,9 @@ class LandlordDashboardUrlTests(
 
     @MockitoBean
     private lateinit var mockPaymentService: PaymentService
+
+    @MockitoBean
+    private lateinit var mockJointLandlordInvitationService: JointLandlordInvitationService
 
     @Autowired
     private lateinit var absoluteUrlProvider: AbsoluteUrlProvider

@@ -1,5 +1,6 @@
 package uk.gov.communities.prsdb.webapp.services
 
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpSession
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -29,6 +30,9 @@ import java.util.UUID
 class LettingAgentSessionServiceTests {
     @Mock
     private lateinit var session: HttpSession
+
+    @Mock
+    private lateinit var request: HttpServletRequest
 
     @InjectMocks
     private lateinit var lettingAgentSessionService: LettingAgentSessionService
@@ -194,24 +198,33 @@ class LettingAgentSessionServiceTests {
         }
 
         @Test
-        fun `addAuthorisedTokenToSession adds the token to an empty session set`() {
+        fun `addAuthorisedTokenAndChangeSessionId adds the token to an empty session set`() {
             whenever(session.getAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS)).thenReturn(null)
             val token = UUID.randomUUID().toString()
 
-            lettingAgentSessionService.addAuthorisedTokenToSession(token)
+            lettingAgentSessionService.addAuthorisedTokenAndChangeSessionId(token)
 
             verify(session).setAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS, mutableSetOf(token))
         }
 
         @Test
-        fun `addAuthorisedTokenToSession preserves previously authorised tokens`() {
+        fun `addAuthorisedTokenAndChangeSessionId preserves previously authorised tokens`() {
             val existing = UUID.randomUUID().toString()
             whenever(session.getAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS)).thenReturn(mutableSetOf(existing))
             val token = UUID.randomUUID().toString()
 
-            lettingAgentSessionService.addAuthorisedTokenToSession(token)
+            lettingAgentSessionService.addAuthorisedTokenAndChangeSessionId(token)
 
             verify(session).setAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS, mutableSetOf(existing, token))
+        }
+
+        @Test
+        fun `addAuthorisedTokenAndChangeSessionId changes the session ID`() {
+            whenever(session.getAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS)).thenReturn(null)
+
+            lettingAgentSessionService.addAuthorisedTokenAndChangeSessionId(UUID.randomUUID().toString())
+
+            verify(request).changeSessionId()
         }
 
         @Test
@@ -247,6 +260,13 @@ class LettingAgentSessionServiceTests {
             lettingAgentSessionService.removeAuthorisedTokenFromSession(UUID.randomUUID().toString())
 
             verify(session, never()).setAttribute(eq(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS), any())
+        }
+
+        @Test
+        fun `clearAuthorisedTokens removes all authorised tokens from the session`() {
+            lettingAgentSessionService.clearAuthorisedTokens()
+
+            verify(session).removeAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS)
         }
     }
 }
