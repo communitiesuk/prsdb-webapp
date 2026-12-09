@@ -19,6 +19,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.database.repository.JointLandlordInvitationRepository
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import uk.gov.communities.prsdb.webapp.helpers.extensions.StringExtensions.Companion.containsEmail
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationEmail
@@ -135,18 +136,16 @@ class JointLandlordInvitationService(
         val prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
 
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        currentUserService.getCurrentEmail()?.let { email ->
-            confirmationEmailSender.sendEmail(
-                email,
-                JointLandlordInvitationConfirmationEmail(
-                    senderName = invitingLandlord.name,
-                    propertyAddress = propertyAddress,
-                    jointLandlordEmails = invitedEmails,
-                    propertyRecordUrl = propertyRecordUrl,
-                    prn = prn,
-                ),
-            )
-        }
+        confirmationEmailSender.sendEmail(
+            currentUserService.getCurrentEmail().orAdsUserSentinel(),
+            JointLandlordInvitationConfirmationEmail(
+                senderName = invitingLandlord.name,
+                propertyAddress = propertyAddress,
+                jointLandlordEmails = invitedEmails,
+                propertyRecordUrl = propertyRecordUrl,
+                prn = prn,
+            ),
+        )
 
         val existingJointLandlords = propertyOwnership.landlords.filter { it.id != invitingLandlord.id }
         existingJointLandlords.forEach { landlord ->

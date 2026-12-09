@@ -7,6 +7,7 @@ import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
@@ -14,6 +15,8 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
+import uk.gov.communities.prsdb.webapp.exceptions.AdsUserSentinelEmailException
 import uk.gov.communities.prsdb.webapp.exceptions.NotificationSendFailureReason
 import uk.gov.communities.prsdb.webapp.exceptions.NotifyAllowlistException
 import uk.gov.communities.prsdb.webapp.exceptions.PersistentEmailSendException
@@ -74,6 +77,16 @@ class EmailQueueListenerTests {
             .thenThrow(TransientEmailSentException(NotificationSendFailureReason.MINUTE_LIMIT, "rate limited"))
 
         assertThrows<TransientEmailSentException> { listener().receiveEmail(payload) }
+    }
+
+    // TODO PDJB-1952: Remove once which notifications ADS users should receive by letter has been decided
+    @Test
+    fun `receiveEmail throws a persistent failure without calling Notify when the recipient is the ADS user sentinel`() {
+        val sentinelPayload = Json.encodeToString(QueuedEmail.from(ADS_USER_SENTINEL_EMAIL_ADDRESS, email))
+
+        assertThrows<AdsUserSentinelEmailException> { listener().receiveEmail(sentinelPayload) }
+
+        verifyNoInteractions(emailDeliveryService)
     }
 
     @ParameterizedTest

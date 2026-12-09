@@ -1,6 +1,7 @@
 package uk.gov.communities.prsdb.webapp.journeys.cancelJointLandlordInvitation.stepConfig
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.journeys.AbstractInternalStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
@@ -55,18 +56,16 @@ class CancelInvitationStepConfig(
         // Email the canceller
         val currentUser = currentUserService.getRegisteredUserDetails()
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        currentUser.email?.let { email ->
-            cancellerEmailSender.sendEmail(
-                email,
-                JointLandlordInvitationCancellationCancellerEmail(
-                    recipientName = currentUser.name,
-                    invitedEmail = state.invitedEmail,
-                    propertyAddress = propertyAddress,
-                    propertyRecordUrl = propertyRecordUrl,
-                    prn = prn,
-                ),
-            )
-        }
+        cancellerEmailSender.sendEmail(
+            currentUser.email.orAdsUserSentinel(),
+            JointLandlordInvitationCancellationCancellerEmail(
+                recipientName = currentUser.name,
+                invitedEmail = state.invitedEmail,
+                propertyAddress = propertyAddress,
+                propertyRecordUrl = propertyRecordUrl,
+                prn = prn,
+            ),
+        )
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         // Email the other landlords

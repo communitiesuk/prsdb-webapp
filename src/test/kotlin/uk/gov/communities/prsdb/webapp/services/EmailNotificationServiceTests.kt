@@ -11,6 +11,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
+import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.constants.ASYNCHRONOUS_EMAIL_SENDING
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
 import uk.gov.communities.prsdb.webapp.exceptions.NoLandlordEmailRecipientsException
@@ -68,6 +69,27 @@ class EmailNotificationServiceTests {
         emailNotificationService.sendEmail("recipient@example.com", email)
 
         verify(emailQueueService).enqueue("recipient@example.com", email)
+        verifyNoInteractions(emailDeliveryService)
+    }
+
+    // TODO PDJB-1952: Remove this and the following when which notifications ADS users should receive by letter has been decided
+    @Test
+    fun `sendEmail drops an email to the ADS user sentinel when asynchronous sending is disabled`() {
+        whenever(featureFlagManager.checkFeature(ASYNCHRONOUS_EMAIL_SENDING)).thenReturn(false)
+
+        emailNotificationService.sendEmail(ADS_USER_SENTINEL_EMAIL_ADDRESS, TestEmail())
+
+        verifyNoInteractions(emailDeliveryService, emailQueueService)
+    }
+
+    @Test
+    fun `sendEmail queues an email to the ADS user sentinel when asynchronous sending is enabled`() {
+        whenever(featureFlagManager.checkFeature(ASYNCHRONOUS_EMAIL_SENDING)).thenReturn(true)
+        val email = TestEmail()
+
+        emailNotificationService.sendEmail(ADS_USER_SENTINEL_EMAIL_ADDRESS, email)
+
+        verify(emailQueueService).enqueue(ADS_USER_SENTINEL_EMAIL_ADDRESS, email)
         verifyNoInteractions(emailDeliveryService)
     }
 
@@ -138,6 +160,14 @@ class EmailNotificationServiceTests {
         )
 
         assertEquals(listOf("admin@example.com"), emailNotificationService.getLandlordRecipientAddresses(organisationalLandlord))
+    }
+
+    // TODO PDJB-1952: Remove once which notifications ADS users should receive by letter has been decided
+    @Test
+    fun `getLandlordRecipientAddresses returns the ADS user sentinel for an individual landlord without an email address`() {
+        val landlord = createIndividualLandlord(email = null)
+
+        assertEquals(listOf(ADS_USER_SENTINEL_EMAIL_ADDRESS), emailNotificationService.getLandlordRecipientAddresses(landlord))
     }
 
     @Test
