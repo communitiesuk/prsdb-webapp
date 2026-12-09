@@ -69,7 +69,13 @@ const val ONE_LOGIN_INFO_URL = "https://www.gov.uk/using-your-gov-uk-one-login"
 const val ONE_LOGIN_INFO_URL_POVING_YOUR_IDENTITY =
     "https://www.gov.uk/using-your-gov-uk-one-login/proving-your-identity"
 
-const val ACCESSIBILITY_STATEMENT_URL = "https://www.gov.uk/help/accessibility-statement"
+const val ABILITY_NET_URL = "https://mcmw.abilitynet.org.uk/"
+
+const val EQUALITY_ADVISORY_SUPPORT_SERVICE_URL = "https://www.equalityadvisoryservice.com/"
+
+const val WCAG_2_2_URL = "https://www.w3.org/TR/WCAG22/"
+
+const val DIGITAL_ACCESSIBILITY_CENTRE_URL = "https://digitalaccessibilitycentre.org/"
 
 const val TENANCY_TYPES_GUIDE_URL = "https://www.gov.uk/private-renting-tenancy-agreements/tenancy-types"
 
