@@ -1,5 +1,6 @@
 package uk.gov.communities.prsdb.webapp.models.dataModels.encoded
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import java.math.BigDecimal
 
@@ -11,6 +12,7 @@ data class EncodedCreateOrderRequest(
     val totalAmount: BigDecimal,
     val attributes: EncodedOrderAttributes,
     val paynow: EncodedPayNowOptions,
+    val billingCustomer: EncodedCustomer,
 ) {
     @get:JsonProperty("object")
     val objectType: String
@@ -29,3 +31,13 @@ data class EncodedGovUkPayAttributes(
 data class EncodedPayNowOptions(
     val returnUrl: String,
 )
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class EncodedCustomer(
+    val forename: String?,
+    val surname: String,
+) {
+    @get:JsonProperty("object")
+    val objectType: String
+        get() = "customer"
+}

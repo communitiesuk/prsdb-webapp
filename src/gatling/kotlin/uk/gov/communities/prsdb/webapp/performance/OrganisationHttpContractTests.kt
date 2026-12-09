@@ -167,7 +167,7 @@ class OrganisationHttpContractTests {
                         val registration = RegistrationNumberDataModel(RegistrationNumberType.LANDLORD, 200).toString()
                         body = "<h1>${values["orgName"] ?: "Fixture organisation"}</h1>" +
                             row(
-                                "Landlord Registration Number",
+                                "Landlord number",
                                 if (wrongIdentity) "L-WRONG" else registration,
                             ) +
                             addressRow() +

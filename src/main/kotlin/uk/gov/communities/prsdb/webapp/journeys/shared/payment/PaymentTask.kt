@@ -14,6 +14,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 class PaymentTask(
     journeyStateService: JourneyStateService,
     override val paymentSummaryStep: PaymentSummaryStep,
+    override val cardholderDetailsStep: CardholderDetailsStep,
     override val paymentReturnStep: PaymentReturnStep,
     override val paymentStatusCheckStep: PaymentStatusCheckStep,
     override val paymentFailedStep: PaymentFailedStep,
@@ -31,6 +32,11 @@ class PaymentTask(
                 routeSegment(PaymentSummaryStep.ROUTE_SEGMENT)
                 nextStep { journey.paymentReturnStep }
                 savable()
+            }
+            step(journey.cardholderDetailsStep) {
+                routeSegment(CardholderDetailsStep.ROUTE_SEGMENT)
+                parents { journey.paymentSummaryStep.isComplete() }
+                nextStep { journey.paymentReturnStep }
             }
             step(journey.paymentReturnStep) {
                 routeSegment(PaymentReturnStep.ROUTE_SEGMENT)

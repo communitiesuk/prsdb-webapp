@@ -696,7 +696,7 @@ class RegistrationHttpContractTests {
                         formInputs + "</form>" +
                         (
                             if (current == "payment-summary") {
-                                """<dl><dt>${message("payment.summary.summaryList.payment")}</dt><dd>$quotedPayment</dd>""" +
+                                """<dl><dt>${message("payment.summary.summaryList.amount")}</dt><dd>$quotedPayment</dd>""" +
                                     """<dt>${message("payment.summary.summaryList.paymentDate")}</dt><dd>21 November 2026</dd>""" +
                                     """<dt>${message("payment.summary.summaryList.renewalDate")}</dt><dd>21 November 2027</dd></dl>"""
                             } else {

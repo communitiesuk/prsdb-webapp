@@ -72,6 +72,13 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
             val dashboardPage = assertPageIs(page, LandlordDashboardPage::class)
             BaseComponent.assertThat(dashboardPage.dashboardBannerHeading).containsText("Alexander Smith")
         }
+
+        @Test
+        fun `navigating to a later registration step directs a registered landlord to the landlord dashboard page`(page: Page) {
+            navigator.navigateToLandlordRegistrationLandlordTypePage()
+            val dashboardPage = assertPageIs(page, LandlordDashboardPage::class)
+            BaseComponent.assertThat(dashboardPage.dashboardBannerHeading).containsText("Alexander Smith")
+        }
     }
 
     @Nested

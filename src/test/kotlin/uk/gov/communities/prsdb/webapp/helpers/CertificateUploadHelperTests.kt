@@ -1,6 +1,7 @@
 package uk.gov.communities.prsdb.webapp.helpers
 
 import jakarta.servlet.http.HttpServletRequest
+import org.apache.commons.fileupload2.core.FileItemInput
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -22,6 +23,7 @@ import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
 import uk.gov.communities.prsdb.webapp.services.UploadService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockFileItemInput
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockFileItemInputIterator
+import java.nio.file.InvalidPathException
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -97,6 +99,24 @@ class CertificateUploadHelperTests {
                     certificateUploadHelper.uploadFileAndReturnFormModel(uploadFileName, fileInputIterator, token, mockRequest)
                 }
 
+            assertEquals(HttpStatus.BAD_REQUEST, exception.statusCode)
+            verify(mockUploadService, never()).uploadFile(any(), any(), any(), any())
+        }
+
+        @Test
+        fun `throws ResponseStatusException and does not upload when the file name is invalid`() {
+            // Arrange
+            val fileItemInput = mock(FileItemInput::class.java)
+            whenever(fileItemInput.name).thenThrow(InvalidPathException("bad\u0000name.png", "Invalid file name"))
+            val fileInputIterator = MockFileItemInputIterator(listOf(fileItemInput))
+
+            // Act
+            val exception =
+                assertThrows<ResponseStatusException> {
+                    certificateUploadHelper.uploadFileAndReturnFormModel(uploadFileName, fileInputIterator, token, mockRequest)
+                }
+
+            // Assert
             assertEquals(HttpStatus.BAD_REQUEST, exception.statusCode)
             verify(mockUploadService, never()).uploadFile(any(), any(), any(), any())
         }

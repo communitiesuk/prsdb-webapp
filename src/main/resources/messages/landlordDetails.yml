@@ -53,18 +53,21 @@ update:
       companyDetails:
         heading: Company details
 org:
+  heading: Landlord registration
   removeRecord: Delete organisation
   tabs:
     organisationDetails: Organisation details
     organisationContacts: Organisation contacts
+  detailsHeading: Organisation details
+  contactsHeading: Organisation contacts
   registrationDate: Registration date
-  lrn: Landlord Registration Number
+  lrn: Landlord number
   landlordType: Landlord type
   landlordTypeValue: Organisation
   name: Organisation name
   address: Organisation address
   email: Organisation email
-  phone: Organisation phone
+  phone: Organisation phone number
   organisationType: Organisation type
   companyNumber: Companies House number
   registeredCharity: Registered charity
@@ -72,7 +75,6 @@ org:
   charityNumber: Charity number
   registeredWithCompaniesHouse: Registered with Companies House
   mainContactHeading: Main contact
-  mainContactName: Name
   mainContactEmail: Email
   mainContactPhone: Phone number
   leadTrusteeHeading: Lead trustee
@@ -82,7 +84,8 @@ org:
   leadTrusteeDateOfBirth: Date of birth
   leadTrusteeAddress: Address
   governingBody:
-    heading: Governing body
+    heading: Members of the governing body
+    checkYourAnswersHeading: Governing body
     membersLink: Add, change or remove members of your governing body
     role: Role
     memberName: Name
@@ -99,7 +102,6 @@ org:
       partner: "{0}. Partner"
       other: "{0}. Other"
   registrationContactHeading: Registration contact
-  registrationContactName: Name
   registrationContactDateOfBirth: Date of birth
   registrationContactEmail: Email
   registrationContactPhone: Phone number

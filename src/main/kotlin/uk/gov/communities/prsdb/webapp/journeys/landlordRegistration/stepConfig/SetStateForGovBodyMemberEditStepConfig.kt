@@ -5,6 +5,7 @@ import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator.RedirectingStepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.OrgGovBodyMembersState
+import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.clearGovBodyMemberFormData
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.NoInputFormModel
 import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
@@ -29,6 +30,9 @@ class SetStateForGovBodyMemberEditStepConfig(
 
     override fun afterStepIsReached(state: OrgGovBodyMembersState) {
         val keyToEdit = collectionKeyParameterService.getParameterOrNull() ?: return
+        // Always discard answers left over from an abandoned add or edit. Clearing on the list page isn't enough,
+        // because the browser back button can show a cached list page and its change links without reloading it.
+        state.clearGovBodyMemberFormData()
         state.editingGovBodyMemberId = keyToEdit
     }
 

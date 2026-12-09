@@ -18,6 +18,7 @@ import org.mockito.kotlin.whenever
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.database.entity.Payment
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentHandler
+import uk.gov.communities.prsdb.webapp.models.dataModels.CardholderName
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentStatusCheckDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
@@ -89,18 +90,19 @@ class PropertyReactivationPaymentHandlerTests {
     }
 
     @Test
-    fun `createMotoPayment creates a reactivation MOTO payment for the journey's property, paid by the current user`() {
+    fun `createMotoPayment creates a reactivation MOTO payment for the property with the current user's email and the cardholder name`() {
         // Arrange
         val quote = PropertyPaymentQuote(1000, QUOTE_DATE, QUOTE_DATE.plusYears(1))
+        val cardholderName = CardholderName("Arthur", "Dent")
         val result = PaymentCreationResult.NewPayment(nextUrl = "https://paynow.example/order")
         whenever(mockState.propertyOwnershipId).thenReturn(PROPERTY_OWNERSHIP_ID)
         whenever(mockState.journeyId).thenReturn(JOURNEY_ID)
         whenever(mockCurrentUserService.getCurrentEmail()).thenReturn(EMAIL)
-        whenever(mockPaymentService.createPropertyReactivationMotoPayment(PROPERTY_OWNERSHIP_ID, JOURNEY_ID, EMAIL, quote))
+        whenever(mockPaymentService.createPropertyReactivationMotoPayment(PROPERTY_OWNERSHIP_ID, JOURNEY_ID, EMAIL, quote, cardholderName))
             .thenReturn(result)
 
         // Act, Assert
-        assertEquals(result, handler.createMotoPayment(quote))
+        assertEquals(result, handler.createMotoPayment(quote, cardholderName))
     }
 
     @Test

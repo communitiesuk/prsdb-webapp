@@ -340,7 +340,7 @@ class OrganisationOperationsHttpContractTests {
                 path == "/landlord/landlord-details" ->
                     if (authenticated && member) {
                         val registrationNumber = RegistrationNumberDataModel(RegistrationNumberType.LANDLORD, 200).toString()
-                        response.body = row("Landlord Registration Number", registrationNumber)
+                        response.body = row("Landlord number", registrationNumber)
                     } else {
                         response.code = 403
                     }

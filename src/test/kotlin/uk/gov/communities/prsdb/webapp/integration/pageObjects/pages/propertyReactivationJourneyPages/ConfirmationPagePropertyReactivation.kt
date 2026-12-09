@@ -22,7 +22,7 @@ class ConfirmationPagePropertyReactivation(
         get() = page.locator("h2:has-text(\"Reactivation details\")")
 
     val paymentSummaryHeading
-        get() = page.locator("h3:has-text(\"Payment summary\")")
+        get() = page.locator("h3:has-text(\"Payment details\")")
 
     val paymentSummaryList = PaymentSummaryList(page)
 

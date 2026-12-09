@@ -484,9 +484,7 @@ object RegistrationJourney {
             Regex("(?s)<dt\\b[^>]*>(.*?)</dt>\\s*<dd\\b[^>]*>(.*?)</dd>")
                 .findAll(html).map { text(it.groupValues[1]) to text(it.groupValues[2]) }.toList()
         val prefix = if (confirmation) "registerProperty.confirmation.paymentSummary" else "payment.summary.summaryList"
-        val fields =
-            mapOf("amount" to if (confirmation) "amount" else "payment", "paymentDate" to "paymentDate", "renewalDate" to "renewalDate")
-        return fields.mapValues { (_, field) ->
+        return setOf("amount", "paymentDate", "renewalDate").associateWith { field ->
             val label = message("$prefix.$field")
             val matches = rows.filter { it.first == label }
             require(matches.size == 1 && matches.single().second.isNotBlank()) { "Payment summary is missing a unique required value" }

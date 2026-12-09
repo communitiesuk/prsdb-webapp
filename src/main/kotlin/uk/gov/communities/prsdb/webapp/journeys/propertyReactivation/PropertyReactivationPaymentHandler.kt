@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.journeys.propertyReactivation
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebComponent
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentHandler
+import uk.gov.communities.prsdb.webapp.models.dataModels.CardholderName
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.services.AddressAvailabilityService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
@@ -29,13 +30,16 @@ class PropertyReactivationPaymentHandler(
             quote,
         )
 
-    override fun createMotoPayment(quote: PropertyPaymentQuote) =
-        paymentService.createPropertyReactivationMotoPayment(
-            state.propertyOwnershipId,
-            state.journeyId,
-            currentUserService.getCurrentEmail(),
-            quote,
-        )
+    override fun createMotoPayment(
+        quote: PropertyPaymentQuote,
+        cardholderName: CardholderName,
+    ) = paymentService.createPropertyReactivationMotoPayment(
+        state.propertyOwnershipId,
+        state.journeyId,
+        currentUserService.getCurrentEmail(),
+        quote,
+        cardholderName,
+    )
 
     override fun getStoredPaymentStatus(paymentReference: String) =
         paymentService.getStoredPropertyReactivationPaymentStatus(state.propertyOwnershipId, paymentReference)

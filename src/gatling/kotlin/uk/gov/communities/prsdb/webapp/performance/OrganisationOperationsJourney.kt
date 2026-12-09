@@ -275,7 +275,7 @@ object OrganisationOperationsJourney {
     ) = http(name).get { HttpDestination.withCacheBuster(config.baseUrl + DETAILS) }
         .disableFollowRedirect()
         .check(status().`is`(200))
-        .check(css(row("Landlord Registration Number")).transform { it.trim() }.`is`(registration))
+        .check(css(row("Landlord number")).transform { it.trim() }.`is`(registration))
 
     private fun teamPage(
         config: BasicRunConfig,
