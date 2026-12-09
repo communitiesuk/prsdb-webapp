@@ -191,6 +191,10 @@ async function migrateDatabase(env = process.env) {
 
 export async function verifyDatabase(environment, requirements, executeCommand = run, log = console.log) {
   await timedStage('Analyze dataset', () => runPsql(environment, 'ANALYZE;', executeCommand), log);
+  return verifyDatasetCounts(environment, requirements, executeCommand, log);
+}
+
+async function verifyDatasetCounts(environment, requirements, executeCommand, log) {
   const sql = await readFile(new URL('../../src/main/resources/data-nft-seed-verify.sql', import.meta.url), 'utf8');
   const counts = await timedStage('Verify dataset counts', () => runPsql(
     {...environment, PGOPTIONS: '-c default_transaction_read_only=on'},
@@ -222,6 +226,16 @@ export async function verifyDatabase(environment, requirements, executeCommand =
     'Restored dataset has too few eligible free addresses for registration journeys',
   );
   return {completed, incomplete, lookupAddresses, freeAddresses};
+}
+
+export async function verifyInitializedDataset({
+  aws = awsCommand, env = process.env, executeCommand = run, log = console.log,
+} = {}) {
+  const environment = postgresEnvironment(env);
+  requireCondition((await aws('sts', 'get-caller-identity')).Account === account, 'Wrong NFT AWS account');
+  const counts = await verifyDatasetCounts(environment, datasetRequirements(env), executeCommand, log);
+  log(`Post-start fixtures verified read-only: ${JSON.stringify(counts)}; no startup SQL or migrations executed.`);
+  return counts;
 }
 
 export async function loadSeededDataset(config, {
@@ -633,6 +647,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       },
     });
     else if (process.argv[2] === '--cleanup-owned') await cleanupOwnedDatabaseSessions();
+    else if (process.argv[2] === '--verify-initialized') await verifyInitializedDataset();
     else if (process.argv[2] === '--verify-qa') await verifyQaFixtures();
     else if (process.argv[2] === '--export-saved-fixtures') await exportSavedRegistrationFixtures(process.argv[3]);
     else if (process.argv[2] === '--export-property-fixtures') await exportCompletedPropertyFixtures(process.argv[3]);

@@ -392,6 +392,37 @@ test('seed verification stops when analyze fails', async () => {
   assert.equal(commands[0][1].at(-1), 'ANALYZE;');
 });
 
+test('seed verification rejects missing performance lookup fixtures before app startup', async () => {
+  for (const available of [0, 4]) {
+    const counts = validSeedCounts.split('|');
+    counts[3] = String(available);
+    await assert.rejects(verifyDatabase({}, requirements, async () => ({
+      stdout: counts.join('|'),
+    })), /Required unambiguous performance lookup addresses are missing/);
+  }
+});
+
+test('post-start fixture verification is read-only and refuses missing startup data', async () => {
+  const deps = dependencies();
+  for (const available of [0, 4, 5]) {
+    const counts = validSeedCounts.split('|');
+    counts[3] = String(available);
+    const commands = [];
+    const verify = () => loader.verifyInitializedDataset({
+      aws: deps.aws, env: deps.env, log: deps.log,
+      executeCommand: async (...args) => {
+        commands.push(args);
+        return {stdout: counts.join('|')};
+      },
+    });
+    if (available === 5) await verify();
+    else await assert.rejects(verify(), /Required unambiguous performance lookup addresses are missing/);
+    assert.equal(commands.length, 1);
+    assert.equal(commands[0][2].env.PGOPTIONS, '-c default_transaction_read_only=on');
+    assert.doesNotMatch(commands[0][1].at(-1), /\b(ANALYZE|INSERT|UPDATE|DELETE|TRUNCATE|ALTER|DROP)\b/i);
+  }
+});
+
 for (const [description, index, value] of [
   ['overlapping completed allocations', 5, '1'],
   ['duplicate incomplete allocations', 6, '1'],

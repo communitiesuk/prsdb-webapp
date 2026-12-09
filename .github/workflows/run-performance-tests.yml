@@ -374,6 +374,14 @@ jobs:
         run: node scripts/performance-tests/nft-prepare.mjs
       - name: Resume NFT app autoscaling for the load test
         run: node scripts/performance-tests/nft-vpc-restore.mjs resume-scaling
+      - name: Verify initialized fixtures before load
+        uses: ./.github/actions/verify-nft-database
+        with:
+          mode: initialized
+        env:
+          NFT_SEED_PROPERTIES: ${{ vars.NFT_SEED_PROPERTIES }}
+          NFT_SEED_INCOMPLETE_PROPERTIES: ${{ vars.NFT_SEED_INCOMPLETE_PROPERTIES }}
+          NFT_LOAD_MINIMUM_FREE_ADDRESSES: ${{ vars.NFT_LOAD_MINIMUM_FREE_ADDRESSES }}
       - name: Export distinct owners and saved registrations through read-only SSM tunnel
         id: exportOwners
         continue-on-error: true
