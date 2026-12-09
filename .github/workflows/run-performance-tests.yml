@@ -41,9 +41,15 @@ permissions:
 jobs:
   changes:
     name: Check NFT changes
-    if: github.ref == 'refs/heads/nft' || github.ref == 'refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes'
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      (github.ref == 'refs/heads/nft' || github.ref == 'refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes')
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     outputs:
       run: ${{ steps.changes.outputs.run }}
       sha: ${{ steps.changes.outputs.sha }}
@@ -52,6 +58,25 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - name: Authorise performance dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          case "$GITHUB_EVENT_NAME:$GITHUB_REPOSITORY:$GITHUB_REF" in
+            workflow_dispatch:communitiesuk/prsdb-webapp:refs/heads/nft) exit 0 ;;
+            workflow_dispatch:communitiesuk/prsdb-webapp:refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes) ;;
+            *) echo '::error::Unauthorised performance dispatch.'; exit 1 ;;
+          esac
+          if ! gh api "repos/$GITHUB_REPOSITORY/pulls/2575" | jq -e --arg sha "$GITHUB_SHA" '
+            .state == "open" and .merged == false and .merged_at == null and
+            .head.ref == "feat/PDJB-553-nft-latency-gates-and-harness-fixes" and
+            .head.sha == $sha and .head.repo.full_name == "communitiesuk/prsdb-webapp" and
+            .base.ref == "main" and .base.repo.full_name == "communitiesuk/prsdb-webapp"
+          ' >/dev/null; then
+            echo '::error::The exact feature-branch revision must belong to open PR 2575.'
+            exit 1
+          fi
       - name: Compare NFT head with previous success
         id: changes
         env:

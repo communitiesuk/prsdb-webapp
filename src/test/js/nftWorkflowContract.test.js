@@ -4,11 +4,50 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {journeyFixtures, uuidFor} from './nftJourneyFixtures.js';
 
-test('manual performance dispatch permits only NFT and the temporary PDJB-553 branch', async () => {
+test('manual performance dispatch checks that the temporary branch PR remains open', async () => {
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
   const changes = workflow.split('\n  changes:\n')[1].split('    runs-on:')[0];
   assert.match(workflow, /^on:\n  workflow_dispatch:/m);
-  assert.match(changes, /if: github\.ref == 'refs\/heads\/nft' \|\| github\.ref == 'refs\/heads\/feat\/PDJB-553-nft-latency-gates-and-harness-fixes'\n/);
+  assert.match(changes, /github\.event_name == 'workflow_dispatch'/);
+  assert.match(changes, /github\.ref == 'refs\/heads\/nft'/);
+  assert.match(changes, /github\.ref == 'refs\/heads\/feat\/PDJB-553-nft-latency-gates-and-harness-fixes'/);
+  const changesJob = workflow.split('\n  changes:\n')[1].split('\n  compile-gatling:\n')[0];
+  assert.match(changesJob, /pull-requests: read/);
+  const guard = workflow.split('      - name: Authorise performance dispatch\n')[1].split('\n      - name:')[0];
+  assert.match(guard, /GH_TOKEN: \$\{\{ github\.token }}/);
+  assert.doesNotMatch(guard, /continue-on-error/);
+  assert.ok(workflow.indexOf('      - name: Authorise performance dispatch\n') < workflow.indexOf('      - name: Compare NFT head with previous success\n'));
+  const shell = guard.split('        run: |\n')[1].split('\n').map(line => line.replace(/^          /, '')).join('\n');
+  const branch = 'refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes';
+  const sha = 'a'.repeat(40);
+  const pr = {
+    state: 'open', merged: false, merged_at: null,
+    head: {ref: branch.slice('refs/heads/'.length), sha, repo: {full_name: 'communitiesuk/prsdb-webapp'}},
+    base: {ref: 'main', repo: {full_name: 'communitiesuk/prsdb-webapp'}},
+  };
+  const run = (overrides = {}, response = pr) => spawnSync('bash', ['-eu', '-c', `
+    gh() {
+      [[ "$*" == "api repos/communitiesuk/prsdb-webapp/pulls/2575" ]] || return 2
+      printf '%s' "$MOCK_RESPONSE"
+      [[ "$MOCK_API_FAILURE" != true ]]
+    }
+    ${shell}
+  `], {env: {...process.env, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REPOSITORY: 'communitiesuk/prsdb-webapp',
+    GITHUB_REF: branch, GITHUB_SHA: sha, MOCK_API_FAILURE: 'false', MOCK_RESPONSE: JSON.stringify(response), ...overrides}, encoding: 'utf8'});
+  assert.equal(run().status, 0);
+  assert.notEqual(run({}, {...pr, state: 'closed'}).status, 0);
+  assert.notEqual(run({}, {...pr, state: 'closed', merged: true, merged_at: '2026-01-01T00:00:00Z'}).status, 0);
+  assert.notEqual(run({MOCK_API_FAILURE: 'true'}).status, 0);
+  assert.notEqual(run({MOCK_RESPONSE: 'invalid json'}).status, 0);
+  assert.notEqual(run({}, {...pr, head: {...pr.head, sha: 'b'.repeat(40)}}).status, 0);
+  assert.notEqual(run({}, {...pr, head: {...pr.head, ref: 'another-branch'}}).status, 0);
+  assert.notEqual(run({}, {...pr, head: {...pr.head, repo: {full_name: 'someone/fork'}}}).status, 0);
+  assert.notEqual(run({}, {...pr, base: {...pr.base, ref: 'nft'}}).status, 0);
+  assert.notEqual(run({GITHUB_EVENT_NAME: 'push'}).status, 0);
+  assert.notEqual(run({GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/heads/nft'}).status, 0);
+  assert.notEqual(run({GITHUB_REF: 'refs/heads/another-branch'}).status, 0);
+  assert.notEqual(run({GITHUB_REPOSITORY: 'someone/fork'}).status, 0);
+  assert.equal(run({GITHUB_REF: 'refs/heads/nft', MOCK_API_FAILURE: 'true'}).status, 0);
   const marker = workflow.split('\n  marker:\n')[1].split('    runs-on:')[0];
   assert.match(marker, /always\(\) && github\.ref == 'refs\/heads\/nft' &&/);
 });

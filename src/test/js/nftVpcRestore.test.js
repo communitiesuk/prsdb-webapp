@@ -737,7 +737,7 @@ test('workflow resolves one active restore revision and reuses it without an env
   assert.match(publishStep, /GITHUB_ENV/);
   assert.match(workflow, /NFT_RESTORE_TASK_DEFINITION: \$\{\{ needs\.restore-dataset\.outputs\.restore-task-definition \}\}/);
   assert.doesNotMatch(workflow, /vars\.NFT_RESTORE_TASK_DEFINITION/);
-  assert.match(workflow, /if: github\.ref == 'refs\/heads\/nft'/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/nft'/);
   assert.doesNotMatch(workflow, /refs\/heads\/feat\/PDJB-553-complete-performance-coverage/);
 });
 

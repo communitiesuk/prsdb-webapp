@@ -219,6 +219,11 @@ The workflow records the original async task revision and desired count, includi
 an active baseline revision. It stops actual worker tasks during database replacement. A nonempty or
 unverified scan-result queue blocks replacement; the scripts do not purge, receive or delete messages.
 
+Manual dispatch from the PDJB-553 feature branch is allowed only while PR 2575 is open against main
+at the dispatched revision. The check fails closed if GitHub cannot verify the PR; closing or merging
+it disables future branch dispatches but does not stop a run that already passed the check. The
+temporary allowance remains in the workflow code until explicitly removed.
+
 Before correctness and load stages, `start-async` clones the original worker task, retaining its roles
 and NFT destinations, enables only the scan-result worker profile and pins the running candidate app's
 image digest. It does not activate the web server or email consumer. The gate checks queue identity,
