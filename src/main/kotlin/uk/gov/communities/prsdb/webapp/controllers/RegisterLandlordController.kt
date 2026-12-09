@@ -12,10 +12,8 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbControlle
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
-import uk.gov.communities.prsdb.webapp.constants.ORG_LANDLORD_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.REGISTER_LANDLORD_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.START_PAGE_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
@@ -54,11 +52,7 @@ class RegisterLandlordController(
         @PathVariable stepPath: String,
         principal: Principal,
     ): ModelAndView =
-        if (stepPath.trimStart('/') == PrivacyNoticeStep.ROUTE_SEGMENT &&
-            userRolesService.getUserHasLandlordRole(principal.name)
-        ) {
-            ModelAndView("redirect:$LANDLORD_DASHBOARD_URL")
-        } else {
+        redirectToDashboardIfAlreadyLandlord(principal) {
             dispatchJourneyStep(stepPath, principal) { getStepModelAndView() }
         }
 
@@ -67,7 +61,10 @@ class RegisterLandlordController(
         @PathVariable stepPath: String,
         @RequestParam formData: FormData,
         principal: Principal,
-    ): ModelAndView = dispatchJourneyStep(stepPath, principal) { postStepModelAndView(formData) }
+    ): ModelAndView =
+        redirectToDashboardIfAlreadyLandlord(principal) {
+            dispatchJourneyStep(stepPath, principal) { postStepModelAndView(formData) }
+        }
 
     // This follows very similar logic to RegisterAssistedLandlordController, and must be kept in sync with it.
     @GetMapping("/$CONFIRMATION_PATH_SEGMENT")
@@ -90,20 +87,22 @@ class RegisterLandlordController(
             model.addAttribute("scheduledDeactivationDate", scheduledDeactivationDate.toJavaLocalDate())
         }
 
-        val surveyUrl =
-            if (isOrganisation) {
-                ORG_LANDLORD_REGISTRATION_SURVEY_URL
-            } else {
-                INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL
-            }
-        model.addAttribute("landlordRegistrationSurveyUrl", surveyUrl)
-
         // TODO PDJB-1828 remove this and set showOrgAdminContent to isOrganisation
         val showOrgAdminContent = isOrganisation && featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)
         model.addAttribute("showOrgAdminContent", showOrgAdminContent)
 
         return "registerAsALandlordConfirmation"
     }
+
+    private fun redirectToDashboardIfAlreadyLandlord(
+        principal: Principal,
+        handleRequest: () -> ModelAndView,
+    ): ModelAndView =
+        if (userRolesService.getUserHasLandlordRole(principal.name)) {
+            ModelAndView("redirect:$LANDLORD_DASHBOARD_URL")
+        } else {
+            handleRequest()
+        }
 
     private fun dispatchJourneyStep(
         stepPath: String,

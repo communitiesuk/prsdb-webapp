@@ -298,8 +298,8 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
             val detailsPage = navigator.goToOrgLandlordDetailsAsALocalCouncilUser(orgLandlordId)
             detailsPage.tabs.goToOrganisationContacts()
 
-            assertThat(detailsPage.mainContactCard.summaryList.nameRow).containsText("Local Main Contact")
-            assertThat(detailsPage.registrationContactCard.summaryList.nameRow).containsText("Local Registrant")
+            assertThat(detailsPage.mainContactCard.title).containsText("Local Main Contact")
+            assertThat(detailsPage.registrationContactCard.title).containsText("Local Registrant")
             assertThat(detailsPage.mainContactCard.getAction("Change")).isHidden()
             assertThat(detailsPage.governingBodyMembersLink).isHidden()
         }
@@ -319,23 +319,31 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
     }
 
     @Nested
-    inner class OrgLandlordDetailsLocalCouncilViewForTrust :
-        NestedIntegrationTestWithImmutableData(
-            listOf("data-mockuser-org-landlord-trust.sql", "data-mockuser-local-council-user-not-admin.sql"),
-        ) {
+    inner class OrgLandlordDetailsLocalCouncilViewForTrust : NestedIntegrationTestWithImmutableData(
+        listOf("data-mockuser-org-landlord-trust.sql", "data-mockuser-local-council-user-not-admin.sql"),
+    ) {
         private val trustOrgLandlordId = 1L
 
         @Test
-        fun `the organisation contacts tab shows the lead trustee and governing body members with no change links`() {
+        fun `the organisation contacts tab titles the lead trustee and governing body member cards with their names`() {
             val detailsPage = navigator.goToOrgLandlordDetailsAsALocalCouncilUser(trustOrgLandlordId)
             detailsPage.tabs.goToOrganisationContacts()
 
-            assertThat(detailsPage.leadTrusteeCard.summaryList.nameRow).containsText("Anita Locke")
+            assertThat(detailsPage.leadTrusteeCard.title).containsText("Anita Locke")
             assertEquals(2, detailsPage.governingBodyMemberCardCount())
-            assertThat(detailsPage.governingBodyMemberCard("1. Director").summaryList.nameRow).containsText("David Director")
+            val director = detailsPage.governingBodyMemberCard("David Director")
+            assertThat(director.summaryList.roleRow).containsText("Director")
+            val partner = detailsPage.governingBodyMemberCard("Omar Hassan")
+            assertThat(partner.summaryList.roleRow).containsText("Partner")
+        }
 
-            assertThat(detailsPage.leadTrusteeCard.getAction("Change")).isHidden()
+        @Test
+        fun `the organisation contacts tab shows no change links for the lead trustee or governing body`() {
+            val detailsPage = navigator.goToOrgLandlordDetailsAsALocalCouncilUser(trustOrgLandlordId)
+            detailsPage.tabs.goToOrganisationContacts()
+
             assertThat(detailsPage.governingBodyMembersLink).isHidden()
+            assertThat(detailsPage.leadTrusteeCard.getAction("Change")).isHidden()
         }
     }
 

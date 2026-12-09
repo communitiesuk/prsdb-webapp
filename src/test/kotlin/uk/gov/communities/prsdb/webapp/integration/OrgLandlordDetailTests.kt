@@ -179,12 +179,10 @@ class OrgLandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql"
 
             detailsPage.tabs.goToOrganisationContacts()
 
-            assertThat(detailsPage.mainContactCard.summaryList.nameRow.value).containsText("Sam Main-Contact")
-            assertThat(detailsPage.leadTrusteeCard.summaryList.nameRow.value).containsText("Anita Locke")
+            assertThat(detailsPage.mainContactCard.title).containsText("Sam Main-Contact")
+            assertThat(detailsPage.leadTrusteeCard.title).containsText("Anita Locke")
 
             assertEquals(2, detailsPage.governingBodyMemberCardCount())
-            assertThat(detailsPage.governingBodyMemberCard("1. Director").summaryList.nameRow)
-                .containsText("David Director")
         }
 
         @Test

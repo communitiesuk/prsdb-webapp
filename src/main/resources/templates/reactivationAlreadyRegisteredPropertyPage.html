@@ -18,7 +18,7 @@
         <h2 class="govuk-heading-m" th:text="#{reactivateProperty.alreadyRegistered.contactUs.heading}">
             reactivateProperty.alreadyRegistered.contactUs.heading
         </h2>
-        <p th:replace="~{fragments/contactDetails :: contactDetails}"></p>
+        <th:block th:replace="~{fragments/contactDetails :: contactDetails}"></th:block>
         <p class="govuk-body">
             <a id="register-new-property-link" class="govuk-link" th:href="@{${registerPropertyUrl}}"
                th:text="#{reactivateProperty.alreadyRegistered.registerNewPropertyLink}">
