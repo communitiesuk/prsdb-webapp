@@ -1,7 +1,7 @@
 heading: Electrical safety certificate
 pageTitle: Check your electrical safety certificate answers
 electricalCert:
-  fieldHeading: Which electrical safety certificate do you have for this property?
+  fieldHeading: Certificate type
 expiryDate:
   fieldHeading: Expiry date
 issueDate:

@@ -1,15 +1,15 @@
-Hello ((landlord name)),
+Dear ((landlord name))
 
-You’re now registered as the only landlord for:
+You are now registered as the only landlord for:
 
 ((property address))
 
-## What this means
+Rental property number: ((prn))
 
-You’re the only person responsible for keeping the property’s details up to date. If something changes (for example, the rent you charge), you’ll need to update the property record.
+# What this means
 
-The local council will only see your contact details for this property. They may contact you if they need to speak about the property.
+You have responsibility for keeping this property’s registration details accurate and up to date.
 
 ---
 
-This is an automated email – do not reply.
+((footer))

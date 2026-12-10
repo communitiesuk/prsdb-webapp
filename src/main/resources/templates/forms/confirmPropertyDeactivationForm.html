@@ -14,7 +14,7 @@
         </p>
         <details id="details" th:replace="~{fragments/details :: details(#{deactivateProperty.confirm.contactUs.summary}, ~{::#details/content()})}">
             <div class="govuk-details__text">
-                <p th:replace="~{fragments/contactDetails :: contactDetails}"></p>
+                <th:block th:replace="~{fragments/contactDetails :: contactDetails}"></th:block>
             </div>
         </details>
         <h2 class="govuk-heading-m" th:text="#{deactivateProperty.confirm.whatHappens.heading}">

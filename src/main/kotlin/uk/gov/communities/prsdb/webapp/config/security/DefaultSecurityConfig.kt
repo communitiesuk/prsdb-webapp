@@ -33,6 +33,7 @@ import uk.gov.communities.prsdb.webapp.constants.ERROR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.MAINTENANCE_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PLAUSIBLE_URL
 import uk.gov.communities.prsdb.webapp.constants.SIGN_OUT_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.controllers.AccessibilityStatementController.Companion.ACCESSIBILITY_STATEMENT_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.AwsSecurityAgentDomainVerificationController.Companion.AWS_SECURITY_AGENT_DOMAIN_VERIFICATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.CookiesController.Companion.COOKIES_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.FeatureFlagOverrideController.Companion.FEATURE_FLAG_OVERRIDES_ROUTE
@@ -78,6 +79,8 @@ class DefaultSecurityConfig(
                     .requestMatchers("/local/**")
                     .permitAll()
                     .requestMatchers("$COOKIES_ROUTE/**")
+                    .permitAll()
+                    .requestMatchers(ACCESSIBILITY_STATEMENT_ROUTE)
                     .permitAll()
                     .requestMatchers("/$MAINTENANCE_PATH_SEGMENT")
                     .permitAll()

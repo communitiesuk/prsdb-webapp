@@ -12,6 +12,7 @@ data class RemoveOrgTeamMemberConfirmationEmail(
     private val memberNameKey = "member name"
     private val organisationNameKey = "organisation name"
     private val teamMembersUrlKey = "team members url"
+    private val footerKey = "footer"
 
     override val template = EmailTemplate.REMOVE_ORG_TEAM_MEMBER_CONFIRMATION
 
@@ -21,5 +22,6 @@ data class RemoveOrgTeamMemberConfirmationEmail(
             memberNameKey to memberName,
             organisationNameKey to organisationName,
             teamMembersUrlKey to teamMembersUrl.toASCIIString(),
+            footerKey to GET_HELP_EMAIL_FOOTER,
         )
 }

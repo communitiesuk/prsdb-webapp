@@ -26,6 +26,13 @@ interface OrgGovBodyMembersState :
     val allowRemovingLastMember: Boolean
 }
 
+fun OrgGovBodyMembersState.clearGovBodyMemberFormData() {
+    orgGovBodyWhoToProvideStep.clearFormData()
+    orgGovBodyMemberNameStep.clearFormData()
+    orgGovBodyMemberDobStep.clearFormData()
+    govBodyMemberAddressTask.clearFormData()
+}
+
 class OrgGovBodyMembersDependencies(
     // The state slice that owns the collected members. The reusable members task reads and writes the
     // members list through this, so the list can live in the enclosing outer task or journey.

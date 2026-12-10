@@ -6,6 +6,7 @@ data class CancelDelegationLettingAgentNotificationEmail(
 ) : EmailTemplateModel {
     private val propertyAddressKey = "property address"
     private val singleLineAddressKey = "single line address"
+    private val footerKey = "footer"
 
     override val template = EmailTemplate.LETTING_AGENT_CANCEL_DELEGATION_LETTING_AGENT_NOTIFICATION_EMAIL
 
@@ -13,5 +14,6 @@ data class CancelDelegationLettingAgentNotificationEmail(
         hashMapOf(
             propertyAddressKey to propertyAddress,
             singleLineAddressKey to singleLineAddress,
+            footerKey to GET_HELP_EMAIL_FOOTER,
         )
 }

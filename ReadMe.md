@@ -307,6 +307,11 @@ in `src/main/resources/db.migrations` with a name of the form `V<version number>
 number is in semvar format with underscores separating the major/minor/fix elements. This determines the order in which
 Flyway runs the migrations.
 
+`B2_0_0__baseline.sql` is a
+[baseline migration](https://documentation.red-gate.com/flyway/flyway-concepts/migrations/baseline-migrations)
+representing all the `V1_*` migrations, which new databases run instead of them. New migrations need a version above
+it, starting at `V2_1_0`.
+
 Database migrations <will be/ are> run at deployment time for all non-local deployments. This is done using
 the `flywayMigrate` Gradle task. When developing locally using the `local` profile the migrations will run at
 application start up. If you are using the `local` launch profile in IntelliJ, this will also run the `flywayClean` task
@@ -406,6 +411,34 @@ separate, future work (PDJB-430).
 
 If you need to instead log in as an org landlord to see their dashboard & other views locally, run the `local-org-landlord`
 run config or enable the `local-org-landlord` profile. You may need to log out & log in again after enabling this.
+
+### GOV.UK Pay
+
+When you start the app using the `local` run configuration, payments go to a mock GOV.UK Pay in this app
+(`MockGovUkPayController`). Its mock card page skips card entry and sends you straight back to the service, so you
+won't be asked for card details.
+
+#### Using the GOV.UK Pay test account
+
+To see GOV.UK Pay's real card details page, add these lines to your `.env` file and restart the app:
+
+```
+GOVUKPAY_BASEURL="https://publicapi.payments.service.gov.uk"
+GOVUKPAY_APIKEY=<GOV.UK Pay test API key from Keeper>
+```
+
+These override `gov-uk-pay.base-url` and `gov-uk-pay.api-key` in `application-local.yml`. Use a mock card number
+for the payment service provider linked to the test account. For example, use `4444333322221111` from the
+[Worldpay mock card numbers](https://docs.payments.service.gov.uk/testing_govuk_pay/#mock-card-numbers-for-worldpay),
+with any future expiry date and any CVC.
+
+While the app is using the test account:
+
+- the payments seeded by `data-local.sql` only exist in the mock, so checking their status will fail
+- the system operator (MOTO) payment journey sends card details to the same base URL, so it also needs
+  `GOVUKPAY_MOTOAPIKEY` set to a test MOTO API key
+
+Remove the lines from `.env` and restart the app to go back to the mock.
 
 ### Connecting to AWS
 

@@ -76,7 +76,7 @@ object OrganisationProfileJourney {
                         .disableFollowRedirect()
                         .check(status().`is`(200))
                         .check(css("h1").transform { it.trim() }.`is`(if (index == 0) fixture.name else NAME))
-                        .check(css(row("Landlord Registration Number")).transform { it.trim() }.`is`(registration))
+                        .check(css(row("Landlord number")).transform { it.trim() }.`is`(registration))
                         .check(css("a[href^='${update.route}/']", "href").saveAs("orgNext")),
                 ).exitHereIfFailed()
                     .exec(
@@ -123,7 +123,7 @@ object OrganisationProfileJourney {
                             .disableFollowRedirect()
                             .check(status().`is`(200))
                             .check(css("h1").transform { it.trim() }.`is`(NAME))
-                            .check(css(row("Landlord Registration Number")).transform { it.trim() }.`is`(registration))
+                            .check(css(row("Landlord number")).transform { it.trim() }.`is`(registration))
                             .check(css(row(update.label)).transform { it.trim() }.`is`(update.value)),
                     ).exitHereIfFailed()
             },

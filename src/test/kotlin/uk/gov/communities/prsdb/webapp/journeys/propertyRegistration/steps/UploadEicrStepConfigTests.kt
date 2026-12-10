@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.Elec
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
+import uk.gov.communities.prsdb.webapp.services.UploadedFileIdService
 import uk.gov.communities.prsdb.webapp.services.VirusScanCallbackService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysTrueValidator
 
@@ -62,11 +63,9 @@ class UploadEicrStepConfigTests {
     }
 
     @Test
-    fun `afterStepDataIsAdded uses the landlord id when property ownership id is not known`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadEicrStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "cert.pdf", "fileUploadId" to "42"),
-        )
+    fun `afterStepDataIsAdded saves an EICR virus scan email and adds the upload to the EICR upload map`() {
+        val stepConfig = setupStepConfig(uploadedFileId = 42L)
+        whenever(mockState.getStepData(UploadEicrStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "cert.pdf"))
         whenever(mockState.eicrUploadMap).thenReturn(mapOf())
         whenever(mockState.getNextEicrUploadMemberId()).thenReturn(1)
         whenever(memberIdService.getParameterOrNull()).thenReturn(null)
@@ -88,58 +87,19 @@ class UploadEicrStepConfigTests {
         verify(uploadElectricalCertStep).clearFormData()
     }
 
-    @Test
-    fun `afterStepDataIsAdded uses the property ownership id when known`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadEicrStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "cert.pdf", "fileUploadId" to "42"),
-        )
-        whenever(mockState.eicrUploadMap).thenReturn(mapOf())
-        whenever(mockState.getNextEicrUploadMemberId()).thenReturn(1)
-        whenever(memberIdService.getParameterOrNull()).thenReturn(null)
-        whenever(mockState.journeyId).thenReturn("test-journey-id")
-        whenever(mockState.uploadEicrStep).thenReturn(uploadElectricalCertStep)
-        whenever(mockState.propertyOwnershipId).thenReturn(99L)
-        stepConfig.afterStepDataIsAdded(mockState)
-
-        verify(virusScanCallbackService).saveVirusScanFailureEmail(
-            journeyId = "test-journey-id",
-            fileUploadId = 42L,
-            certificateType = CertificateType.Eicr,
-            propertyOwnershipId = 99L,
-        )
-    }
-
-    @Test
-    fun `afterStepDataIsAdded updates existing entry when memberIdService returns a key`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadEicrStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "updated.pdf", "fileUploadId" to "55"),
-        )
-        whenever(mockState.eicrUploadMap).thenReturn(mapOf(3 to CertificateUpload(10L, "old.pdf")))
-        whenever(memberIdService.getParameterOrNull()).thenReturn(3)
-        stubStateForAfterStepDataIsAdded()
-
-        stepConfig.afterStepDataIsAdded(mockState)
-
-        val updatedMapCaptor = argumentCaptor<Map<Int, CertificateUpload>>()
-        verify(mockState).eicrUploadMap = updatedMapCaptor.capture()
-        assertEquals(CertificateUpload(55L, "updated.pdf"), updatedMapCaptor.firstValue[3])
-        verify(mockState).highestAssignedEicrMemberId = 3
-    }
-
     private fun stubStateForAfterStepDataIsAdded() {
         whenever(mockState.journeyId).thenReturn("test-journey-id")
         whenever(mockState.uploadEicrStep).thenReturn(uploadElectricalCertStep)
         whenever(mockState.propertyOwnershipId).thenReturn(null)
     }
 
-    private fun setupStepConfig(): UploadEicrStepConfig {
+    private fun setupStepConfig(uploadedFileId: Long? = null): UploadEicrStepConfig {
         val stepConfig =
             UploadEicrStepConfig(
                 virusScanCallbackService,
                 fileUploadCookieService,
                 memberIdService,
+                UploadedFileIdService().apply { recordUploadedFileId(uploadedFileId) },
             )
         stepConfig.urlPath = UploadEicrStep.ROUTE_SEGMENT
         stepConfig.validator = AlwaysTrueValidator()

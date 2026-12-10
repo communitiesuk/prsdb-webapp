@@ -21,13 +21,7 @@
             <section>
                 <h2 class="govuk-heading-m" th:text="#{forms.alreadyRegistered.recentlyPurchased.heading}">forms.alreadyRegistered.recentlyPurchased.heading</h2>
                 <p class="govuk-body" th:text="#{forms.alreadyRegistered.recentlyPurchased.paragraph}">forms.alreadyRegistered.recentlyPurchased.paragraph</p>
-                <p class="govuk-body">
-                    <span th:text="#{common.contactDetails.phone}">common.contactDetails.phone</span><br>
-                    <span th:text="#{forms.alreadyRegistered.recentlyPurchased.phoneHours}">forms.alreadyRegistered.recentlyPurchased.phoneHours</span><br>
-                    <span th:text="#{common.contactDetails.emailLabel}">common.contactDetails.emailLabel</span>
-                    <a class="govuk-link" th:href="'mailto:' + #{common.contactDetails.email}"
-                       th:text="#{common.contactDetails.email}">common.contactDetails.email</a>
-                </p>
+                <th:block th:replace="~{fragments/contactDetails :: contactDetails}"></th:block>
             </section>
             <section>
                 <h2 class="govuk-heading-m" th:text="#{forms.alreadyRegistered.multipleProperties.heading}">forms.alreadyRegistered.multipleProperties.heading</h2>

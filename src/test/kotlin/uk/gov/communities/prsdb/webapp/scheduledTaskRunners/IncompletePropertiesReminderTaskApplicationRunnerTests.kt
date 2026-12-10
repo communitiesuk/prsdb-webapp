@@ -17,6 +17,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import uk.gov.communities.prsdb.webapp.application.IncompletePropertiesReminderTaskLogic
+import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.constants.INCOMPLETE_PROPERTY_AGE_WHEN_REMINDER_EMAIL_DUE_IN_DAYS
 import uk.gov.communities.prsdb.webapp.database.entity.LandlordIncompleteProperty
 import uk.gov.communities.prsdb.webapp.database.entity.SavedJourneyState
@@ -266,7 +267,7 @@ class IncompletePropertiesReminderTaskApplicationRunnerTests {
 
     // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
     @Test
-    fun `sendIncompletePropertyReminders skips users without email and continues with other recipients`() {
+    fun `sendIncompletePropertyReminders sends to the ADS user sentinel for users without email and continues with other recipients`() {
         setupTwoEmailsToSend()
         setupTwoEntriesOnOneDatabasePage()
         whenever(landlordUserEmailService.getEmailsByBaseUserId(listOf("user-1", "user-2")))
@@ -275,8 +276,9 @@ class IncompletePropertiesReminderTaskApplicationRunnerTests {
         val failures = taskLogic.sendIncompletePropertyReminders()
 
         assertEquals(0, failures)
+        verify(emailSender).sendEmail(ADS_USER_SENTINEL_EMAIL_ADDRESS, reminderEmail1)
         verify(emailSender).sendEmail(emailAddress2, reminderEmail2)
-        verify(incompletePropertiesService, never()).recordReminderEmailSent(savedJourneyState1)
+        verify(incompletePropertiesService).recordReminderEmailSent(savedJourneyState1)
         verify(incompletePropertiesService).recordReminderEmailSent(savedJourneyState2)
     }
 

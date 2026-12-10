@@ -4,7 +4,6 @@ import io.gatling.javaapi.core.ChainBuilder
 import io.gatling.javaapi.core.CoreDsl.css
 import io.gatling.javaapi.core.CoreDsl.exec
 import io.gatling.javaapi.http.HttpDsl.header
-import io.gatling.javaapi.http.HttpDsl.headerRegex
 import io.gatling.javaapi.http.HttpDsl.http
 import io.gatling.javaapi.http.HttpDsl.status
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController
@@ -274,10 +273,9 @@ object IndividualLandlordRegistrationJourney {
             http("$requestNamePrefix$START_REQUEST")
                 .get(RegisterLandlordController.LANDLORD_REGISTRATION_START_PAGE_ROUTE)
                 .disableFollowRedirect()
-                .check(status().`is`(200))
-                .check(headerRegex("Content-Type", "^text/html(?:;.*)?$"))
+                .check(status().`is`(302))
                 .check(
-                    css("a.govuk-button", "href")
+                    header("Location")
                         .transform { HttpDestination.resolve(it, config.baseUrl) }
                         .saveAs("registrationPrivacyUrl"),
                 ),

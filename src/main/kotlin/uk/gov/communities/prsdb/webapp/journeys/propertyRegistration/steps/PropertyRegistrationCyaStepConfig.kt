@@ -108,10 +108,6 @@ class PropertyRegistrationCyaStepConfig(
     ) = mapOf<String, Any?>(
         "submitButtonText" to getSubmitButtonText(),
         "warningTextKey" to "forms.checkPropertyAnswers.warning",
-        "propertyName" to
-            state.propertyDetailsTask.addressTask
-                .getAddress()
-                .singleLineAddress,
         "propertyDetails" to getPropertyDetailsSummaryList(state),
         "occupancyDetails" to occupancyDetails,
     )
@@ -265,7 +261,7 @@ class PropertyRegistrationCyaStepConfig(
             SummaryListRowViewModel.forCheckYourAnswersPage(
                 // TODO PDJB-2016: Remove the flag-off message when ASSOCIATED_PARTIES is removed
                 if (associatedPartiesEnabled) {
-                    "forms.checkPropertyAnswers.jointLandlordsDetails.invitations"
+                    "forms.checkPropertyAnswers.jointLandlordsDetails.invitedJointLandlords"
                 } else {
                     "forms.checkPropertyAnswers.jointLandlordsDetails.jointLandlordInvitations"
                 },
