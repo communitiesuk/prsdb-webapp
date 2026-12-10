@@ -127,8 +127,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         val verifiedIdentity = VerifiedIdentityDataModel("name", LocalDate.now())
         whenever(identityService.getVerifiedIdentityData(any())).thenReturn(verifiedIdentity)
 
-        val landlordRegistrationStartPage = navigator.goToLandlordRegistrationServiceInformationStartPage()
-        landlordRegistrationStartPage.startButton.clickAndWait()
+        navigator.navigateToLandlordRegistrationStartPage()
 
         val privacyNoticePage = assertPageIs(page, PrivacyNoticePageLandlordRegistration::class)
         privacyNoticePage.agreeAndSubmit()
@@ -188,8 +187,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         // Set up no identity data from One login
         whenever(identityService.getVerifiedIdentityData(any())).thenReturn(null)
 
-        val landlordRegistrationStartPage = navigator.goToLandlordRegistrationServiceInformationStartPage()
-        landlordRegistrationStartPage.startButton.clickAndWait()
+        navigator.navigateToLandlordRegistrationStartPage()
 
         val privacyNoticePage = assertPageIs(page, PrivacyNoticePageLandlordRegistration::class)
         privacyNoticePage.agreeAndSubmit()
@@ -256,8 +254,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         val verifiedIdentity = VerifiedIdentityDataModel("name", LocalDate.now())
         whenever(identityService.getVerifiedIdentityData(any())).thenReturn(verifiedIdentity)
 
-        val landlordRegistrationStartPage = navigator.goToLandlordRegistrationServiceInformationStartPage()
-        landlordRegistrationStartPage.startButton.clickAndWait()
+        navigator.navigateToLandlordRegistrationStartPage()
 
         val privacyNoticePage = assertPageIs(page, PrivacyNoticePageLandlordRegistration::class)
         privacyNoticePage.agreeAndSubmit()
@@ -355,8 +352,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         val verifiedIdentity = VerifiedIdentityDataModel("name", LocalDate.now())
         whenever(identityService.getVerifiedIdentityData(any())).thenReturn(verifiedIdentity)
 
-        val landlordRegistrationStartPage = navigator.goToLandlordRegistrationServiceInformationStartPage()
-        landlordRegistrationStartPage.startButton.clickAndWait()
+        navigator.navigateToLandlordRegistrationStartPage()
 
         val privacyNoticePage = assertPageIs(page, PrivacyNoticePageLandlordRegistration::class)
         privacyNoticePage.agreeAndSubmit()
@@ -463,8 +459,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
     fun `Unverified identity asks for email and phone before landlord type for individual flow`(page: Page) {
         whenever(identityService.getVerifiedIdentityData(any())).thenReturn(null)
 
-        val landlordRegistrationStartPage = navigator.goToLandlordRegistrationServiceInformationStartPage()
-        landlordRegistrationStartPage.startButton.clickAndWait()
+        navigator.navigateToLandlordRegistrationStartPage()
 
         val privacyNoticePage = assertPageIs(page, PrivacyNoticePageLandlordRegistration::class)
         privacyNoticePage.agreeAndSubmit()
@@ -494,8 +489,7 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
     fun `Unverified identity asks for email and phone before landlord type for organisation flow`(page: Page) {
         whenever(identityService.getVerifiedIdentityData(any())).thenReturn(null)
 
-        val landlordRegistrationStartPage = navigator.goToLandlordRegistrationServiceInformationStartPage()
-        landlordRegistrationStartPage.startButton.clickAndWait()
+        navigator.navigateToLandlordRegistrationStartPage()
 
         val privacyNoticePage = assertPageIs(page, PrivacyNoticePageLandlordRegistration::class)
         privacyNoticePage.agreeAndSubmit()

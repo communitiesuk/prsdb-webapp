@@ -42,10 +42,7 @@ class RegisterLandlordController(
     fun redirectToStart(): String = "redirect:$LANDLORD_REGISTRATION_START_PAGE_ROUTE"
 
     @GetMapping("/$START_PAGE_PATH_SEGMENT")
-    fun getStart(model: Model): CharSequence {
-        model.addAttribute("registerAsALandlordFirstStepRoute", "$LANDLORD_REGISTRATION_ROUTE/${PrivacyNoticeStep.ROUTE_SEGMENT}")
-        return "registerAsALandlord"
-    }
+    fun getStart(): String = "redirect:$LANDLORD_REGISTRATION_ROUTE/${PrivacyNoticeStep.ROUTE_SEGMENT}"
 
     @GetMapping("/{*stepPath}")
     fun getJourneyStep(
