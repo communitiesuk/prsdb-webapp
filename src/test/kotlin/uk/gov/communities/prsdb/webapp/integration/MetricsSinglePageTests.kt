@@ -9,6 +9,7 @@ import org.mockito.kotlin.whenever
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import uk.gov.communities.prsdb.webapp.clients.GovUkPayClient
 import uk.gov.communities.prsdb.webapp.clients.PlausibleClient
+import uk.gov.communities.prsdb.webapp.clients.SentryClient
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_CONFIRMATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_START_PAGE_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController.Companion.PROPERTY_REGISTRATION_ROUTE
@@ -20,6 +21,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBr
 import uk.gov.communities.prsdb.webapp.models.dataModels.plausible.PlausibleQuery
 import uk.gov.communities.prsdb.webapp.models.dataModels.plausible.PlausibleQueryResponse
 import uk.gov.communities.prsdb.webapp.models.dataModels.plausible.PlausibleResultRow
+import uk.gov.communities.prsdb.webapp.models.dataModels.sentry.SentryUptimeCheckCounts
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService.Companion.LOCAL_COUNCIL_USER_REGISTRATION_CONFIRMATION_ROUTE
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService.Companion.LOCAL_COUNCIL_USER_REGISTRATION_PRIVACY_NOTICE_ROUTE
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService.Companion.PROPERTY_REGISTRATION_CONFIRMATION_ROUTE
@@ -31,8 +33,14 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
     @MockitoBean
     private lateinit var govUkPayClient: GovUkPayClient
 
+    @MockitoBean
+    private lateinit var sentryClient: SentryClient
+
     @BeforeEach
     fun setUp() {
+        whenever(sentryClient.getUptimeCheckCounts(any(), any())).thenReturn(
+            SentryUptimeCheckCounts(success = 43_165, failure = 3, failureIncident = 30, missedWindow = 2),
+        )
         whenever(govUkPayClient.countPayments(any(), any(), any(), any(), any())).thenAnswer { invocation ->
             val cardBrand = invocation.arguments[1] as GovUkPayCardBrand
             val account = invocation.arguments[4] as GovUkPayAccount
@@ -194,10 +202,10 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         metricsPage.submitDateRange("1", "1", "2032", "31", "12", "2032")
 
         val reloadedPage = assertPageIs(page, MetricsPage::class)
-        assertThat(reloadedPage.metricsList.rowValue(24)).hasText("3")
-        assertThat(reloadedPage.metricsList.rowValue(25)).hasText("2")
-        assertThat(reloadedPage.metricsList.rowValue(26)).hasText("£162.50")
-        assertThat(reloadedPage.metricsList.rowValue(27)).hasText("£54.17")
+        assertThat(reloadedPage.metricsList.rowValue(25)).hasText("3")
+        assertThat(reloadedPage.metricsList.rowValue(26)).hasText("2")
+        assertThat(reloadedPage.metricsList.rowValue(27)).hasText("£162.50")
+        assertThat(reloadedPage.metricsList.rowValue(28)).hasText("£54.17")
     }
 
     @Test
@@ -207,12 +215,12 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         metricsPage.submitDateRange("1", "1", "2032", "31", "12", "2032")
 
         val reloadedPage = assertPageIs(page, MetricsPage::class)
-        assertThat(reloadedPage.metricsList.rowKey(28)).containsText("Number of successful payments by card type: Visa")
-        assertThat(reloadedPage.metricsList.rowValue(28)).hasText("3")
-        assertThat(reloadedPage.metricsList.rowKey(29)).containsText("Number of successful payments by card type: Mastercard")
-        assertThat(reloadedPage.metricsList.rowValue(29)).hasText("1")
-        assertThat(reloadedPage.metricsList.rowKey(35)).containsText("Number of successful payments by card type: UnionPay")
-        assertThat(reloadedPage.metricsList.rowValue(35)).hasText("0")
+        assertThat(reloadedPage.metricsList.rowKey(29)).containsText("Number of successful payments by card type: Visa")
+        assertThat(reloadedPage.metricsList.rowValue(29)).hasText("3")
+        assertThat(reloadedPage.metricsList.rowKey(30)).containsText("Number of successful payments by card type: Mastercard")
+        assertThat(reloadedPage.metricsList.rowValue(30)).hasText("1")
+        assertThat(reloadedPage.metricsList.rowKey(36)).containsText("Number of successful payments by card type: UnionPay")
+        assertThat(reloadedPage.metricsList.rowValue(36)).hasText("0")
     }
 
     @Test
@@ -240,12 +248,24 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         metricsPage.submitDateRange("1", "9", "2024", "30", "6", "2025")
 
         val reloadedPage = assertPageIs(page, MetricsPage::class)
-        assertThat(reloadedPage.metricsList.rowValue(15)).containsText("73.40%")
-        assertThat(reloadedPage.metricsList.rowValue(16)).containsText("41.20%")
-        assertThat(reloadedPage.metricsList.rowValue(17)).containsText("62.50%")
-        assertThat(reloadedPage.metricsList.rowValue(18)).hasText("18.90")
-        assertThat(reloadedPage.metricsList.rowValue(19)).containsText("0.82%")
-        assertThat(reloadedPage.metricsList.rowValue(20)).containsText("0.05%")
+        assertThat(reloadedPage.metricsList.rowValue(16)).containsText("73.40%")
+        assertThat(reloadedPage.metricsList.rowValue(17)).containsText("41.20%")
+        assertThat(reloadedPage.metricsList.rowValue(18)).containsText("62.50%")
+        assertThat(reloadedPage.metricsList.rowValue(19)).hasText("18.90")
+        assertThat(reloadedPage.metricsList.rowValue(20)).containsText("0.82%")
+        assertThat(reloadedPage.metricsList.rowValue(21)).containsText("0.05%")
+    }
+
+    @Test
+    fun `submitting a valid date range renders the uptime row from Sentry before the CloudWatch rows`(page: Page) {
+        val metricsPage = navigator.goToMetricsPage()
+
+        metricsPage.submitDateRange("1", "9", "2024", "30", "6", "2025")
+
+        val reloadedPage = assertPageIs(page, MetricsPage::class)
+        assertThat(reloadedPage.metricsList.rowKey(15)).containsText("Uptime")
+        assertThat(reloadedPage.metricsList.rowValue(15)).hasText("99.930%")
+        assertThat(reloadedPage.metricsList.rowKey(16)).containsText("Peak memory utilisation")
     }
 
     @Test
@@ -258,7 +278,7 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         assertThat(reloadedPage.metricsList.rowValue(12)).containsText("73.20%")
         assertThat(reloadedPage.metricsList.rowValue(13)).containsText("25.00%")
         assertThat(reloadedPage.metricsList.rowValue(14)).containsText("33.33%")
-        assertThat(reloadedPage.metricsList.rowValue(21)).containsText("753")
+        assertThat(reloadedPage.metricsList.rowValue(22)).containsText("753")
     }
 
     @Test
@@ -268,7 +288,7 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         metricsPage.submitDateRange("1", "9", "2024", "30", "6", "2025")
 
         val reloadedPage = assertPageIs(page, MetricsPage::class)
-        assertThat(reloadedPage.metricsList.rowValue(22)).containsText("123.45 USD (estimated)")
-        assertThat(reloadedPage.metricsList.rowValue(23)).containsText("0.16 USD (estimated)")
+        assertThat(reloadedPage.metricsList.rowValue(23)).containsText("123.45 USD (estimated)")
+        assertThat(reloadedPage.metricsList.rowValue(24)).containsText("0.16 USD (estimated)")
     }
 }
