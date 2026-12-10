@@ -9,7 +9,6 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdateLandlordPhoneNumberCont
 import uk.gov.communities.prsdb.webapp.controllers.UpdateSystemOperatorLandlordNotesController
 import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
-import uk.gov.communities.prsdb.webapp.helpers.converters.MessageKeyConverter
 import uk.gov.communities.prsdb.webapp.helpers.extensions.addRow
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.DateOfBirthStep
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.EmailStep
@@ -61,12 +60,6 @@ class LandlordViewModel(
                     landlord.dateOfBirth,
                     changeLinkMessageKey,
                     if (!landlord.isVerified) "$UPDATE_DATE_OF_BIRTH_ROUTE/${DateOfBirthStep.ROUTE_SEGMENT}" else null,
-                    withActionLink = withChangeLinks,
-                )
-                addRow(
-                    "landlordDetails.personalDetails.oneLoginVerified",
-                    MessageKeyConverter.convert(landlord.isVerified),
-                    null,
                     withActionLink = withChangeLinks,
                 )
                 addRow(
