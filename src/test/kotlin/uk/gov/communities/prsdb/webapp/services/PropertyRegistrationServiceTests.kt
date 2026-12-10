@@ -1131,7 +1131,6 @@ class PropertyRegistrationServiceTests {
         verify(mockLettingAgentAccessService).createInvitation(expectedPropertyOwnership, lettingAgentEmail)
         verify(mockDelegateToLettingAgentEmailService).sendDelegationEmailToLettingAgent(
             eq(expectedPropertyOwnership),
-            any(),
             eq(lettingAgentEmail),
             any(),
             invitationToken = eq(expectedToken),
@@ -1906,7 +1905,6 @@ class PropertyRegistrationServiceTests {
             .sendNotificationToPropertyManagerAddedToProperty(propertyManager, propertyOwnership)
         verify(mockDelegateToLettingAgentEmailService).sendDelegationEmailToLettingAgent(
             eq(propertyOwnership),
-            eq(landlord.name),
             eq(LETTING_AGENT_EMAIL),
             any(),
             invitationToken = eq(lettingAgentInvitation.token),
@@ -1962,7 +1960,6 @@ class PropertyRegistrationServiceTests {
         // Assert
         assertEquals(propertyOwnership, registeredPropertyOwnership)
         verify(mockDelegateToLettingAgentEmailService).sendDelegationEmailToLettingAgent(
-            any(),
             any(),
             any(),
             any(),
