@@ -14,8 +14,6 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.Companion.X_ROBOTS_TAG_HEADER
-import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.Companion.X_ROBOTS_TAG_VALUE
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
@@ -62,19 +60,10 @@ class RegisterLandlordControllerTests(
     }
 
     @Test
-    fun `getStart returns 200 for unauthenticated user`() {
+    fun `getStart redirects unauthenticated user to the privacy notice step`() {
         mvc.get(LANDLORD_REGISTRATION_START_PAGE_ROUTE).andExpect {
-            status { isOk() }
-        }
-    }
-
-    // This checks the X-Robots-Tag header on a general public page, not anything specific to landlord registration.
-    // If this test is ever deleted, add an equivalent controller test for another public page.
-    @Test
-    fun `getStart response tells search engines not to index the page`() {
-        mvc.get(LANDLORD_REGISTRATION_START_PAGE_ROUTE).andExpect {
-            status { isOk() }
-            header { string(X_ROBOTS_TAG_HEADER, X_ROBOTS_TAG_VALUE) }
+            status { is3xxRedirection() }
+            redirectedUrl("$LANDLORD_REGISTRATION_ROUTE/${PrivacyNoticeStep.ROUTE_SEGMENT}")
         }
     }
 

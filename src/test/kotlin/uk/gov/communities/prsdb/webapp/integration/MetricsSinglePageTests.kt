@@ -11,7 +11,6 @@ import uk.gov.communities.prsdb.webapp.clients.GovUkPayClient
 import uk.gov.communities.prsdb.webapp.clients.PlausibleClient
 import uk.gov.communities.prsdb.webapp.clients.SentryClient
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_CONFIRMATION_ROUTE
-import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_START_PAGE_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController.Companion.PROPERTY_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.MetricsPage
@@ -22,6 +21,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.plausible.PlausibleQuer
 import uk.gov.communities.prsdb.webapp.models.dataModels.plausible.PlausibleQueryResponse
 import uk.gov.communities.prsdb.webapp.models.dataModels.plausible.PlausibleResultRow
 import uk.gov.communities.prsdb.webapp.models.dataModels.sentry.SentryUptimeCheckCounts
+import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService.Companion.LANDLORD_REGISTRATION_PRIVACY_NOTICE_ROUTE
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService.Companion.LOCAL_COUNCIL_USER_REGISTRATION_CONFIRMATION_ROUTE
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService.Companion.LOCAL_COUNCIL_USER_REGISTRATION_PRIVACY_NOTICE_ROUTE
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService.Companion.PROPERTY_REGISTRATION_CONFIRMATION_ROUTE
@@ -58,7 +58,7 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
             } else {
                 PlausibleQueryResponse(
                     listOf(
-                        completionRow(LANDLORD_REGISTRATION_START_PAGE_ROUTE, 1000.0, 1200.0),
+                        completionRow(LANDLORD_REGISTRATION_PRIVACY_NOTICE_ROUTE, 1000.0, 1200.0),
                         completionRow(LANDLORD_REGISTRATION_CONFIRMATION_ROUTE, 732.0, 800.0),
                         completionRow(PROPERTY_REGISTRATION_ROUTE, 60.0, 80.0),
                         completionRow(PROPERTY_REGISTRATION_CONFIRMATION_ROUTE, 18.0, 20.0),

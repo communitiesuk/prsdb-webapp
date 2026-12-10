@@ -11,10 +11,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
-import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.Companion.X_ROBOTS_TAG_HEADER
-import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.Companion.X_ROBOTS_TAG_VALUE
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PRIVACY_NOTICE_URL
-import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_START_PAGE_ROUTE
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ErrorPage
@@ -27,42 +24,27 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.ManualAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.NoAddressFoundFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.NonUkAddressFormPageLandlordRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.ServiceInformationStartPageLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.PrivacyNoticePageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.testHelpers.extensions.getFormattedInternationalPhoneNumber
-import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("data-mockuser-not-landlord.sql") {
     private val phoneNumberUtil = PhoneNumberUtil.getInstance()
 
     @Nested
-    inner class LandlordRegistrationServiceInformationStartPage {
+    inner class LandlordRegistrationStart {
         @Test
-        fun `registerAsALandlord renders`() {
-            val landlordRegistrationServiceInformationPage = navigator.goToLandlordRegistrationServiceInformationStartPage()
-            BaseComponent
-                .assertThat(
-                    landlordRegistrationServiceInformationPage.heading,
-                ).containsText("Register your rental property: private beta")
-        }
-
-        // This checks the X-Robots-Tag header on a general public page, not anything specific to landlord registration.
-        // If this test is ever deleted, add an equivalent integration test for another public page.
-        @Test
-        fun `registerAsALandlord tells search engines not to index the page`(page: Page) {
-            val response = navigator.navigate(LANDLORD_REGISTRATION_START_PAGE_ROUTE)
-
-            assertEquals(X_ROBOTS_TAG_VALUE, response?.headerValue(X_ROBOTS_TAG_HEADER))
-            assertPageIs(page, ServiceInformationStartPageLandlordRegistration::class)
+        fun `navigating to the start route directs the user to the privacy notice page`(page: Page) {
+            navigator.navigateToLandlordRegistrationStartPage()
+            assertPageIs(page, PrivacyNoticePageLandlordRegistration::class)
         }
     }
 
     @Nested
     inner class AlreadyRegistered : NestedIntegrationTestWithImmutableData("data-local.sql") {
         @Test
-        fun `the 'Start' button directs a registered landlord to the landlord dashboard page`(page: Page) {
-            val startPage = navigator.goToLandlordRegistrationServiceInformationStartPage()
-            startPage.startButton.clickAndWait()
+        fun `navigating to the start route directs a registered landlord to the landlord dashboard page`(page: Page) {
+            navigator.navigateToLandlordRegistrationStartPage()
             val dashboardPage = assertPageIs(page, LandlordDashboardPage::class)
             BaseComponent.assertThat(dashboardPage.dashboardBannerHeading).containsText("Alexander Smith")
         }
@@ -97,6 +79,12 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
         fun `The privacy notice link goes to the GOV UK landlord privacy notice`() {
             val privacyNoticePage = navigator.goToLandlordRegistrationPrivacyNoticePage()
             BaseComponent.assertThat(privacyNoticePage.privacyNoticeLink).hasAttribute("href", LANDLORD_PRIVACY_NOTICE_URL)
+        }
+
+        @Test
+        fun `The privacy notice page has no back link`() {
+            val privacyNoticePage = navigator.goToLandlordRegistrationPrivacyNoticePage()
+            BaseComponent.assertThat(privacyNoticePage.backLink).isHidden()
         }
     }
 

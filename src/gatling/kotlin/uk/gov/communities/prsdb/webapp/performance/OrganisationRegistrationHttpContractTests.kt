@@ -152,7 +152,7 @@ class OrganisationRegistrationHttpContractTests {
                     answers = mutableMapOf()
                     registeredNumber = null
                     awaitingReauthentication = false
-                    response.body = """<a class="govuk-button" href="$REGISTRATION/privacy-notice">Start now</a>"""
+                    response.redirect("$REGISTRATION/privacy-notice")
                 }
                 path == "$REGISTRATION/privacy-notice" && query == null -> response.redirect("$path?journeyId=reg")
                 path == "$REGISTRATION/verify-identity" -> response.redirect("/id-verification/oauth2/authorize/one-login")

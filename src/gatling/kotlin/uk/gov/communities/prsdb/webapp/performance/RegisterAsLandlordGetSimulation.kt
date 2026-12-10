@@ -23,7 +23,8 @@ class RegisterAsLandlordGetSimulation : Simulation() {
             .exec(
                 http("Get register-as-a-landlord page")
                     .get("/landlord/register-as-a-landlord")
-                    .check(status().`is`(200)),
+                    .disableFollowRedirect()
+                    .check(status().`is`(302)),
             )
 
     init {

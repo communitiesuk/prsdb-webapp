@@ -15,11 +15,12 @@ import uk.gov.communities.prsdb.webapp.controllers.LandlordUpdateRentFrequencyAn
 import uk.gov.communities.prsdb.webapp.controllers.LandlordUpdateRentIncludesBillsController
 import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController.Companion.LANDLORD_PROPERTY_DETAILS_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_CONFIRMATION_ROUTE
-import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_START_PAGE_ROUTE
+import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLocalCouncilUserController.Companion.LOCAL_COUNCIL_USER_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController.Companion.PROPERTY_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOccupancyController
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper.Companion.UK_ZONE
+import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.PrivacyNoticeStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.electricalSafety.UpdateCheckElectricalSafetyAnswersStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.epc.UpdateCheckEpcAnswersStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.gasSafety.UpdateCheckGasSafetyAnswersStep
@@ -56,7 +57,7 @@ class PlausibleMetricsService(
             val pageViewsByPage = metricsByPage.mapValues { it.value[PAGE_VIEWS_INDEX] }
             JourneyCompletionRatesDataModel(
                 landlordRegistration =
-                    completionRate(visitorsByPage, LANDLORD_REGISTRATION_START_PAGE_ROUTE, LANDLORD_REGISTRATION_CONFIRMATION_ROUTE),
+                    completionRate(visitorsByPage, LANDLORD_REGISTRATION_PRIVACY_NOTICE_ROUTE, LANDLORD_REGISTRATION_CONFIRMATION_ROUTE),
                 propertyRegistration =
                     completionRate(pageViewsByPage, PROPERTY_REGISTRATION_ROUTE, PROPERTY_REGISTRATION_CONFIRMATION_ROUTE),
                 localCouncilUserRegistration =
@@ -200,6 +201,7 @@ class PlausibleMetricsService(
         private const val VISITORS_INDEX = 0
         private const val PAGE_VIEWS_INDEX = 1
 
+        const val LANDLORD_REGISTRATION_PRIVACY_NOTICE_ROUTE = "$LANDLORD_REGISTRATION_ROUTE/${PrivacyNoticeStep.ROUTE_SEGMENT}"
         const val PROPERTY_REGISTRATION_CONFIRMATION_ROUTE = "$PROPERTY_REGISTRATION_ROUTE/$CONFIRMATION_PATH_SEGMENT"
         const val LOCAL_COUNCIL_USER_REGISTRATION_PRIVACY_NOTICE_ROUTE =
             "$LOCAL_COUNCIL_USER_REGISTRATION_ROUTE/$PRIVACY_NOTICE_PATH_SEGMENT"
@@ -208,7 +210,7 @@ class PlausibleMetricsService(
 
         private val ALL_PAGES =
             listOf(
-                LANDLORD_REGISTRATION_START_PAGE_ROUTE,
+                LANDLORD_REGISTRATION_PRIVACY_NOTICE_ROUTE,
                 LANDLORD_REGISTRATION_CONFIRMATION_ROUTE,
                 PROPERTY_REGISTRATION_ROUTE,
                 PROPERTY_REGISTRATION_CONFIRMATION_ROUTE,
