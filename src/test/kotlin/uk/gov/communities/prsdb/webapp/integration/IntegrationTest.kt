@@ -188,6 +188,7 @@ abstract class IntegrationTest {
 
     /**
      * Creates a new browser context with requests to external hosts blocked.
+     * Never call browser.newContext() directly in tests, use this.
      */
     fun createBrowserContext(
         browser: Browser,
