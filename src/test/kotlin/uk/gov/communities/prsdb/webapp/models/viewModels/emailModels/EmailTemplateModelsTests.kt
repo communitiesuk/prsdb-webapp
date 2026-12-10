@@ -666,6 +666,13 @@ class EmailTemplateModelsTests {
                     "/emails/LettingAgentPropertyDeactivatedNotification.md",
                 ),
                 EmailTemplateTestData(
+                    LettingAgentVirusScanUnsuccessfulEmail(
+                        certificateType = "Gas safety certificate",
+                        propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
+                    ),
+                    "/emails/LettingAgentVirusScanUnsuccessful.md",
+                ),
+                EmailTemplateTestData(
                     PropertyDeactivationInviteeCancellationEmail(
                         multiLineAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
                     ),

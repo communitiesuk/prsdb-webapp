@@ -10,6 +10,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.database.entity.SavedJourneyState
 import uk.gov.communities.prsdb.webapp.database.entity.VirusScanCallback
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordRepository
+import uk.gov.communities.prsdb.webapp.database.repository.LettingAgentAccessRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepository
 import uk.gov.communities.prsdb.webapp.database.repository.SavedJourneyStateRepository
@@ -17,6 +18,7 @@ import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper.Companion.send
 import uk.gov.communities.prsdb.webapp.helpers.TransactionHelper.Companion.runAfterTransactionCommits
 import uk.gov.communities.prsdb.webapp.helpers.extensions.savedJourneyStateExtensions.SavedJourneyStateExtensions.Companion.getPropertyRegistrationMultiLineAddress
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LettingAgentVirusScanUnsuccessfulEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.VirusScanUnsuccessfulEmail
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationData.IncompletePropertyEmailNotification
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationData.OwnerEmailNotification
@@ -27,6 +29,7 @@ class VirusNotificationEmailHandler(
     private val emailNotificationService: EmailNotificationService<EmailTemplateModel>,
     private val propertyOwnershipRepository: PropertyOwnershipRepository,
     private val landlordRepository: LandlordRepository,
+    private val lettingAgentAccessRepository: LettingAgentAccessRepository,
     private val organisationalLandlordUserRepository: OrganisationalLandlordUserRepository,
     private val savedJourneyStateRepository: SavedJourneyStateRepository,
     private val landlordUserEmailService: LandlordUserEmailService,
@@ -58,6 +61,19 @@ class VirusNotificationEmailHandler(
                     sendEmailAfterCommit(recipientAddress, buildEmail(landlord.name))
                 }
             }
+
+            lettingAgentAccessRepository
+                .findByPropertyOwnershipId(ownership.id)
+                ?.takeIf { PropertyOwnershipService.hasLettingAgent(ownership, it) }
+                ?.let { lettingAgentAccess ->
+                    sendEmailAfterCommit(
+                        lettingAgentAccess.invitedEmail,
+                        LettingAgentVirusScanUnsuccessfulEmail(
+                            certificateType = certificateDescriptionForBody(notification.certificateType),
+                            propertyAddress = ownership.address.toMultiLineAddress(),
+                        ),
+                    )
+                }
         }
     }
 
@@ -131,7 +147,7 @@ class VirusNotificationEmailHandler(
 
     private fun sendEmailAfterCommit(
         recipientAddress: String,
-        email: VirusScanUnsuccessfulEmail,
+        email: EmailTemplateModel,
     ) = runAfterTransactionCommits {
         sendNotificationAndLogFailures("a virus scan unsuccessful email") {
             emailNotificationService.sendEmail(recipientAddress, email)

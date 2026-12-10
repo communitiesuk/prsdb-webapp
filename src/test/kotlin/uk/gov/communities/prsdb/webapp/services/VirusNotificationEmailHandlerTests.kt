@@ -22,6 +22,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.database.entity.VirusScanCallback
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordRepository
+import uk.gov.communities.prsdb.webapp.database.repository.LettingAgentAccessRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepository
 import uk.gov.communities.prsdb.webapp.database.repository.SavedJourneyStateRepository
@@ -29,8 +30,10 @@ import uk.gov.communities.prsdb.webapp.exceptions.NoLandlordEmailRecipientsExcep
 import uk.gov.communities.prsdb.webapp.exceptions.NotificationSendFailureReason
 import uk.gov.communities.prsdb.webapp.exceptions.TransientEmailSentException
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LettingAgentVirusScanUnsuccessfulEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.VirusScanUnsuccessfulEmail
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLettingAgentData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPrsdbUserData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockSavedJourneyStateData
 import java.net.URI
@@ -42,6 +45,7 @@ class VirusNotificationEmailHandlerTests {
     private lateinit var emailNotificationService: EmailNotificationService<EmailTemplateModel>
     private lateinit var propertyOwnershipRepository: PropertyOwnershipRepository
     private lateinit var landlordRepository: LandlordRepository
+    private lateinit var lettingAgentAccessRepository: LettingAgentAccessRepository
     private lateinit var organisationalLandlordUserRepository: OrganisationalLandlordUserRepository
     private lateinit var savedJourneyStateRepository: SavedJourneyStateRepository
     private lateinit var landlordUserEmailService: LandlordUserEmailService
@@ -54,6 +58,7 @@ class VirusNotificationEmailHandlerTests {
         emailNotificationService = mock()
         propertyOwnershipRepository = mock()
         landlordRepository = mock()
+        lettingAgentAccessRepository = mock()
         organisationalLandlordUserRepository = mock()
         savedJourneyStateRepository = mock()
         landlordUserEmailService = mock()
@@ -64,6 +69,7 @@ class VirusNotificationEmailHandlerTests {
                 emailNotificationService,
                 propertyOwnershipRepository,
                 landlordRepository,
+                lettingAgentAccessRepository,
                 organisationalLandlordUserRepository,
                 savedJourneyStateRepository,
                 landlordUserEmailService,
@@ -112,6 +118,45 @@ class VirusNotificationEmailHandlerTests {
         // Assert
         assertEmailSentToLandlords(landlords, callback)
         verify(emailNotificationService, times(landlords.size)).sendEmail(any(), any())
+    }
+
+    @ParameterizedTest
+    @EnumSource(CertificateType::class)
+    fun `handleCallback for send owner email sends the letting agent email to the letting agent if present`(testType: CertificateType) {
+        // Arrange
+        val (callback, landlords) =
+            arrangeOwnedPropertyUploadCallback(
+                expectedCertType(testType),
+                listOf("landlord1@example.com", "landlord2@example.com"),
+            )
+        arrangeLettingAgent(callback.ownership)
+
+        // Act
+        val callbackData = EmailNotificationData.OwnerEmailNotification(callback.ownershipId, testType)
+        virusNotificationEmailHandler.handleCallback(VirusScanCallback(mock(), Json.encodeToString<EmailNotificationData>(callbackData)))
+
+        // Assert
+        assertEmailSentToLandlords(landlords, callback)
+        verify(emailNotificationService).sendEmail(eq(LETTING_AGENT_EMAIL), eq(callback.expectedLettingAgentEmail()))
+        verify(emailNotificationService, times(landlords.size + 1)).sendEmail(any(), any())
+    }
+
+    @Test
+    fun `handleCallback for monitoring email does not email the letting agent`() {
+        // Arrange
+        val (callback, _) = arrangeOwnedPropertyUploadCallback(expectedCertType(CertificateType.Eicr), listOf("landlord1@example.com"))
+        arrangeLettingAgent(callback.ownership)
+
+        // Act
+        val callbackData = EmailNotificationData.OwnerEmailNotification(callback.ownershipId, CertificateType.Eicr)
+        val encodedCallbackData =
+            Json.encodeToString<EmailNotificationData>(EmailNotificationData.VirusMonitoringEmailNotification(callbackData))
+        virusNotificationEmailHandler.handleCallback(VirusScanCallback(mock(), encodedCallbackData))
+
+        // Assert
+        verify(emailNotificationService).sendEmail(eq(virusMonitoringEmail), eq(callback.expectedEmailFor("landlord")))
+        verify(emailNotificationService, never()).sendEmail(eq(LETTING_AGENT_EMAIL), any())
+        verify(emailNotificationService).sendEmail(any(), any())
     }
 
     @Test
@@ -546,6 +591,17 @@ class VirusNotificationEmailHandlerTests {
                 propertyAddress = "123 Main St\nAnytown\nEngland",
                 dashboardUrl = "http://dashboard",
             )
+
+        fun expectedLettingAgentEmail() =
+            LettingAgentVirusScanUnsuccessfulEmail(
+                certificateType = certificateType,
+                propertyAddress = "123 Main St\nAnytown\nEngland",
+            )
+    }
+
+    private fun arrangeLettingAgent(ownership: PropertyOwnership) {
+        whenever(lettingAgentAccessRepository.findByPropertyOwnershipId(ownership.id))
+            .thenReturn(MockLettingAgentData.createLettingAgentAccess(invitedEmail = LETTING_AGENT_EMAIL, propertyOwnership = ownership))
     }
 
     private fun arrangeOwnedPropertyUploadCallback(
@@ -594,5 +650,9 @@ class VirusNotificationEmailHandlerTests {
                 eq(callback.expectedEmailFor(landlord.name)),
             )
         }
+    }
+
+    companion object {
+        private const val LETTING_AGENT_EMAIL = "agent@example.com"
     }
 }
