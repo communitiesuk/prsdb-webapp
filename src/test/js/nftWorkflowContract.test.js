@@ -4,50 +4,44 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {journeyFixtures, uuidFor} from './nftJourneyFixtures.js';
 
-test('manual performance dispatch checks that the temporary branch PR remains open', async () => {
+test('normal performance dispatch is restricted to the NFT branch and matching application revision', async () => {
+  const {runInNewContext} = await import('node:vm');
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
-  const changes = workflow.split('\n  changes:\n')[1].split('    runs-on:')[0];
-  assert.match(workflow, /^on:\n  workflow_dispatch:/m);
-  assert.match(changes, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(changes, /github\.ref == 'refs\/heads\/nft'/);
-  assert.match(changes, /github\.ref == 'refs\/heads\/feat\/PDJB-553-nft-latency-gates-and-harness-fixes'/);
   const changesJob = workflow.split('\n  changes:\n')[1].split('\n  compile-gatling:\n')[0];
-  assert.match(changesJob, /pull-requests: read/);
-  const guard = workflow.split('      - name: Authorise performance dispatch\n')[1].split('\n      - name:')[0];
-  assert.match(guard, /GH_TOKEN: \$\{\{ github\.token }}/);
+  const condition = changesJob.split('    if: >-\n')[1].split('\n    runs-on:')[0].trim();
+  const allowed = github => runInNewContext(condition, {github});
+  const github = {event_name: 'workflow_dispatch', repository: 'communitiesuk/prsdb-webapp', ref: 'refs/heads/nft'};
+  assert.match(workflow, /^on:\n  workflow_dispatch:/m);
+  assert.equal(allowed(github), true);
+  for (const override of [
+    {ref: 'refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes'},
+    {ref: 'refs/heads/main'},
+    {event_name: 'push'},
+    {repository: 'someone/fork'},
+  ]) assert.equal(allowed({...github, ...override}), false);
+  assert.doesNotMatch(changesJob, /pull-requests: read|pulls\/2575/);
+  const guard = changesJob.split('      - name: Validate application revision\n')[1].split('\n      - name:')[0];
   assert.doesNotMatch(guard, /continue-on-error/);
-  assert.ok(workflow.indexOf('      - name: Authorise performance dispatch\n') < workflow.indexOf('      - name: Compare NFT head with previous success\n'));
+  assert.match(guard, /EXPECTED_APP_SHA: \$\{\{ inputs.expected-app-sha }}/);
   const shell = guard.split('        run: |\n')[1].split('\n').map(line => line.replace(/^          /, '')).join('\n');
-  const branch = 'refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes';
   const sha = 'a'.repeat(40);
-  const pr = {
-    state: 'open', merged: false, merged_at: null,
-    head: {ref: branch.slice('refs/heads/'.length), sha, repo: {full_name: 'communitiesuk/prsdb-webapp'}},
-    base: {ref: 'main', repo: {full_name: 'communitiesuk/prsdb-webapp'}},
-  };
-  const run = (overrides = {}, response = pr) => spawnSync('bash', ['-eu', '-c', `
-    gh() {
-      [[ "$*" == "api repos/communitiesuk/prsdb-webapp/pulls/2575" ]] || return 2
-      printf '%s' "$MOCK_RESPONSE"
-      [[ "$MOCK_API_FAILURE" != true ]]
-    }
-    ${shell}
-  `], {env: {...process.env, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REPOSITORY: 'communitiesuk/prsdb-webapp',
-    GITHUB_REF: branch, GITHUB_SHA: sha, MOCK_API_FAILURE: 'false', MOCK_RESPONSE: JSON.stringify(response), ...overrides}, encoding: 'utf8'});
-  assert.equal(run().status, 0);
-  assert.notEqual(run({}, {...pr, state: 'closed'}).status, 0);
-  assert.notEqual(run({}, {...pr, state: 'closed', merged: true, merged_at: '2026-01-01T00:00:00Z'}).status, 0);
-  assert.notEqual(run({MOCK_API_FAILURE: 'true'}).status, 0);
-  assert.notEqual(run({MOCK_RESPONSE: 'invalid json'}).status, 0);
-  assert.notEqual(run({}, {...pr, head: {...pr.head, sha: 'b'.repeat(40)}}).status, 0);
-  assert.notEqual(run({}, {...pr, head: {...pr.head, ref: 'another-branch'}}).status, 0);
-  assert.notEqual(run({}, {...pr, head: {...pr.head, repo: {full_name: 'someone/fork'}}}).status, 0);
-  assert.notEqual(run({}, {...pr, base: {...pr.base, ref: 'nft'}}).status, 0);
-  assert.notEqual(run({GITHUB_EVENT_NAME: 'push'}).status, 0);
-  assert.notEqual(run({GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/heads/nft'}).status, 0);
-  assert.notEqual(run({GITHUB_REF: 'refs/heads/another-branch'}).status, 0);
-  assert.notEqual(run({GITHUB_REPOSITORY: 'someone/fork'}).status, 0);
-  assert.equal(run({GITHUB_REF: 'refs/heads/nft', MOCK_API_FAILURE: 'true'}).status, 0);
+  const run = (expected, workflowSha = sha) => spawnSync('bash', ['-eu', '-c', shell], {
+    env: {...process.env, GITHUB_SHA: workflowSha, EXPECTED_APP_SHA: expected}, encoding: 'utf8',
+  });
+  assert.equal(run('').status, 0);
+  assert.equal(run(sha).status, 0);
+  assert.notEqual(run('b'.repeat(40)).status, 0);
+  assert.notEqual(run('invalid').status, 0);
+  assert.notEqual(run('', 'invalid').status, 0);
+  assert.ok(changesJob.indexOf('Validate application revision') < changesJob.indexOf('id: changes'));
+  for (const name of [
+    'compile-gatling', 'restore-dataset', 'performance-tests', 'stop-writers-for-reset', 'cleanup-database-sessions',
+    'reset-database', 'resize-database-after-reset', 'restore-app-after-database-reset', 'restore-async-after-database-reset',
+    'restore-maintenance-schedules', 'maintenance-recovery-required', 'marker',
+  ]) {
+    const header = workflow.split(`\n  ${name}:\n`)[1].split(/\n    (?:runs-on|uses|environment):/)[0];
+    assert.match(header, /needs\.changes\.outputs\.run == 'true'/, name);
+  }
   const marker = workflow.split('\n  marker:\n')[1].split('    runs-on:')[0];
   assert.match(marker, /always\(\) && github\.ref == 'refs\/heads\/nft' &&/);
 });
@@ -85,21 +79,14 @@ test('combined workflow requires paid and council exports and preserves full-run
   assert.ok(!markerCondition.includes("== 'skipped'"));
 });
 
-test('workload selection is validated before restore and applied on both compile and load runners', async () => {
+test('compile and load runners use the workflow revision without historical workload selection', async () => {
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
   const job = name => workflow.split(`\n  ${name}:\n`)[1].split(/\n  [a-z][a-z-]+:/)[0];
-  assert.ok(job('changes').indexOf('Authorise performance dispatch') < job('changes').indexOf('nft-workload.mjs --check'));
-  assert.ok(job('changes').indexOf('nft-workload.mjs --check') < job('changes').indexOf('id: changes'));
-  for (const [name, next] of [
-    ['compile-gatling', './gradlew gatlingClasses'],
-    ['performance-tests', 'actions/download-artifact@'],
-  ]) {
-    const source = job(name);
-    assert.match(source, /EXPECTED_APP_SHA: \$\{\{ inputs.expected-app-sha }}/);
-    assert.ok(source.indexOf('run: node scripts/performance-tests/nft-workload.mjs\n') < source.indexOf(next));
-    assert.doesNotMatch(source.split('Select the application-matched workload')[1].split('\n      - ')[0], /continue-on-error/);
-  }
-  assert.match(job('compile-gatling'), /build\/nft-workload\.json/);
+  assert.doesNotMatch(workflow, /nft-workload\.mjs|nft-workload\.json|94c1786b890625061e1e46e78c571cdd1942356b/);
+  assert.match(job('compile-gatling'), /actions\/checkout@/);
+  assert.match(job('compile-gatling'), /\.\/gradlew gatlingClasses/);
+  assert.match(job('performance-tests'), /actions\/checkout@/);
+  assert.match(job('performance-tests'), /actions\/download-artifact@/);
   assert.match(job('restore-dataset'), /needs: changes/);
   const deploy = await readFile(new URL('../../../.github/workflows/build-and-deploy-nft.yml', import.meta.url), 'utf8');
   assert.doesNotMatch(deploy, /feat\/PDJB-553|workflow_dispatch/);

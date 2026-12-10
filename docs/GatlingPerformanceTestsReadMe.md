@@ -219,20 +219,12 @@ The workflow records the original async task revision and desired count, includi
 an active baseline revision. It stops actual worker tasks during database replacement. A nonempty or
 unverified scan-result queue blocks replacement; the scripts do not purge, receive or delete messages.
 
-Manual dispatch from the PDJB-553 feature branch is allowed only while PR 2575 is open against main
-at the dispatched revision. The check fails closed if GitHub cannot verify the PR; closing or merging
-it disables future branch dispatches but does not stop a run that already passed the check. The
-temporary allowance remains in the workflow code until explicitly removed.
-
-For the approved rerun against deployed app `d90b9f2bdbc2ac47835bb08ccd38231bfc41eddd`,
-that temporary PR-branch path selects `src/gatling` and its `src/main/resources/messages`
-dependency from immutable proven workload `94c1786b890625061e1e46e78c571cdd1942356b` on both
-ephemeral compile and load runners. All application code, dependencies, build configuration,
-migrations and orchestration remain at the dispatched workflow revision. Normal NFT/current-main
-runs keep current sources; other differing-SHA combinations fail before AWS operations.
-The compile artifact's `nft-workload.json` and job summaries distinguish workflow SHA,
-workload-source SHA and expected application SHA. This does not deploy or rewind a branch.
-The compatibility app-SHA variable below must contain the new workflow/reset SHA, not `d90b9f2b`.
+Manual performance dispatch is restricted to the `nft` branch of this repository. The workflow
+and workload use the dispatched revision, and the deployed app must match it. If provided,
+`expected-app-sha` must equal the workflow SHA; other values fail before AWS operations.
+The former temporary PR-branch allowance and historical workload selection have been removed.
+Previously recorded runs using those exceptions remain historical evidence, not a validation
+of this revised workflow.
 
 Before correctness and load stages, `start-async` clones the original worker task, retaining its roles
 and NFT destinations, enables the email and scan-result worker profiles and pins the running candidate app's
@@ -247,17 +239,20 @@ sufficient evidence: the deployed listener can resend allowlist rejections to a 
 If TEST key type cannot be verified, do not start the worker or dispatch a run.
 
 The successful normal-load runs at `94c1786b890625061e1e46e78c571cdd1942356b` used a scan-only clone;
-they do not demonstrate concurrent email consumption. A subsequent approved load run must record email
-queue arrivals and deletions, depth and oldest-message age, DLQ depth and errors, worker health and CPU,
-and application/database effects. Record monitoring gaps rather than treating missing samples as zero.
+they do not demonstrate concurrent email consumption. The subsequent approved run 48290085376 used
+workflow `95a7aa8c081d9c29dd921d410a348a7e21b45174`, that historical workload and app
+`d90b9f2bdbc2ac47835bb08ccd38231bfc41eddd`, with concurrent email consumption. Future approved load runs
+must record email queue arrivals and deletions, depth and oldest-message age, DLQ depth and errors,
+worker health and CPU, and application/database effects. Record monitoring gaps rather than treating
+missing samples as zero.
 
 Candidate ownership and partial failures are retained in the private worker checkpoint. Cleanup drains
 and stops candidate tasks, restores the baseline revision at zero, and retires only an unreferenced
 run-owned candidate. Ambiguous ownership, unexpected service references or draining tasks block reset.
 The normal compatibility path requires the workflow/reset SHA to match the deployed app image and
-checks the app and worker images. An explicit differing `expected-app-sha` requires the compatibility
-task-definition variable (or legacy secret) and app-SHA variable; missing or mismatched evidence
-fails closed. Never restart an old image against an unverified schema.
+checks the app and worker images. The underlying recovery code retains its explicit compatibility-pin
+checks, but this performance workflow rejects a differing app SHA before reaching them. Never restart
+an old image against an unverified schema.
 
 Before schedules or writers change, the workflow discovers or validates and checkpoints the exact active
 managed restore task revision and immutable dump identity. Its environment must declare `NFT_DUMP_VERSION`,
@@ -322,8 +317,8 @@ Registration confirmation headings and payment-summary labels are resolved throu
 `YamlMessageSource` from the checked-out message bundle, as is the joint-invitation rejection heading.
 The HTTP contract fixtures use those real messages rather than copied UI wording. Quote and confirmation
 labels may differ; the harness still requires unique, non-empty amount and date values and compares
-them across both pages. For a workflow-only revision using `expected-app-sha`, check that its message
-bundle matches the deployed app as well as checking migration compatibility.
+them across both pages. The performance workflow uses the message bundle from its own revision,
+which must match the deployed app.
 
 ## Limitations and evidence
 
