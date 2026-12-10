@@ -263,7 +263,7 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
         metricsPage.submitDateRange("1", "9", "2024", "30", "6", "2025")
 
         val reloadedPage = assertPageIs(page, MetricsPage::class)
-        assertThat(reloadedPage.metricsList.rowKey(0)).containsText("Uptime (last 30 days)")
+        assertThat(reloadedPage.metricsList.rowKey(0)).containsText("Uptime")
         assertThat(reloadedPage.metricsList.rowValue(0)).hasText("99.930%")
     }
 

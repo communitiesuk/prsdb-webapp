@@ -27,6 +27,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.CostMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.JourneyCompletionRatesDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.MetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentMetricsDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.ReportingPeriod
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.services.CloudWatchMetricsService
 import uk.gov.communities.prsdb.webapp.services.CostExplorerMetricsService
@@ -36,6 +37,7 @@ import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService
 import uk.gov.communities.prsdb.webapp.services.UptimeMetricsService
 import java.math.BigDecimal
 import java.time.Duration
+import java.time.LocalDate
 import kotlin.test.Test
 
 @WebMvcTest(MetricsController::class)
@@ -245,7 +247,7 @@ class MetricsControllerTests(
                 isEstimated = false,
             ),
         )
-        whenever(uptimeMetricsService.getUptimePercentageForLast30Days()).thenReturn(BigDecimal("99.930"))
+        whenever(uptimeMetricsService.getUptimePercentage(any())).thenReturn(BigDecimal("99.930"))
 
         mvc
             .post(METRICS_URL) {
@@ -266,7 +268,7 @@ class MetricsControllerTests(
                 content {
                     string(
                         stringContainsInOrder(
-                            "Uptime (last 30 days)",
+                            "Uptime",
                             "99.930%",
                             "Number of registrations (landlords)",
                             "Number of properties",
@@ -595,7 +597,7 @@ class MetricsControllerTests(
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
     fun `submitMetrics renders no data for uptime when it is unavailable`() {
         stubNonCostMetricsServices()
-        whenever(uptimeMetricsService.getUptimePercentageForLast30Days()).thenReturn(null)
+        whenever(uptimeMetricsService.getUptimePercentage(any())).thenReturn(null)
 
         mvc
             .post(METRICS_URL) {
@@ -610,9 +612,33 @@ class MetricsControllerTests(
             }.andExpect {
                 status { isOk() }
                 content {
-                    string(stringContainsInOrder("Uptime (last 30 days)", "No data", "Number of registrations (landlords)"))
+                    string(stringContainsInOrder("Uptime", "No data", "Number of registrations (landlords)"))
                 }
             }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `submitMetrics requests uptime for the reporting period`() {
+        stubNonCostMetricsServices()
+
+        mvc
+            .post(METRICS_URL) {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                param("fromDay", "10")
+                param("fromMonth", "1")
+                param("fromYear", "2025")
+                param("toDay", "20")
+                param("toMonth", "1")
+                param("toYear", "2025")
+                with(csrf())
+            }.andExpect {
+                status { isOk() }
+            }
+
+        verify(uptimeMetricsService).getUptimePercentage(
+            ReportingPeriod.fromDateRange(LocalDate.of(2025, 1, 10), LocalDate.of(2025, 1, 20)),
+        )
     }
 
     @Test
@@ -622,7 +648,7 @@ class MetricsControllerTests(
             .get(METRICS_URL)
             .andExpect {
                 status { isOk() }
-                content { string(not(containsString("Uptime is for the last 30 days"))) }
+                content { string(not(containsString("Uptime is measured by Sentry"))) }
             }
     }
 
@@ -646,8 +672,7 @@ class MetricsControllerTests(
                 content {
                     string(
                         containsString(
-                            "Uptime is for the last 30 days, not the reporting period. " +
-                                "It is measured by Sentry and does not count missed checks or failures outside an outage.",
+                            "Uptime is measured by Sentry and does not count missed checks or failures outside an outage.",
                         ),
                     )
                 }

@@ -2,21 +2,17 @@ package uk.gov.communities.prsdb.webapp.services
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.clients.SentryClient
+import uk.gov.communities.prsdb.webapp.models.dataModels.ReportingPeriod
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.time.Clock
-import java.time.Duration
-import java.time.Instant
 
 @PrsdbWebService
 class UptimeMetricsService(
     private val sentryClient: SentryClient,
-    private val clock: Clock = Clock.systemUTC(),
 ) {
-    fun getUptimePercentageForLast30Days(): BigDecimal? =
+    fun getUptimePercentage(period: ReportingPeriod): BigDecimal? =
         try {
-            val end = Instant.now(clock)
-            val counts = sentryClient.getUptimeCheckCounts(end.minus(UPTIME_WINDOW), end)
+            val counts = sentryClient.getUptimeCheckCounts(period.start, period.end)
             // Matches Sentry's own uptime figure: missed windows and failures outside an incident aren't downtime
             val countedChecks = counts.success + counts.failureIncident
             if (countedChecks == 0L) {
@@ -32,8 +28,4 @@ class UptimeMetricsService(
             println("Failed to fetch uptime check counts from Sentry: ${e.message}")
             null
         }
-
-    companion object {
-        private val UPTIME_WINDOW = Duration.ofDays(30)
-    }
 }

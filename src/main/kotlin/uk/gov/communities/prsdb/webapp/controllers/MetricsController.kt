@@ -78,7 +78,7 @@ class MetricsController(
                         metricsService.getMetrics(period),
                         plausibleMetricsService.getCompletionRates(period),
                         cloudWatchMetricsService.getMetrics(period),
-                        uptimeMetricsService.getUptimePercentageForLast30Days(),
+                        uptimeMetricsService.getUptimePercentage(period),
                         totalTransactions,
                         costExplorerMetricsService.getMetrics(period, totalTransactions),
                         paymentMetricsService.getMetrics(period),

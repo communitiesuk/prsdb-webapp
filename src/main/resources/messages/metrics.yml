@@ -33,7 +33,7 @@ rows:
   elastiCacheEcpuConsumption: ElastiCache ECPU consumption
   cloudFrontClientErrorRate: Client error rate (HTTP 4xx)
   cloudFrontServerErrorRate: Server error rate (HTTP 5xx)
-  uptime: Uptime (last 30 days)
+  uptime: Uptime
   totalTransactions: Total number of transactions
   totalAwsCost: Total AWS cost
   costPerTransaction: Cost per transaction
@@ -53,7 +53,7 @@ cardBrand:
   unionPay: UnionPay
 completionRateExplanation: Completion rates for landlord and local council user registration are based on unique visitors. Property registration completion rate is based on page views, as a single landlord may register multiple properties.
 paymentsExplanation: Payment metrics count payments started in the reporting period, including payments taken over the phone. Failed payments include payments the user abandoned or cancelled, as well as declined payments. They do not include payments cancelled by the service. Successful payments by card type come from GOV.UK Pay, so may not exactly match the number of successful payments.
-uptimeExplanation: Uptime is for the last 30 days, not the reporting period. It is measured by Sentry and does not count missed checks or failures outside an outage.
+uptimeExplanation: Uptime is measured by Sentry and does not count missed checks or failures outside an outage.
 cost:
   estimated: '{0,,cost} (estimated)'
 saveAndReturn:

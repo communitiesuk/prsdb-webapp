@@ -13,11 +13,10 @@ The system operator metrics page (`/system-operator/metrics`) shows a single sum
 - **Infrastructure metrics** — from Amazon CloudWatch (`CloudWatchMetricsService`), described below.
 - **Payment metrics** — payment counts and amounts from the `payment` table, and successful payments by card
   type from the GOV.UK Pay search payments API (`PaymentMetricsService`), described below.
-- **Uptime** — the last 30 days' uptime from Sentry (`UptimeMetricsService`), regardless of the reporting period,
-  described below.
+- **Uptime** — uptime from Sentry (`UptimeMetricsService`), described below.
 
 The page (`MetricsController`) shows no rows until the operator submits a **reporting period** (From/To
-dates); on submit, eight metric queries are run (seven for that period, plus uptime for the last 30 days) and
+dates); on submit, eight metric queries are run for that period and
 their results are rendered as one combined summary list (`getMetricRows`). Counts are formatted as integers,
 durations via `MetricsDurationHelper`, rates/utilisations as `0.00%`, uptime as `0.000%`, ElastiCache ECPU
 consumption as a numeric
@@ -30,7 +29,7 @@ The summary list contains 37 rows, in display order:
 
 | # | Dashboard label | Source | Derivation |
 |---|-----------------|--------|------------|
-| 1 | Uptime (last 30 days) | Sentry (`UptimeMetricsService`) | `success ÷ (success + failureIncident)` over the 30 days up to now, rounded down to 3 decimal places. See [Sentry uptime](#sentry-uptime). |
+| 1 | Uptime | Sentry (`UptimeMetricsService`) | `success ÷ (success + failureIncident)` over the reporting period, rounded down to 3 decimal places. See [Sentry uptime](#sentry-uptime). |
 | 2 | Number of registrations (landlords) | Database (`MetricsService`) | Landlords created in the period. |
 | 3 | Landlords verified by One Login | Database (`MetricsService`) | Landlords created in the period with `isVerified = true`. |
 | 4 | Number of properties | Database (`MetricsService`) | Property ownerships created in the period. |
@@ -323,10 +322,9 @@ sums them into:
 Sentry's own uptime figure is `success / (success + failureIncident)`: missed windows and failures outside an
 incident are treated as unknown, not downtime.
 
-The metrics page shows this figure for the 30 days before the request, whatever reporting period is selected,
-via `UptimeMetricsService`. It is rounded down to 3 decimal places so that any downtime never shows as `100.000%`,
-and shows **No data** if the Sentry call fails or there are no successful or incident checks. This is surfaced on
-the page via `metrics.uptimeExplanation`.
+The metrics page shows this figure for the reporting period via `UptimeMetricsService`. It is rounded down to 3
+decimal places so that any downtime never shows as `100.000%`, and shows **No data** if the Sentry call fails or
+there are no successful or incident checks. This is surfaced on the page via `metrics.uptimeExplanation`.
 
 Locally, requests are served by `MockSentryController`, so no token is needed.
 
