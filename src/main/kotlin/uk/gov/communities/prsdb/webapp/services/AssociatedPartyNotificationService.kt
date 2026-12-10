@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.services
 
 import org.springframework.beans.factory.annotation.Value
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
+import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTY_PRIVACY_NOTICE_URL
 import uk.gov.communities.prsdb.webapp.constants.enums.AssociatedPartyNotificationOutcome
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
@@ -23,7 +24,6 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.SuperiorLa
 class AssociatedPartyNotificationService(
     private val emailNotificationService: EmailNotificationService<EmailTemplateModel>,
     private val letterNotificationService: LetterNotificationService<LetterTemplateModel>,
-    private val absoluteUrlProvider: AbsoluteUrlProvider,
     @Value("\${gds.start-page-url}") private val gdsStartPageUrl: String,
 ) {
     fun sendNotificationToFreeholderAddedToProperty(
@@ -52,7 +52,7 @@ class AssociatedPartyNotificationService(
             propertyAddress = propertyOwnership.address.toMultiLineAddress(),
             landlords = landlordsRentingOutProperty(propertyOwnership),
             freeholderAddress = freeholder.address?.toMultiLineAddress().orEmpty(),
-            privacyNoticeUrl = absoluteUrlProvider.buildLandlordPrivacyNoticeLetterDisplayUrl(),
+            privacyNoticeUrl = ASSOCIATED_PARTY_PRIVACY_NOTICE_LETTER_DISPLAY_URL,
         )
 
     private fun buildFreeholderAddedToPropertyEmail(
@@ -65,7 +65,7 @@ class AssociatedPartyNotificationService(
             propertyAddress = propertyOwnership.address.toMultiLineAddress(),
             landlords = landlordsRentingOutProperty(propertyOwnership),
             gdsStartPageUrl = gdsStartPageUrl,
-            privacyNoticeUrl = absoluteUrlProvider.buildLandlordPrivacyNoticeUri().toString(),
+            privacyNoticeUrl = ASSOCIATED_PARTY_PRIVACY_NOTICE_URL,
         )
 
     fun sendNotificationToSuperiorLandlordAddedToProperty(
@@ -89,7 +89,7 @@ class AssociatedPartyNotificationService(
             propertyAddress = propertyOwnership.address.toMultiLineAddress(),
             landlords = landlordsRentingOutProperty(propertyOwnership),
             superiorLandlordAddress = superiorLandlord.address?.toMultiLineAddress().orEmpty(),
-            privacyNoticeUrl = absoluteUrlProvider.buildLandlordPrivacyNoticeLetterDisplayUrl(),
+            privacyNoticeUrl = ASSOCIATED_PARTY_PRIVACY_NOTICE_LETTER_DISPLAY_URL,
         )
 
     private fun buildSuperiorLandlordAddedToPropertyEmail(
@@ -102,7 +102,7 @@ class AssociatedPartyNotificationService(
             propertyAddress = propertyOwnership.address.toMultiLineAddress(),
             landlords = landlordsRentingOutProperty(propertyOwnership),
             gdsStartPageUrl = gdsStartPageUrl,
-            privacyNoticeUrl = absoluteUrlProvider.buildLandlordPrivacyNoticeUri().toString(),
+            privacyNoticeUrl = ASSOCIATED_PARTY_PRIVACY_NOTICE_URL,
         )
 
     private fun landlordsRentingOutProperty(propertyOwnership: PropertyOwnership): List<String> =
@@ -131,7 +131,7 @@ class AssociatedPartyNotificationService(
             propertyAddress = propertyOwnership.address.toMultiLineAddress(),
             landlords = landlordsRentingOutProperty(propertyOwnership),
             gdsStartPageUrl = gdsStartPageUrl,
-            privacyNoticeUrl = absoluteUrlProvider.buildLandlordPrivacyNoticeUri().toString(),
+            privacyNoticeUrl = ASSOCIATED_PARTY_PRIVACY_NOTICE_URL,
         )
 
     internal fun sendNotificationToAssociatedParty(
@@ -190,5 +190,11 @@ class AssociatedPartyNotificationService(
         return addressLines.take(leadingLinesToKeepSeparate) +
             linesToCondense.joinToString(", ") +
             addressLines.takeLast(finalLinesToKeepSeparate)
+    }
+
+    companion object {
+        // Printed letters show the URL without the scheme and "www." so it's easier to type
+        private val ASSOCIATED_PARTY_PRIVACY_NOTICE_LETTER_DISPLAY_URL =
+            ASSOCIATED_PARTY_PRIVACY_NOTICE_URL.removePrefix("https://www.")
     }
 }

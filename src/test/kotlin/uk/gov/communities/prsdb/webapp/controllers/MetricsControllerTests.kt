@@ -27,6 +27,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.CostMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.JourneyCompletionRatesDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.MetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentMetricsDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.services.CloudWatchMetricsService
 import uk.gov.communities.prsdb.webapp.services.CostExplorerMetricsService
 import uk.gov.communities.prsdb.webapp.services.MetricsService
@@ -60,6 +61,7 @@ class MetricsControllerTests(
     fun setUpDefaultStubs() {
         whenever(costExplorerMetricsService.getMetrics(any(), any())).thenReturn(CostMetricsDataModel())
         whenever(paymentMetricsService.getMetrics(any())).thenReturn(PaymentMetricsDataModel(0L, 0L, 0L, null))
+        whenever(paymentMetricsService.getSuccessfulPaymentCountsByCardBrand(any())).thenReturn(null)
     }
 
     @Test
@@ -167,7 +169,12 @@ class MetricsControllerTests(
                 numberOfLandlordRegistrations = 0L,
                 numberOfVerifiedLandlords = 0L,
                 numberOfProperties = 0L,
+                numberOfPropertiesWithMultipleLandlords = 0L,
+                numberOfPropertiesWithOrganisationalLandlord = 0L,
                 numberOfLandlordsWithAProperty = 0L,
+                numberOfLandlordsWithOneProperty = 0L,
+                numberOfLandlordsWithTwoToNineProperties = 0L,
+                numberOfLandlordsWithTenOrMoreProperties = 0L,
                 medianTimeToFirstProperty = null,
                 p90TimeToFirstProperty = null,
                 p95TimeToFirstProperty = null,
@@ -201,13 +208,18 @@ class MetricsControllerTests(
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `submitMetrics populates twenty-three metric rows for a valid date range`() {
+    fun `submitMetrics populates thirty-six metric rows for a valid date range`() {
         whenever(metricsService.getMetrics(any())).thenReturn(
             MetricsDataModel(
                 numberOfLandlordRegistrations = 5L,
                 numberOfVerifiedLandlords = 4L,
                 numberOfProperties = 3L,
+                numberOfPropertiesWithMultipleLandlords = 14L,
+                numberOfPropertiesWithOrganisationalLandlord = 15L,
                 numberOfLandlordsWithAProperty = 2L,
+                numberOfLandlordsWithOneProperty = 11L,
+                numberOfLandlordsWithTwoToNineProperties = 12L,
+                numberOfLandlordsWithTenOrMoreProperties = 13L,
                 medianTimeToFirstProperty = Duration.ofDays(4),
                 p90TimeToFirstProperty = Duration.ofDays(10),
                 p95TimeToFirstProperty = Duration.ofDays(20),
@@ -243,11 +255,25 @@ class MetricsControllerTests(
                 status { isOk() }
                 view { name("metrics") }
                 model {
-                    attribute("metricRows", hasSize<Any>(23))
+                    attribute("metricRows", hasSize<Any>(36))
                 }
                 content {
                     string(
                         stringContainsInOrder(
+                            "Number of properties",
+                            "3",
+                            "Number of properties with more than one landlord",
+                            "14",
+                            "Number of properties with at least one organisational landlord",
+                            "15",
+                            "Number of landlords with at least 1 property",
+                            "2",
+                            "Number of landlords with exactly 1 property",
+                            "11",
+                            "Number of landlords with 2–9 properties",
+                            "12",
+                            "Number of landlords with 10+ properties",
+                            "13",
                             "Peak memory utilisation",
                             "73.40%",
                             "Average memory utilisation",
@@ -440,6 +466,82 @@ class MetricsControllerTests(
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `submitMetrics renders the successful payment count for every card type`() {
+        stubNonCostMetricsServices()
+        whenever(paymentMetricsService.getSuccessfulPaymentCountsByCardBrand(any())).thenReturn(
+            GovUkPayCardBrand.entries.associateWith { 0L } +
+                mapOf(GovUkPayCardBrand.VISA to 1200L, GovUkPayCardBrand.MASTER_CARD to 34L),
+        )
+
+        mvc
+            .post(METRICS_URL) {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                param("fromDay", "10")
+                param("fromMonth", "1")
+                param("fromYear", "2025")
+                param("toDay", "20")
+                param("toMonth", "1")
+                param("toYear", "2025")
+                with(csrf())
+            }.andExpect {
+                status { isOk() }
+                content {
+                    string(
+                        stringContainsInOrder(
+                            "Number of successful payments by card type: Visa",
+                            "1,200",
+                            "Number of successful payments by card type: Mastercard",
+                            "34",
+                            "Number of successful payments by card type: American Express",
+                            "0",
+                            "Number of successful payments by card type: Maestro",
+                            "0",
+                            "Number of successful payments by card type: Diners Club",
+                            "0",
+                            "Number of successful payments by card type: Discover",
+                            "0",
+                            "Number of successful payments by card type: JCB",
+                            "0",
+                            "Number of successful payments by card type: UnionPay",
+                            "0",
+                        ),
+                    )
+                }
+            }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `submitMetrics renders no data for every card type when the card type counts are unavailable`() {
+        stubNonCostMetricsServices()
+
+        mvc
+            .post(METRICS_URL) {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                param("fromDay", "10")
+                param("fromMonth", "1")
+                param("fromYear", "2025")
+                param("toDay", "20")
+                param("toMonth", "1")
+                param("toYear", "2025")
+                with(csrf())
+            }.andExpect {
+                status { isOk() }
+                content {
+                    string(
+                        stringContainsInOrder(
+                            "Number of successful payments by card type: Visa",
+                            "No data",
+                            "Number of successful payments by card type: UnionPay",
+                            "No data",
+                        ),
+                    )
+                }
+            }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
     fun `getMetrics does not render the payments explanation when there are no metric rows`() {
         mvc
             .get(METRICS_URL)
@@ -471,7 +573,9 @@ class MetricsControllerTests(
                         containsString(
                             "Payment metrics count payments started in the reporting period, including payments taken over the phone. " +
                                 "Failed payments include payments the user abandoned or cancelled, as well as declined payments. " +
-                                "They do not include payments cancelled by the service.",
+                                "They do not include payments cancelled by the service. " +
+                                "Successful payments by card type come from GOV.UK Pay, " +
+                                "so may not exactly match the number of successful payments.",
                         ),
                     )
                 }
@@ -497,7 +601,12 @@ class MetricsControllerTests(
                 numberOfLandlordRegistrations = 5L,
                 numberOfVerifiedLandlords = 4L,
                 numberOfProperties = 3L,
+                numberOfPropertiesWithMultipleLandlords = 0L,
+                numberOfPropertiesWithOrganisationalLandlord = 0L,
                 numberOfLandlordsWithAProperty = 2L,
+                numberOfLandlordsWithOneProperty = 0L,
+                numberOfLandlordsWithTwoToNineProperties = 0L,
+                numberOfLandlordsWithTenOrMoreProperties = 0L,
                 medianTimeToFirstProperty = Duration.ofDays(4),
                 p90TimeToFirstProperty = Duration.ofDays(10),
                 p95TimeToFirstProperty = Duration.ofDays(20),
@@ -553,7 +662,12 @@ class MetricsControllerTests(
                 numberOfLandlordRegistrations = 0L,
                 numberOfVerifiedLandlords = 0L,
                 numberOfProperties = 0L,
+                numberOfPropertiesWithMultipleLandlords = 0L,
+                numberOfPropertiesWithOrganisationalLandlord = 0L,
                 numberOfLandlordsWithAProperty = 0L,
+                numberOfLandlordsWithOneProperty = 0L,
+                numberOfLandlordsWithTwoToNineProperties = 0L,
+                numberOfLandlordsWithTenOrMoreProperties = 0L,
                 medianTimeToFirstProperty = null,
                 p90TimeToFirstProperty = null,
                 p95TimeToFirstProperty = null,

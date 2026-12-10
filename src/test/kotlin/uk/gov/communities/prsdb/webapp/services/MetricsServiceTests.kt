@@ -44,7 +44,15 @@ class MetricsServiceTests {
         whenever(individualLandlordRepository.countByCreatedDateBetween(start, end)).thenReturn(7L)
         whenever(individualLandlordRepository.countByIsVerifiedTrueAndCreatedDateBetween(start, end)).thenReturn(5L)
         whenever(propertyOwnershipRepository.countByCreatedDateBetween(start, end)).thenReturn(4L)
+        whenever(propertyOwnershipRepository.countPropertiesWithMultipleOwnershipLinksCreatedBetween(start, end)).thenReturn(14L)
+        whenever(propertyOwnershipRepository.countPropertiesWithOrganisationalLandlordOwnershipLinkCreatedBetween(start, end))
+            .thenReturn(15L)
         whenever(propertyOwnershipRepository.countDistinctLandlordsWithOwnershipLinkCreatedBetween(start, end)).thenReturn(3L)
+        whenever(propertyOwnershipRepository.countLandlordsWithNumberInRangeOfOwnershipLinksCreatedBetween(start, end, 1, 1))
+            .thenReturn(11L)
+        whenever(propertyOwnershipRepository.countLandlordsWithNumberInRangeOfOwnershipLinksCreatedBetween(start, end, 2, 9))
+            .thenReturn(12L)
+        whenever(propertyOwnershipRepository.countLandlordsWithAtLeastNumberOfOwnershipLinksCreatedBetween(start, end, 10)).thenReturn(13L)
         whenever(propertyOwnershipRepository.findLandlordAndFirstOwnershipLinkCreatedDates(start, end))
             .thenReturn(emptyList())
 
@@ -53,7 +61,12 @@ class MetricsServiceTests {
         assertEquals(7L, metrics.numberOfLandlordRegistrations)
         assertEquals(5L, metrics.numberOfVerifiedLandlords)
         assertEquals(4L, metrics.numberOfProperties)
+        assertEquals(14L, metrics.numberOfPropertiesWithMultipleLandlords)
+        assertEquals(15L, metrics.numberOfPropertiesWithOrganisationalLandlord)
         assertEquals(3L, metrics.numberOfLandlordsWithAProperty)
+        assertEquals(11L, metrics.numberOfLandlordsWithOneProperty)
+        assertEquals(12L, metrics.numberOfLandlordsWithTwoToNineProperties)
+        assertEquals(13L, metrics.numberOfLandlordsWithTenOrMoreProperties)
     }
 
     @Test

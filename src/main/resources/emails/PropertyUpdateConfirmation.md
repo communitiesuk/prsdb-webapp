@@ -1,19 +1,21 @@
-# You have updated a rental property registration
+Dear ((recipient name))
 
-## You have updated the property details for:
-^ ((single line address))
+((updater)) updated a property registration.
 
-The Property Registration Number for this property is:
+# Rental property
 
-((registration number))
+((property address))
 
-You have updated this information for the property:
+Rental property number: ((prn))
+
+# What was updated
 
 ((updated bullets))
 
-If you made a mistake, you can update the property again.
+((updater is letting agent??^ You remain responsible for this registration. Check that this update is correct.))
 
-[Sign in to your account](((dashboard url))) to view this property.
+[Go to property](((property record url)))
 
 ---
-This is an automated email – do not reply.
+
+((footer))
