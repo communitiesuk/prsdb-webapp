@@ -42,15 +42,15 @@
     "bodyLocation": "/emails/LandlordRegistrationConfirmation.md"
   },
   {
-    "test_id": "d38cea3f-d41f-4ae5-9f53-dd5e0070f8c9",
-    "prod_id": "a2ee06dd-a24f-48a1-8ce2-c34adb6f463e",
+    "test_id": "7a38db03-197b-4c6c-802d-54be40632d42",
+    "prod_id": "d3ba9bd3-0fe1-4bb1-9060-05278e3a4fe6",
     "enumName": "PROPERTY_REGISTRATION_CONFIRMATION",
     "subject": "You have registered ((single line address))",
     "bodyLocation": "/emails/PropertyRegistrationConfirmation.md"
   },
   {
-    "test_id": "c3acc395-e7bf-434a-95e9-02bac2315773",
-    "prod_id": "7aa01958-71fb-49b5-ae1e-1e6a43596a7d",
+    "test_id": "a3b4668f-91f5-44f6-9443-e491d2909266",
+    "prod_id": "a3d6e43b-5575-44bb-bf5a-55e1bbb0a7bc",
     "enumName": "PROPERTY_REGISTRATION_CONFIRMATION_WITH_PAYMENT",
     "subject": "You have registered ((single line address))",
     "bodyLocation": "/emails/PropertyRegistrationConfirmationWithPayment.md"

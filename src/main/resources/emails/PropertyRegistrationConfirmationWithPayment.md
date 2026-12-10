@@ -2,13 +2,13 @@ Dear ((recipient name))
 
 You have registered this rental property:
 
-^ ((property address))
+((property address))
 
 Rental property number: ((prn))
 
 # Payment details
 
-Payment: ((payment amount))
+Amount: ((payment amount))
 Payment date: ((payment date))
 Renewal date: ((renewal date))
 

@@ -2,7 +2,7 @@ Dear ((recipient name))
 
 You have registered this rental property:
 
-^ ((property address))
+((property address))
 
 Rental property number: ((prn))
 
