@@ -15,10 +15,13 @@ import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.PropertyDetailsTask
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.PropertyRegistrationAddressTask
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.CardholderName
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentStatusCheckDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.services.AddressAvailabilityService
+import uk.gov.communities.prsdb.webapp.services.CurrentUserService
+import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUserDetails
 import uk.gov.communities.prsdb.webapp.services.PaymentService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyRegistrationData
 import java.time.LocalDate
@@ -36,6 +39,9 @@ class PropertyRegistrationPaymentHandlerTests {
 
     @Mock
     private lateinit var mockAddressAvailabilityService: AddressAvailabilityService
+
+    @Mock
+    private lateinit var mockCurrentUserService: CurrentUserService
 
     @Mock
     private lateinit var mockPropertyDetailsTask: PropertyDetailsTask
@@ -58,17 +64,23 @@ class PropertyRegistrationPaymentHandlerTests {
                 mockPaymentService,
                 mockPropertyRegistrationDataModelFactory,
                 mockAddressAvailabilityService,
+                mockCurrentUserService,
             )
     }
 
     @Test
-    fun `createPayment creates a registration payment for the journey using the landlord's email from the start of the journey`() {
+    fun `createPayment creates a registration payment using the landlord's email from the journey start and their cardholder details`() {
         // Arrange
         val quote = PropertyPaymentQuote(amountInPence = 1234, quoteDate = LocalDate.of(2026, 1, 1), renewalDate = LocalDate.of(2027, 1, 1))
         val creationResult = PaymentCreationResult.NewPayment("https://pay.example")
+        val payerAddress = AddressDataModel("1 Example Road, Example Town, EG1 2AB", townName = "Example Town", postcode = "EG1 2AB")
         whenever(mockState.journeyId).thenReturn(journeyId)
         whenever(mockState.loggedInLandlordEmailAtStartOfJourney).thenReturn("landlord@example.com")
-        whenever(mockPaymentService.createPropertyRegistrationPayment(journeyId, "landlord@example.com", quote)).thenReturn(creationResult)
+        whenever(mockCurrentUserService.getRegisteredUserDetails())
+            .thenReturn(RegisteredUserDetails("Arthur Dent", "current@example.com", payerAddress))
+        whenever(
+            mockPaymentService.createPropertyRegistrationPayment(journeyId, "landlord@example.com", quote, "Arthur Dent", payerAddress),
+        ).thenReturn(creationResult)
 
         // Act
         val result = handler.createPayment(quote)
@@ -78,17 +90,18 @@ class PropertyRegistrationPaymentHandlerTests {
     }
 
     @Test
-    fun `createMotoPayment creates a registration MOTO payment for the journey using the landlord's email from the start of the journey`() {
+    fun `createMotoPayment creates a registration MOTO payment with the landlord's email from the journey start and the cardholder name`() {
         // Arrange
         val quote = PropertyPaymentQuote(amountInPence = 1234, quoteDate = LocalDate.of(2026, 1, 1), renewalDate = LocalDate.of(2027, 1, 1))
+        val cardholderName = CardholderName("Arthur", "Dent")
         val creationResult = PaymentCreationResult.NewPayment("https://paynow.example")
         whenever(mockState.journeyId).thenReturn(journeyId)
         whenever(mockState.loggedInLandlordEmailAtStartOfJourney).thenReturn("landlord@example.com")
-        whenever(mockPaymentService.createPropertyRegistrationMotoPayment(journeyId, "landlord@example.com", quote))
+        whenever(mockPaymentService.createPropertyRegistrationMotoPayment(journeyId, "landlord@example.com", quote, cardholderName))
             .thenReturn(creationResult)
 
         // Act
-        val result = handler.createMotoPayment(quote)
+        val result = handler.createMotoPayment(quote, cardholderName)
 
         // Assert
         assertEquals(creationResult, result)

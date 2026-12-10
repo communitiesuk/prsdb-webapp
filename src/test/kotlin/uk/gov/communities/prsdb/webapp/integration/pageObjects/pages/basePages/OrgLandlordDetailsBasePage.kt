@@ -21,27 +21,22 @@ abstract class OrgLandlordDetailsBasePage(
     val governingBodyMembersLink = Link.byText(page, "Add, change or remove members of your governing body")
     val organisationDetailsSummaryList = OrganisationDetailsSummaryList(page)
 
-    fun governingBodyMemberCard(title: String) = GoverningBodyMemberSummaryCard(page, title)
+    fun governingBodyMemberCard(memberName: String) = GoverningBodyMemberSummaryCard(page, memberName)
 
-    // Governing body member cards are titled "1. Director", "2. Partner", etc. - a 1-based index
-    // followed by the member's role - so their titles start with one or more digits and a dot.
-    // The other contact cards (Main contact, Lead trustee, Registration contact) do not, so this
-    // regex counts only the governing body member cards.
     fun governingBodyMemberCardCount(): Int =
         page
-            .locator("#organisation-contacts h2.govuk-summary-card__title")
-            .allInnerTexts()
-            .count { Regex("^\\d+\\.").containsMatchIn(it.trim()) }
+            .locator("#organisation-contacts .govuk-summary-card")
+            .filter(Locator.FilterOptions().setHas(page.locator(".govuk-summary-list__key", Page.LocatorOptions().setHasText("Role"))))
+            .count()
 
     class MainContactSummaryCard(
         page: Page,
-    ) : SummaryCard(page, "Main contact") {
+    ) : SummaryCard(cardAfterHeading(page, "Main contact")) {
         override val summaryList = MainContactSummaryList(locator)
 
         class MainContactSummaryList(
             parentLocator: Locator,
         ) : SummaryList(parentLocator) {
-            val nameRow = getRow("Name")
             val emailRow = getRow("Email")
             val phoneNumberRow = getRow("Phone number")
         }
@@ -49,13 +44,12 @@ abstract class OrgLandlordDetailsBasePage(
 
     class LeadTrusteeSummaryCard(
         page: Page,
-    ) : SummaryCard(page, "Lead trustee") {
+    ) : SummaryCard(cardAfterHeading(page, "Lead trustee")) {
         override val summaryList = LeadTrusteeSummaryList(locator)
 
         class LeadTrusteeSummaryList(
             parentLocator: Locator,
         ) : SummaryList(parentLocator) {
-            val nameRow = getRow("Name")
             val dateOfBirthRow = getRow("Date of birth")
             val emailRow = getRow("Email")
             val phoneNumberRow = getRow("Phone number")
@@ -65,13 +59,12 @@ abstract class OrgLandlordDetailsBasePage(
 
     class RegistrationContactSummaryCard(
         page: Page,
-    ) : SummaryCard(page, "Registration contact") {
+    ) : SummaryCard(cardAfterHeading(page, "Registration contact")) {
         override val summaryList = RegistrationContactSummaryList(locator)
 
         class RegistrationContactSummaryList(
             parentLocator: Locator,
         ) : SummaryList(parentLocator) {
-            val nameRow = getRow("Name")
             val dateOfBirthRow = getRow("Date of birth")
             val emailRow = getRow("Email")
             val phoneNumberRow = getRow("Phone number")
@@ -80,15 +73,14 @@ abstract class OrgLandlordDetailsBasePage(
 
     class GoverningBodyMemberSummaryCard(
         page: Page,
-        title: String,
-    ) : SummaryCard(page, title) {
+        memberName: String,
+    ) : SummaryCard(page, memberName) {
         override val summaryList = GoverningBodyMemberSummaryList(locator)
 
         class GoverningBodyMemberSummaryList(
             parentLocator: Locator,
         ) : SummaryList(parentLocator) {
             val roleRow = getRow("Role")
-            val nameRow = getRow("Name")
             val dateOfBirthRow = getRow("Date of birth")
             val addressRow = getRow("Address")
         }
@@ -105,18 +97,25 @@ abstract class OrgLandlordDetailsBasePage(
     class OrganisationDetailsSummaryList(
         page: Page,
     ) : SummaryList(page) {
+        val lrnRow = getRow("Landlord number")
         val registrationDateRow = getRow("Registration date")
-        val lrnRow = getRow("Landlord Registration Number")
         val landlordTypeRow = getRow("Landlord type")
         val nameRow = getRow("Organisation name")
         val addressRow = getRow("Organisation address")
         val emailRow = getRow("Organisation email")
-        val phoneRow = getRow("Organisation phone")
+        val phoneRow = getRow("Organisation phone number")
         val organisationTypeRow = getRow("Organisation type")
         val registeredCharityRow = getRow("Registered charity")
         val charityCommissionRow = getRow("Charity commission")
         val charityNumberRow = getRow("Charity number")
         val registeredWithCompaniesHouseRow = getRow("Registered with Companies House")
         val companyNumberRow = getRow("Companies House number")
+    }
+
+    companion object {
+        private fun cardAfterHeading(
+            page: Page,
+            heading: String,
+        ): Locator = page.locator("#organisation-contacts h3:text-is('$heading') + .govuk-summary-card")
     }
 }

@@ -17,7 +17,6 @@ import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
 import uk.gov.communities.prsdb.webapp.database.entity.Freeholder
 import uk.gov.communities.prsdb.webapp.database.repository.FreeholderRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepository
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.Navigator
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.PropertyDetailsPageLandlordView
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
@@ -556,9 +555,9 @@ class PropertyDetailsUpdateFreeholdersJourneyTests : IntegrationTestWithMutableD
         var freeholdersListPage = assertPageIs(page, FreeholdersListFormPageFreeholdersUpdate::class, urlArguments)
         assertThat(freeholdersListPage.getSummaryCard("Unsaved Freeholder").title).hasText("Unsaved Freeholder")
 
-        browser.newContext().use { otherContext ->
-            val otherPage = otherContext.newPage()
-            val otherPropertyDetailsPage = Navigator(otherPage, port).goToPropertyDetailsLandlordView(propertyOwnershipId)
+        createBrowserContext(browser).use { otherContext ->
+            val (otherPage, otherNavigator) = createPageAndNavigator(otherContext)
+            val otherPropertyDetailsPage = otherNavigator.goToPropertyDetailsLandlordView(propertyOwnershipId)
             otherPropertyDetailsPage.tabs.goToPeopleResponsible()
             otherPropertyDetailsPage.freeholderUpdateLink.clickAndWait()
 

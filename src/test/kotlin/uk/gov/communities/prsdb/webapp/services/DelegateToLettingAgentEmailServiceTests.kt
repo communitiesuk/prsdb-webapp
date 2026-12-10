@@ -12,6 +12,8 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationJointLandlordNotificationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationLandlordConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationLettingAgentNotificationEmail
@@ -105,16 +107,17 @@ class DelegateToLettingAgentEmailServiceTests {
 
         emailService.sendDelegationEmailToLandlords(propertyOwnershipId, agentEmail)
 
+        val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
         verify(mockConfirmationEmailService).sendEmail(
             eq("current-user@example.com"),
             argThat<DelegateToLettingAgentConfirmationEmail> {
-                this.recipientName == "Current User" && this.lettingAgentEmail == agentEmail
+                this.recipientName == "Current User" && this.lettingAgentEmail == agentEmail && this.prn == expectedPrn
             },
         )
     }
 
     @Test
-    fun `sendDelegationEmails skips confirmation but notifies joint landlords when current user has no email`() {
+    fun `sendDelegationEmails sends confirmation to the ADS user sentinel and notifies joint landlords when current user has no email`() {
         val actor = MockLandlordData.createIndividualLandlord(email = null)
         val other = MockLandlordData.createIndividualLandlord(name = "Lois", email = "other@example.com")
         val propertyOwnership =
@@ -126,7 +129,7 @@ class DelegateToLettingAgentEmailServiceTests {
 
         emailService.sendDelegationEmailToLandlords(propertyOwnershipId, agentEmail)
 
-        verify(mockConfirmationEmailService, never()).sendEmail(any(), any())
+        verify(mockConfirmationEmailService).sendEmail(eq(ADS_USER_SENTINEL_EMAIL_ADDRESS), any())
         verify(mockNotificationEmailService).sendEmailToLandlord(
             eq(other),
             argThat<JointLandlordDelegateToLettingAgentNotificationEmail> {
@@ -155,11 +158,12 @@ class DelegateToLettingAgentEmailServiceTests {
 
         emailService.sendDelegationEmailToLandlords(propertyOwnershipId, agentEmail)
 
+        val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
         verify(mockNotificationEmailService).sendEmailToLandlord(
             eq(other),
             argThat<JointLandlordDelegateToLettingAgentNotificationEmail> {
                 this.recipientName == other.name && this.lettingAgentEmail == agentEmail &&
-                    this.propertyRecordUrl == "http://property"
+                    this.propertyRecordUrl == "http://property" && this.prn == expectedPrn
             },
         )
         verify(mockNotificationEmailService, never()).sendEmailToLandlord(eq(actor), any())
@@ -192,13 +196,14 @@ class DelegateToLettingAgentEmailServiceTests {
         val token = UUID.randomUUID()
         whenever(mockAbsoluteUrlProvider.buildLettingAgentPropertyDetailsUri(token))
             .thenReturn(URI("https://example.com/landlord/letting-agent/property-details/$token"))
+        val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
 
-        emailService.sendDelegationEmailToLettingAgent(propertyOwnership, "Wallis Smith", agentEmail, invitationToken = token)
+        emailService.sendDelegationEmailToLettingAgent(propertyOwnership, agentEmail, invitationToken = token)
 
         verify(mockInvitationEmailService).sendEmail(
             eq(agentEmail),
             argThat<DelegateToLettingAgentInvitationEmail> {
-                this.landlordName == "Wallis Smith" &&
+                this.registrationNumber == expectedPrn &&
                     this.invitationLink == "https://example.com/landlord/letting-agent/property-details/$token"
             },
         )
@@ -211,10 +216,10 @@ class DelegateToLettingAgentEmailServiceTests {
         val token = UUID.randomUUID()
         whenever(mockAbsoluteUrlProvider.buildLettingAgentPropertyDetailsUri(token))
             .thenReturn(URI("https://example.com/landlord/letting-agent/property-details/$token"))
+        val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
 
         emailService.sendDelegationEmailToLettingAgent(
             propertyOwnership,
-            "Wallis Smith",
             agentEmail,
             "13 June 2026",
             invitationToken = token,
@@ -223,7 +228,7 @@ class DelegateToLettingAgentEmailServiceTests {
         verify(mockInvitationWithDeadlineEmailService).sendEmail(
             eq(agentEmail),
             argThat<DelegateToLettingAgentInvitationWithDeadlineEmail> {
-                this.landlordName == "Wallis Smith" && this.deadlineDate == "13 June 2026" &&
+                this.registrationNumber == expectedPrn && this.deadlineDate == "13 June 2026" &&
                     this.invitationLink == "https://example.com/landlord/letting-agent/property-details/$token"
             },
         )
@@ -231,7 +236,7 @@ class DelegateToLettingAgentEmailServiceTests {
     }
 
     @Test
-    fun `sendCancellationEmails skips confirmation but notifies joint landlords and letting agent when current user has no email`() {
+    fun `sendCancellationEmails sends confirmation to the ADS user sentinel and notifies others when current user has no email`() {
         val actor = MockLandlordData.createIndividualLandlord(name = "Alice", email = null)
         val other = MockLandlordData.createIndividualLandlord(name = "Bob", email = "bob@example.com")
         val propertyOwnership = MockLandlordData.createPropertyOwnership(id = 5, landlords = mutableSetOf(actor, other))
@@ -241,7 +246,7 @@ class DelegateToLettingAgentEmailServiceTests {
 
         emailService.sendCancellationEmails(propertyOwnership, agentEmail)
 
-        verify(mockCancelLandlordConfirmationEmailService, never()).sendEmail(any(), any())
+        verify(mockCancelLandlordConfirmationEmailService).sendEmail(eq(ADS_USER_SENTINEL_EMAIL_ADDRESS), any())
         verify(mockCancelJointLandlordNotificationEmailService).sendEmailToLandlord(
             eq(other),
             argThat<CancelDelegationJointLandlordNotificationEmail> {
@@ -275,6 +280,10 @@ class DelegateToLettingAgentEmailServiceTests {
         assertEquals(agentEmail, captor.firstValue.lettingAgentEmail)
         assertEquals(propertyOwnership.address.toMultiLineAddress(), captor.firstValue.propertyAddress)
         assertEquals("https://example.com/property/5", captor.firstValue.propertyRecordUrl)
+        assertEquals(
+            RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+            captor.firstValue.prn,
+        )
     }
 
     @Test
@@ -297,6 +306,10 @@ class DelegateToLettingAgentEmailServiceTests {
         verify(mockCancelJointLandlordNotificationEmailService).sendEmailToLandlord(eq(jointLandlord), captor.capture())
         assertEquals("Bob", captor.firstValue.jointLandlordName)
         assertEquals(agentEmail, captor.firstValue.lettingAgentEmail)
+        assertEquals(
+            RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+            captor.firstValue.prn,
+        )
         verify(mockCancelJointLandlordNotificationEmailService, never()).sendEmailToLandlord(eq(actingLandlord), any())
     }
 

@@ -3,7 +3,6 @@ package uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
 import uk.gov.communities.prsdb.webapp.constants.FILE_UPLOAD_URL_SUBSTRING
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
-import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep.RequestableStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.CertificateUpload
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.GasSafetyDetailState
@@ -11,53 +10,49 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.GasSafetyUploadCertificateFormModel
 import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
+import uk.gov.communities.prsdb.webapp.services.UploadedFileIdService
 import uk.gov.communities.prsdb.webapp.services.VirusScanCallbackService
-import kotlin.collections.set
-import kotlin.math.max
 
 @JourneyFrameworkComponent
 class UploadGasCertStepConfig(
-    private val virusScanCallbackService: VirusScanCallbackService,
-    private val fileUploadCookieService: FileUploadCookieService,
-    private val memberIdService: CollectionKeyParameterService,
-) : AbstractRequestableStepConfig<Complete, GasSafetyUploadCertificateFormModel, GasSafetyDetailState>() {
+    virusScanCallbackService: VirusScanCallbackService,
+    fileUploadCookieService: FileUploadCookieService,
+    memberIdService: CollectionKeyParameterService,
+    uploadedFileIdService: UploadedFileIdService,
+) : AbstractUploadCertificateStepConfig<GasSafetyUploadCertificateFormModel, GasSafetyDetailState>(
+        virusScanCallbackService,
+        fileUploadCookieService,
+        memberIdService,
+        uploadedFileIdService,
+    ) {
     override val formModelClass = GasSafetyUploadCertificateFormModel::class
 
-    override fun getStepSpecificContent(state: GasSafetyDetailState): Map<String, Any?> {
-        fileUploadCookieService.addFileUploadCookieToResponse()
+    override val certificateType = CertificateType.GasSafetyCert
 
-        return mapOf(
-            "fieldSetHeading" to "forms.uploadCertificate.gasSafety.fieldSetHeading",
-            "fieldSetHint" to null,
-        )
+    override val fieldSetHeadingKey = "forms.uploadCertificate.gasSafety.fieldSetHeading"
+
+    override fun getUploadStep(state: GasSafetyDetailState) = state.uploadGasCertStep
+
+    override fun getPropertyOwnershipId(state: GasSafetyDetailState) = state.propertyOwnershipId
+
+    override fun getUploadMap(state: GasSafetyDetailState) = state.gasUploadMap
+
+    override fun setUploadMap(
+        state: GasSafetyDetailState,
+        uploadMap: Map<Int, CertificateUpload>,
+    ) {
+        state.gasUploadMap = uploadMap
     }
 
-    override fun chooseTemplate(state: GasSafetyDetailState): String = "forms/registrationCertificateForm"
+    override fun getNextUploadMemberId(state: GasSafetyDetailState) = state.getNextGasUploadMemberId()
 
-    override fun mode(state: GasSafetyDetailState) = if (state.gasUploadMap.isNotEmpty()) Complete.COMPLETE else null
+    override fun getHighestAssignedMemberId(state: GasSafetyDetailState) = state.highestAssignedGasMemberId
 
-    override fun afterStepDataIsAdded(state: GasSafetyDetailState) {
-        getFormModelFromState(state).fileUploadId?.let { fileUploadId ->
-            virusScanCallbackService.saveVirusScanFailureEmail(
-                journeyId = state.journeyId,
-                fileUploadId = fileUploadId,
-                certificateType = CertificateType.GasSafetyCert,
-                propertyOwnershipId = state.propertyOwnershipId,
-            )
-
-            val formModel = getFormModelFromState(state)
-
-            val keyToUpdate = memberIdService.getParameterOrNull() ?: state.getNextGasUploadMemberId()
-
-            val currentMap = state.gasUploadMap.toMutableMap()
-            currentMap[keyToUpdate] = CertificateUpload(fileUploadId, formModel.name)
-            state.gasUploadMap = currentMap
-
-            // We need entries to have unique indexes as if a user goes back to the delete page of an old upload, we want to ensure they can't delete a file they didn't mean to
-            state.highestAssignedGasMemberId = max(keyToUpdate, state.highestAssignedGasMemberId ?: 0)
-
-            state.uploadGasCertStep.clearFormData()
-        }
+    override fun setHighestAssignedMemberId(
+        state: GasSafetyDetailState,
+        memberId: Int,
+    ) {
+        state.highestAssignedGasMemberId = memberId
     }
 }
 

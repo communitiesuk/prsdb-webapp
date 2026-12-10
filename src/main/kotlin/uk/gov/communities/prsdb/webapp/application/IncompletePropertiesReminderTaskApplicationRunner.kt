@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.exceptions.TrackEmailSentException
 import uk.gov.communities.prsdb.webapp.exceptions.TransientEmailSentException
 import uk.gov.communities.prsdb.webapp.helpers.CompleteByDateHelper
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.helpers.extensions.savedJourneyStateExtensions.SavedJourneyStateExtensions.Companion.getPropertyRegistrationSingleLineAddress
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.IncompletePropertyReminderEmail
 import uk.gov.communities.prsdb.webapp.services.AbsoluteUrlProvider
@@ -79,53 +80,48 @@ class IncompletePropertiesReminderTaskLogic(
                     return@forEach
                 }
                 // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-                val recipientEmail = emailsByUserId[property.user.id]
-                recipientEmail?.let { email ->
-                    try {
-                        emailSender.sendEmail(
-                            email,
-                            IncompletePropertyReminderEmail(
-                                singleLineAddress =
-                                    property.savedJourneyState.getPropertyRegistrationSingleLineAddress(),
-                                daysToComplete =
-                                    LocalDate.now().toKotlinLocalDate().daysUntil(
-                                        CompleteByDateHelper.getIncompletePropertyCompleteByDateFromSavedJourneyState(
-                                            property.savedJourneyState,
-                                        ),
+                val recipientEmail = emailsByUserId[property.user.id].orAdsUserSentinel()
+                try {
+                    emailSender.sendEmail(
+                        recipientEmail,
+                        IncompletePropertyReminderEmail(
+                            singleLineAddress =
+                                property.savedJourneyState.getPropertyRegistrationSingleLineAddress(),
+                            daysToComplete =
+                                LocalDate.now().toKotlinLocalDate().daysUntil(
+                                    CompleteByDateHelper.getIncompletePropertyCompleteByDateFromSavedJourneyState(
+                                        property.savedJourneyState,
                                     ),
-                                prsdUrl = prsdUrl,
-                            ),
-                        )
-                        println("Email sent for incomplete property with savedJourneyStateId: ${property.savedJourneyState.id}")
+                                ),
+                            prsdUrl = prsdUrl,
+                        ),
+                    )
+                    println("Email sent for incomplete property with savedJourneyStateId: ${property.savedJourneyState.id}")
 
-                        incompletePropertiesService.recordReminderEmailSent(property.savedJourneyState)
-                        sentCount++
-                    } catch (ex: PersistentEmailSendException) {
-                        printMessagesForFailedTask(
-                            ex,
-                            "Failed to send reminder email for incomplete property with savedJourneyStateId: " +
-                                "${property.savedJourneyState.id}",
-                        )
-                        failureCount++
-                    } catch (ex: TransientEmailSentException) {
-                        printMessagesForFailedTask(
-                            ex,
-                            "Failed to send reminder email for incomplete property with savedJourneyStateId: " +
-                                "${property.savedJourneyState.id}",
-                        )
-                        failureCount++
-                    } catch (ex: TrackEmailSentException) {
-                        printMessagesForFailedTask(
-                            ex,
-                            "Failed to record reminder email sent for incomplete property with savedJourneyStateId: " +
-                                "${property.savedJourneyState.id}",
-                        )
-                        failureCount++
-                    }
-                } ?: println(
-                    "Skipping reminder for incomplete property with savedJourneyStateId: " +
-                        "${property.savedJourneyState.id}: no email address",
-                )
+                    incompletePropertiesService.recordReminderEmailSent(property.savedJourneyState)
+                    sentCount++
+                } catch (ex: PersistentEmailSendException) {
+                    printMessagesForFailedTask(
+                        ex,
+                        "Failed to send reminder email for incomplete property with savedJourneyStateId: " +
+                            "${property.savedJourneyState.id}",
+                    )
+                    failureCount++
+                } catch (ex: TransientEmailSentException) {
+                    printMessagesForFailedTask(
+                        ex,
+                        "Failed to send reminder email for incomplete property with savedJourneyStateId: " +
+                            "${property.savedJourneyState.id}",
+                    )
+                    failureCount++
+                } catch (ex: TrackEmailSentException) {
+                    printMessagesForFailedTask(
+                        ex,
+                        "Failed to record reminder email sent for incomplete property with savedJourneyStateId: " +
+                            "${property.savedJourneyState.id}",
+                    )
+                    failureCount++
+                }
             }
         }
 

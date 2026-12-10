@@ -1,0 +1,69 @@
+<!--/*@thymesVar id="backUrl" type="java.lang.String"*/-->
+<!--/*@thymesVar id="abilityNetUrl" type="java.lang.String"*/-->
+<!--/*@thymesVar id="equalityAdvisorySupportServiceUrl" type="java.lang.String"*/-->
+<!--/*@thymesVar id="wcagUrl" type="java.lang.String"*/-->
+<!--/*@thymesVar id="digitalAccessibilityCentreUrl" type="java.lang.String"*/-->
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: layout(#{accessibilityStatement.heading}, ~{::main/content()}, false, ${backUrl}, null)}">
+<main>
+    <div id="page-content" th:replace="~{fragments/layouts/twoThirdsLayout :: twoThirdsLayout(~{::#page-content/content()})}">
+        <section>
+            <h1 class="govuk-heading-l" th:text="#{accessibilityStatement.heading}">accessibilityStatement.heading</h1>
+            <p class="govuk-body" th:text="#{accessibilityStatement.intro.paragraph.one}">accessibilityStatement.intro.paragraph.one</p>
+            <p class="govuk-body" th:text="#{accessibilityStatement.intro.paragraph.two}">accessibilityStatement.intro.paragraph.two</p>
+            <ul class="govuk-list govuk-list--bullet">
+                <li th:text="#{accessibilityStatement.intro.bullet.one}">accessibilityStatement.intro.bullet.one</li>
+                <li th:text="#{accessibilityStatement.intro.bullet.two}">accessibilityStatement.intro.bullet.two</li>
+                <li th:text="#{accessibilityStatement.intro.bullet.three}">accessibilityStatement.intro.bullet.three</li>
+                <li th:text="#{accessibilityStatement.intro.bullet.four}">accessibilityStatement.intro.bullet.four</li>
+            </ul>
+            <p class="govuk-body" th:text="#{accessibilityStatement.intro.paragraph.three}">accessibilityStatement.intro.paragraph.three</p>
+            <p class="govuk-body">
+                <a class="govuk-link" th:href="${abilityNetUrl}"
+                   th:text="#{accessibilityStatement.intro.paragraph.four.link}">accessibilityStatement.intro.paragraph.four.link</a><span
+                    th:remove="tag" th:text="#{accessibilityStatement.intro.paragraph.four.afterLink}">accessibilityStatement.intro.paragraph.four.afterLink</span>
+            </p>
+        </section>
+        <section>
+            <h2 class="govuk-heading-m" th:text="#{accessibilityStatement.feedback.heading}">accessibilityStatement.feedback.heading</h2>
+            <p class="govuk-body" th:text="#{accessibilityStatement.feedback.paragraph.one}">accessibilityStatement.feedback.paragraph.one</p>
+            <th:block th:replace="~{fragments/contactDetails :: contactDetails}"></th:block>
+            <p class="govuk-body" th:text="#{accessibilityStatement.feedback.paragraph.two}">accessibilityStatement.feedback.paragraph.two</p>
+            <th:block th:replace="~{fragments/contactDetails :: contactDetails}"></th:block>
+            <p class="govuk-body" th:text="#{accessibilityStatement.feedback.paragraph.three}">accessibilityStatement.feedback.paragraph.three</p>
+        </section>
+        <section>
+            <h2 class="govuk-heading-m" th:text="#{accessibilityStatement.enforcement.heading}">accessibilityStatement.enforcement.heading</h2>
+            <p class="govuk-body">
+                <span th:remove="tag" th:text="#{accessibilityStatement.enforcement.paragraph.beforeLink}">accessibilityStatement.enforcement.paragraph.beforeLink</span>
+                <a class="govuk-link" th:href="${equalityAdvisorySupportServiceUrl}"
+                   th:text="#{accessibilityStatement.enforcement.paragraph.link}">accessibilityStatement.enforcement.paragraph.link</a><span
+                    th:remove="tag" th:text="#{accessibilityStatement.enforcement.paragraph.afterLink}">accessibilityStatement.enforcement.paragraph.afterLink</span>
+            </p>
+        </section>
+        <section>
+            <h2 class="govuk-heading-m" th:text="#{accessibilityStatement.technicalInformation.heading}">accessibilityStatement.technicalInformation.heading</h2>
+            <p class="govuk-body" th:text="#{accessibilityStatement.technicalInformation.paragraph}">accessibilityStatement.technicalInformation.paragraph</p>
+            <h3 class="govuk-heading-s" th:text="#{accessibilityStatement.complianceStatus.heading}">accessibilityStatement.complianceStatus.heading</h3>
+            <p class="govuk-body" th:text="#{accessibilityStatement.complianceStatus.paragraph.one}">accessibilityStatement.complianceStatus.paragraph.one</p>
+            <p class="govuk-body">
+                <span th:remove="tag" th:text="#{accessibilityStatement.complianceStatus.paragraph.two.beforeLink}">accessibilityStatement.complianceStatus.paragraph.two.beforeLink</span>
+                <a class="govuk-link" th:href="${wcagUrl}"
+                   th:text="#{accessibilityStatement.complianceStatus.paragraph.two.link}">accessibilityStatement.complianceStatus.paragraph.two.link</a><span
+                    th:remove="tag" th:text="#{accessibilityStatement.complianceStatus.paragraph.two.afterLink}">accessibilityStatement.complianceStatus.paragraph.two.afterLink</span>
+            </p>
+        </section>
+        <section>
+            <h2 class="govuk-heading-m" th:text="#{accessibilityStatement.preparation.heading}">accessibilityStatement.preparation.heading</h2>
+            <p class="govuk-body" th:text="#{accessibilityStatement.preparation.paragraph.one}">accessibilityStatement.preparation.paragraph.one</p>
+            <p class="govuk-body" th:text="#{accessibilityStatement.preparation.paragraph.two}">accessibilityStatement.preparation.paragraph.two</p>
+            <p class="govuk-body">
+                <span th:remove="tag" th:text="#{accessibilityStatement.preparation.paragraph.three.beforeLink}">accessibilityStatement.preparation.paragraph.three.beforeLink</span>
+                <a class="govuk-link" th:href="${digitalAccessibilityCentreUrl}"
+                   th:text="#{accessibilityStatement.preparation.paragraph.three.link}">accessibilityStatement.preparation.paragraph.three.link</a><span
+                    th:remove="tag" th:text="#{accessibilityStatement.preparation.paragraph.three.afterLink}">accessibilityStatement.preparation.paragraph.three.afterLink</span>
+            </p>
+        </section>
+    </div>
+</main>
+</html>

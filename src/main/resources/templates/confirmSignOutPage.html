@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: layout(#{signOut.confirm.heading}, ~{::main/content()}, false, null, null)}">
+<main>
+    <div th:replace="~{fragments/layouts/twoThirdsLayout :: twoThirdsLayout(~{::#page-content})}">
+        <div id="page-content">
+            <h1 class="govuk-heading-l" th:text="#{signOut.confirm.heading}">signOut.confirm.heading</h1>
+            <p class="govuk-body" data-testid="signed-in-as" th:if="${email != null}">
+                <span th:remove="tag" th:text="#{signOut.confirm.signedInAs}">signOut.confirm.signedInAs</span>
+                <strong th:text="${email}">email</strong>
+            </p>
+            <p class="govuk-body" th:text="#{signOut.confirm.body(${serviceName})}">signOut.confirm.body</p>
+            <form method="post" th:action="@{${logoutUrl}}">
+                <button th:replace="~{fragments/buttons/primaryButton :: primaryButton(#{signOut.confirm.buttonText})}"></button>
+            </form>
+        </div>
+    </div>
+</main>
+</html>

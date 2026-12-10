@@ -69,6 +69,12 @@ If it's not set, those emails are dropped.
 
 Locally, ElasticMQ (started by `docker-compose.local.yml`) is used in place of SQS, and the app processes the queue itself.
 
+### Emails to ADS users
+Users with assisted digital support (ADS) don't have an email address.
+Until it's decided how they should be notified (PDJB-1952), emails to them are sent to the sentinel address `ADS_USER_SENTINEL_EMAIL_ADDRESS` (`ads-user@prsdb.invalid`) instead of being skipped.
+When sending asynchronously, the email worker doesn't retry these emails and moves them straight to the dead letter queue, so the attempts can be tracked.
+When the `pdjb-973-asynchronous-email-sending` feature flag is disabled, `EmailNotificationService.sendEmail` logs and drops them.
+
 ### Always sending emails synchronously
 Use `EmailNotificationService.sendEmailSynchronously(recipientAddress, email)` when queueing is not appropriate.
 This method always calls the existing delivery service directly, regardless of `pdjb-973-asynchronous-email-sending`.

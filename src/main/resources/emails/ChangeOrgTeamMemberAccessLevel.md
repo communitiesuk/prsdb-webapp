@@ -2,19 +2,19 @@ Dear ((name))
 
 Your access level has been changed.
 
-You are now an ((role name)) for ((organisation name)) on the Register your rental property service.
+You are now an ((role name)) for ((organisation name)) on Register your rental property.
 
 # What you can do
 
-Sign in to:
+You can:
 
-- register or update property details
-((isAdmin??- change a team member’s access level))
-((isAdmin??- remove or add team members))
-((isAdmin??- update your organisation’s information))
+* register rental properties
+* update rental property information
+((isAdmin??* manage team members))
+((isAdmin??* update your organisation’s information))
 
-[Sign in to your account](((dashboard url)))
+[Go to dashboard](((dashboard url)))
 
 ---
 
-This is an automated email – do not reply.
+((footer))

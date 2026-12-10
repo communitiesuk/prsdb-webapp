@@ -12,6 +12,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper
 import uk.gov.communities.prsdb.webapp.helpers.TransactionHelper
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordYouLeftConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordYouLeftConfirmationAccountDeactivated
 
@@ -61,26 +62,25 @@ class LeavePropertyService(
                 "the leave property confirmation email for property ownership ${propertyOwnership.id}",
             ) {
                 // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-                currentUser.email?.let { email ->
-                    // TODO PDJB-2149: Remove the feature flag check when ACTIVE_INACTIVE is removed
-                    if (landlordWasDeactivated && featureFlagManager.checkFeature(ACTIVE_INACTIVE)) {
-                        confirmationAccountDeactivatedEmailSender.sendEmail(
-                            email,
-                            JointLandlordYouLeftConfirmationAccountDeactivated(
-                                recipientName = currentUser.name,
-                                propertyAddress = propertyOwnership.address.toMultiLineAddress(),
-                                dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri().toString(),
-                            ),
-                        )
-                    } else {
-                        confirmationEmailSender.sendEmail(
-                            email,
-                            JointLandlordYouLeftConfirmation(
-                                recipientName = currentUser.name,
-                                propertyAddress = propertyOwnership.address.toMultiLineAddress(),
-                            ),
-                        )
-                    }
+                val email = currentUser.email.orAdsUserSentinel()
+                // TODO PDJB-2149: Remove the feature flag check when ACTIVE_INACTIVE is removed
+                if (landlordWasDeactivated && featureFlagManager.checkFeature(ACTIVE_INACTIVE)) {
+                    confirmationAccountDeactivatedEmailSender.sendEmail(
+                        email,
+                        JointLandlordYouLeftConfirmationAccountDeactivated(
+                            recipientName = currentUser.name,
+                            propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                            dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri().toString(),
+                        ),
+                    )
+                } else {
+                    confirmationEmailSender.sendEmail(
+                        email,
+                        JointLandlordYouLeftConfirmation(
+                            recipientName = currentUser.name,
+                            propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                        ),
+                    )
                 }
             }
             // TODO: PDJB-1274: Update emails to account for other users in the org

@@ -48,9 +48,7 @@ class LandlordRegistrationTransactionEventTests : IntegrationTestWithImmutableDa
     fun `only the landlord registration check answers commit button is tagged for the Plausible Transaction event`(page: Page) {
         whenever(identityService.getVerifiedIdentityData(any())).thenReturn(VerifiedIdentityDataModel("name", LocalDate.now()))
 
-        val landlordRegistrationStartPage = navigator.goToLandlordRegistrationServiceInformationStartPage()
-        assertThat(page.locator(TAGGED_BUTTON_SELECTOR)).hasCount(0)
-        landlordRegistrationStartPage.startButton.clickAndWait()
+        navigator.navigateToLandlordRegistrationStartPage()
 
         val privacyNoticePage = assertPageIs(page, PrivacyNoticePageLandlordRegistration::class)
         assertThat(page.locator(TAGGED_BUTTON_SELECTOR)).hasCount(0)

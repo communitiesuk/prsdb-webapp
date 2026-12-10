@@ -1,6 +1,6 @@
 Dear ((member name))
 
-Your access to your ((organisation name)) account on Register your rental property has been removed.
+Your access to ((organisation name)) on Register your rental property has been removed.
 
 You no longer have access to the service.
 
@@ -9,4 +9,5 @@ You no longer have access to the service.
 Ask an administrator from your organisation to send a new invitation.
 
 ---
-This is an automated email – do not reply.
+
+((footer))

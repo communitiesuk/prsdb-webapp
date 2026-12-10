@@ -16,7 +16,6 @@ import uk.gov.communities.prsdb.webapp.services.DelegateToLettingAgentEmailServi
 import uk.gov.communities.prsdb.webapp.services.LettingAgentAccessService
 import uk.gov.communities.prsdb.webapp.services.LettingAgentSessionService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
-import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysTrueValidator
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLettingAgentData
@@ -24,9 +23,6 @@ import java.util.UUID
 
 @ExtendWith(MockitoExtension::class)
 class AllowLettingAgentStepConfigTests {
-    @Mock
-    lateinit var mockUserToLandlordService: UserToLandlordService
-
     @Mock
     lateinit var mockPropertyOwnershipService: PropertyOwnershipService
 
@@ -47,7 +43,6 @@ class AllowLettingAgentStepConfigTests {
 
     private fun createStepConfig() =
         AllowLettingAgentStepConfig(
-            mockUserToLandlordService,
             mockPropertyOwnershipService,
             mockLettingAgentAccessService,
             mockLettingAgentSessionService,
@@ -79,7 +74,6 @@ class AllowLettingAgentStepConfigTests {
     @Test
     fun `afterStepDataIsAdded persists the submitted email as a letting agent invitation`() {
         val stepConfig = createStepConfig()
-        val landlord = MockLandlordData.createIndividualLandlord()
         val propertyOwnership = MockLandlordData.createPropertyOwnership()
         val lettingAgentAccess = MockLettingAgentData.createLettingAgentAccess(propertyOwnership = propertyOwnership)
 
@@ -88,7 +82,6 @@ class AllowLettingAgentStepConfigTests {
         whenever(mockJourneyState.propertyOwnershipId).thenReturn(PROPERTY_OWNERSHIP_ID)
         whenever(mockPropertyOwnershipService.getPropertyOwnership(PROPERTY_OWNERSHIP_ID))
             .thenReturn(propertyOwnership)
-        whenever(mockUserToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
         whenever(mockLettingAgentAccessService.createInvitation(propertyOwnership, "agent@example.com")).thenReturn(lettingAgentAccess)
 
         stepConfig.afterStepDataIsAdded(mockJourneyState)
@@ -100,7 +93,6 @@ class AllowLettingAgentStepConfigTests {
     @Test
     fun `afterStepDataIsAdded sends delegation emails to landlords and letting agent`() {
         val stepConfig = createStepConfig()
-        val landlord = MockLandlordData.createIndividualLandlord(name = "Wallis Smith")
         val propertyOwnership = MockLandlordData.createPropertyOwnership(id = PROPERTY_OWNERSHIP_ID)
         val expectedToken = UUID.randomUUID()
         val lettingAgentAccess =
@@ -110,7 +102,6 @@ class AllowLettingAgentStepConfigTests {
             .thenReturn(mapOf("emailAddress" to "agent@example.com"))
         whenever(mockJourneyState.propertyOwnershipId).thenReturn(PROPERTY_OWNERSHIP_ID)
         whenever(mockPropertyOwnershipService.getPropertyOwnership(PROPERTY_OWNERSHIP_ID)).thenReturn(propertyOwnership)
-        whenever(mockUserToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
         whenever(mockLettingAgentAccessService.createInvitation(propertyOwnership, "agent@example.com")).thenReturn(lettingAgentAccess)
 
         stepConfig.afterStepDataIsAdded(mockJourneyState)
@@ -120,7 +111,6 @@ class AllowLettingAgentStepConfigTests {
             mockDelegateToLettingAgentEmailService,
         ).sendDelegationEmailToLettingAgent(
             propertyOwnership,
-            "Wallis Smith",
             "agent@example.com",
             invitationToken = expectedToken,
         )

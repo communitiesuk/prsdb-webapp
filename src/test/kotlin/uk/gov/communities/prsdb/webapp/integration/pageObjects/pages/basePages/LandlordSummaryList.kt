@@ -8,7 +8,6 @@ class LandlordSummaryList(
 ) : SummaryList(page) {
     val nameRow = getRow("Name")
     val dateOfBirthRow = getRow("Date of Birth")
-    val verifiedByOneLoginRow = getRow("Verified by GOV.UK One Login")
     val emailRow = getRow("Email address")
     val contactNumberRow = getRow("Contact number")
     val contactAddressRow = getRow("Contact address")
