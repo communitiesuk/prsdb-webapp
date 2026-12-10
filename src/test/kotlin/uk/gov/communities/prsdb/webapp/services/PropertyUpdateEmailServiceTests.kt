@@ -13,6 +13,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.web.server.ResponseStatusException
+import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateWithLettingAgentRemovedConfirmation
@@ -93,7 +94,7 @@ class PropertyUpdateEmailServiceTests {
 
     // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
     @Test
-    fun `sendUpdateEmails notifies other landlords when the current user has no email`() {
+    fun `sendUpdateEmails sends confirmation to the ADS user sentinel and notifies other landlords when the current user has no email`() {
         val actor = MockLandlordData.createIndividualLandlord(email = null)
         val other = MockLandlordData.createIndividualLandlord(email = "other@example.com")
         val ownership = MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actor, other))
@@ -105,7 +106,7 @@ class PropertyUpdateEmailServiceTests {
 
         notifier.sendUpdateEmails(propertyId, bullets)
 
-        verify(mockUpdateEmailService, never()).sendEmail(any(), any())
+        verify(mockUpdateEmailService).sendEmail(eq(ADS_USER_SENTINEL_EMAIL_ADDRESS), any())
         verify(mockUpdateEmailService).sendEmailToLandlord(eq(other), any())
     }
 

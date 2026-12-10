@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateWithLettingAgentRemovedConfirmation
@@ -37,17 +38,15 @@ class PropertyUpdateEmailService(
         val currentUser = currentUserService.getRegisteredUserDetails()
 
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        currentUser.email?.let { email ->
-            updateEmailService.sendEmail(
-                email,
-                buildUpdateEmail(
-                    propertyOwnership = propertyOwnership,
-                    updatedBullets = updatedBullets,
-                    recipientName = currentUser.name,
-                    updater = PropertyUpdater.YOU,
-                ),
-            )
-        }
+        updateEmailService.sendEmail(
+            currentUser.email.orAdsUserSentinel(),
+            buildUpdateEmail(
+                propertyOwnership = propertyOwnership,
+                updatedBullets = updatedBullets,
+                recipientName = currentUser.name,
+                updater = PropertyUpdater.YOU,
+            ),
+        )
         // TODO PDJB-1274: When an organisation member makes the update, also email the organisation's other admins,
         //  addressing each by their full name and with the updater's name as who made the update
         // TODO PDJB-1274: When an organisation member makes the update, also email the organisation's editors,
@@ -121,18 +120,16 @@ class PropertyUpdateEmailService(
         val updatedBullets = listOf(updatedMessage)
 
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        currentUser.email?.let { email ->
-            lettingAgentRemovedEmailService.sendEmail(
-                email,
-                buildLettingAgentRemovedEmail(
-                    propertyOwnership = propertyOwnership,
-                    updatedBullets = updatedBullets,
-                    lettingAgentEmail = lettingAgentEmail,
-                    recipientName = currentUser.name,
-                    updater = PropertyUpdater.YOU,
-                ),
-            )
-        }
+        lettingAgentRemovedEmailService.sendEmail(
+            currentUser.email.orAdsUserSentinel(),
+            buildLettingAgentRemovedEmail(
+                propertyOwnership = propertyOwnership,
+                updatedBullets = updatedBullets,
+                lettingAgentEmail = lettingAgentEmail,
+                recipientName = currentUser.name,
+                updater = PropertyUpdater.YOU,
+            ),
+        )
         // TODO PDJB-1274: When an organisation member makes the update, also email the organisation's other admins,
         //  addressing each by their full name and with the updater's name as who made the update
         // TODO PDJB-1274: When an organisation member makes the update, also email the organisation's editors,

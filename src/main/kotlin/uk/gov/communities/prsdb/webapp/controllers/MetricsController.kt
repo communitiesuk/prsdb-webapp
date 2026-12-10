@@ -31,6 +31,7 @@ import uk.gov.communities.prsdb.webapp.services.CostExplorerMetricsService
 import uk.gov.communities.prsdb.webapp.services.MetricsService
 import uk.gov.communities.prsdb.webapp.services.PaymentMetricsService
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService
+import uk.gov.communities.prsdb.webapp.services.UptimeMetricsService
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -46,6 +47,7 @@ class MetricsController(
     private val cloudWatchMetricsService: CloudWatchMetricsService,
     private val costExplorerMetricsService: CostExplorerMetricsService,
     private val paymentMetricsService: PaymentMetricsService,
+    private val uptimeMetricsService: UptimeMetricsService,
     private val messageSource: MessageSource,
     private val validator: Validator,
 ) {
@@ -76,6 +78,7 @@ class MetricsController(
                         metricsService.getMetrics(period),
                         plausibleMetricsService.getCompletionRates(period),
                         cloudWatchMetricsService.getMetrics(period),
+                        uptimeMetricsService.getUptimePercentage(period),
                         totalTransactions,
                         costExplorerMetricsService.getMetrics(period, totalTransactions),
                         paymentMetricsService.getMetrics(period),
@@ -101,6 +104,7 @@ class MetricsController(
         metrics: MetricsDataModel,
         completionRates: JourneyCompletionRatesDataModel,
         cloudWatch: CloudWatchMetricsDataModel,
+        uptimePercentage: BigDecimal?,
         totalTransactions: Long,
         costMetrics: CostMetricsDataModel,
         paymentMetrics: PaymentMetricsDataModel,
@@ -125,6 +129,7 @@ class MetricsController(
                 "metrics.rows.localCouncilUserRegistrationCompletionRate",
                 completionRates.localCouncilUserRegistration,
             ),
+            uptimeRow("metrics.rows.uptime", uptimePercentage),
             percentRow("metrics.rows.peakMemoryUtilisation", cloudWatch.peakMemoryUtilisation),
             percentRow("metrics.rows.averageMemoryUtilisation", cloudWatch.averageMemoryUtilisation),
             percentRow("metrics.rows.peakCpuUtilisation", cloudWatch.peakCpuUtilisation),
@@ -154,6 +159,15 @@ class MetricsController(
         SummaryListRowViewModel(
             fieldHeading = headingKey,
             fieldValue = value?.let { String.format(Locale.UK, "%.2f%%", it) } ?: "metrics.saveAndReturn.noData",
+        )
+
+    private fun uptimeRow(
+        headingKey: String,
+        percentage: BigDecimal?,
+    ): SummaryListRowViewModel =
+        SummaryListRowViewModel(
+            fieldHeading = headingKey,
+            fieldValue = percentage?.let { "${it.toPlainString()}%" } ?: "metrics.saveAndReturn.noData",
         )
 
     private fun numberRow(
