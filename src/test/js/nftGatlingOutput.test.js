@@ -30,6 +30,7 @@ const stages = [
   'jointAcceptanceJourneys',
   'offboardingJourneys',
 ];
+const spikeStages = ['spikeLoad', 'spikeRecovery'];
 
 async function setup(t, {gradleExitCode = 0, gradleDelayMs = 0} = {}) {
   const directory = await mkdtemp(join(process.env.RUNNER_TEMP || tmpdir(), 'nft-gatling-output-'));
@@ -53,6 +54,9 @@ const {randomUUID} = require('node:crypto');
 appendFileSync(process.env.FAKE_GRADLE_ARGS, JSON.stringify(process.argv.slice(2)) + '\\n');
 process.stdout.write('${marker}_STDOUT https://private.test/path?token=private-token body=private-body');
 process.stderr.write('${marker}_STDERR cookie=private-cookie');
+if (process.env.FAKE_GATLING_LOG_TRUNCATED === 'true') {
+  process.stderr.write('\\nERROR Log file is truncated after record 18, can only generate partial results.\\n');
+}
 const reportMode = process.env.FAKE_GATLING_REPORT_MODE ?? 'valid';
 if (reportMode !== 'missing') {
   const stage = process.env.NFT_GATLING_STAGE ?? 'unknown';
@@ -110,6 +114,7 @@ copyFileSync(args[2], target);
       FAKE_GRADLE_ARGS: gradleArgs,
       FAKE_GRADLE_EXIT_CODE: String(gradleExitCode),
       FAKE_GRADLE_DELAY_MS: String(gradleDelayMs),
+      FAKE_GATLING_LOG_TRUNCATED: 'false',
       FAKE_GATLING_REPORT_MODE: 'valid',
       FAKE_SYMLINK_TARGET: join(directory, 'outside-report-file'),
       FAKE_GRADLE_READY: '',
@@ -155,7 +160,11 @@ test('all workflow Gatling launches use the fixed-stage output gate', async () =
     .map(match => match[1]);
   const directGradleLaunches = workflow.match(/^\s+\.\/gradlew gatlingRun --no-daemon --non-interactive/gm) ?? [];
 
+  const spikeLaunches = [...workflow.matchAll(/node scripts\/performance-tests\/nft-gatling\.mjs ([A-Za-z]+) -- \.\/gradlew gatlingRun --simulation /g)]
+    .map(match => match[1]);
+
   assert.deepEqual(launches, stages);
+  assert.deepEqual(spikeLaunches, spikeStages);
   assert.equal(directGradleLaunches.length, 0);
   const credentials = workflow.indexOf('- name: Refresh credentials for private recovery checkpoint');
   const publisher = workflow.indexOf('- name: Publish private Gatling diagnostics');
@@ -165,6 +174,19 @@ test('all workflow Gatling launches use the fixed-stage output gate', async () =
   assert.match(workflow.slice(publisher, readiness), /if: always\(\)/);
   assert.match(workflow.slice(reportGuidance, readiness), /aws s3 cp s3:\/\/prsdb-seed-data-nft\/performance-recovery/);
   assert.doesNotMatch(workflow.slice(reportGuidance, readiness), /X-Amz-Signature|https?:\/\/|PRIVATE_GATLING_CANARY/);
+});
+
+test('spike and recovery stages use distinct private report gates', async t => {
+  const state = await setup(t);
+
+  for (const stage of ['spikeLoad', 'spikeRecovery']) {
+    const result = runHelper(state, stage);
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, new RegExp(`NFT_GATLING stage=${stage} status=complete`));
+  }
+
+  const reports = join(state.runnerTemp, 'nft-gatling-diagnostics', '123-2', 'reports');
+  assert.deepEqual((await readdir(reports)).sort(), ['spikeLoad', 'spikeRecovery']);
 });
 
 test('every workflow Gatling command runs through the gate without publishing canaries', async t => {
@@ -179,10 +201,12 @@ test('every workflow Gatling command runs through the gate without publishing ca
       index++;
       command = `${command.slice(0, -1)} ${lines[index].trim()}`;
     }
-    commands.push(command.replace('node scripts/performance-tests/nft-gatling.mjs', `node "${helperPath}"`));
+    commands.push(command.replace('node scripts/performance-tests/nft-gatling.mjs', `node "${helperPath}"`)
+      .replace(/\$\{\{[^}]*}}/g, '1'));
   }
 
-  assert.equal(commands.length, stages.length);
+  const launched = stages.length + spikeStages.length;
+  assert.equal(commands.length, launched);
   for (const command of commands) {
     const result = spawnSync('/bin/bash', ['-c', command], {
       cwd: state.directory,
@@ -192,14 +216,14 @@ test('every workflow Gatling command runs through the gate without publishing ca
     assert.equal(result.status, 0);
     assert.doesNotMatch(result.stdout + result.stderr, /PRIVATE_|private-token|private-body|private-cookie|private\.test/);
   }
-  assert.equal((await readFile(state.gradleArgs, 'utf8')).trim().split('\n').length, stages.length);
+  assert.equal((await readFile(state.gradleArgs, 'utf8')).trim().split('\n').length, launched);
   const localFiles = await privateObjects({...state, privateDirectory: join(state.runnerTemp, 'nft-gatling-diagnostics', '123-2')});
-  assert.equal(localFiles.length, stages.length * 2);
+  assert.equal(localFiles.length, launched * 2);
   const published = publishHelper(state);
   assert.equal(published.status, 0);
   assert.doesNotMatch(published.stdout + published.stderr, /PRIVATE_|private-token|private-body|private-cookie|private\.test/);
-  assert.match(published.stdout, /NFT_GATLING_DIAGNOSTICS status=complete elapsed_seconds=\d+ uploaded_file_count=39 exit_code=0 report_archive_status=complete/);
-  assert.equal((await privateObjects(state)).length, stages.length * 2);
+  assert.match(published.stdout, new RegExp(`NFT_GATLING_DIAGNOSTICS status=complete elapsed_seconds=\\d+ uploaded_file_count=${launched * 2 + 1} exit_code=0 report_archive_status=complete`));
+  assert.equal((await privateObjects(state)).length, launched * 2);
 });
 
 test('successful launch keeps canaries private and publishes only fixed progress', async t => {
@@ -389,6 +413,26 @@ test('missing report fails explicitly while preserving the Gradle result', async
   assert.equal(result.status, 1);
   assert.match(result.stdout, /gradle_exit_code=0 report_status=missing exit_code=1/);
   assert.equal((await privateObjects({...state, privateDirectory: join(state.runnerTemp, 'nft-gatling-diagnostics', '123-2')})).length, 2);
+});
+
+test('truncated Gatling logs fail closed even when Gradle reports success', async t => {
+  const state = await setup(t);
+  const result = runHelper(state, 'spikeLoad', [], {...state.env, FAKE_GATLING_LOG_TRUNCATED: 'true'});
+
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /gradle_exit_code=0 report_status=truncated exit_code=1/);
+  assert.doesNotMatch(result.stdout + result.stderr, /Log file is truncated/);
+  const [diagnostic] = await privateObjects({...state, privateDirectory: join(state.runnerTemp, 'nft-gatling-diagnostics', '123-2')});
+  assert.match(await readFile(diagnostic, 'utf8'), /Log file is truncated after record 18, can only generate partial results\./);
+});
+
+test('long spike rejects an unparseable request-start report without exposing its contents', async t => {
+  const state = await setup(t);
+  const result = runHelper(state, 'spikeLoad', [], {...state.env, NFT_SPIKE_PROFILE: 'long'});
+
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /NFT_SPIKE_RATE status=indeterminate/);
+  assert.doesNotMatch(result.stdout + result.stderr, /PRIVATE_GATLING_CANARY|private-token|private-body|private-cookie|private\.test/);
 });
 
 test('report capture rejects symlinked report content without copying it', async t => {

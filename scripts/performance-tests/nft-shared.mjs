@@ -75,6 +75,8 @@ export function cloneForSimulator(task) {
     'default,nft,redis-cluster', 'Unexpected app baseline profile');
   profile.value += ',one-login-simulator,performance-test';
   const overrides = {
+    // The verified dataset is initialized before this switch; scale-out must not reset live ID sequences.
+    SPRING_SQL_INIT_MODE: 'never',
     GOV_UK_PAY_MOCK_BASE_URL: `${appOrigin}/local/gov-uk-pay`,
     EPC_REGISTER_CLIENT_ID: 'performance-test',
     EPC_REGISTER_CLIENT_SECRET: 'performance-test', // pragma: allowlist secret

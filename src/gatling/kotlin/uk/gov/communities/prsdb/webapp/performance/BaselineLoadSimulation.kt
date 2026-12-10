@@ -14,7 +14,15 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
 
-class BaselineLoadSimulation : Simulation() {
+internal enum class BaselineSimulationStage {
+    BASELINE,
+    SPIKE,
+    RECOVERY,
+}
+
+open class BaselineLoadSimulation internal constructor(private val simulationStage: BaselineSimulationStage) : Simulation() {
+    constructor() : this(BaselineSimulationStage.BASELINE)
+
     init {
         val properties = System.getProperties().stringPropertyNames().associateWith { System.getProperty(it) }
         val config = BasicRunConfig.from(properties).copy(thinkTime = Duration.ofSeconds(2))
@@ -22,9 +30,30 @@ class BaselineLoadSimulation : Simulation() {
             requireNotNull(properties["gatling.basic.registrationSubject"]?.takeIf { it.isNotBlank() }) {
                 "gatling.basic.registrationSubject must be provided for the registration journey"
             }
-        val schedules = BaselineLoadProfile.schedules(properties).mapValues { it.value.arrivalTimesMillis() }
+        val spikeProfile = SpikeProfile.from(properties)
+        val spikeSchedules =
+            if (simulationStage == BaselineSimulationStage.BASELINE) emptyMap() else SpikeLoadProfile.schedules(spikeProfile)
+        val spikeCounts = spikeSchedules.mapValues { (_, schedule) -> SpikeLoadProfile.spikePhases.sumOf { schedule.arrivals(it).size } }
+        val recoveryCounts = spikeSchedules.mapValues { (_, schedule) -> schedule.recoveryArrivalsMillis.size }
+        val schedules =
+            when (simulationStage) {
+                BaselineSimulationStage.BASELINE -> BaselineLoadProfile.schedules(properties).mapValues { it.value.arrivalTimesMillis() }
+                BaselineSimulationStage.SPIKE -> spikeSchedules.mapValues { it.value.spikeArrivalTimesMillis() }
+                BaselineSimulationStage.RECOVERY -> spikeSchedules.mapValues { it.value.recoveryArrivalsMillis }
+            }.mapKeys { (family, _) -> BaselineFamily.valueOf(family.name) }
 
         fun times(family: BaselineFamily) = schedules.getValue(family)
+
+        fun allCount(family: BaselineFamily): Int =
+            if (simulationStage == BaselineSimulationStage.BASELINE) {
+                times(family).size
+            } else {
+                spikeCounts.getValue(SpikeFamily.valueOf(family.name)) + recoveryCounts.getValue(SpikeFamily.valueOf(family.name))
+            }
+
+        fun precedingSpikeCount(family: BaselineFamily): Int =
+            if (simulationStage == BaselineSimulationStage.RECOVERY) spikeCounts.getValue(SpikeFamily.valueOf(family.name)) else 0
+
         val registrationTimes = times(BaselineFamily.LANDLORD)
         val updateTimes = times(BaselineFamily.SAVED)
         val propertyTimes = times(BaselineFamily.PROPERTY)
@@ -70,27 +99,87 @@ class BaselineLoadSimulation : Simulation() {
                 Path.of(requireNotNull(properties[key]?.takeIf { it.isNotBlank() }) { "$key must identify a read-only fixture export" }),
             )
 
-        val savedPool =
-            SavedRegistrationFixture.parse(fixtureJson("gatling.saved.fixturePath"), offset + updateTimes.size)
-        val savedFixtures = WorkloadReservations.window(savedPool, offset, updateTimes.size)
+        val savedPool = SavedRegistrationFixture.parse(fixtureJson("gatling.saved.fixturePath"), offset + allCount(BaselineFamily.SAVED))
+        val savedFixtures = WorkloadReservations.window(savedPool, offset + precedingSpikeCount(BaselineFamily.SAVED), updateTimes.size)
         val propertyPool =
-            CompletedPropertyFixture.parse(fixtureJson("gatling.property.fixturePath"), offset + propertyTimes.size + complianceTimes.size)
-        val propertyFixtures = WorkloadReservations.window(propertyPool, offset, propertyTimes.size + complianceTimes.size)
+            CompletedPropertyFixture.parse(
+                fixtureJson("gatling.property.fixturePath"),
+                offset + allCount(BaselineFamily.PROPERTY) + allCount(BaselineFamily.COMPLIANCE),
+            )
+        val propertyFixtures =
+            WorkloadReservations.window(
+                propertyPool,
+                offset + precedingSpikeCount(BaselineFamily.PROPERTY) + precedingSpikeCount(BaselineFamily.COMPLIANCE),
+                propertyTimes.size + complianceTimes.size,
+            )
         val organisationPool =
-            OrganisationFixture.parse(fixtureJson("gatling.organisation.fixturePath"), offset + profileTimes.size)
-        val organisationFixtures = WorkloadReservations.window(organisationPool, offset, profileTimes.size)
-        val teamFixtures = OrganisationFixture.parse(fixtureJson("gatling.organisation.operationsFixturePath"), teamTimes.size)
+            OrganisationFixture.parse(
+                fixtureJson("gatling.organisation.fixturePath"),
+                offset + allCount(BaselineFamily.ORGANISATION_PROFILE),
+            )
+        val organisationFixtures =
+            WorkloadReservations.window(
+                organisationPool,
+                offset + precedingSpikeCount(BaselineFamily.ORGANISATION_PROFILE),
+                profileTimes.size,
+            )
+        val teamPool =
+            OrganisationFixture.parse(fixtureJson("gatling.organisation.operationsFixturePath"), allCount(BaselineFamily.ORGANISATION_TEAM))
+        val teamFixtures =
+            WorkloadReservations.window(
+                teamPool,
+                precedingSpikeCount(BaselineFamily.ORGANISATION_TEAM),
+                teamTimes.size,
+            )
         require(teamFixtures.all { it.invitationToken != null }) { "Organisation team invitations must be prepared via HTTP" }
-        val jointFixtures = JointLandlordFixture.parseInvitations(fixtureJson("gatling.joint.fixturePath"), jointTimes.size)
-        val agentFixtures = AgentFixture.parseAccessFixtures(fixtureJson("gatling.agent.accessFixturePath"), agentTimes.size, false)
-        val operatorPool = OperatorFixture.parse(fixtureJson("gatling.operator.fixturePath"), operatorOffset + operatorTimes.size)
-        val operatorFixtures = WorkloadReservations.window(operatorPool, operatorOffset, operatorTimes.size)
-        val offboardingFixtures = OffboardingFixture.parse(fixtureJson("gatling.offboarding.fixturePath"), offboardingTimes.size)
+        val jointPool = JointLandlordFixture.parseInvitations(fixtureJson("gatling.joint.fixturePath"), allCount(BaselineFamily.JOINT))
+        val jointFixtures = WorkloadReservations.window(jointPool, precedingSpikeCount(BaselineFamily.JOINT), jointTimes.size)
+        val agentPool =
+            AgentFixture.parseAccessFixtures(fixtureJson("gatling.agent.accessFixturePath"), allCount(BaselineFamily.AGENT), false)
+        val agentFixtures = WorkloadReservations.window(agentPool, precedingSpikeCount(BaselineFamily.AGENT), agentTimes.size)
+        val operatorPool =
+            OperatorFixture.parse(fixtureJson("gatling.operator.fixturePath"), operatorOffset + allCount(BaselineFamily.OPERATOR))
+        val operatorFixtures =
+            WorkloadReservations.window(operatorPool, operatorOffset + precedingSpikeCount(BaselineFamily.OPERATOR), operatorTimes.size)
+        val offboardingPool = OffboardingFixture.parse(fixtureJson("gatling.offboarding.fixturePath"), allCount(BaselineFamily.OFFBOARDING))
+        val offboardingFixtures =
+            WorkloadReservations.window(offboardingPool, precedingSpikeCount(BaselineFamily.OFFBOARDING), offboardingTimes.size)
+        val paidFixtureJson = fixtureJson("gatling.registration.fixturePath")
+        val paidFixtureCount = paidOffset + allCount(BaselineFamily.PAID_REGISTRATION)
         val paidPool =
-            RegistrationFixture.parse(fixtureJson("gatling.registration.fixturePath"), paidOffset + paidRegistrationTimes.size)
-        val paidFixtures = WorkloadReservations.window(paidPool, paidOffset, paidRegistrationTimes.size)
-        val councilPool = CouncilFixture.parseReads(fixtureJson("gatling.council.fixturePath"), councilOffset + councilReadTimes.size)
-        val councilFixtures = WorkloadReservations.window(councilPool, councilOffset, councilReadTimes.size)
+            if (simulationStage == BaselineSimulationStage.BASELINE) {
+                RegistrationFixture.parse(paidFixtureJson, paidFixtureCount)
+            } else {
+                val maximumFixtures = if (spikeProfile == SpikeProfile.LONG) 2_913 else 1_353
+                RegistrationFixture.parse(paidFixtureJson, paidFixtureCount, maximumFixtures)
+            }
+        val paidFixtures =
+            WorkloadReservations.window(
+                paidPool,
+                paidOffset + precedingSpikeCount(BaselineFamily.PAID_REGISTRATION),
+                paidRegistrationTimes.size,
+            )
+        val activePaidStarts =
+            when (simulationStage) {
+                BaselineSimulationStage.BASELINE -> emptyList()
+                BaselineSimulationStage.SPIKE ->
+                    SpikeLoadProfile.paidRegistrationArrivals(spikeProfile).filter { it.phase != SpikePhase.RECOVERY }
+                BaselineSimulationStage.RECOVERY ->
+                    SpikeLoadProfile.paidRegistrationArrivals(spikeProfile).filter { it.phase == SpikePhase.RECOVERY }
+            }
+        if (simulationStage != BaselineSimulationStage.BASELINE) {
+            require(activePaidStarts.map { it.arrivalMillis } == paidRegistrationTimes) {
+                "Paid registration arrivals must match the selected spike stage schedule"
+            }
+        }
+        val councilPool =
+            CouncilFixture.parseReads(fixtureJson("gatling.council.fixturePath"), councilOffset + allCount(BaselineFamily.COUNCIL_READ))
+        val councilFixtures =
+            WorkloadReservations.window(
+                councilPool,
+                councilOffset + precedingSpikeCount(BaselineFamily.COUNCIL_READ),
+                councilReadTimes.size,
+            )
         val reservations = WorkloadReservations()
         reservations.reserve(subjects = savedPool.map { it.subject })
         reservations.reserve(
@@ -132,8 +221,26 @@ class BaselineLoadSimulation : Simulation() {
             properties = offboardingFixtures.map { it.propertyOwnershipId },
             addresses = offboardingFixtures.map { it.address },
         )
-        val registrationsData = registrationTimes.mapIndexed { index, _ -> BasicIterationData.forPass(registrationSubject, index + 1) }
-        reservations.reserve(subjects = registrationsData.map { it.registrationSubject })
+        val allRegistrationsData = (1..allCount(BaselineFamily.LANDLORD)).map { BasicIterationData.forPass(registrationSubject, it) }
+        val registrationsData =
+            WorkloadReservations.window(
+                allRegistrationsData,
+                precedingSpikeCount(BaselineFamily.LANDLORD),
+                registrationTimes.size,
+            )
+        reservations.reserve(subjects = allRegistrationsData.map { it.registrationSubject })
+        val linkedRegistrationData =
+            if (simulationStage == BaselineSimulationStage.BASELINE) {
+                emptyList()
+            } else {
+                val linkedSubjectPrefix =
+                    requireNotNull(properties["gatling.spike.linkedRegistrationSubject"]?.takeIf { it.isNotBlank() }) {
+                        "gatling.spike.linkedRegistrationSubject must be provided for linked paid registrations"
+                    }
+                SpikeLoadProfile.linkedRegistrationData(linkedSubjectPrefix, spikeProfile)
+            }
+
+        reservations.reserve(subjects = linkedRegistrationData.map { it.registrationSubject })
         reservations.reserve(
             subjects = paidPool.map { it.subject },
             addresses =
@@ -229,18 +336,30 @@ class BaselineLoadSimulation : Simulation() {
             }
         val paidRegistrations =
             paidFixtures.zip(paidRegistrationTimes).mapIndexed { index, (fixture, at) ->
-                scenario("Baseline paid registration ${index + 1}")
-                    .exec(OneLoginAuthentication.loginChain(config, fixture.subject, "Paid registration authentication", PAID_PREFIX))
-                    .exec(
-                        RegistrationJourney.chain(
-                            config,
-                            fixture,
-                            RegistrationVariant.VACANT_MANUAL_EXEMPT,
-                            paymentBase,
-                            null,
-                            PAID_PREFIX,
-                        ),
-                    )
+                val linkedData = activePaidStarts.getOrNull(index)?.newIdentityIndex?.let(linkedRegistrationData::get)
+                val paidFixture = linkedData?.let { fixture.copy(subject = it.registrationSubject) } ?: fixture
+                val journey =
+                    scenario("Baseline paid registration ${index + 1}")
+                        .exec(
+                            OneLoginAuthentication.loginChain(
+                                config,
+                                paidFixture.subject,
+                                "Paid registration authentication",
+                                PAID_PREFIX,
+                            ),
+                        )
+                val linkedJourney =
+                    linkedData?.let { journey.exec(IndividualLandlordRegistrationJourney.chain(config, it)) } ?: journey
+                linkedJourney.exec(
+                    RegistrationJourney.chain(
+                        config,
+                        paidFixture,
+                        RegistrationVariant.VACANT_MANUAL_EXEMPT,
+                        paymentBase,
+                        null,
+                        PAID_PREFIX,
+                    ),
+                )
                     .arrive(at)
             }
         val councilReads =
@@ -314,13 +433,27 @@ class BaselineLoadSimulation : Simulation() {
                 )
                 .exec(CouncilReadJourney.basicChain(config, councilPool[councilOffset - 1], "Warm-up: $COUNCIL_PREFIX"))
                 .injectOpen(atOnceUsers(1))
-        setUp(warmup.andThen(*measured.toTypedArray()))
+        val measuredWithAnchor =
+            if (simulationStage == BaselineSimulationStage.SPIKE) {
+                listOf(scenario("Spike phase anchor").exec { session -> session }.injectOpen(atOnceUsers(1))) + measured
+            } else {
+                measured
+            }
+        val populations =
+            if (simulationStage == BaselineSimulationStage.RECOVERY) {
+                measured
+            } else {
+                listOf(warmup.andThen(*measuredWithAnchor.toTypedArray()))
+            }
+        setUp(*populations.toTypedArray())
             .protocols(http.baseUrl(config.baseUrl).acceptHeader("text/html").userAgentHeader("PRSDB-Gatling-Performance-Tests"))
             .assertions(
                 listOf(
                     global().failedRequests().percent().`is`(0.0),
                     details(IndividualLandlordRegistrationJourney.DASHBOARD_REQUEST)
                         .successfulRequests().count().`is`(registrationTimes.size.toLong()),
+                    details("Linked paid landlord: ${IndividualLandlordRegistrationJourney.DASHBOARD_REQUEST}")
+                        .successfulRequests().count().`is`(activePaidStarts.count { it.newIdentityIndex != null }.toLong()),
                     details(SavedRegistrationJourney.requestNames.last()).successfulRequests().count().`is`(updateTimes.size.toLong()),
                     details(CompletedPropertyUpdateJourney.requestNames.last())
                         .successfulRequests().count().`is`(propertyTimes.size.toLong()),
@@ -342,3 +475,7 @@ class BaselineLoadSimulation : Simulation() {
         const val COUNCIL_PREFIX = "Concurrent council read: "
     }
 }
+
+class SpikeLoadSimulation : BaselineLoadSimulation(BaselineSimulationStage.SPIKE)
+
+class SpikeRecoverySimulation : BaselineLoadSimulation(BaselineSimulationStage.RECOVERY)
