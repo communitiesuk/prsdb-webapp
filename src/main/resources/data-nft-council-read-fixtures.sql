@@ -25,7 +25,8 @@ WITH users AS MATERIALIZED (
           SELECT 1 FROM organisational_landlord_user o WHERE o.subject_identifier = u.subject_identifier
       )
     ORDER BY u.local_council_id, u.id, target.id
-     LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 53 ELSE 101 END
+     LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 113
+                WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 53 ELSE 101 END
 ), properties AS MATERIALIZED (
     SELECT p.id AS "propertyId", a.single_line_address AS address, a.uprn::text AS uprn,
            a.local_council_id AS "councilId", pr.number AS "propertyRegistrationNumber",

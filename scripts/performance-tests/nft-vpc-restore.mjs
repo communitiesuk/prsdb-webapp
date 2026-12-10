@@ -17,6 +17,10 @@ function requireCondition(condition, message) {
 
 const asyncName = 'nft-async-worker';
 const restoreTaskFamily = 'prsdb-nft-vpc-restore-performance';
+const longSpikeTaskArn = `${taskPrefix}prsdb-nft-vpc-restore-spike-15m:1`;
+const longSpikeDigest = '37b60e306bccde27351d4c99212d96b055be8464b9f51a36b5be790bdf4e3981';
+const longSpikeDumpVersion = 'fd.SfXu6ZPT3ciN463QlXhxW7K79EJp8';
+const longSpikeCertificateVersion = 'Slbxit8aPt6zL27XiKXCsUQGWx.vRNnO';
 const restoreContainerName = 'nft-vpc-restore';
 const certificateBucket = 'prsdb-uploaded-files-nft';
 const maintenanceGroup = 'nft-scheduled-tasks-group';
@@ -54,8 +58,10 @@ function immutableVersion(value) {
 }
 
 function restoreDefinitionIdentity(taskDefinition, taskDefinitionArn) {
+  const longSpike = taskDefinitionArn === longSpikeTaskArn;
   requireCondition(taskDefinition?.taskDefinitionArn === taskDefinitionArn &&
-    taskDefinition.family === restoreTaskFamily && taskDefinition.status === 'ACTIVE' &&
+    taskDefinition.family === (longSpike ? 'prsdb-nft-vpc-restore-spike-15m' : restoreTaskFamily) &&
+    taskDefinition.status === 'ACTIVE' &&
     taskDefinition.containerDefinitions?.length === 1,
   'Expected the active managed NFT restore task definition');
   const [container] = taskDefinition.containerDefinitions;
@@ -65,6 +71,15 @@ function restoreDefinitionIdentity(taskDefinition, taskDefinitionArn) {
   const names = entries.map(({name}) => name);
   requireCondition(new Set(names).size === names.length, 'Managed NFT restore task environment has duplicate names');
   const environment = Object.fromEntries(entries.map(({name, value}) => [name, value]));
+  if (longSpike) {
+    requireCondition(environment.NFT_DUMP_BUCKET === 'prsdb-seed-data-nft' &&
+      environment.NFT_DUMP_KEY === `spike-seeds/pdjb-554/${longSpikeDigest}/seed-data.dump` &&
+      environment.NFT_DUMP_VERSION === longSpikeDumpVersion &&
+      environment.NFT_DUMP_BYTES === '1640422975' && environment.NFT_DUMP_SHA256 === longSpikeDigest &&
+      environment.NFT_CERTIFICATE_KEY === 'seeding/certificate_template.png' &&
+      environment.NFT_CERTIFICATE_VERSION === longSpikeCertificateVersion,
+    'Long spike restore identity does not match the approved immutable seed and certificate');
+  }
   const dumpVersion = environment.NFT_DUMP_VERSION;
   const dumpBytesValue = environment.NFT_DUMP_BYTES;
   const dumpBytes = Number(dumpBytesValue);
@@ -118,6 +133,13 @@ export async function resolveRestoreTaskDefinition(config, overrides = {}) {
   requireCondition(/^\d+-\d+$/.test(config.runId ?? ''), 'Expected GitHub run ID and attempt');
   const deps = runtime(overrides);
   const {aws, state, persist} = deps;
+  const spikeProfile = config.spikeProfile ?? 'short';
+  requireCondition(spikeProfile === 'short' || spikeProfile === 'long', 'Invalid NFT spike profile');
+  if (spikeProfile === 'long') {
+    requireCondition(config.taskDefinition === longSpikeTaskArn, 'Long spike requires the exact approved restore task');
+    requireCondition(new Date(deps.now()).toISOString().slice(0, 10) === '2026-12-10',
+      'Long spike seed is not approved for this date');
+  }
   await identity(aws);
   requireCondition(state.runId === undefined || state.runId === config.runId,
     'NFT recovery checkpoint belongs to another workflow');
@@ -134,7 +156,8 @@ export async function resolveRestoreTaskDefinition(config, overrides = {}) {
       Number(right.slice(right.lastIndexOf(':') + 1)) - Number(left.slice(left.lastIndexOf(':') + 1)))[0];
   }
   requireCondition(
-    new RegExp(`^${taskPrefix}${restoreTaskFamily}:\\d+$`).test(taskDefinitionArn),
+    spikeProfile === 'long' ? taskDefinitionArn === longSpikeTaskArn :
+      new RegExp(`^${taskPrefix}${restoreTaskFamily}:\\d+$`).test(taskDefinitionArn),
     'Restore task override is not an exact managed NFT restore revision',
   );
   const {taskDefinition} = await aws('ecs', 'describe-task-definition', {taskDefinition: taskDefinitionArn});
@@ -1306,6 +1329,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     requireCondition(path, 'NFT_RESTORE_STATE_PATH is required');
     const config = {
       taskDefinition: process.env.NFT_RESTORE_TASK_DEFINITION,
+      spikeProfile: process.env.NFT_SPIKE_PROFILE,
       runId: `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`,
       expectedSha: process.env.EXPECTED_NFT_SHA,
       resetVerified: process.env.NFT_DATABASE_RESET_PASSED === 'true',

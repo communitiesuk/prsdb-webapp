@@ -18,6 +18,21 @@ internal enum class SpikeFamily(val baselinePerMinute: Double) {
     COUNCIL_READ(1.0),
 }
 
+internal enum class SpikeProfile(val peakDurationMillis: Long) {
+    SHORT(300_000),
+    LONG(900_000),
+    ;
+
+    companion object {
+        fun from(properties: Map<String, String>): SpikeProfile =
+            when (val value = properties["gatling.spike.profile"] ?: "short") {
+                "short" -> SHORT
+                "long" -> LONG
+                else -> throw IllegalArgumentException("Invalid gatling.spike.profile: $value")
+            }
+    }
+}
+
 internal enum class SpikePhase(
     val durationMillis: Long,
     val startMultiplier: Double,
@@ -28,11 +43,15 @@ internal enum class SpikePhase(
     PEAK(300_000, 6.0, 6.0),
     RAMP_DOWN(60_000, 6.0, 1.0),
     RECOVERY(600_000, 1.0, 1.0),
+    ;
+
+    fun durationMillis(profile: SpikeProfile): Long = if (this == PEAK) profile.peakDurationMillis else durationMillis
 }
 
 internal data class SpikeFamilySchedule(
     private val phaseArrivalTimes: Map<SpikePhase, List<Long>>,
     val recoveryArrivalsMillis: List<Long>,
+    private val profile: SpikeProfile,
 ) {
     val totalArrivals: Int = phaseArrivalTimes.values.sumOf { it.size } + recoveryArrivalsMillis.size
 
@@ -41,7 +60,7 @@ internal data class SpikeFamilySchedule(
     fun spikeArrivalTimesMillis(): List<Long> {
         var elapsedMillis = 0L
         return SpikeLoadProfile.spikePhases.flatMap { phase ->
-            arrivals(phase).map { elapsedMillis + it }.also { elapsedMillis += phase.durationMillis }
+            arrivals(phase).map { elapsedMillis + it }.also { elapsedMillis += phase.durationMillis(profile) }
         }
     }
 }
@@ -59,15 +78,19 @@ internal object SpikeLoadProfile {
     const val RECOVERY_DURATION_MILLIS = 600_000L
     private const val MAXIMUM_SUPPORTED_RATE_PER_MINUTE = 26.0
 
-    fun schedules(): Map<SpikeFamily, SpikeFamilySchedule> = SpikeFamily.entries.associateWith { scheduleForRate(it.baselinePerMinute) }
+    fun schedules(profile: SpikeProfile = SpikeProfile.SHORT): Map<SpikeFamily, SpikeFamilySchedule> =
+        SpikeFamily.entries.associateWith { scheduleForRate(it.baselinePerMinute, profile) }
 
-    fun scheduleForRate(ratePerMinute: Double): SpikeFamilySchedule {
+    fun scheduleForRate(
+        ratePerMinute: Double,
+        profile: SpikeProfile = SpikeProfile.SHORT,
+    ): SpikeFamilySchedule {
         require(ratePerMinute.isFinite() && ratePerMinute in 0.0..MAXIMUM_SUPPORTED_RATE_PER_MINUTE && ratePerMinute > 0) {
             "Spike rates must be finite values in (0, $MAXIMUM_SUPPORTED_RATE_PER_MINUTE]"
         }
-        val phaseArrivals = schedulePhases(ratePerMinute, spikePhases)
-        val recovery = schedulePhases(ratePerMinute, listOf(SpikePhase.RECOVERY)).getValue(SpikePhase.RECOVERY)
-        return SpikeFamilySchedule(phaseArrivals, recovery)
+        val phaseArrivals = schedulePhases(ratePerMinute, spikePhases, profile)
+        val recovery = schedulePhases(ratePerMinute, listOf(SpikePhase.RECOVERY), profile).getValue(SpikePhase.RECOVERY)
+        return SpikeFamilySchedule(phaseArrivals, recovery, profile)
     }
 
     fun spikePhaseCounts(): List<Int> {
@@ -77,8 +100,8 @@ internal object SpikeLoadProfile {
 
     fun recoveryCount(): Int = schedules().values.sumOf { it.recoveryArrivalsMillis.size }
 
-    fun paidRegistrationMix(): List<SpikeRegistrationMix> {
-        val paid = schedules().getValue(SpikeFamily.PAID_REGISTRATION)
+    fun paidRegistrationMix(profile: SpikeProfile = SpikeProfile.SHORT): List<SpikeRegistrationMix> {
+        val paid = schedules(profile).getValue(SpikeFamily.PAID_REGISTRATION)
         val startsByPhase = spikePhases.map { paid.arrivals(it).size } + paid.recoveryArrivalsMillis.size
         var cumulativeStarts = 0
         var cumulativeNew = 0
@@ -91,8 +114,8 @@ internal object SpikeLoadProfile {
         }
     }
 
-    fun paidRegistrationArrivals(): List<SpikePaidRegistrationArrival> {
-        val paid = schedules().getValue(SpikeFamily.PAID_REGISTRATION)
+    fun paidRegistrationArrivals(profile: SpikeProfile = SpikeProfile.SHORT): List<SpikePaidRegistrationArrival> {
+        val paid = schedules(profile).getValue(SpikeFamily.PAID_REGISTRATION)
         val result = mutableListOf<SpikePaidRegistrationArrival>()
         var elapsedMillis = 0L
         var cumulativeStarts = 0
@@ -112,26 +135,36 @@ internal object SpikeLoadProfile {
 
         spikePhases.forEach { phase ->
             paid.arrivals(phase).forEach { addArrival(phase, elapsedMillis + it) }
-            elapsedMillis += phase.durationMillis
+            elapsedMillis += phase.durationMillis(profile)
         }
         paid.recoveryArrivalsMillis.forEach { addArrival(SpikePhase.RECOVERY, it) }
         return result
     }
 
+    fun linkedRegistrationData(
+        subjectPrefix: String,
+        profile: SpikeProfile,
+    ): List<BasicIterationData> =
+        (1..paidRegistrationArrivals(profile).count { it.newIdentityIndex != null }).map {
+            BasicIterationData.forPass(subjectPrefix, it).copy(requestNamePrefix = "Linked paid landlord: ")
+        }
+
     private fun schedulePhases(
         ratePerMinute: Double,
         phases: List<SpikePhase>,
+        profile: SpikeProfile,
     ): Map<SpikePhase, List<Long>> {
         var cumulativeExpected = 0.0
         var threshold = 0.5
         val result = linkedMapOf<SpikePhase, List<Long>>()
         phases.forEach { phase ->
-            val phaseExpected = expectedArrivals(ratePerMinute, phase, phase.durationMillis.toDouble())
+            val durationMillis = phase.durationMillis(profile)
+            val phaseExpected = expectedArrivals(ratePerMinute, phase, durationMillis.toDouble(), durationMillis)
             val phaseEnd = cumulativeExpected + phaseExpected
             val arrivals = mutableListOf<Long>()
             while (threshold < phaseEnd) {
                 if (threshold >= cumulativeExpected) {
-                    arrivals += arrivalOffsetMillis(ratePerMinute, phase, threshold - cumulativeExpected)
+                    arrivals += arrivalOffsetMillis(ratePerMinute, phase, threshold - cumulativeExpected, durationMillis)
                 }
                 threshold += 1.0
             }
@@ -145,23 +178,25 @@ internal object SpikeLoadProfile {
         ratePerMinute: Double,
         phase: SpikePhase,
         targetExpectedArrivals: Double,
+        durationMillis: Long,
     ): Long {
         if (targetExpectedArrivals <= 0.0) return 0
         var low = 0.0
-        var high = phase.durationMillis.toDouble()
+        var high = durationMillis.toDouble()
         repeat(64) {
             val middle = (low + high) / 2.0
-            if (expectedArrivals(ratePerMinute, phase, middle) < targetExpectedArrivals) low = middle else high = middle
+            if (expectedArrivals(ratePerMinute, phase, middle, durationMillis) < targetExpectedArrivals) low = middle else high = middle
         }
-        return floor(low).toLong().coerceIn(0, phase.durationMillis - 1)
+        return floor(low).toLong().coerceIn(0, durationMillis - 1)
     }
 
     private fun expectedArrivals(
         ratePerMinute: Double,
         phase: SpikePhase,
         elapsedMillis: Double,
+        durationMillis: Long,
     ): Double {
-        val duration = phase.durationMillis.toDouble()
+        val duration = durationMillis.toDouble()
         val slope = (phase.endMultiplier - phase.startMultiplier) / duration
         val multiplierMillis = phase.startMultiplier * elapsedMillis + slope * elapsedMillis * elapsedMillis / 2.0
         return ratePerMinute * multiplierMillis / 60_000.0
@@ -237,8 +272,44 @@ internal object SpikeFixtureManifest {
             SpikeFixturePool.BASIC_SEEDED_PROFILE_ACTOR to SpikeFixtureRequirement(1, 0),
         )
 
-    fun requireCapacity(available: Map<SpikeFixturePool, Int>) {
-        requirements.forEach { (pool, requirement) ->
+    fun requirements(profile: SpikeProfile): Map<SpikeFixturePool, SpikeFixtureRequirement> {
+        if (profile == SpikeProfile.SHORT) return requirements
+        return requirements +
+            mapOf(
+                SpikeFixturePool.PAID_REGISTRATION_ROWS to SpikeFixtureRequirement(2_912, 1),
+                SpikeFixturePool.PAID_FREE_ADDRESSES to SpikeFixtureRequirement(2_912, 1),
+                SpikeFixturePool.PAID_FREE_UPRNS to SpikeFixtureRequirement(2_912, 1),
+                SpikeFixturePool.STANDALONE_LANDLORD_SUBJECTS to SpikeFixtureRequirement(2_912, 11),
+                SpikeFixturePool.LINKED_NEW_SUBJECTS to SpikeFixtureRequirement(2_038, 0),
+                SpikeFixturePool.PAID_SEEDED_OWNER_ROWS to SpikeFixtureRequirement(2_913, 0),
+                SpikeFixturePool.SAVED_OWNERS to SpikeFixtureRequirement(448, 22),
+                SpikeFixturePool.SAVED_STATES to SpikeFixtureRequirement(940, 0),
+                SpikeFixturePool.PROPERTY_OWNERS to SpikeFixtureRequirement(560, 22),
+                SpikeFixturePool.ORGANISATION_PROFILE_ADMINS to SpikeFixtureRequirement(448, 22),
+                SpikeFixturePool.ORGANISATION_PROFILE_ORGANISATIONS to SpikeFixtureRequirement(448, 22),
+                SpikeFixturePool.ORGANISATION_REGISTRATION_SUBJECTS to SpikeFixtureRequirement(112, 11),
+                SpikeFixturePool.ORGANISATION_TEAM_ADMINS to SpikeFixtureRequirement(112, 17),
+                SpikeFixturePool.ORGANISATION_TEAM_ORGANISATIONS to SpikeFixtureRequirement(112, 17),
+                SpikeFixturePool.ORGANISATION_TEAM_ACCEPT_SUBJECTS to SpikeFixtureRequirement(112, 17),
+                SpikeFixturePool.ORGANISATION_TEAM_ACCEPT_TOKENS to SpikeFixtureRequirement(112, 17),
+                SpikeFixturePool.ORGANISATION_TEAM_LOAD_INVITATIONS to SpikeFixtureRequirement(112, 0),
+                SpikeFixturePool.AGENT_OWNER_PROPERTY to SpikeFixtureRequirement(112, 28),
+                SpikeFixturePool.AGENT_ACCESS_TOKENS to SpikeFixtureRequirement(112, 28),
+                SpikeFixturePool.JOINT_OWNER_PROPERTY to SpikeFixtureRequirement(112, 28),
+                SpikeFixturePool.JOINT_INVITEE_SUBJECTS to SpikeFixtureRequirement(112, 28),
+                SpikeFixturePool.JOINT_ACCEPT_TOKENS to SpikeFixtureRequirement(112, 28),
+                SpikeFixturePool.OFFBOARDING_OWNER_PROPERTY to SpikeFixtureRequirement(112, 28),
+                SpikeFixturePool.OPERATOR_TARGET_PAIRS to SpikeFixtureRequirement(112, 11),
+                SpikeFixturePool.COUNCIL_READ_ACTOR_TARGETS to SpikeFixtureRequirement(112, 1),
+                SpikeFixturePool.EXISTING_PROPERTY_WITNESSES to SpikeFixtureRequirement(1_115, 0),
+            )
+    }
+
+    fun requireCapacity(
+        available: Map<SpikeFixturePool, Int>,
+        profile: SpikeProfile = SpikeProfile.SHORT,
+    ) {
+        requirements(profile).forEach { (pool, requirement) ->
             val count = available[pool] ?: 0
             require(count >= requirement.required) {
                 "$pool requires ${requirement.required} isolated fixtures; found $count"

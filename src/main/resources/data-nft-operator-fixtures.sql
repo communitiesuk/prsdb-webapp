@@ -13,7 +13,8 @@ WITH operators AS (
       AND NOT EXISTS (
           SELECT 1 FROM organisational_landlord_user u WHERE u.subject_identifier = system_operator.subject_identifier
       )
-     ORDER BY id LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 63 ELSE 101 END
+     ORDER BY id LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 123
+                            WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 63 ELSE 101 END
 ), targets AS (
     SELECT u.id AS "targetId", u.name AS "targetName", u.email AS "targetEmail",
            u.subject_identifier AS "targetSubject", u.is_manager AS "targetManager",
@@ -24,7 +25,8 @@ WITH operators AS (
     WHERE u.id > 100 AND u.id % 2 = 1
       AND (current_setting('prsdb.spike_fixture_mode', true) IS DISTINCT FROM 'on' OR u.id % 4 = 1)
       AND u.is_manager AND u.email LIKE '%@example.com'
-     ORDER BY u.id LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 63 ELSE 101 END
+     ORDER BY u.id LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 123
+                              WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 63 ELSE 101 END
 ), fixtures AS (
     SELECT o.subject, t."targetId", t."targetName", t."targetEmail", t."targetSubject",
            t."targetManager", t."councilId", t."councilName"

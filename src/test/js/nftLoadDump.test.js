@@ -71,6 +71,29 @@ test('spike fixture exports use an explicit read-only mode and reject insufficie
   }), /Invalid NFT spike fixture mode/);
 });
 
+test('long spike fixture exports require the explicit long profile and exact allocation', async () => {
+  const deps = dependencies();
+  const env = {...deps.env, NFT_SPIKE_FIXTURE_MODE: 'true', NFT_SPIKE_PROFILE: 'long'};
+  const runExport = async count => loader.exportJourneyFixtures('paid-registration', 'spike.json', {
+    aws: deps.aws, env, log: deps.log,
+    executeCommand: async (_command, _args, options) => {
+      assert.equal(options.env.PGOPTIONS,
+        '-c default_transaction_read_only=on -c prsdb.spike_fixture_mode=on -c prsdb.spike_profile=long');
+      return {stdout: JSON.stringify(journeyFixtures('paid-registration', count))};
+    },
+    save: async () => {},
+  });
+
+  await runExport(2913);
+  await assert.rejects(runExport(2912), /Journey fixtures need 2913 to 2913 distinct actors/);
+  await assert.rejects(runExport(2914), /Journey fixtures need 2913 to 2913 distinct actors/);
+  await assert.rejects(loader.exportJourneyFixtures('paid-registration', 'spike.json', {
+    aws: deps.aws, env: {...deps.env, NFT_SPIKE_PROFILE: 'long'}, log: deps.log,
+    executeCommand: async () => { throw new Error('must reject before database access'); },
+    save: async () => {},
+  }), /Long spike profile requires spike fixture mode/);
+});
+
 test('spike fixture SQL keeps bounded larger pools behind the read-only mode switch', async () => {
   for (const [file, limits] of [
     ['data-nft-paid-registration-fixtures.sql', [1353]],
@@ -92,6 +115,29 @@ test('spike fixture SQL keeps bounded larger pools behind the read-only mode swi
   }
   const sequentialTeamSql = await readFile(new URL('../../main/resources/data-nft-organisation-team-fixtures.sql', import.meta.url), 'utf8');
   assert.match(sequentialTeamSql, /THEN 282 ELSE 118 END LIMIT 17/);
+});
+
+test('long spike fixture SQL selects the frozen inventory without changing the short branch', async () => {
+  for (const [file, limits] of [
+    ['data-nft-agent-access-fixtures.sql', [140]],
+    ['data-nft-agent-fixtures.sql', [140]],
+    ['data-nft-completed-property-fixtures.sql', [582]],
+    ['data-nft-council-read-fixtures.sql', [113]],
+    ['data-nft-joint-accept-fixtures.sql', [600, 140]],
+    ['data-nft-joint-invite-fixtures.sql', [600, 140]],
+    ['data-nft-joint-offboarding-deregister-property-fixtures.sql', [140]],
+    ['data-nft-operator-fixtures.sql', [123, 123]],
+    ['data-nft-organisation-fixtures.sql', [470]],
+    ['data-nft-organisation-team-fixtures.sql', [582]],
+    ['data-nft-organisation-team-ramp-fixtures.sql', [470, 112]],
+    ['data-nft-paid-registration-fixtures.sql', [5000, 2913]],
+    ['data-nft-saved-registration-fixtures.sql', [470]],
+  ]) {
+    const sql = await readFile(new URL(`../../main/resources/${file}`, import.meta.url), 'utf8');
+    for (const limit of limits) {
+      assert.match(sql, new RegExp(`current_setting\\('prsdb\\.spike_profile', true\\) = 'long' THEN ${limit}`), file);
+    }
+  }
 });
 
 test('spike saved, property and organisation exports enforce their exact full-lifecycle inventories', async () => {
@@ -989,14 +1035,15 @@ test('prepared token SQL is restricted to the reserved actor pools and recent in
   const spikeAgentWindow = /OFFSET 1400 LIMIT CASE WHEN current_setting\('prsdb\.spike_fixture_mode', true\) = 'on' THEN 400 ELSE 200 END/;
   assert.match(agentFixtures, spikeAgentWindow);
   assert.match(agent, spikeAgentWindow);
-  assert.match(agentFixtures, /LIMIT CASE WHEN current_setting\('prsdb\.spike_fixture_mode', true\) = 'on' THEN 80 ELSE 101 END/);
-  assert.match(agent, /LIMIT CASE WHEN current_setting\('prsdb\.spike_fixture_mode', true\) = 'on' THEN 80 ELSE 101 END/);
+  const spikeAgentLimit = /LIMIT CASE WHEN current_setting\('prsdb\.spike_profile', true\) = 'long' THEN 140\s+WHEN current_setting\('prsdb\.spike_fixture_mode', true\) = 'on' THEN 80 ELSE 101 END/;
+  assert.match(agentFixtures, spikeAgentLimit);
+  assert.match(agent, spikeAgentLimit);
   assert.match(agentFixtures, /ORDER BY l\.individual_subject_identifier, p\.id/);
   assert.match(agent, /ORDER BY owner\.individual_subject_identifier, property\.id/);
   assert.match(agent, /access\.created_date >= current_timestamp - interval '1 day'/);
   assert.match(agent, /access\.invited_email = 'agent-access-' \|\| property\.id/);
   assert.match(joint, /OFFSET 2200 LIMIT 200/);
-  assert.match(joint, /OFFSET 2400 LIMIT 200/);
+  assert.match(joint, /OFFSET 2400 LIMIT CASE WHEN current_setting\('prsdb\.spike_profile', true\) = 'long' THEN 600 ELSE 200 END/);
   assert.match(joint, /invitation\.created_date >= current_timestamp - interval '1 day'/);
 });
 

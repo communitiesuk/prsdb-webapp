@@ -426,6 +426,15 @@ test('truncated Gatling logs fail closed even when Gradle reports success', asyn
   assert.match(await readFile(diagnostic, 'utf8'), /Log file is truncated after record 18, can only generate partial results\./);
 });
 
+test('long spike rejects an unparseable request-start report without exposing its contents', async t => {
+  const state = await setup(t);
+  const result = runHelper(state, 'spikeLoad', [], {...state.env, NFT_SPIKE_PROFILE: 'long'});
+
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /NFT_SPIKE_RATE status=indeterminate/);
+  assert.doesNotMatch(result.stdout + result.stderr, /PRIVATE_GATLING_CANARY|private-token|private-body|private-cookie|private\.test/);
+});
+
 test('report capture rejects symlinked report content without copying it', async t => {
   const state = await setup(t);
   const result = runHelper(state, 'basicJourneys', [], {...state.env, FAKE_GATLING_REPORT_MODE: 'symlink'});

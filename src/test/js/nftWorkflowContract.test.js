@@ -45,7 +45,8 @@ test('manual performance dispatch checks that the temporary branch PR remains op
     }
     ${shell}
   `], {env: {...process.env, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REPOSITORY: 'communitiesuk/prsdb-webapp',
-    GITHUB_REF: branch, GITHUB_SHA: sha, MOCK_API_FAILURE: 'false', MOCK_RESPONSE: JSON.stringify(response), ...overrides}, encoding: 'utf8'});
+    GITHUB_REF: branch, GITHUB_SHA: sha, REQUESTED_SPIKE_PROFILE: 'short',
+    MOCK_API_FAILURE: 'false', MOCK_RESPONSE: JSON.stringify(response), ...overrides}, encoding: 'utf8'});
   assert.equal(run().status, 0);
   assert.notEqual(run({}, {...pr, state: 'closed'}).status, 0);
   assert.notEqual(run({}, {...pr, state: 'closed', merged: true, merged_at: '2026-01-01T00:00:00Z'}).status, 0);
@@ -59,6 +60,7 @@ test('manual performance dispatch checks that the temporary branch PR remains op
   assert.notEqual(run({GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/heads/nft'}).status, 0);
   assert.notEqual(run({GITHUB_REF: 'refs/heads/another-branch'}).status, 0);
   assert.notEqual(run({GITHUB_REPOSITORY: 'someone/fork'}).status, 0);
+  assert.notEqual(run({REQUESTED_SPIKE_PROFILE: 'long'}).status, 0);
   assert.equal(run({GITHUB_REF: 'refs/heads/nft', MOCK_API_FAILURE: 'true'}).status, 0);
   const marker = workflow.split('\n  marker:\n')[1].split('    runs-on:')[0];
   assert.match(marker, /always\(\) && github\.ref == 'refs\/heads\/nft' &&/);

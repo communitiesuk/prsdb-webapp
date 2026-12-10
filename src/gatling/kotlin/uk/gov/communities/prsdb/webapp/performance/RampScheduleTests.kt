@@ -124,6 +124,73 @@ class RampScheduleTests {
     }
 
     @Test
+    fun `long spike retains all families with a fifteen minute peak and separate recovery`() {
+        val schedules = SpikeLoadProfile.schedules(SpikeProfile.LONG)
+        val paid = schedules.getValue(SpikeFamily.PAID_REGISTRATION)
+        val team = schedules.getValue(SpikeFamily.ORGANISATION_TEAM)
+
+        assertEquals(7_242, schedules.values.sumOf { it.spikeArrivalTimesMillis().size })
+        assertEquals(2_340, paid.arrivals(SpikePhase.PEAK).size)
+        assertEquals(2_912, paid.totalArrivals)
+        assertEquals(112, team.totalArrivals)
+        assertEquals(900_000L, SpikeProfile.LONG.peakDurationMillis)
+        assertEquals(
+            SpikeRegistrationMix(2_038, 874),
+            SpikeLoadProfile.paidRegistrationMix(SpikeProfile.LONG).let { mix ->
+                SpikeRegistrationMix(mix.sumOf { it.newRegistrations }, mix.sumOf { it.returningRegistrations })
+            },
+        )
+        val longInventory = SpikeFixtureManifest.requirements(SpikeProfile.LONG)
+        assertEquals(2_913, longInventory.getValue(SpikeFixturePool.PAID_REGISTRATION_ROWS).required)
+        assertEquals(470, longInventory.getValue(SpikeFixturePool.SAVED_OWNERS).required)
+        assertEquals(940, longInventory.getValue(SpikeFixturePool.SAVED_STATES).required)
+        assertEquals(582, longInventory.getValue(SpikeFixturePool.PROPERTY_OWNERS).required)
+        assertEquals(140, longInventory.getValue(SpikeFixturePool.AGENT_OWNER_PROPERTY).required)
+        assertEquals(123, longInventory.getValue(SpikeFixturePool.OPERATOR_TARGET_PAIRS).required)
+        assertEquals(113, longInventory.getValue(SpikeFixturePool.COUNCIL_READ_ACTOR_TARGETS).required)
+        val available = longInventory.mapValues { (_, requirement) -> requirement.required }
+        SpikeFixtureManifest.requireCapacity(available, SpikeProfile.LONG)
+        for ((pool, required) in available) {
+            assertFailsWith<IllegalArgumentException>("$pool must fail with one fewer long-profile fixture") {
+                SpikeFixtureManifest.requireCapacity(available + (pool to required - 1), SpikeProfile.LONG)
+            }
+        }
+        val paidStarts = SpikeLoadProfile.paidRegistrationArrivals(SpikeProfile.LONG)
+        assertEquals((0 until 2_038).toList(), paidStarts.mapNotNull { it.newIdentityIndex })
+        assertEquals(
+            paid.spikeArrivalTimesMillis(),
+            paidStarts.filter { it.phase != SpikePhase.RECOVERY }.map { it.arrivalMillis },
+        )
+        assertEquals(
+            paid.recoveryArrivalsMillis,
+            paidStarts.filter { it.phase == SpikePhase.RECOVERY }.map { it.arrivalMillis },
+        )
+    }
+
+    @Test
+    fun `linked registration identities cover every new arrival in both spike profiles`() {
+        for ((profile, expected) in listOf(SpikeProfile.SHORT to 946, SpikeProfile.LONG to 2_038)) {
+            val identities = SpikeLoadProfile.linkedRegistrationData("synthetic-linked", profile)
+            val arrivals = SpikeLoadProfile.paidRegistrationArrivals(profile)
+            assertEquals(expected, identities.size)
+            assertEquals(expected, identities.map { it.registrationSubject }.toSet().size)
+            arrivals.mapNotNull { it.newIdentityIndex }.forEach { index ->
+                assertEquals("synthetic-linked-${index + 1}", identities[index].registrationSubject)
+                assertEquals("Linked paid landlord: ", identities[index].requestNamePrefix)
+            }
+        }
+    }
+
+    @Test
+    fun `spike profile selection is explicit and rejects unexpected values`() {
+        assertEquals(SpikeProfile.SHORT, SpikeProfile.from(emptyMap()))
+        assertEquals(SpikeProfile.LONG, SpikeProfile.from(mapOf("gatling.spike.profile" to "long")))
+        for (value in listOf("", "LONG", "other")) {
+            assertFailsWith<IllegalArgumentException> { SpikeProfile.from(mapOf("gatling.spike.profile" to value)) }
+        }
+    }
+
+    @Test
     fun `paid registration mix uses cumulative nearest integer apportionment`() {
         assertEquals(
             listOf(

@@ -22,7 +22,9 @@ WITH admins AS (
     ORDER BY l.id, u.id
 ), allocated AS (
      SELECT * FROM admins ORDER BY "organisationId" OFFSET CASE
+         WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 470
          WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 230 ELSE 101 END LIMIT CASE
+         WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 112
          WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 52 ELSE 17 END
 )
 SELECT COALESCE(json_agg(json_strip_nulls(row_to_json(fixture)) ORDER BY "organisationId"), '[]'::json)

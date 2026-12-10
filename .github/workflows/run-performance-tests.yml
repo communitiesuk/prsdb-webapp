@@ -33,6 +33,13 @@ on:
         description: Exact open spike PR number (required only for spike runs)
         type: number
         default: 0
+      spike-profile:
+        description: Spike profile (long is restricted to the spike branch)
+        type: choice
+        default: short
+        options:
+          - short
+          - long
 
 concurrency:
   group: nft-app-service-operation
@@ -70,8 +77,13 @@ jobs:
           EXPECTED_SPIKE_PR_NUMBER: ${{ inputs.spike-pr-number }}
           DIAGNOSTIC_OR_RESIZE_INPUTS: ${{ inputs.force == true || inputs.fail-smoke == true || inputs.fail-gatling == true || inputs.fail-seed-verification == true || inputs.resize-database == true }}
           REQUESTED_APP_SHA: ${{ inputs.expected-app-sha }}
+          REQUESTED_SPIKE_PROFILE: ${{ inputs.spike-profile }}
         run: |
           set -o pipefail
+          case "$REQUESTED_SPIKE_PROFILE" in
+            short|long) ;;
+            *) echo '::error::Invalid spike profile.'; exit 1 ;;
+          esac
           if [ "$GITHUB_REF" = 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing' ]; then
             case "$GITHUB_EVENT_NAME:$GITHUB_REPOSITORY:$GITHUB_REF" in
               workflow_dispatch:communitiesuk/prsdb-webapp:refs/heads/richmadetech-feat/PDJB-554-spike-load-testing) ;;
@@ -102,6 +114,10 @@ jobs:
               exit 1
             fi
           else
+            if [ "$REQUESTED_SPIKE_PROFILE" != 'short' ]; then
+              echo '::error::The long spike profile is restricted to the spike branch.'
+              exit 1
+            fi
             case "$GITHUB_EVENT_NAME:$GITHUB_REPOSITORY:$GITHUB_REF" in
               workflow_dispatch:communitiesuk/prsdb-webapp:refs/heads/nft) exit 0 ;;
               workflow_dispatch:communitiesuk/prsdb-webapp:refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes) ;;
@@ -181,6 +197,7 @@ jobs:
     timeout-minutes: 120
     env:
       NFT_RESTORE_TASK_DEFINITION: ${{ inputs.restore-task-definition }}
+      NFT_SPIKE_PROFILE: ${{ inputs.spike-profile }}
       EXPECTED_NFT_SHA: ${{ inputs.expected-app-sha || needs.changes.outputs.sha }}
       NFT_RESET_COMPATIBLE_ASYNC_TASK_DEFINITION: ${{ vars.NFT_RESET_COMPATIBLE_ASYNC_TASK_DEFINITION || secrets.NFT_RESET_COMPATIBLE_ASYNC_TASK_DEFINITION }}
       NFT_RESET_COMPATIBLE_APP_SHA: ${{ vars.NFT_RESET_COMPATIBLE_APP_SHA }}
@@ -308,6 +325,7 @@ jobs:
     env:
       NFT_RESTORE_TASK_DEFINITION: ${{ needs.restore-dataset.outputs.restore-task-definition }}
       NFT_SPIKE_FIXTURE_MODE: ${{ needs.changes.outputs.spike == 'true' && 'true' || 'false' }}
+      NFT_SPIKE_PROFILE: ${{ inputs.spike-profile }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -504,7 +522,8 @@ jobs:
             -Dgatling.baseUrl=https://nft.register-home-to-rent.test.communities.gov.uk \
             -Dgatling.simulatorUrl=https://nft.lb.register-home-to-rent.test.communities.gov.uk \
             -Dgatling.basic.landlordSubject=urn:fdc:gov.uk:2022:mGHDySEVfCsvfvc6lVWf6Qt9Dv0ZxPQWKoEzcjnBlUo \
-            -Dgatling.basic.iterations=${{ env.NFT_SPIKE_FIXTURE_MODE == 'true' && 51 || 16 }} \
+            -Dgatling.basic.iterations=${{ env.NFT_SPIKE_PROFILE == 'long' && 111 || (env.NFT_SPIKE_FIXTURE_MODE == 'true' && 51 || 16) }} \
+            -Dgatling.basic.maxIterations=${{ env.NFT_SPIKE_PROFILE == 'long' && 139 || 100 }} \
             -Dgatling.organisation.operation=team \
             -Dgatling.organisation.runId="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             -Dgatling.organisation.operationsFixturePath="$RUNNER_TEMP/nft-organisation-team-ramp-preparation-fixtures.json"
@@ -533,7 +552,8 @@ jobs:
             -Dgatling.baseUrl=https://nft.register-home-to-rent.test.communities.gov.uk \
             -Dgatling.simulatorUrl=https://nft.lb.register-home-to-rent.test.communities.gov.uk \
             -Dgatling.basic.landlordSubject=urn:fdc:gov.uk:2022:mGHDySEVfCsvfvc6lVWf6Qt9Dv0ZxPQWKoEzcjnBlUo \
-            -Dgatling.basic.iterations=${{ env.NFT_SPIKE_FIXTURE_MODE == 'true' && 79 || 27 }} \
+            -Dgatling.basic.iterations=${{ env.NFT_SPIKE_PROFILE == 'long' && 139 || (env.NFT_SPIKE_FIXTURE_MODE == 'true' && 79 || 27) }} \
+            -Dgatling.basic.maxIterations=${{ env.NFT_SPIKE_PROFILE == 'long' && 139 || 100 }} \
             -Dgatling.agent.mode=prepare-delegation \
             -Dgatling.agent.fixturePath="$RUNNER_TEMP/nft-agent-fixtures.json"
       - name: Export concurrent agent tokens
@@ -568,7 +588,8 @@ jobs:
             -Dgatling.baseUrl=https://nft.register-home-to-rent.test.communities.gov.uk \
             -Dgatling.simulatorUrl=https://nft.lb.register-home-to-rent.test.communities.gov.uk \
             -Dgatling.basic.landlordSubject=urn:fdc:gov.uk:2022:mGHDySEVfCsvfvc6lVWf6Qt9Dv0ZxPQWKoEzcjnBlUo \
-            -Dgatling.basic.iterations=${{ env.NFT_SPIKE_FIXTURE_MODE == 'true' && 79 || 27 }} \
+            -Dgatling.basic.iterations=${{ env.NFT_SPIKE_PROFILE == 'long' && 139 || (env.NFT_SPIKE_FIXTURE_MODE == 'true' && 79 || 27) }} \
+            -Dgatling.basic.maxIterations=${{ env.NFT_SPIKE_PROFILE == 'long' && 139 || 100 }} \
             -Dgatling.joint.fixturePath="$RUNNER_TEMP/nft-joint-fixtures.json"
       - name: Export concurrent joint tokens
         id: exportRampJointAcceptance
@@ -734,20 +755,22 @@ jobs:
             return selected;
           };
           const runId = `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
+          const concurrentCount = process.env.NFT_SPIKE_PROFILE === 'long' ? 112 : 52;
+          const preparationCount = concurrentCount + 28;
           write('team', match(read('organisation-team-ramp-preparation'), read('organisation-team-ramp'),
-            ['subject', 'organisationId'], 52,
+            ['subject', 'organisationId'], concurrentCount,
             row => row.invitedEmail === `org-team-${runId}-${row.organisationId}-kept@example.com`));
-          const agents = match(read('agent'), read('agent-access'), ['ownerSubject', 'propertyOwnershipId'], 80,
+          const agents = match(read('agent'), read('agent-access'), ['ownerSubject', 'propertyOwnershipId'], preparationCount,
             row => row.invitedEmail === `agent-access-${row.propertyOwnershipId}@example.test`);
-          write('agent', agents.slice(0, 52));
-          write('agent-correctness', agents.slice(52));
+          write('agent', agents.slice(0, concurrentCount));
+          write('agent-correctness', agents.slice(concurrentCount));
           const joint = match(read('joint'), read('joint-accept'),
-            ['ownerSubject', 'propertyOwnershipId', 'inviteeSubject', 'invitedEmail'], 80);
-          write('joint', joint.slice(0, 52));
-          write('joint-correctness', joint.slice(52));
+            ['ownerSubject', 'propertyOwnershipId', 'inviteeSubject', 'invitedEmail'], preparationCount);
+          write('joint', joint.slice(0, concurrentCount));
+          write('joint-correctness', joint.slice(concurrentCount));
           const offboarding = read('offboarding');
-          if (offboarding.length !== 80) throw new Error('Insufficient exclusive property deregistration fixtures');
-          write('offboarding', offboarding.slice(0, 52));
+          if (offboarding.length !== preparationCount) throw new Error('Insufficient exclusive property deregistration fixtures');
+          write('offboarding', offboarding.slice(0, concurrentCount));
           NODE
           agent_password="$(openssl rand -hex 24)"
           echo "::add-mask::$agent_password"
@@ -760,6 +783,7 @@ jobs:
             -Dgatling.simulatorUrl=https://nft.lb.register-home-to-rent.test.communities.gov.uk \
             -Dgatling.basic.landlordSubject=urn:fdc:gov.uk:2022:mGHDySEVfCsvfvc6lVWf6Qt9Dv0ZxPQWKoEzcjnBlUo \
             -Dgatling.basic.registrationSubject="urn:fdc:gov.uk:2026:PERF-SPIKE-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            -Dgatling.spike.profile="$NFT_SPIKE_PROFILE" \
             -Dgatling.spike.linkedRegistrationSubject="urn:fdc:gov.uk:2026:PERF-SPIKE-LINKED-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             -Dgatling.saved.fixturePath="$RUNNER_TEMP/nft-saved-registration-fixtures.json" \
             -Dgatling.property.fixturePath="$RUNNER_TEMP/nft-completed-property-fixtures.json" \
@@ -1107,7 +1131,8 @@ jobs:
           node --input-type=module - "$RUNNER_TEMP/nft-offboarding-fixtures.json" "$RUNNER_TEMP/nft-ramp-offboarding.json" <<'NODE'
           import {readFileSync, writeFileSync} from 'node:fs';
           const [currentPath, rampPath] = process.argv.slice(2);
-          const concurrentCount = process.env.NFT_SPIKE_FIXTURE_MODE === 'true' ? 52 : 17;
+          const concurrentCount = process.env.NFT_SPIKE_PROFILE === 'long' ? 112 :
+            (process.env.NFT_SPIKE_FIXTURE_MODE === 'true' ? 52 : 17);
           const current = JSON.parse(readFileSync(currentPath, 'utf8'));
           const ramp = JSON.parse(readFileSync(rampPath, 'utf8')).slice(0, concurrentCount);
           const fields = ['subject', 'propertyOwnershipId'];
@@ -1240,10 +1265,17 @@ jobs:
           done
           if [[ "$NFT_SPIKE_FIXTURE_MODE" == "true" ]]; then
             {
-              echo '### PDJB-554 short NFT spike'
-              echo 'The spike reuses all twelve established workload families, including standalone landlord starts: five minutes at baseline, a one-minute rise, five minutes at 6x, a one-minute fall, then ten minutes of baseline recovery after the spike phase drains.'
+              if [[ "$NFT_SPIKE_PROFILE" == "long" ]]; then
+                echo '### PDJB-554 15-minute NFT spike'
+                echo 'The spike reuses all twelve established workload families, including standalone landlord starts: five minutes at baseline, a one-minute rise, 15 minutes at 6x, a one-minute fall, then ten minutes of baseline recovery after the spike phase drains.'
+                echo 'Paid registrations use the agreed 70/30 new/returning mix across the complete shape (2,038 new and 874 returning starts).'
+              else
+                echo '### PDJB-554 short NFT spike'
+                echo 'The spike reuses all twelve established workload families, including standalone landlord starts: five minutes at baseline, a one-minute rise, five minutes at 6x, a one-minute fall, then ten minutes of baseline recovery after the spike phase drains.'
+                echo 'Paid registrations use the agreed 70/30 new/returning mix across the complete shape (946 new and 406 returning starts).'
+              fi
               echo 'The calibrated profile offers 71 total journey starts per baseline minute and 426 at the 6x peak. This is not proof of 200 eligible application page/form requests per second in each peak minute; the private Gatling report records actual offered request rate, completions, failures, and timings.'
-              echo 'Paid registrations use the agreed 70/30 new/returning mix across the complete shape (946 new and 406 returning starts). The 6x multiplier is a test target, not an accepted government SLO.'
+              echo 'The 6x multiplier is a test target, not an accepted government SLO.'
               echo "Gatling stage outcomes: spike exit code ${SPIKE_EXIT_CODE:-not-run}; baseline recovery exit code ${RECOVERY_EXIT_CODE:-not-run}."
               echo 'Sequential correctness stages additionally exercise organisation registration/team operations, joint invitation acceptance, letting-agent access/update, operator operations and property deregistration, using fixture allocations reserved outside the spike/recovery pool.'
             } >> "$GITHUB_STEP_SUMMARY"

@@ -1,10 +1,11 @@
 import {spawn, spawnSync} from 'node:child_process';
 import {createReadStream} from 'node:fs';
-import {chmod, cp, lstat, mkdir, open, readdir} from 'node:fs/promises';
+import {chmod, cp, lstat, mkdir, open, readdir, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {createInterface} from 'node:readline';
 import {pathToFileURL} from 'node:url';
+import {assessSpikeRate, parseSpikeLog} from './nft-spike-rate.mjs';
 
 const bucket = 'prsdb-seed-data-nft';
 const region = 'eu-west-2';
@@ -302,7 +303,28 @@ export async function runGatlingStage({
   } catch (error) {
     reportStatus = error.reportStatus ?? 'failed';
   }
-  const exitCode = gradleExitCode === 0 && reportStatus !== 'complete' ? 1 : gradleExitCode;
+  let rateStatus;
+  if (stage === 'spikeLoad' && env.NFT_SPIKE_PROFILE === 'long') {
+    try {
+      if (reportStatus !== 'complete') throw new Error('Incomplete stage');
+      const path = join(outputDirectory, 'reports', stage, 'simulation.log');
+      const info = await lstat(path);
+      if (!info.isFile() || info.isSymbolicLink() || info.size > 128 * 1024 * 1024) throw new Error('Unsafe log');
+      const assessment = assessSpikeRate(parseSpikeLog(await readFile(path)), {scenarioCount: 7_244, peakMinutes: 15});
+      for (const minute of assessment.minutes) {
+        log(`NFT_SPIKE_RATE minute=${minute.minute} lower=${minute.lower} upper=${minute.upper} ` +
+          `lower_per_second=${(minute.lower / 60).toFixed(2)} upper_per_second=${(minute.upper / 60).toFixed(2)} ` +
+          `unknown=${minute.unknown} status=${minute.status}`);
+      }
+      rateStatus = assessment.minutes.every(minute => minute.status === 'met') ? 'met' :
+        assessment.minutes.some(minute => minute.status === 'indeterminate') ? 'indeterminate' : 'below';
+      log(`NFT_SPIKE_RATE status=${rateStatus} boundary_uncertainty_ms=${assessment.boundaryUncertaintyMs}`);
+    } catch {
+      rateStatus = 'indeterminate';
+      log('NFT_SPIKE_RATE status=indeterminate reason=unavailable_or_invalid');
+    }
+  }
+  const exitCode = gradleExitCode === 0 && (reportStatus !== 'complete' || (rateStatus && rateStatus !== 'met')) ? 1 : gradleExitCode;
   const status = aborted ? 'aborted' : exitCode === 0 ? 'complete' : 'failed';
   log(`NFT_GATLING stage=${stage} status=${status} elapsed_seconds=${elapsedSeconds()} exit_code=${exitCode}`);
   log(`NFT_GATLING stage=${stage} gradle_exit_code=${gradleExitCode} report_status=${reportStatus} exit_code=${exitCode}`);

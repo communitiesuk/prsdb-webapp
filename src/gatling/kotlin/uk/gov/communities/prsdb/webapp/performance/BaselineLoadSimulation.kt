@@ -30,7 +30,9 @@ open class BaselineLoadSimulation internal constructor(private val simulationSta
             requireNotNull(properties["gatling.basic.registrationSubject"]?.takeIf { it.isNotBlank() }) {
                 "gatling.basic.registrationSubject must be provided for the registration journey"
             }
-        val spikeSchedules = if (simulationStage == BaselineSimulationStage.BASELINE) emptyMap() else SpikeLoadProfile.schedules()
+        val spikeProfile = SpikeProfile.from(properties)
+        val spikeSchedules =
+            if (simulationStage == BaselineSimulationStage.BASELINE) emptyMap() else SpikeLoadProfile.schedules(spikeProfile)
         val spikeCounts = spikeSchedules.mapValues { (_, schedule) -> SpikeLoadProfile.spikePhases.sumOf { schedule.arrivals(it).size } }
         val recoveryCounts = spikeSchedules.mapValues { (_, schedule) -> schedule.recoveryArrivalsMillis.size }
         val schedules =
@@ -148,7 +150,8 @@ open class BaselineLoadSimulation internal constructor(private val simulationSta
             if (simulationStage == BaselineSimulationStage.BASELINE) {
                 RegistrationFixture.parse(paidFixtureJson, paidFixtureCount)
             } else {
-                RegistrationFixture.parse(paidFixtureJson, paidFixtureCount, maximumFixtures = 1_353)
+                val maximumFixtures = if (spikeProfile == SpikeProfile.LONG) 2_913 else 1_353
+                RegistrationFixture.parse(paidFixtureJson, paidFixtureCount, maximumFixtures)
             }
         val paidFixtures =
             WorkloadReservations.window(
@@ -159,8 +162,10 @@ open class BaselineLoadSimulation internal constructor(private val simulationSta
         val activePaidStarts =
             when (simulationStage) {
                 BaselineSimulationStage.BASELINE -> emptyList()
-                BaselineSimulationStage.SPIKE -> SpikeLoadProfile.paidRegistrationArrivals().filter { it.phase != SpikePhase.RECOVERY }
-                BaselineSimulationStage.RECOVERY -> SpikeLoadProfile.paidRegistrationArrivals().filter { it.phase == SpikePhase.RECOVERY }
+                BaselineSimulationStage.SPIKE ->
+                    SpikeLoadProfile.paidRegistrationArrivals(spikeProfile).filter { it.phase != SpikePhase.RECOVERY }
+                BaselineSimulationStage.RECOVERY ->
+                    SpikeLoadProfile.paidRegistrationArrivals(spikeProfile).filter { it.phase == SpikePhase.RECOVERY }
             }
         if (simulationStage != BaselineSimulationStage.BASELINE) {
             require(activePaidStarts.map { it.arrivalMillis } == paidRegistrationTimes) {
@@ -232,9 +237,7 @@ open class BaselineLoadSimulation internal constructor(private val simulationSta
                     requireNotNull(properties["gatling.spike.linkedRegistrationSubject"]?.takeIf { it.isNotBlank() }) {
                         "gatling.spike.linkedRegistrationSubject must be provided for linked paid registrations"
                     }
-                (1..946).map {
-                    BasicIterationData.forPass(linkedSubjectPrefix, it).copy(requestNamePrefix = "Linked paid landlord: ")
-                }
+                SpikeLoadProfile.linkedRegistrationData(linkedSubjectPrefix, spikeProfile)
             }
 
         reservations.reserve(subjects = linkedRegistrationData.map { it.registrationSubject })
@@ -430,11 +433,17 @@ open class BaselineLoadSimulation internal constructor(private val simulationSta
                 )
                 .exec(CouncilReadJourney.basicChain(config, councilPool[councilOffset - 1], "Warm-up: $COUNCIL_PREFIX"))
                 .injectOpen(atOnceUsers(1))
+        val measuredWithAnchor =
+            if (simulationStage == BaselineSimulationStage.SPIKE) {
+                listOf(scenario("Spike phase anchor").exec { session -> session }.injectOpen(atOnceUsers(1))) + measured
+            } else {
+                measured
+            }
         val populations =
             if (simulationStage == BaselineSimulationStage.RECOVERY) {
                 measured
             } else {
-                listOf(warmup.andThen(*measured.toTypedArray()))
+                listOf(warmup.andThen(*measuredWithAnchor.toTypedArray()))
             }
         setUp(*populations.toTypedArray())
             .protocols(http.baseUrl(config.baseUrl).acceptHeader("text/html").userAgentHeader("PRSDB-Gatling-Performance-Tests"))
