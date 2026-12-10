@@ -16,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.OrgType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrRejectJointLandlordInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrganisationalLandlordUserInvitationController
+import uk.gov.communities.prsdb.webapp.controllers.AccessibilityStatementController.Companion.ACCESSIBILITY_STATEMENT_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.CancelJointLandlordInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.CancelLettingAgentDelegationController
 import uk.gov.communities.prsdb.webapp.controllers.ChangeOrgTeamMemberAccessLevelController
@@ -34,7 +35,6 @@ import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.OUTSTANDING_ACTIONS_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordDetailsController
-import uk.gov.communities.prsdb.webapp.controllers.LandlordPrivacyNoticeController.Companion.LANDLORD_PRIVACY_NOTICE_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.LeavePropertyController
 import uk.gov.communities.prsdb.webapp.controllers.LettingAgentInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.LettingAgentPropertyDetailsController
@@ -65,6 +65,7 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipTypeController
 import uk.gov.communities.prsdb.webapp.controllers.UpdatePropertyManagerController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateSystemOperatorLandlordNotesController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateSystemOperatorPropertyNotesController
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.AccessibilityStatementPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ActingAsLandlordDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.CancelLocalCouncilAdminInvitationPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ComplianceActionsPage
@@ -79,7 +80,6 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.InviteNewLo
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordDetailsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordIncompletePropertiesPage
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordPrivacyNoticePage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilPrivacyNoticePage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilViewLandlordDetailsPage
@@ -2081,11 +2081,6 @@ class Navigator(
         return createValidPage(page, LandlordDashboardPage::class)
     }
 
-    fun goToLandlordPrivacyNoticePage(): LandlordPrivacyNoticePage {
-        navigate(LANDLORD_PRIVACY_NOTICE_ROUTE)
-        return createValidPage(page, LandlordPrivacyNoticePage::class)
-    }
-
     fun goToLocalCouncilPrivacyNoticePage(): LocalCouncilPrivacyNoticePage {
         navigate(LocalCouncilPrivacyNoticeController.LOCAL_COUNCIL_PRIVACY_NOTICE_ROUTE)
         return createValidPage(page, LocalCouncilPrivacyNoticePage::class)
@@ -2159,6 +2154,11 @@ class Navigator(
     fun goToCookiesPage(): CookiesPage {
         navigate(COOKIES_ROUTE)
         return createValidPage(page, CookiesPage::class)
+    }
+
+    fun goToAccessibilityStatementPage(): AccessibilityStatementPage {
+        navigate(ACCESSIBILITY_STATEMENT_ROUTE)
+        return createValidPage(page, AccessibilityStatementPage::class)
     }
 
     fun goToCookiesPageWithReferrerPath(referrerPath: String): CookiesPage {

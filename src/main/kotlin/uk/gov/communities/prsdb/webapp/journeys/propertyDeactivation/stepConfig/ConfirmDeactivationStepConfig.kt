@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.journeys.propertyDeactivation.stepConfig
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
 import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController
 import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep.RequestableStep
@@ -51,19 +52,17 @@ class ConfirmDeactivationStepConfig(
             "the property deactivation confirmation email for property ownership ${propertyOwnership.id}",
         ) {
             // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-            currentUser.email?.let { email ->
-                confirmationEmailSender.sendEmail(
-                    email,
-                    PropertyDeactivationConfirmationEmail(
-                        recipientName = currentUser.name,
-                        multiLineAddress = propertyOwnership.address.toMultiLineAddress(),
-                        registrationNumber =
-                            RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
-                        landlordDeactivated = landlordWillBeDeactivated,
-                        propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(state.propertyOwnershipId).toString(),
-                    ),
-                )
-            }
+            confirmationEmailSender.sendEmail(
+                currentUser.email.orAdsUserSentinel(),
+                PropertyDeactivationConfirmationEmail(
+                    recipientName = currentUser.name,
+                    multiLineAddress = propertyOwnership.address.toMultiLineAddress(),
+                    registrationNumber =
+                        RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+                    landlordDeactivated = landlordWillBeDeactivated,
+                    propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(state.propertyOwnershipId).toString(),
+                ),
+            )
         }
     }
 

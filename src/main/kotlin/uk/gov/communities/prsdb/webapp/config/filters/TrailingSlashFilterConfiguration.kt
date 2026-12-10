@@ -9,7 +9,15 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfig
 
 @PrsdbWebConfiguration
 class TrailingSlashFilterConfiguration {
+    // Local API stubs trim the slash in-process instead, as some mocked third-party APIs (e.g. Sentry) require trailing slashes
+    // and our HTTP clients don't follow redirects
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
-    fun trailingSlashFilter() = UrlHandlerFilter.trailingSlashHandler("/**").redirect(HttpStatus.PERMANENT_REDIRECT).build()
+    fun trailingSlashFilter() =
+        UrlHandlerFilter
+            .trailingSlashHandler("/local/**")
+            .wrapRequest()
+            .trailingSlashHandler("/**")
+            .redirect(HttpStatus.PERMANENT_REDIRECT)
+            .build()
 }

@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.journeys.landlordDeregistration.stepConf
 
 import org.springframework.security.core.context.SecurityContextHolder
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.journeys.AbstractInternalStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
@@ -44,19 +45,18 @@ class DeregisterStepConfig(
         landlordDeregistrationService.addLandlordHadActivePropertiesToSession(landlordHadActiveSoloProperties)
 
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        currentUser.email?.let { email ->
-            if (landlordHadActiveSoloProperties) {
-                val propertySectionList = PropertyDetailsEmailSectionList.fromPropertyOwnerships(soleLandlordProperties)
-                confirmationWithPropertiesEmailSender.sendEmail(
-                    email,
-                    LandlordWithPropertiesDeregistrationConfirmationEmail(currentUser.name, propertySectionList),
-                )
-            } else {
-                confirmationWithNoPropertiesEmailSender.sendEmail(
-                    email,
-                    LandlordNoPropertiesDeregistrationConfirmationEmail(currentUser.name),
-                )
-            }
+        val email = currentUser.email.orAdsUserSentinel()
+        if (landlordHadActiveSoloProperties) {
+            val propertySectionList = PropertyDetailsEmailSectionList.fromPropertyOwnerships(soleLandlordProperties)
+            confirmationWithPropertiesEmailSender.sendEmail(
+                email,
+                LandlordWithPropertiesDeregistrationConfirmationEmail(currentUser.name, propertySectionList),
+            )
+        } else {
+            confirmationWithNoPropertiesEmailSender.sendEmail(
+                email,
+                LandlordNoPropertiesDeregistrationConfirmationEmail(currentUser.name),
+            )
         }
         // TODO: PDJB-1274: Update emails to account for other users in the org
 

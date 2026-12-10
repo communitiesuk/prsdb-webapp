@@ -5,6 +5,7 @@ import uk.gov.communities.prsdb.webapp.journeys.AbstractInternalStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 import uk.gov.communities.prsdb.webapp.journeys.acceptOrRejectJointLandlordInvitation.AcceptOrRejectJointLandlordInvitationJourneyState
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationRejectionEmail
 import uk.gov.communities.prsdb.webapp.services.AbsoluteUrlProvider
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
@@ -23,6 +24,7 @@ class SendRejectionEmailsStepConfig(
         val propertyAddress = invitation.registeredOwnership.address.toMultiLineAddress()
         val propertyRecordUrl =
             absoluteUrlProvider.buildPropertyDetailsUri(invitation.registeredOwnership.id).toString()
+        val prn = RegistrationNumberDataModel.fromRegistrationNumber(invitation.registeredOwnership.registrationNumber).toString()
 
         invitationService.addRejectedPropertyAddressToSession(propertyAddress)
 
@@ -34,6 +36,7 @@ class SendRejectionEmailsStepConfig(
                     inviteeEmail = invitation.invitedEmail,
                     propertyAddress = propertyAddress,
                     propertyRecordUrl = propertyRecordUrl,
+                    prn = prn,
                 ),
             )
         }

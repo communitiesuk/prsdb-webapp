@@ -36,6 +36,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.JointLandlordInvitation
 import uk.gov.communities.prsdb.webapp.database.repository.JointLandlordInvitationRepository
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationNotifyExistingEmail
@@ -326,7 +327,7 @@ class JointLandlordInvitationServiceTests {
         }
 
         @Test
-        fun `sendInvitationEmails includes correct sender name and property address in email`() {
+        fun `sendInvitationEmails includes correct sender name, property address and single line address in email`() {
             val jointLandlordEmails = listOf("landlord1@example.com")
             val landlord = MockLandlordData.createIndividualLandlord(name = "John Smith")
             val address = MockLandlordData.createAddress(singleLineAddress = "123 Test Street, London, SW1A 1AA")
@@ -348,6 +349,7 @@ class JointLandlordInvitationServiceTests {
 
             assertEquals("John Smith", emailModelCaptor.firstValue.senderName)
             assertEquals("123 Test Street\nLondon\nSW1A 1AA\nEngland", emailModelCaptor.firstValue.propertyAddress)
+            assertEquals("123 Test Street, London, SW1A 1AA", emailModelCaptor.firstValue.singleLineAddress)
             assertEquals(mockUri, emailModelCaptor.firstValue.invitationUri)
         }
 
@@ -823,6 +825,7 @@ class JointLandlordInvitationServiceTests {
                 JointLandlordInvitationEmail(
                     senderName = "John Smith",
                     propertyAddress = "123 Test Street\nLondon\nSW1A 1AA\nEngland",
+                    singleLineAddress = "123 Test Street, London, SW1A 1AA",
                     invitationUri = invitationUri,
                 ),
             )
@@ -862,6 +865,7 @@ class JointLandlordInvitationServiceTests {
                     propertyAddress = "123 Test Street\nLondon\nSW1A 1AA\nEngland",
                     jointLandlordEmails = invitedEmails,
                     propertyRecordUrl = propertyDetailsUri.toString(),
+                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                 ),
             )
             verify(mockNotifyExistingEmailSender).sendEmailToLandlord(
@@ -871,6 +875,7 @@ class JointLandlordInvitationServiceTests {
                     propertyAddress = "123 Test Street\nLondon\nSW1A 1AA\nEngland",
                     jointLandlordEmails = invitedEmails,
                     propertyRecordUrl = propertyDetailsUri.toString(),
+                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                 ),
             )
             verify(mockNotifyExistingEmailSender, times(1)).sendEmailToLandlord(any(), any())

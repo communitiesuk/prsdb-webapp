@@ -213,6 +213,7 @@ import kotlin.test.assertTrue
 
 class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-local.sql") {
     private val absoluteLandlordUrl = "www.example.com/landlord"
+    private val absolutePropertyDetailsUrl = "www.example.com/landlord/property-details"
 
     private fun verifyConfirmationEmailSent(
         expectedPrn: String,
@@ -225,7 +226,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
             argThat<PropertyRegistrationConfirmationEmail> {
                 prn == expectedPrn &&
                     multiLineAddress == expectedAddress &&
-                    prsdUrl == absoluteLandlordUrl &&
+                    propertyUrl == absolutePropertyDetailsUrl &&
                     isOccupied == expectedIsOccupied &&
                     jointLandlordEmails == expectedJointLandlordEmails &&
                     !isDelegatedToLettingAgent
@@ -307,9 +308,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         whenever(
             absoluteUrlProvider.buildJointLandlordInvitationUri(any()),
         ).thenReturn(URI("http://localhost/invite/test-token"))
-        whenever(
-            absoluteUrlProvider.buildPropertyDetailsUri(any()),
-        ).thenReturn(URI("http://localhost/property-details/1"))
+        whenever(absoluteUrlProvider.buildPropertyDetailsUri(any())).thenReturn(URI(absolutePropertyDetailsUrl))
         whenever(
             absoluteUrlProvider.buildLettingAgentPropertyDetailsUri(any()),
         ).thenReturn(URI("http://localhost/landlord/letting-agent/property-details/test-token"))
@@ -1275,7 +1274,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
 
         // Check answers - render page
-        assertThat(checkAnswersPage.heading).containsText("Check your answers for:")
+        assertThat(checkAnswersPage.heading).containsText("Check this property’s registration details")
         assertThat(checkAnswersPage.sectionHeader).containsText("Submit and pay")
         assertThat(checkAnswersPage.rentedOutHeading).isVisible()
         assertThat(checkAnswersPage.gasSafetyHeading).isVisible()
@@ -1519,7 +1518,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
 
         // Check answers - render page
-        assertThat(checkAnswersPage.heading).containsText("Check your answers for:")
+        assertThat(checkAnswersPage.heading).containsText("Check this property’s registration details")
         assertThat(checkAnswersPage.sectionHeader).containsText("Submit and pay")
         // submit
         checkAnswersPage.confirm()
@@ -2433,7 +2432,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `cya shows occupancy section heading and Yes for occupied by tenants when property is occupied`() {
         val checkAnswersPage = navigator.skipToPropertyRegistrationCheckAnswersPageOccupied()
 
-        assertThat(checkAnswersPage.occupancyHeading).containsText("Tell us if your property’s occupied")
+        assertThat(checkAnswersPage.occupancyHeading).containsText("Tell us if this property is occupied")
         assertThat(checkAnswersPage.summaryList.occupancyQuestionRow.value).containsText("Yes")
     }
 
@@ -2443,7 +2442,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
 
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
-        assertThat(checkAnswersPage.occupancyHeading).containsText("Tell us if your property’s occupied")
+        assertThat(checkAnswersPage.occupancyHeading).containsText("Tell us if this property is occupied")
         assertThat(checkAnswersPage.summaryList.occupancyQuestionRow.value).containsText("No")
     }
 
@@ -2579,7 +2578,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
         // Check Your Answers - render page
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
-        assertThat(checkAnswersPage.heading).containsText("Check your answers")
+        assertThat(checkAnswersPage.heading).containsText("Check this property’s registration details")
         assertThat(checkAnswersPage.tenancyHeading).containsText("Tenancy details")
         assertEquals(listOf("Tenancy details"), checkAnswersPage.tenancyRowHeadings())
         assertThat(checkAnswersPage.summaryList.tenancyDetailsRow.value).containsText("Provide this later")
@@ -2816,10 +2815,10 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     }
 
     @Test
-    fun `cya does not show Which bills are included row when rent does not include bills`() {
+    fun `cya does not show Bills included row when rent does not include bills`() {
         val checkAnswersPage = navigator.skipToPropertyRegistrationCheckAnswersPageOccupied(billsIncluded = false)
 
-        assertFalse(checkAnswersPage.tenancyRowHeadings().contains("Which bills are included"))
+        assertFalse(checkAnswersPage.tenancyRowHeadings().contains("Bills included"))
     }
 
     @Test
@@ -2869,7 +2868,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
         assertThat(checkAnswersPage.summaryList.jointLandlordsAreThereRow.value)
-            .containsText("No, I am the only landlord for this property")
+            .hasText("No")
         assertThat(checkAnswersPage.summaryList.occupancyQuestionRow.key).isVisible()
 
         val changeLink =

@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.Companion.X_ROBOTS_TAG_HEADER
 import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.Companion.X_ROBOTS_TAG_VALUE
+import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PRIVACY_NOTICE_URL
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_START_PAGE_ROUTE
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent
@@ -37,7 +38,7 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
     @Nested
     inner class LandlordRegistrationServiceInformationStartPage {
         @Test
-        fun `registerAsALandlord renders`(page: Page) {
+        fun `registerAsALandlord renders`() {
             val landlordRegistrationServiceInformationPage = navigator.goToLandlordRegistrationServiceInformationStartPage()
             BaseComponent
                 .assertThat(
@@ -90,6 +91,12 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
             assertThat(
                 privacyNoticePage.form.getErrorMessage(),
             ).containsText("You must confirm you have read the privacy notice to continue")
+        }
+
+        @Test
+        fun `The privacy notice link goes to the GOV UK landlord privacy notice`() {
+            val privacyNoticePage = navigator.goToLandlordRegistrationPrivacyNoticePage()
+            BaseComponent.assertThat(privacyNoticePage.privacyNoticeLink).hasAttribute("href", LANDLORD_PRIVACY_NOTICE_URL)
         }
     }
 
@@ -225,7 +232,7 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
     @Nested
     inner class LandlordRegistrationStepEmail {
         @Test
-        fun `Submitting an empty e-mail address returns an error`(page: Page) {
+        fun `Submitting an empty e-mail address returns an error`() {
             val emailPage = navigator.skipToLandlordRegistrationEmailPage()
             emailPage.submitEmail("")
             assertThat(emailPage.form.getErrorMessage())
@@ -283,7 +290,7 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
     @Nested
     inner class LandlordRegistrationStepAddressInUk {
         @Test
-        fun `Submitting with no option selected returns an error`(page: Page) {
+        fun `Submitting with no option selected returns an error`() {
             val addressInUkPage = navigator.skipToLandlordRegistrationAddressInUkPage()
             addressInUkPage.form.submit()
             assertThat(addressInUkPage.form.getErrorMessage()).containsText("Select if you live in the UK")
@@ -316,7 +323,7 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
         }
 
         @Test
-        fun `Submitting with empty data fields returns an error`(page: Page) {
+        fun `Submitting with empty data fields returns an error`() {
             val lookupAddressPage = navigator.skipToLandlordRegistrationLookupAddressPage()
             lookupAddressPage.form.submit()
             assertThat(lookupAddressPage.form.getErrorMessage("postcode")).containsText("Enter a postcode")
@@ -352,7 +359,7 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
     @Nested
     inner class LandlordRegistrationStepSelectAddress {
         @Test
-        fun `Submitting with no option selected returns an error`(page: Page) {
+        fun `Submitting with no option selected returns an error`() {
             val selectAddressPage = navigator.skipToLandlordRegistrationSelectAddressPage()
             selectAddressPage.form.submit()
             assertThat(selectAddressPage.form.getErrorMessage()).containsText("Select an address")
@@ -381,7 +388,7 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
         }
 
         @Test
-        fun `Submitting empty data fields returns errors`(page: Page) {
+        fun `Submitting empty data fields returns errors`() {
             val manualAddressPage = navigator.skipToLandlordRegistrationManualAddressPage()
             manualAddressPage.form.submit()
             assertThat(manualAddressPage.form.getErrorMessage("addressLineOne"))
@@ -410,7 +417,7 @@ class LandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("da
         }
 
         @Test
-        fun `Submitting empty data fields returns errors`(page: Page) {
+        fun `Submitting empty data fields returns errors`() {
             val nonUkManualAddressPage = navigator.skipToLandlordRegistrationNonUkManualAddressPage()
             nonUkManualAddressPage.submitAddress(country = "")
             assertThat(nonUkManualAddressPage.form.getErrorMessage("addressLineOne"))

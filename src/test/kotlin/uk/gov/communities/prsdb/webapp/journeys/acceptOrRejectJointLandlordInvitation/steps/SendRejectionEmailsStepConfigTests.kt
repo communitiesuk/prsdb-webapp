@@ -8,6 +8,7 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import uk.gov.communities.prsdb.webapp.journeys.acceptOrRejectJointLandlordInvitation.AcceptOrRejectJointLandlordInvitationJourneyState
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationRejectionEmail
 import uk.gov.communities.prsdb.webapp.services.AbsoluteUrlProvider
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
@@ -77,6 +78,7 @@ class SendRejectionEmailsStepConfigTests {
                     inviteeEmail = "invitee@example.com",
                     propertyAddress = propertyAddress,
                     propertyRecordUrl = "http://localhost/property/42",
+                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                 ),
             ),
         )
@@ -88,6 +90,7 @@ class SendRejectionEmailsStepConfigTests {
                     inviteeEmail = "invitee@example.com",
                     propertyAddress = propertyAddress,
                     propertyRecordUrl = "http://localhost/property/42",
+                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                 ),
             ),
         )

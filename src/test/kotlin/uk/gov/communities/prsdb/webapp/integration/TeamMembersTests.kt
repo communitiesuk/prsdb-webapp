@@ -138,6 +138,7 @@ class TeamMembersTests :
             verify(invitationEmailSender).sendEmail(
                 "pending-org-invite-c@example.com",
                 OrganisationalLandlordInvitationEmail(
+                    inviterName = "Local Registrant",
                     organisationName = "Local Organisation Landlord",
                     invitationUri = absoluteUrlProvider.buildOrganisationalLandlordInvitationUri("1234abcd-5678-abcd-1234-567abcd2222c"),
                 ),

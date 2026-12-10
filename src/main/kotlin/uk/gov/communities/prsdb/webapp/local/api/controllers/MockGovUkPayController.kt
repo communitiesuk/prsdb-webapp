@@ -4,6 +4,7 @@ import org.json.JSONObject
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Profile
 import org.springframework.data.repository.findByIdOrNull
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
@@ -11,7 +12,10 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.util.UriComponentsBuilder
 import tools.jackson.databind.ObjectMapper
 import tools.jackson.module.kotlin.jacksonObjectMapper
 import tools.jackson.module.kotlin.readValue
@@ -28,6 +32,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
 
 /**
@@ -54,6 +59,10 @@ import kotlin.random.Random
  * After the mock card page, a payment stays in progress for `gov-uk-pay.mock-card-entry-delay-seconds`, as a real
  * payment can while GOV.UK Pay finishes processing it, so that our payment processing page can be seen locally.
  *
+ * Searching payments supports filtering by state, card brand and created date, with paging. It only searches the
+ * unexpired payments created or looked up by this app instance, rather than the whole payment table, so that it stays
+ * cheap with NFT's seeded payments. Their current values are read from shared state.
+ *
  * Set `gov-uk-pay.mock-failing-calls-from-capture` to make that many of a payment's calls fail with `503`, starting
  * with its first capture, and `gov-uk-pay.mock-failing-capture-takes-payment` to choose whether that failing capture
  * still takes the payment.
@@ -66,11 +75,13 @@ class MockGovUkPayController(
     @Value("\${gov-uk-pay.mock-card-entry-delay-seconds}") private val cardEntryDelaySeconds: Long,
     @Value("\${gov-uk-pay.mock-failing-calls-from-capture}") private val failingCallsFromCapture: Int,
     @Value("\${gov-uk-pay.mock-failing-capture-takes-payment}") private val failingCaptureTakesPayment: Boolean,
+    @Value("\${gov-uk-pay.moto-api-key}") private val motoApiKey: String,
     private val objectMapper: ObjectMapper,
     private val paymentRepository: PaymentRepository,
     private val stateStore: MockServiceStateStore,
 ) {
     private val stateMapper = jacksonObjectMapper()
+    private val knownPaymentIds = ConcurrentHashMap<String, Any>()
 
     @PostMapping("/v1/payments")
     fun createPayment(
@@ -112,6 +123,7 @@ class MockGovUkPayController(
         if (authorisationMode == MOTO_API_AUTHORISATION_MODE) {
             check(stateStore.create(chargeTokenKey(payment.chargeToken), payment.paymentId, PAYMENT_LIFETIME)) { "Token collision" }
         }
+        knownPaymentIds[payment.paymentId] = Any()
         return jsonResponse(HttpStatus.CREATED, payment.toResponseJson())
     }
 
@@ -176,6 +188,77 @@ class MockGovUkPayController(
             payment to jsonResponse(HttpStatus.OK, payment.toResponseJson())
         } ?: notFound()
 
+    // GOV.UK Pay has an API key per account, so the MOTO API key searches the MOTO account's payments
+    @GetMapping("/v1/payments")
+    fun searchPayments(
+        @RequestHeader(HttpHeaders.AUTHORIZATION, required = false) authorization: String?,
+        @RequestParam(required = false) state: String?,
+        @RequestParam("card_brand", required = false) cardBrand: String?,
+        @RequestParam("from_date", required = false) fromDate: String?,
+        @RequestParam("to_date", required = false) toDate: String?,
+        @RequestParam(defaultValue = "1") page: Int,
+        @RequestParam("display_size", defaultValue = "500") displaySize: Int,
+    ): ResponseEntity<String> {
+        val isMotoAccount = authorization == "Bearer $motoApiKey"
+        val from = fromDate?.let { Instant.parse(it) }
+        val to = toDate?.let { Instant.parse(it) }
+        val matchingPayments =
+            allPayments()
+                .filter { (it.authorisationMode == MOTO_API_AUTHORISATION_MODE) == isMotoAccount }
+                .filter { state == null || it.status.name.lowercase() == state }
+                // Every payment made through this mock is paid with a Visa card
+                .filter { cardBrand == null || (it.cardEntered && cardBrand == MOCK_CARD_BRAND) }
+                .filter { from == null || !Instant.parse(it.createdDate).isBefore(from) }
+                .filter { to == null || Instant.parse(it.createdDate).isBefore(to) }
+                .sortedByDescending { Instant.parse(it.createdDate) }
+        val pageSize = displaySize.coerceIn(1, MAX_SEARCH_DISPLAY_SIZE)
+        val pageOfPayments = matchingPayments.drop((page - 1) * pageSize).take(pageSize)
+        val searchParams = mapOf("state" to state, "card_brand" to cardBrand, "from_date" to fromDate, "to_date" to toDate)
+        return jsonResponse(
+            HttpStatus.OK,
+            """
+            {
+                "total": ${matchingPayments.size},
+                "count": ${pageOfPayments.size},
+                "page": $page,
+                "results": [${pageOfPayments.joinToString(",") { it.toResponseJson() }}],
+                "_links": ${searchLinksJson(searchParams, page, pageSize, matchingPayments.size)}
+            }
+            """.trimIndent(),
+        )
+    }
+
+    private fun searchLinksJson(
+        searchParams: Map<String, String?>,
+        page: Int,
+        pageSize: Int,
+        total: Int,
+    ): String {
+        val lastPage = maxOf(1, (total + pageSize - 1) / pageSize)
+
+        fun link(targetPage: Int): String {
+            val href =
+                UriComponentsBuilder
+                    .fromUriString("$baseUrl/v1/payments")
+                    .apply { searchParams.forEach { (name, value) -> if (value != null) queryParam(name, value) } }
+                    .queryParam("display_size", pageSize)
+                    .queryParam("page", targetPage)
+                    .encode()
+                    .toUriString()
+            return """{ "href": ${JSONObject.quote(href)} }"""
+        }
+
+        val links =
+            listOfNotNull(
+                "\"self\": ${link(page)}",
+                "\"first_page\": ${link(1)}",
+                "\"last_page\": ${link(lastPage)}",
+                if (page > 1) "\"prev_page\": ${link(page - 1)}" else null,
+                if (page < lastPage) "\"next_page\": ${link(page + 1)}" else null,
+            )
+        return links.joinToString(prefix = "{ ", separator = ", ", postfix = " }")
+    }
+
     @PostMapping("/v1/payments/{paymentId}/capture")
     fun capturePayment(
         @PathVariable paymentId: String,
@@ -213,17 +296,21 @@ class MockGovUkPayController(
      * Applies [change] to the payment's latest shared state, retrying if another request changed it first. Returns null
      * if there is no such payment.
      */
-    private fun updatePayment(
+    private fun <T : Any> updatePayment(
         paymentId: String,
-        change: (StoredPayment) -> Pair<StoredPayment, ResponseEntity<String>>,
-    ): ResponseEntity<String>? {
+        restoreFromDatabase: Boolean = true,
+        change: (StoredPayment) -> Pair<StoredPayment, T>,
+    ): T? {
         if (!MockServiceStateStore.isSafeKeyPart(paymentId)) return null
         val key = paymentKey(paymentId)
         repeat(MAX_UPDATE_ATTEMPTS) {
-            val stored = findStoredPayment(paymentId, key) ?: return null
+            val stored = (if (restoreFromDatabase) findStoredPayment(paymentId, key) else stateStore.get(key)) ?: return null
             val (updated, response) = change(stateMapper.readValue<StoredPayment>(stored).completeCardEntryIfDue())
             val serialised = updated.serialise()
-            if (serialised == stored || stateStore.replace(key, stored, serialised, PAYMENT_LIFETIME)) return response
+            if (serialised == stored || stateStore.replace(key, stored, serialised, PAYMENT_LIFETIME)) {
+                knownPaymentIds[paymentId] = Any()
+                return response
+            }
         }
         throw IllegalStateException("Payment $paymentId kept changing during an update")
     }
@@ -239,6 +326,13 @@ class MockGovUkPayController(
 
     private fun StoredPayment.serialise(): String = stateMapper.writeValueAsString(this)
 
+    private fun allPayments(): Collection<StoredPayment> =
+        knownPaymentIds.entries.mapNotNull { (paymentId, marker) ->
+            val payment = updatePayment(paymentId, restoreFromDatabase = false) { it to it }
+            if (payment == null) knownPaymentIds.remove(paymentId, marker)
+            payment
+        }
+
     private fun Payment.toStoredPayment(): StoredPayment {
         val storedPayment =
             StoredPayment(
@@ -250,8 +344,8 @@ class MockGovUkPayController(
                 language = "en",
                 email = null,
                 delayedCapture = true,
-                moto = false,
-                authorisationMode = "web",
+                moto = isMoto,
+                authorisationMode = if (isMoto) MOTO_API_AUTHORISATION_MODE else "web",
                 metadata = null,
                 cardholderName = null,
                 billingAddress = null,
@@ -489,6 +583,10 @@ class MockGovUkPayController(
         private fun paymentKey(paymentId: String) = "$KEY_PREFIX:payment:{$paymentId}"
 
         private fun chargeTokenKey(chargeToken: String) = "$KEY_PREFIX:charge-token:{$chargeToken}"
+
+        private const val MOCK_CARD_BRAND = "visa"
+
+        private const val MAX_SEARCH_DISPLAY_SIZE = 500
 
         private val MOTO_AUTH_REQUIRED_FIELDS = listOf("one_time_token", "card_number", "cvc", "expiry_date", "cardholder_name")
 

@@ -14,7 +14,6 @@ personalDetails:
   landlordTypeValue: Individual
   name: Name
   dateOfBirth: Date of birth
-  oneLoginVerified: Verified by GOV.UK One Login
   emailAddress: Email address
   telephoneNumber: Telephone number
   englandOrWalesResident: UK resident

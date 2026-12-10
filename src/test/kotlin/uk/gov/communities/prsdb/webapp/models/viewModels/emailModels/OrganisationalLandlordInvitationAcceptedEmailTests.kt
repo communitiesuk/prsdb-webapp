@@ -31,6 +31,7 @@ class OrganisationalLandlordInvitationAcceptedEmailTests {
                 "role name" to if (isAdmin) "administrator" else "editor",
                 "isAdmin" to if (isAdmin) "yes" else "no",
                 "dashboard url" to "https://www.example.com/landlord/dashboard",
+                "footer" to GET_HELP_EMAIL_FOOTER,
             ),
             personalisation,
         )
