@@ -130,8 +130,8 @@ base-url:
   local-council: ${LOCAL_COUNCIL_BASE_URL}
 
 gds:
-  # TODO PDJB-2252: Set GDS_START_PAGE_URL to the real environment-specific start page during go-live readiness.
-  start-page-url: "${GDS_START_PAGE_URL:#}"
+  # TODO PDJB-349: Migrate non-secret environment variables to configuration
+  start-page-url: "${GDS_START_PAGE_URL:http://www.gov.uk/register-your-rental-property}"
 
 plausible:
   site-id: ${PLAUSIBLE_SITE_ID}
