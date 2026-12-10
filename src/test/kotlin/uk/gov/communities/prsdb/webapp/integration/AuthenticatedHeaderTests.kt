@@ -11,6 +11,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseCo
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilConfirmSignOutPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilDashboardPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilSignedOutPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ManageLocalCouncilUsersPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.OneLoginConfirmSignOutPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SignedOutPage
@@ -74,7 +75,8 @@ class AuthenticatedHeaderTests : IntegrationTestWithImmutableData("data-local.sq
         confirmSignOutPage.form.submit()
 
         // Assert
-        assertPageIs(page, SignedOutPage::class)
+        val signedOutPage = assertPageIs(page, LocalCouncilSignedOutPage::class)
+        assertThat(signedOutPage.signInLink).containsText("Sign in to the Check a rental property or landlord service")
         assertThat(AuthenticatedHeader(page).signOutLink).hasCount(0)
     }
 

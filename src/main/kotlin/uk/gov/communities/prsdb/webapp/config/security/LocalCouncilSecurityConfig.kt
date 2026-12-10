@@ -14,9 +14,9 @@ import org.springframework.security.web.authentication.logout.LogoutSuccessHandl
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.SIGN_OUT_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.LocalCouncilPrivacyNoticeController
 import uk.gov.communities.prsdb.webapp.controllers.LocalCouncilStartPageController
+import uk.gov.communities.prsdb.webapp.controllers.SignOutController
 import uk.gov.communities.prsdb.webapp.services.UserRolesService
 
 @PrsdbWebConfiguration
@@ -36,6 +36,8 @@ class LocalCouncilSecurityConfig(
                     .requestMatchers(LocalCouncilPrivacyNoticeController.LOCAL_COUNCIL_PRIVACY_NOTICE_ROUTE)
                     .permitAll()
                     .requestMatchers(LocalCouncilStartPageController.LOCAL_COUNCIL_START_PAGE_ROUTE)
+                    .permitAll()
+                    .requestMatchers(SignOutController.LOCAL_COUNCIL_SIGN_OUT_ROUTE)
                     .permitAll()
                     .anyRequest()
                     .authenticated()
@@ -60,8 +62,8 @@ class LocalCouncilSecurityConfig(
 
     private fun localCouncilLogoutSuccessHandler(): LogoutSuccessHandler {
         val handler = OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository)
-        handler.setPostLogoutRedirectUri("{baseUrl}/$SIGN_OUT_PATH_SEGMENT")
-        handler.setDefaultTargetUrl("/$SIGN_OUT_PATH_SEGMENT")
+        handler.setPostLogoutRedirectUri("{baseUrl}${SignOutController.LOCAL_COUNCIL_SIGN_OUT_ROUTE}")
+        handler.setDefaultTargetUrl(SignOutController.LOCAL_COUNCIL_SIGN_OUT_ROUTE)
         return handler
     }
 }

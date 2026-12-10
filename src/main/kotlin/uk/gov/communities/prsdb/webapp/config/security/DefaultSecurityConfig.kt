@@ -6,6 +6,7 @@ import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest
 import org.springframework.security.oauth2.client.oidc.web.logout.OidcClientInitiatedLogoutSuccessHandler
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
@@ -39,6 +40,7 @@ import uk.gov.communities.prsdb.webapp.controllers.FeatureFlagOverrideController
 import uk.gov.communities.prsdb.webapp.controllers.HealthCheckController.Companion.HEALTHCHECK_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.PerformanceTestFormSubmissionController
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController
+import uk.gov.communities.prsdb.webapp.controllers.SignOutController
 import uk.gov.communities.prsdb.webapp.services.UserRolesService
 
 @PrsdbWebConfiguration
@@ -111,9 +113,22 @@ class DefaultSecurityConfig(
         }
 
     private fun oidcLogoutSuccessHandler(): LogoutSuccessHandler {
+        val oneLoginHandler = oidcLogoutSuccessHandler("/$SIGN_OUT_PATH_SEGMENT")
+        val localCouncilHandler = oidcLogoutSuccessHandler(SignOutController.LOCAL_COUNCIL_SIGN_OUT_ROUTE)
+        return LogoutSuccessHandler { request, response, authentication ->
+            // Every sign out POSTs to /logout, which only this filter chain matches, so the local council
+            // signed-out page has to be chosen here from the identity provider the user signed in with
+            val isInternalAccessUser =
+                authentication is OAuth2AuthenticationToken && authentication.authorizedClientRegistrationId == "internal-access"
+            val handler = if (isInternalAccessUser) localCouncilHandler else oneLoginHandler
+            handler.onLogoutSuccess(request, response, authentication)
+        }
+    }
+
+    private fun oidcLogoutSuccessHandler(signedOutPath: String): LogoutSuccessHandler {
         val oidcLogoutSuccessHandler = OidcClientInitiatedLogoutSuccessHandler(clientRegistrationRepository)
-        oidcLogoutSuccessHandler.setPostLogoutRedirectUri("{baseUrl}/$SIGN_OUT_PATH_SEGMENT")
-        oidcLogoutSuccessHandler.setDefaultTargetUrl("/$SIGN_OUT_PATH_SEGMENT")
+        oidcLogoutSuccessHandler.setPostLogoutRedirectUri("{baseUrl}$signedOutPath")
+        oidcLogoutSuccessHandler.setDefaultTargetUrl(signedOutPath)
         return oidcLogoutSuccessHandler
     }
 

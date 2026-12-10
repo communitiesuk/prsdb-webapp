@@ -10,6 +10,7 @@ import uk.gov.communities.prsdb.webapp.constants.GOV_UK_HOMEPAGE_URL
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LOGOUT_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SIGN_OUT_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.controllers.LocalCouncilDashboardController.Companion.LOCAL_COUNCIL_DASHBOARD_URL
 import java.security.Principal
 
 @PrsdbController
@@ -27,9 +28,17 @@ class SignOutController {
     ): String = confirmSignOutPage(model, principal, "signOut.confirm.localCouncil")
 
     @GetMapping("/$SIGN_OUT_PATH_SEGMENT")
-    fun signOut(model: Model): String {
+    fun signOut(model: Model): String = signedOutPage(model, signInUrl = "/")
+
+    @GetMapping(LOCAL_COUNCIL_SIGN_OUT_ROUTE)
+    fun localCouncilSignOut(model: Model): String = signedOutPage(model, signInUrl = LOCAL_COUNCIL_DASHBOARD_URL)
+
+    private fun signedOutPage(
+        model: Model,
+        signInUrl: String,
+    ): String {
         model.addAttribute("govUkHomepageUrl", GOV_UK_HOMEPAGE_URL)
-        model.addAttribute("signInUrl", "/")
+        model.addAttribute("signInUrl", signInUrl)
         return "signoutPage"
     }
 
@@ -47,5 +56,6 @@ class SignOutController {
     companion object {
         const val CONFIRM_SIGN_OUT_ROUTE = "/$CONFIRM_SIGN_OUT_PATH_SEGMENT"
         const val LOCAL_COUNCIL_CONFIRM_SIGN_OUT_ROUTE = "/$LOCAL_COUNCIL_PATH_SEGMENT/$CONFIRM_SIGN_OUT_PATH_SEGMENT"
+        const val LOCAL_COUNCIL_SIGN_OUT_ROUTE = "/$LOCAL_COUNCIL_PATH_SEGMENT/$SIGN_OUT_PATH_SEGMENT"
     }
 }
