@@ -130,7 +130,7 @@ base-url:
   local-council: ${LOCAL_COUNCIL_BASE_URL}
 
 gds:
-  # TODO PDJB-2252: Set GDS_START_PAGE_URL to the real environment-specific start page during go-live readiness.
+  # TODO PDJB-349: Migrate non-secret environment variables to configuration
   start-page-url: "${GDS_START_PAGE_URL:#}"
 
 plausible:
@@ -254,7 +254,7 @@ spring:
             client-id: ${ONE_LOGIN_CLIENT_ID}
             client-authentication-method: private_key_jwt
             authorization-grant-type: authorization_code
-            scope: openid
+            scope: openid,email
           internal-access:
             client-id: ${INTERNAL_ACCESS_CLIENT_ID}
             client-secret: ${INTERNAL_ACCESS_CLIENT_SECRET}

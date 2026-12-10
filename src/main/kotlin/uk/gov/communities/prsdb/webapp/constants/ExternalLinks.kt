@@ -78,6 +78,8 @@ const val ONE_LOGIN_INFO_URL = "https://www.gov.uk/using-your-gov-uk-one-login"
 const val ONE_LOGIN_INFO_URL_POVING_YOUR_IDENTITY =
     "https://www.gov.uk/using-your-gov-uk-one-login/proving-your-identity"
 
+const val GOV_UK_HOMEPAGE_URL = "https://www.gov.uk/"
+
 const val ABILITY_NET_URL = "https://mcmw.abilitynet.org.uk/"
 
 const val EQUALITY_ADVISORY_SUPPORT_SERVICE_URL = "https://www.equalityadvisoryservice.com/"
