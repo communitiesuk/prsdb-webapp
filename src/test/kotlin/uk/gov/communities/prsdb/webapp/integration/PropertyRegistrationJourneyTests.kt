@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Browser
 import com.microsoft.playwright.Page
+import com.microsoft.playwright.Route
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.minus
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.mockito.ArgumentCaptor.captor
+import org.mockito.Mockito.timeout
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.argumentCaptor
@@ -29,14 +31,15 @@ import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.web.util.UriComponentsBuilder
+import uk.gov.communities.prsdb.webapp.clients.EncodedClient
 import uk.gov.communities.prsdb.webapp.clients.EpcRegisterClient
 import uk.gov.communities.prsdb.webapp.clients.GovUkPayClient
+import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.EIC_VALIDITY_YEARS
 import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_YEARS_BEFORE_14_MONTHS_EXPIRY
-import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.MANUAL_ADDRESS_CHOSEN
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.FileUploadStatus
@@ -47,6 +50,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
+import uk.gov.communities.prsdb.webapp.controllers.CrossSiteEntryController.Companion.CROSS_SITE_ENTRY_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController
 import uk.gov.communities.prsdb.webapp.database.entity.FileUpload
 import uk.gov.communities.prsdb.webapp.database.entity.LandlordIncompleteProperty
@@ -78,6 +82,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.E
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.AlreadyRegisteredFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.AnyoneInOwnershipChainFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.BillsIncludedFormPagePropertyRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.CardholderDetailsFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.CheckAnswersPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.CheckEicUploadsFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.CheckEicrUploadsFormPagePropertyRegistration
@@ -166,6 +171,7 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.Cert
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.BedroomsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FreeholdType
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OwnershipKind
+import uk.gov.communities.prsdb.webapp.journeys.shared.payment.CardholderDetailsStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentFailedStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentReturnStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.payment.PaymentSummaryStep
@@ -174,6 +180,11 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.FreeholderDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.SuperiorLandlordDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCreateOrderRequest
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCustomer
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedGovUkPayAttributes
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationEmail
@@ -184,6 +195,7 @@ import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 import uk.gov.communities.prsdb.webapp.services.FileDownloader
 import uk.gov.communities.prsdb.webapp.services.PaymentReferenceParameterService
 import uk.gov.communities.prsdb.webapp.services.PaymentService
+import uk.gov.communities.prsdb.webapp.testHelpers.MotoPaymentTestHelper
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyStateSessionBuilder
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockEpcData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockGovUkPayData
@@ -194,12 +206,14 @@ import java.time.MonthDay
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
+import kotlin.test.assertContains
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-local.sql") {
     private val absoluteLandlordUrl = "www.example.com/landlord"
+    private val absolutePropertyDetailsUrl = "www.example.com/landlord/property-details"
 
     private fun verifyConfirmationEmailSent(
         expectedPrn: String,
@@ -212,7 +226,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
             argThat<PropertyRegistrationConfirmationEmail> {
                 prn == expectedPrn &&
                     multiLineAddress == expectedAddress &&
-                    prsdUrl == absoluteLandlordUrl &&
+                    propertyUrl == absolutePropertyDetailsUrl &&
                     isOccupied == expectedIsOccupied &&
                     jointLandlordEmails == expectedJointLandlordEmails &&
                     !isDelegatedToLettingAgent
@@ -264,6 +278,9 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     @MockitoBean
     private lateinit var govUkPayClient: GovUkPayClient
 
+    @MockitoBean
+    private lateinit var encodedClient: EncodedClient
+
     @MockitoSpyBean
     private lateinit var addressAvailabilityService: AddressAvailabilityService
 
@@ -291,9 +308,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         whenever(
             absoluteUrlProvider.buildJointLandlordInvitationUri(any()),
         ).thenReturn(URI("http://localhost/invite/test-token"))
-        whenever(
-            absoluteUrlProvider.buildPropertyDetailsUri(any()),
-        ).thenReturn(URI("http://localhost/property-details/1"))
+        whenever(absoluteUrlProvider.buildPropertyDetailsUri(any())).thenReturn(URI(absolutePropertyDetailsUrl))
         whenever(
             absoluteUrlProvider.buildLettingAgentPropertyDetailsUri(any()),
         ).thenReturn(URI("http://localhost/landlord/letting-agent/property-details/test-token"))
@@ -304,6 +319,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
                     "&${PaymentReferenceParameterService.PARAMETER_NAME}=${invocation.getArgument<String>(1)}",
             )
         }
+        whenever(absoluteUrlProvider.buildCrossSiteEntryUri(any())).thenCallRealMethod()
         // The fake GOV.UK Pay sends the user straight back to the return URL, as if they had completed the card details pages
         whenever(govUkPayClient.createPayment(any())).thenAnswer { invocation ->
             val request = invocation.getArgument<GovUkPayCreatePaymentRequest>(0)
@@ -326,7 +342,10 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
     // Journeys seeded through the test session controller never create a LandlordIncompleteProperty, which the
     // payment service needs to link the payment to the journey
-    private fun ensureIncompletePropertyExistsForCurrentJourney(page: Page): String {
+    private fun ensureIncompletePropertyExistsForCurrentJourney(
+        page: Page,
+        userId: String = loggedInUserId,
+    ): String {
         val journeyId =
             UriComponentsBuilder
                 .fromUriString(page.url())
@@ -334,10 +353,10 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
                 .queryParams
                 .getFirst(JourneyIdProvider.PARAMETER_NAME)
                 ?: error("No journey ID in ${page.url()}")
-        if (landlordIncompletePropertiesRepository.findBySavedJourneyState_JourneyIdAndUser_Id(journeyId, loggedInUserId) == null) {
-            val user = prsdbUserRepository.findById(loggedInUserId).orElseThrow()
+        if (landlordIncompletePropertiesRepository.findBySavedJourneyState_JourneyIdAndUser_Id(journeyId, userId) == null) {
+            val user = prsdbUserRepository.findById(userId).orElseThrow()
             val savedJourneyState =
-                savedJourneyStateRepository.findByJourneyIdAndUser_Id(journeyId, loggedInUserId)
+                savedJourneyStateRepository.findByJourneyIdAndUser_Id(journeyId, userId)
                     ?: savedJourneyStateRepository.save(SavedJourneyState(user, journeyId))
             landlordIncompletePropertiesRepository.save(LandlordIncompleteProperty(user, savedJourneyState))
         }
@@ -406,7 +425,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
         val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)
         assertThat(confirmationPage.paymentSummaryHeading).isVisible()
-        assertThat(confirmationPage.paymentSummaryList.paymentRow.value)
+        assertThat(confirmationPage.paymentSummaryList.amountRow.value)
             .containsText(PaymentHelper.formatPence(payment.amountInPence))
         assertThat(confirmationPage.paymentSummaryList.paymentDateRow.value)
             .containsText(payment.quoteDate.format(dateFormatter))
@@ -603,6 +622,156 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         assertEquals(PaymentStatus.CREATED, payment.status)
         assertEquals(request.amount, payment.amountInPence)
         assertEquals(LocalDate.now(DateTimeHelper.UK_ZONE), payment.quoteDate)
+    }
+
+    @Test
+    fun `submitting the cardholder's name as a system operator acting as a landlord creates a MOTO payment and redirects to Encoded`(
+        page: Page,
+    ) {
+        featureFlagManager.enableFeature(ACT_AS_LANDLORD)
+        MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
+        val actedAsLandlordId = 2L
+        val actedAsLandlordUserId = "urn:fdc:gov.uk:2022:ABCDE"
+
+        navigator.startActingAsLandlord(actedAsLandlordId)
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        checkAnswersPage.confirm()
+        val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
+        val journeyId = ensureIncompletePropertyExistsForCurrentJourney(page, actedAsLandlordUserId)
+        paymentSummaryPage.form.submit()
+        val cardholderDetailsPage = assertPageIs(page, CardholderDetailsFormPagePropertyRegistration::class)
+        assertContains(
+            page.url(),
+            "${RegisterPropertyController.ACTING_AS_LANDLORD_PROPERTY_REGISTRATION_ROUTE}/${CardholderDetailsStep.ROUTE_SEGMENT}",
+        )
+        verify(govUkPayClient, never()).createMotoPayment(any())
+
+        // Playwright can't route redirected requests, so this checks the browser is sent to the PayNow page (which doesn't resolve)
+        page.waitForRequest(MotoPaymentTestHelper.PAY_NOW_URL) { cardholderDetailsPage.submitName("Arthur", "Dent") }
+
+        verify(govUkPayClient, never()).createPayment(any())
+        val motoRequestCaptor = argumentCaptor<GovUkPayCreateMotoPaymentRequest>()
+        verify(govUkPayClient).createMotoPayment(motoRequestCaptor.capture())
+        val motoRequest = motoRequestCaptor.firstValue
+        assertEquals("Register your rental property", motoRequest.description)
+        assertEquals("alexandra.q.davies@example.com", motoRequest.email)
+        val orderRequestCaptor = argumentCaptor<EncodedCreateOrderRequest>()
+        verify(encodedClient).createOrder(orderRequestCaptor.capture())
+        val orderRequest = orderRequestCaptor.firstValue
+        assertEquals(motoRequest.reference, orderRequest.ref)
+        assertEquals(
+            EncodedGovUkPayAttributes(MotoPaymentTestHelper.MOTO_PAYMENT_ID, MotoPaymentTestHelper.MOTO_ONE_TIME_TOKEN),
+            orderRequest.attributes.govUkPay,
+        )
+        assertEquals(
+            "http://localhost:$port$CROSS_SITE_ENTRY_ROUTE${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/" +
+                "${PaymentReturnStep.ROUTE_SEGMENT}?${JourneyIdProvider.PARAMETER_NAME}=$journeyId" +
+                "&${PaymentReferenceParameterService.PARAMETER_NAME}=${motoRequest.reference}",
+            orderRequest.paynow.returnUrl,
+        )
+        assertEquals(EncodedCustomer("Arthur", "Dent"), orderRequest.billingCustomer)
+        val payment = paymentRepository.findAll().single { it.reference == motoRequest.reference }
+        assertTrue(payment.isMoto)
+        assertEquals(PaymentStatus.CREATED, payment.status)
+        assertEquals(motoRequest.amount, payment.amountInPence)
+    }
+
+    @Test
+    fun `a system operator returned from Encoded by a cross-site POST reaches the payment return page in their own session`(page: Page) {
+        featureFlagManager.enableFeature(ACT_AS_LANDLORD)
+        // Stops the poller redirecting away from the payment return page
+        stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
+        MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
+
+        navigator.startActingAsLandlord(2L)
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        checkAnswersPage.confirm()
+        val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
+        ensureIncompletePropertyExistsForCurrentJourney(page, "urn:fdc:gov.uk:2022:ABCDE")
+        val sessionCookie = page.context().cookies().single { it.name == "SESSION" }.value
+        paymentSummaryPage.form.submit()
+        val cardholderDetailsPage = assertPageIs(page, CardholderDetailsFormPagePropertyRegistration::class)
+        // Playwright can't route redirected requests, so a stand-in PayNow page is routed and visited separately below
+        page.waitForRequest(MotoPaymentTestHelper.PAY_NOW_URL) { cardholderDetailsPage.submitName("Arthur", "Dent") }
+        val orderRequestCaptor = argumentCaptor<EncodedCreateOrderRequest>()
+        verify(encodedClient).createOrder(orderRequestCaptor.capture())
+        val returnUrl = orderRequestCaptor.firstValue.paynow.returnUrl
+
+        // Another site, so the browser doesn't send the SameSite=Lax session cookie with its POST. It's http so the browser
+        // doesn't warn about a secure page's form posting to the (http) app.
+        val payNowUrl = "http://paynow.encoded.test/orders/test-order"
+        page.route(payNowUrl) { route ->
+            route.fulfill(
+                Route
+                    .FulfillOptions()
+                    .setContentType("text/html")
+                    .setBody(
+                        """
+                        <form method="post" action="${returnUrl.replace("&", "&amp;")}">
+                        <input type="hidden" name="orderId" value="test-order">
+                        <input type="hidden" name="transactionId" value="test-transaction">
+                        <input type="hidden" name="result" value="success">
+                        <button type="submit">Return</button>
+                        </form>
+                        """.trimIndent(),
+                    ),
+            )
+        }
+        page.navigate(payNowUrl)
+        val crossSitePost =
+            page.waitForRequest({ request -> request.method() == "POST" && request.url() == returnUrl }) {
+                page.locator("button").click()
+            }
+        // Checks the browser treats the POST as cross-site, so the test covers the cookieless path
+        assertFalse(crossSitePost.headerValue("cookie").orEmpty().contains("SESSION="))
+
+        page.waitForURL { url ->
+            url.contains("${RegisterPropertyController.ACTING_AS_LANDLORD_PROPERTY_REGISTRATION_ROUTE}/${PaymentReturnStep.ROUTE_SEGMENT}")
+        }
+        assertPageIs(page, PaymentReturnFormPagePropertyRegistration::class)
+        assertEquals(sessionCookie, page.context().cookies().single { it.name == "SESSION" }.value)
+        verify(govUkPayClient, timeout(10_000).atLeastOnce()).getPayment(MotoPaymentTestHelper.MOTO_PAYMENT_ID, GovUkPayAccount.MOTO)
+        verify(govUkPayClient, never()).getPayment(any(), eq(GovUkPayAccount.ONLINE))
+    }
+
+    @Test
+    fun `submitting the cardholder details without a last name shows an error and doesn't create a payment`(page: Page) {
+        featureFlagManager.enableFeature(ACT_AS_LANDLORD)
+        MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
+
+        navigator.startActingAsLandlord(2L)
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        checkAnswersPage.confirm()
+        val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
+        ensureIncompletePropertyExistsForCurrentJourney(page, "urn:fdc:gov.uk:2022:ABCDE")
+        paymentSummaryPage.form.submit()
+        val cardholderDetailsPage = assertPageIs(page, CardholderDetailsFormPagePropertyRegistration::class)
+
+        cardholderDetailsPage.submitName("Arthur", "")
+
+        val pageWithError = assertPageIs(page, CardholderDetailsFormPagePropertyRegistration::class)
+        assertThat(pageWithError.form.getErrorMessage("lastName")).containsText("Enter the cardholder’s last name")
+        verify(govUkPayClient, never()).createMotoPayment(any())
+        verify(encodedClient, never()).createOrder(any())
+    }
+
+    @Test
+    fun `a landlord can't reach the cardholder details page`(page: Page) {
+        stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        checkAnswersPage.confirm()
+        val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
+        val journeyId = ensureIncompletePropertyExistsForCurrentJourney(page)
+        paymentSummaryPage.form.submit()
+        assertPageIs(page, PaymentReturnFormPagePropertyRegistration::class)
+
+        navigator.navigate(
+            "${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/${CardholderDetailsStep.ROUTE_SEGMENT}" +
+                "?${JourneyIdProvider.PARAMETER_NAME}=$journeyId",
+        )
+
+        assertPageIs(page, TaskListPagePropertyRegistration::class)
+        verify(govUkPayClient, never()).createMotoPayment(any())
     }
 
     @Test
@@ -884,7 +1053,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val selectiveLicencePage = assertPageIs(page, SelectiveLicenceFormPagePropertyRegistration::class)
 
         // Selective licence - render page
-        assertThat(selectiveLicencePage.form.fieldsetHeading).containsText("What is your selective licence number?")
+        assertThat(selectiveLicencePage.heading).containsText("What is your selective licence number?")
         assertThat(selectiveLicencePage.form.sectionHeader).containsText(licenseSectionHeader)
         selectiveLicencePage.submitLicenseNumber("licence number")
 
@@ -1042,6 +1211,8 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         assertThat(hasEpcPage.form.sectionHeader).containsText(epcSectionHeader)
         hasEpcPage.submitHasEpc()
         val findYourEpcPage = assertPageIs(page, FindYourEpcFormPagePropertyRegistration::class)
+        assertThat(findYourEpcPage.form.epcCertificateNumberInput)
+            .hasAccessibleName("What is your EPC’s certificate number?")
 
         // EPC Search - render page
         assertThat(findYourEpcPage.form.sectionHeader).containsText(epcSectionHeader)
@@ -1103,7 +1274,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
 
         // Check answers - render page
-        assertThat(checkAnswersPage.heading).containsText("Check your answers for:")
+        assertThat(checkAnswersPage.heading).containsText("Check this property’s registration details")
         assertThat(checkAnswersPage.sectionHeader).containsText("Submit and pay")
         assertThat(checkAnswersPage.rentedOutHeading).isVisible()
         assertThat(checkAnswersPage.gasSafetyHeading).isVisible()
@@ -1125,12 +1296,12 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         assertEquals("alex.surname@example.com", propertyOwnershipCaptor.value.correspondenceEmail)
         // The looked-up correspondence address should reuse the existing "2 Fake Way" address row
         assertEquals(2L, propertyOwnershipCaptor.value.correspondenceAddress.id)
-        assertFalse(confirmationPage.whatYouNeedToDoNextHeading.isVisible)
-        assertFalse(confirmationPage.whatHappensNextHeading.isVisible)
-        assertFalse(confirmationPage.lettingAgentSubHeading.isVisible)
-        assertTrue(confirmationPage.surveyLink.locator.isVisible)
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL)
-        assertTrue(confirmationPage.goToDashboardLink.locator.isVisible)
+        assertTrue(confirmationPage.stepsLeftHeading.isVisible)
+        assertFalse(confirmationPage.provideMissingDetailsStep.isVisible)
+        assertFalse(confirmationPage.lettingAgentStep.isVisible)
+        assertTrue(confirmationPage.jointLandlordStep.isVisible)
+        assertTrue(confirmationPage.goToDashboardButton.locator.isVisible)
+        assertTrue(confirmationPage.registerAnotherPropertyButton.locator.isVisible)
 
         // Check confirmation email
         verifyConfirmationEmailSent(
@@ -1141,7 +1312,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         )
 
         // Go to dashboard
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
         assertPageIs(page, LandlordDashboardPage::class)
     }
 
@@ -1347,7 +1518,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
 
         // Check answers - render page
-        assertThat(checkAnswersPage.heading).containsText("Check your answers for:")
+        assertThat(checkAnswersPage.heading).containsText("Check this property’s registration details")
         assertThat(checkAnswersPage.sectionHeader).containsText("Submit and pay")
         // submit
         checkAnswersPage.confirm()
@@ -1371,10 +1542,12 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         assertEquals(OwnershipType.SHARE_OF_JOINT_TENANTS, propertyOwnershipCaptor.value.ownershipType)
         assertEquals("Pat Manager", propertyOwnershipCaptor.value.propertyManager?.name)
         assertEquals("pat.manager@example.com", propertyOwnershipCaptor.value.propertyManager?.email)
-        assertFalse(confirmationPage.whatYouNeedToDoNextHeading.isVisible)
-        assertTrue(confirmationPage.surveyLink.locator.isVisible)
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL)
-        assertTrue(confirmationPage.goToDashboardLink.locator.isVisible)
+        assertFalse(confirmationPage.stepsLeftHeading.isVisible)
+        assertFalse(confirmationPage.provideMissingDetailsStep.isVisible)
+        assertFalse(confirmationPage.lettingAgentStep.isVisible)
+        assertFalse(confirmationPage.jointLandlordStep.isVisible)
+        assertTrue(confirmationPage.goToDashboardButton.locator.isVisible)
+        assertTrue(confirmationPage.registerAnotherPropertyButton.locator.isVisible)
 
         // Check confirmation email
         verifyConfirmationEmailSent(
@@ -1385,7 +1558,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         )
 
         // Go to dashboard
-        confirmationPage.goToDashboardLink.clickAndWait()
+        confirmationPage.goToDashboardButton.clickAndWait()
         assertPageIs(page, LandlordDashboardPage::class)
     }
 
@@ -1628,7 +1801,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         // Confirm Missing Compliance - render page
         assertThat(confirmMissingCompliancePage.heading).containsText("Confirm missing compliance certificates")
         assertThat(confirmMissingCompliancePage.warning).isVisible()
-        assertThat(confirmMissingCompliancePage.form.sectionHeader).containsText("Submit registration")
+        assertThat(confirmMissingCompliancePage.form.sectionHeader).containsText("Submit and pay")
 
         // Confirm Missing Compliance - submit
         confirmMissingCompliancePage.form.radios.selectValue("true")
@@ -1643,10 +1816,12 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
                 propertyOwnershipCaptor.value.registrationNumber,
             )
         assertEquals(expectedPropertyRegNum.toString(), confirmationPage.registrationNumberText)
-        assertTrue(confirmationPage.whatYouNeedToDoNextHeading.isHidden)
-        assertTrue(confirmationPage.surveyLink.locator.isVisible)
-        assertThat(confirmationPage.surveyLink).hasAttribute("href", INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL)
-        assertTrue(confirmationPage.goToDashboardLink.locator.isVisible)
+        assertTrue(confirmationPage.stepsLeftHeading.isHidden)
+        assertFalse(confirmationPage.provideMissingDetailsStep.isVisible)
+        assertFalse(confirmationPage.lettingAgentStep.isVisible)
+        assertFalse(confirmationPage.jointLandlordStep.isVisible)
+        assertTrue(confirmationPage.goToDashboardButton.locator.isVisible)
+        assertTrue(confirmationPage.registerAnotherPropertyButton.locator.isVisible)
     }
 
     @Test
@@ -2257,7 +2432,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `cya shows occupancy section heading and Yes for occupied by tenants when property is occupied`() {
         val checkAnswersPage = navigator.skipToPropertyRegistrationCheckAnswersPageOccupied()
 
-        assertThat(checkAnswersPage.occupancyHeading).containsText("Tell us if your property’s occupied")
+        assertThat(checkAnswersPage.occupancyHeading).containsText("Tell us if this property is occupied")
         assertThat(checkAnswersPage.summaryList.occupancyQuestionRow.value).containsText("Yes")
     }
 
@@ -2267,7 +2442,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
 
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
-        assertThat(checkAnswersPage.occupancyHeading).containsText("Tell us if your property’s occupied")
+        assertThat(checkAnswersPage.occupancyHeading).containsText("Tell us if this property is occupied")
         assertThat(checkAnswersPage.summaryList.occupancyQuestionRow.value).containsText("No")
     }
 
@@ -2403,7 +2578,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
         // Check Your Answers - render page
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
-        assertThat(checkAnswersPage.heading).containsText("Check your answers")
+        assertThat(checkAnswersPage.heading).containsText("Check this property’s registration details")
         assertThat(checkAnswersPage.tenancyHeading).containsText("Tenancy details")
         assertEquals(listOf("Tenancy details"), checkAnswersPage.tenancyRowHeadings())
         assertThat(checkAnswersPage.summaryList.tenancyDetailsRow.value).containsText("Provide this later")
@@ -2640,10 +2815,10 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     }
 
     @Test
-    fun `cya does not show Which bills are included row when rent does not include bills`() {
+    fun `cya does not show Bills included row when rent does not include bills`() {
         val checkAnswersPage = navigator.skipToPropertyRegistrationCheckAnswersPageOccupied(billsIncluded = false)
 
-        assertFalse(checkAnswersPage.tenancyRowHeadings().contains("Which bills are included"))
+        assertFalse(checkAnswersPage.tenancyRowHeadings().contains("Bills included"))
     }
 
     @Test
@@ -2693,7 +2868,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
         assertThat(checkAnswersPage.summaryList.jointLandlordsAreThereRow.value)
-            .containsText("No, I am the only landlord for this property")
+            .hasText("No")
         assertThat(checkAnswersPage.summaryList.occupancyQuestionRow.key).isVisible()
 
         val changeLink =
@@ -2738,6 +2913,8 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         whoProvidesRentalDetailsPage.submitLettingAgentProvidesDetails()
 
         val lettingAgentEmailPage = assertPageIs(page, LettingAgentEmailPagePropertyRegistration::class)
+        assertThat(lettingAgentEmailPage.form.emailInput)
+            .hasAccessibleName("What is your letting agent or property manager’s email address?")
         lettingAgentEmailPage.submitEmail("agent@example.com")
 
         val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
@@ -2746,9 +2923,11 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         checkAnswersPage.confirm()
 
         val confirmationPage = completePropertyRegistrationPaymentSuccessfully(page)
-        assertFalse(confirmationPage.whatYouNeedToDoNextHeading.isVisible)
-        assertTrue(confirmationPage.whatHappensNextHeading.isVisible)
-        assertTrue(confirmationPage.lettingAgentSubHeading.isVisible)
+        assertTrue(confirmationPage.stepsLeftHeading.isVisible)
+        assertFalse(confirmationPage.provideMissingDetailsStep.isVisible)
+        assertTrue(confirmationPage.lettingAgentStep.isVisible)
+        assertFalse(confirmationPage.jointLandlordStep.isVisible)
+        assertTrue(confirmationPage.registerAnotherPropertyButton.locator.isVisible)
     }
 
     @Test
@@ -3019,7 +3198,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
                     propertyCompliance.id,
                 )
 
-            assertNull(propertyCompliance.epcUrl)
+            assertNull(propertyCompliance.epcNumber)
             assertNull(propertyCompliance.epcEnergyRating)
             assertNull(propertyCompliance.epcExpiryDate)
             assertNull(propertyCompliance.tenancyStartedBeforeEpcExpiry)

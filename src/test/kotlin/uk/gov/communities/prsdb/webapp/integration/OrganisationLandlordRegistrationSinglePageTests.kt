@@ -13,10 +13,13 @@ import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LandlordTypeFormPageLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LeadTrusteeAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LeadTrusteeAddressInUkFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LeadTrusteeEmailFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgEmailFormPageLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyMemberAddressInUkFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyMemberLookupAddressFormPageLandlordRegistration
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyMemberNonUkAddressFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyMustProvideInfoFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgGovBodyWhoToProvideFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.OrgIsRegisteredCompanyFormPageLandlordRegistration
@@ -25,6 +28,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordReg
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.LandlordStateSessionBuilder
+import kotlin.test.assertNull
 
 class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmutableData("data-mockuser-not-landlord.sql") {
     @Nested
@@ -37,13 +41,13 @@ class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmut
             assertThat(landlordTypePage.page.locator("h1"))
                 .containsText("Are you registering as an individual or an organisation?")
             assertThat(landlordTypePage.page.locator(".govuk-details__summary-text"))
-                .containsText("Registering a partnership")
-            assertThat(landlordTypePage.page.locator("label[for='landlordType']")).containsText("An individual")
+                .containsText("Help with registering a partnership")
+            assertThat(landlordTypePage.page.locator("label[for='landlordType']")).hasText("Individual")
             assertThat(landlordTypePage.page.locator("#landlordType-INDIVIDUAL-hint"))
-                .containsText("You rent out a property as an individual, sole trader or joint landlord")
-            assertThat(landlordTypePage.page.locator("label[for='landlordType-ORGANISATION']")).containsText("An organisation")
+                .containsText("Individuals, sole traders and joint landlords")
+            assertThat(landlordTypePage.page.locator("label[for='landlordType-ORGANISATION']")).hasText("Organisation")
             assertThat(landlordTypePage.page.locator("#landlordType-ORGANISATION-hint"))
-                .containsText("You rent out a property as a company, charity or trust")
+                .containsText("Companies, charities and trusts")
         }
 
         @Test
@@ -413,7 +417,9 @@ class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmut
         fun `navigating to the bare lead trustee address task route redirects to the task's first step`() {
             val leadTrusteeAddressInUkPage = navigator.skipToOrgLandlordRegistrationLeadTrusteeAddressTaskRoute()
 
-            assertThat(leadTrusteeAddressInUkPage.page.locator("h1")).containsText("Is the lead trustee’s contact address in the UK?")
+            assertThat(
+                leadTrusteeAddressInUkPage.page.locator("h1"),
+            ).containsText("Does the lead trustee have a contact address in the UK?")
         }
 
         @Test
@@ -423,6 +429,34 @@ class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmut
 
             assertThat(leadTrusteeAddressInUkPage.form.getErrorMessage())
                 .containsText("Select if the lead trustee’s contact address is in the UK")
+        }
+    }
+
+    // These check the shared name, date and address templates don't add autocomplete attributes by default, as they're
+    // also used for other people's details. If the lead trustee steps are removed, move these to other steps that
+    // collect someone else's details.
+    @Nested
+    inner class LeadTrusteeDetailsAutocomplete {
+        @Test
+        fun `the lead trustee name input has no autocomplete attribute`() {
+            val leadTrusteeNamePage = navigator.skipToOrgLandlordRegistrationLeadTrusteeNamePage()
+            assertNull(leadTrusteeNamePage.form.nameInput.locator.getAttribute("autocomplete"))
+        }
+
+        @Test
+        fun `the lead trustee date of birth inputs have no autocomplete attributes`() {
+            val leadTrusteeDobPage = navigator.skipToOrgLandlordRegistrationLeadTrusteeDobPage()
+            assertNull(leadTrusteeDobPage.form.dayInput.locator.getAttribute("autocomplete"))
+            assertNull(leadTrusteeDobPage.form.monthInput.locator.getAttribute("autocomplete"))
+            assertNull(leadTrusteeDobPage.form.yearInput.locator.getAttribute("autocomplete"))
+        }
+
+        @Test
+        fun `the lead trustee lookup address inputs have no autocomplete attributes`(page: Page) {
+            navigator.skipToOrgLandlordRegistrationLeadTrusteeAddressTaskRoute().submitYes()
+            val leadTrusteeLookupAddressPage = assertPageIs(page, LeadTrusteeAddressFormPageLandlordRegistration::class)
+            assertNull(leadTrusteeLookupAddressPage.form.postcodeInput.locator.getAttribute("autocomplete"))
+            assertNull(leadTrusteeLookupAddressPage.form.houseNameOrNumberInput.locator.getAttribute("autocomplete"))
         }
     }
 
@@ -571,7 +605,7 @@ class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmut
             assertThat(orgIsRegisteredCharityPage.page.locator("h1")).containsText("Is your organisation a registered charity?")
             assertThat(orgIsRegisteredCharityPage.page.locator("#charity-hint"))
                 .containsText(
-                    "This includes Charity of Commission of England and Wales, " +
+                    "This includes the Charity Commission of England and Wales, " +
                         "Charity Commission of Northern Ireland and Scottish Charity Regulator",
                 )
             assertThat(orgIsRegisteredCharityPage.page.locator("label[for='charity']")).containsText("Yes")
@@ -793,6 +827,44 @@ class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmut
     }
 
     @Nested
+    inner class GovBodyMemberAddressInUkStep {
+        @Test
+        fun `the governing body member address in UK page renders the heading`() {
+            val addressInUkPage = navigator.skipToOrgLandlordRegistrationGovBodyMemberAddressInUkPage()
+
+            assertThat(addressInUkPage.form.fieldsetHeading).containsText("Do they have a contact address in the UK?")
+        }
+
+        @Test
+        fun `submitting without an answer returns the missing answer error`() {
+            val addressInUkPage = navigator.skipToOrgLandlordRegistrationGovBodyMemberAddressInUkPage()
+
+            addressInUkPage.form.submit()
+
+            assertThat(addressInUkPage.form.getErrorMessage()).containsText("Select if their contact address is in the UK")
+        }
+
+        @Test
+        fun `selecting yes advances to the governing body member lookup address page`(page: Page) {
+            val addressInUkPage = navigator.skipToOrgLandlordRegistrationGovBodyMemberAddressInUkPage()
+
+            addressInUkPage.submitYes()
+
+            assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class)
+        }
+
+        @Test
+        fun `selecting no advances to the governing body member non-UK address page`(page: Page) {
+            val addressInUkPage = navigator.skipToOrgLandlordRegistrationGovBodyMemberAddressInUkPage()
+
+            addressInUkPage.submitNo()
+
+            val nonUkAddressPage = assertPageIs(page, OrgGovBodyMemberNonUkAddressFormPageLandlordRegistration::class)
+            assertThat(nonUkAddressPage.heading).containsText("What is their contact address?")
+        }
+    }
+
+    @Nested
     inner class GovBodyMemberLookupAddressStep {
         @Test
         fun `the governing body member lookup address page renders the correct heading`() {
@@ -808,7 +880,7 @@ class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmut
         fun `the governing body member select address page renders the correct heading`() {
             val selectAddressPage = navigator.skipToOrgLandlordRegistrationGovBodyMemberSelectAddressPage()
 
-            assertThat(selectAddressPage.heading).containsText("Select their address")
+            assertThat(selectAddressPage.heading).containsText("Select their contact address")
         }
     }
 
@@ -841,14 +913,14 @@ class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmut
         fun `submitting a valid date of birth advances to the governing body member address step`(page: Page) {
             val govBodyMemberDobPage = navigator.skipToOrgLandlordRegistrationGovBodyMemberDobPage()
             govBodyMemberDobPage.submitDate("15", "6", "1980")
-            assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class)
+            assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class)
         }
 
         @Test
         fun `submitting a valid date of birth with leading zeros advances to the governing body member address step`(page: Page) {
             val govBodyMemberDobPage = navigator.skipToOrgLandlordRegistrationGovBodyMemberDobPage()
             govBodyMemberDobPage.submitDate("05", "06", "1980")
-            assertPageIs(page, OrgGovBodyMemberLookupAddressFormPageLandlordRegistration::class)
+            assertPageIs(page, OrgGovBodyMemberAddressInUkFormPageLandlordRegistration::class)
         }
     }
 
@@ -907,12 +979,11 @@ class OrganisationLandlordRegistrationSinglePageTests : IntegrationTestWithImmut
             val checkAnswersPage = navigator.skipToOrgLandlordRegistrationCheckAnswersPage()
 
             assertThat(checkAnswersPage.sectionHeader).containsText("Register as a landlord")
-            assertThat(checkAnswersPage.yourDetailsCard.title).hasText("Your details")
-            assertThat(checkAnswersPage.yourDetailsCard).containsText("email@test.com")
-            assertThat(checkAnswersPage.yourDetailsCard).containsText("01234567890")
-            assertThat(checkAnswersPage.leadTrusteeCard.title).hasText("Lead trustee")
-            assertThat(checkAnswersPage.governingBodyMemberCard.title).hasText("1. Director")
-            assertThat(checkAnswersPage.mainContactCard.title).hasText("Main contact")
+            assertThat(checkAnswersPage.yourDetails.emailRow.value).containsText("email@test.com")
+            assertThat(checkAnswersPage.yourDetails.phoneNumberRow.value).containsText("01234567890")
+            assertThat(checkAnswersPage.leadTrusteeCard.title).hasText("Lead Trustee")
+            assertThat(checkAnswersPage.governingBodyMemberCard.title).hasText("Test Member")
+            assertThat(checkAnswersPage.mainContactCard.title).hasText("Jane Doe")
         }
 
         @Test

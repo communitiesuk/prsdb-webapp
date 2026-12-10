@@ -7,6 +7,8 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
@@ -23,6 +25,8 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.propertyC
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.propertyComplianceViewModels.GasSafetyViewModelFactory
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.propertyComplianceViewModels.PropertyComplianceViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.propertyComplianceViewModels.PropertyComplianceViewModelFactory
+import uk.gov.communities.prsdb.webapp.services.EpcCertificateUrlProvider
+import uk.gov.communities.prsdb.webapp.services.PageViewAuditService
 import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
@@ -46,6 +50,9 @@ class LettingAgentPropertyDetailsControllerTests(
 
     @MockitoBean
     private lateinit var propertyComplianceViewModelFactory: PropertyComplianceViewModelFactory
+
+    @MockitoBean
+    private lateinit var pageViewAuditService: PageViewAuditService
 
     // TODO: PDJB-1926: Remove featureFlagManager
     @MockitoBean
@@ -91,6 +98,7 @@ class LettingAgentPropertyDetailsControllerTests(
             GasSafetyViewModelFactory(mock(), messageSource, mockFeatureFlagManager),
             ElectricalSafetyViewModelFactory(mock(), messageSource),
             EpcViewModelFactory(messageSource),
+            EpcCertificateUrlProvider("https://example.com/energy-certificate"),
         ).create(
             propertyCompliance = propertyCompliance,
             complianceStatus = createComplianceStatus(propertyCompliance),
@@ -149,5 +157,66 @@ class LettingAgentPropertyDetailsControllerTests(
         assertThrows<ServletException> {
             mvc.get(LettingAgentPropertyDetailsController.getLettingAgentPropertyDetailsPath(token))
         }
+    }
+
+    @Test
+    fun `getLettingAgentPropertyDetails records a letting agent view of the property`() {
+        val token = UUID.randomUUID()
+        val propertyOwnership = createOccupiedPropertyOwnership()
+        val lettingAgentAccess = MockLettingAgentData.createLettingAgentAccess(token = token, propertyOwnership = propertyOwnership)
+
+        whenever(lettingAgentAccessService.getInvitationByTokenOrNull(eq(token))).thenReturn(lettingAgentAccess)
+        whenever(propertyOwnershipService.getPropertyOwnership(eq(propertyOwnership.id))).thenReturn(propertyOwnership)
+        whenever(propertyOwnershipService.hasLettingAgent(any())).thenReturn(true)
+        val propertyCompliance = PropertyComplianceBuilder.createWithInDateCerts()
+        val complianceStatus = createComplianceStatus(propertyCompliance)
+        whenever(propertyComplianceService.getComplianceForPropertyOrNull(eq(propertyOwnership.id)))
+            .thenReturn(propertyCompliance)
+        whenever(propertyComplianceService.getComplianceStatus(eq(propertyCompliance)))
+            .thenReturn(complianceStatus)
+        val complianceViewModel = createComplianceViewModel()
+        whenever(propertyComplianceViewModelFactory.create(any(), any(), any(), any(), anyOrNull()))
+            .thenReturn(complianceViewModel)
+
+        mvc.get(LettingAgentPropertyDetailsController.getLettingAgentPropertyDetailsPath(token)).andExpect {
+            status { isOk() }
+        }
+
+        verify(pageViewAuditService).recordLettingAgentView(propertyOwnership.id, lettingAgentAccess.id)
+    }
+
+    @Test
+    fun `getLettingAgentPropertyDetails does not record a view when the property does not have a letting agent`() {
+        val token = UUID.randomUUID()
+        val propertyOwnership = createUnoccupiedPropertyOwnership()
+
+        whenever(lettingAgentAccessService.getInvitationByTokenOrNull(eq(token)))
+            .thenReturn(MockLettingAgentData.createLettingAgentAccess(token = token, propertyOwnership = propertyOwnership))
+        whenever(propertyOwnershipService.getPropertyOwnership(eq(propertyOwnership.id))).thenReturn(propertyOwnership)
+        whenever(propertyOwnershipService.hasLettingAgent(any())).thenReturn(false)
+
+        mvc.get(LettingAgentPropertyDetailsController.getLettingAgentPropertyDetailsPath(token)).andExpect {
+            status { isNotFound() }
+        }
+
+        verify(pageViewAuditService, never()).recordLettingAgentView(any(), any())
+    }
+
+    @Test
+    fun `getLettingAgentPropertyDetails does not record a view when the property has no compliance record`() {
+        val token = UUID.randomUUID()
+        val propertyOwnership = createOccupiedPropertyOwnership()
+
+        whenever(lettingAgentAccessService.getInvitationByTokenOrNull(eq(token)))
+            .thenReturn(MockLettingAgentData.createLettingAgentAccess(token = token, propertyOwnership = propertyOwnership))
+        whenever(propertyOwnershipService.getPropertyOwnership(eq(propertyOwnership.id))).thenReturn(propertyOwnership)
+        whenever(propertyOwnershipService.hasLettingAgent(any())).thenReturn(true)
+        whenever(propertyComplianceService.getComplianceForPropertyOrNull(any())).thenReturn(null)
+
+        assertThrows<ServletException> {
+            mvc.get(LettingAgentPropertyDetailsController.getLettingAgentPropertyDetailsPath(token))
+        }
+
+        verify(pageViewAuditService, never()).recordLettingAgentView(any(), any())
     }
 }

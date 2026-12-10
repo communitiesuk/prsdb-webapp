@@ -21,6 +21,7 @@ import org.springframework.test.web.client.ResponseCreator
 import org.springframework.test.web.client.match.MockRestRequestMatchers.content
 import org.springframework.test.web.client.match.MockRestRequestMatchers.header
 import org.springframework.test.web.client.match.MockRestRequestMatchers.method
+import org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam
 import org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo
 import org.springframework.test.web.client.response.DefaultResponseCreator
 import org.springframework.test.web.client.response.MockRestResponseCreators.withNoContent
@@ -31,6 +32,7 @@ import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientResponseException
 import uk.gov.communities.prsdb.webapp.exceptions.GovUkPayException
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatedPayment
@@ -39,6 +41,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymen
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentLinks
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentState
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPrefilledCardholderDetails
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPaySettlementSummary
 import java.io.IOException
 import java.time.Duration
@@ -115,6 +118,41 @@ class GovUkPayClientTests {
 
         // Act
         govUkPayClient.createPayment(createPaymentRequest())
+
+        // Assert
+        mockServer.verify()
+    }
+
+    @Test
+    fun `createPayment posts organisation user details without a billing address`() {
+        // Arrange
+        mockServer
+            .expect(requestTo("$BASE_URL/v1/payments"))
+            .andExpect(
+                content().json(
+                    """
+                    {
+                        "amount": $AMOUNT,
+                        "reference": "$REFERENCE",
+                        "description": "$DESCRIPTION",
+                        "return_url": "$RETURN_URL",
+                        "email": "$EMAIL",
+                        "prefilled_cardholder_details": {
+                            "cardholder_name": "Local Registrant"
+                        },
+                        "delayed_capture": true
+                    }
+                    """,
+                    JsonCompareMode.STRICT,
+                ),
+            ).andRespond(createdResponse())
+        val request =
+            createPaymentRequest(email = EMAIL).copy(
+                prefilledCardholderDetails = GovUkPayPrefilledCardholderDetails("Local Registrant", null),
+            )
+
+        // Act
+        govUkPayClient.createPayment(request)
 
         // Assert
         mockServer.verify()
@@ -561,6 +599,35 @@ class GovUkPayClientTests {
     }
 
     @Test
+    fun `createMotoPayment sends the payer's email when one is given`() {
+        // Arrange
+        motoMockServer
+            .expect(requestTo("$BASE_URL/v1/payments"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(
+                content().json(
+                    """
+                    {
+                        "amount": $AMOUNT,
+                        "reference": "$REFERENCE",
+                        "description": "$DESCRIPTION",
+                        "email": "$EMAIL",
+                        "authorisation_mode": "moto_api",
+                        "delayed_capture": true
+                    }
+                    """,
+                    JsonCompareMode.STRICT,
+                ),
+            ).andRespond(createdMotoResponse())
+
+        // Act
+        govUkPayClient.createMotoPayment(createMotoPaymentRequest(email = EMAIL))
+
+        // Assert
+        motoMockServer.verify()
+    }
+
+    @Test
     fun `createMotoPayment returns the created payment and its one-time token`() {
         // Arrange
         motoMockServer.expect(requestTo("$BASE_URL/v1/payments")).andRespond(createdMotoResponse())
@@ -679,6 +746,56 @@ class GovUkPayClientTests {
         motoMockServer.verify()
     }
 
+    @Test
+    fun `countPayments searches payments by state, card brand and created date range and returns the total`() {
+        // Arrange
+        mockServer
+            .expect(requestTo(startsWith("$BASE_URL/v1/payments?")))
+            .andExpect(method(HttpMethod.GET))
+            .andExpect(queryParam("state", "success"))
+            .andExpect(queryParam("card_brand", "master-card"))
+            .andExpect(queryParam("from_date", "2025-01-01T00:00:00Z"))
+            .andExpect(queryParam("to_date", "2025-02-01T00:00:00Z"))
+            .andExpect(queryParam("display_size", "1"))
+            .andRespond(withSuccess("""{ "total": 42, "count": 1, "page": 1, "results": [] }""", MediaType.APPLICATION_JSON))
+
+        // Act
+        val total =
+            govUkPayClient.countPayments(
+                GovUkPayPaymentStatus.SUCCESS,
+                GovUkPayCardBrand.MASTER_CARD,
+                from = Instant.parse("2025-01-01T00:00:00.123Z"),
+                to = Instant.parse("2025-02-01T00:00:00Z"),
+            )
+
+        // Assert
+        assertEquals(42, total)
+        mockServer.verify()
+    }
+
+    @Test
+    fun `countPayments searches through the MOTO account client when given the MOTO account`() {
+        // Arrange
+        motoMockServer
+            .expect(requestTo(startsWith("$BASE_URL/v1/payments?")))
+            .andRespond(withSuccess("""{ "total": 3 }""", MediaType.APPLICATION_JSON))
+
+        // Act
+        val total =
+            govUkPayClient.countPayments(
+                GovUkPayPaymentStatus.SUCCESS,
+                GovUkPayCardBrand.VISA,
+                Instant.parse("2025-01-01T00:00:00Z"),
+                Instant.parse("2025-02-01T00:00:00Z"),
+                GovUkPayAccount.MOTO,
+            )
+
+        // Assert
+        assertEquals(3, total)
+        motoMockServer.verify()
+        mockServer.verify()
+    }
+
     private fun createPaymentRequest(email: String? = null) =
         GovUkPayCreatePaymentRequest(
             amount = AMOUNT,
@@ -731,8 +848,8 @@ class GovUkPayClientTests {
             """
     }
 
-    private fun createMotoPaymentRequest() =
-        GovUkPayCreateMotoPaymentRequest(amount = AMOUNT, reference = REFERENCE, description = DESCRIPTION)
+    private fun createMotoPaymentRequest(email: String? = null) =
+        GovUkPayCreateMotoPaymentRequest(amount = AMOUNT, reference = REFERENCE, description = DESCRIPTION, email = email)
 
     private fun createdMotoResponse(authUrlPostParams: String? = """{ "one_time_token": "$ONE_TIME_TOKEN" }"""): DefaultResponseCreator {
         val authUrlPostLink =

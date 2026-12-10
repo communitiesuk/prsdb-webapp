@@ -270,11 +270,23 @@ class PropertyStateSessionBuilder(
             .withFreeholderContactType(FreeholderContactType.EMAIL)
             .apply { if (existingFreeholders != null) withFreeholders(existingFreeholders) }
 
-        fun beforePropertyRegistrationFreeholderLookupAddress(
+        fun beforePropertyRegistrationFreeholderAddressInUk(
             jointFreeholders: Boolean = true,
             freeholderName: String = "Test Freeholder",
         ) = beforePropertyRegistrationFreeholderContactType(jointFreeholders, freeholderName)
             .withFreeholderContactType(FreeholderContactType.POSTAL_ADDRESS)
+
+        fun beforePropertyRegistrationFreeholderLookupAddress(
+            jointFreeholders: Boolean = true,
+            freeholderName: String = "Test Freeholder",
+        ) = beforePropertyRegistrationFreeholderAddressInUk(jointFreeholders, freeholderName)
+            .withFreeholderAddressInUk()
+
+        fun beforePropertyRegistrationFreeholderNonUkAddress(
+            jointFreeholders: Boolean = true,
+            freeholderName: String = "Test Freeholder",
+        ) = beforePropertyRegistrationFreeholderAddressInUk(jointFreeholders, freeholderName)
+            .withFreeholderAddressInUk(addressInUk = false)
 
         fun beforePropertyRegistrationFreeholderSelectAddress(
             jointFreeholders: Boolean = true,
@@ -332,9 +344,17 @@ class PropertyStateSessionBuilder(
                 .withSuperiorLandlordContactType(SuperiorLandlordContactType.EMAIL)
                 .apply { if (existingSuperiorLandlords != null) withSuperiorLandlords(existingSuperiorLandlords) }
 
-        fun beforePropertyRegistrationSuperiorLandlordLookupAddress() =
+        fun beforePropertyRegistrationSuperiorLandlordAddressInUk() =
             beforePropertyRegistrationSuperiorLandlordContactType()
                 .withSuperiorLandlordContactType(SuperiorLandlordContactType.POSTAL_ADDRESS)
+
+        fun beforePropertyRegistrationSuperiorLandlordLookupAddress() =
+            beforePropertyRegistrationSuperiorLandlordAddressInUk()
+                .withSuperiorLandlordAddressInUk()
+
+        fun beforePropertyRegistrationSuperiorLandlordNonUkAddress() =
+            beforePropertyRegistrationSuperiorLandlordAddressInUk()
+                .withSuperiorLandlordAddressInUk(false)
 
         fun beforePropertyRegistrationSuperiorLandlordSelectAddress() =
             beforePropertyRegistrationSuperiorLandlordLookupAddress()
@@ -369,6 +389,8 @@ class PropertyStateSessionBuilder(
         fun beforePropertyRegistrationHasGasCert() = beforePropertyRegistrationHasGasSupply().withGasSupply()
 
         fun beforePropertyRegistrationGasCertIssueDate() = beforePropertyRegistrationHasGasCert().withGasCertificate()
+
+        fun beforePropertyRegistrationUploadGasCert() = beforePropertyRegistrationGasCertIssueDate().withGasCertIssueDate()
 
         fun beforePropertyRegistrationCheckGasSafetyAnswersNoGasSupply() = beforePropertyRegistrationHasGasSupply().withNoGasSupply()
 
@@ -745,8 +767,6 @@ class PropertyStateSessionBuilder(
         fun beforePropertyRegistrationCheckAnswersEpcFoundByCertificateNumber() =
             beforePropertyRegistrationConfirmEpcDetailsRetrievedByCertificateNumber()
                 .withAcceptedEpcFoundByCertificateNumber()
-
-        fun beforePropertyRegistrationDeclaration() = beforePropertyRegistrationCheckAnswers().withCheckedAnswers()
 
         fun beforeTenancyDetailsHouseholds() = beforeTenancyDetails().withHouseholds()
 

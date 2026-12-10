@@ -6,21 +6,23 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdateLandlordDateOfBirthCont
 import uk.gov.communities.prsdb.webapp.controllers.UpdateLandlordEmailController.Companion.UPDATE_EMAIL_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.UpdateLandlordNameController.Companion.UPDATE_NAME_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.UpdateLandlordPhoneNumberController.Companion.UPDATE_PHONE_NUMBER_ROUTE
+import uk.gov.communities.prsdb.webapp.controllers.UpdateSystemOperatorLandlordNotesController
 import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
-import uk.gov.communities.prsdb.webapp.helpers.converters.MessageKeyConverter
 import uk.gov.communities.prsdb.webapp.helpers.extensions.addRow
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.DateOfBirthStep
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.EmailStep
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.PhoneNumberStep
-import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.LookupAddressStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AddressInUkStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.NameStep
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 
 class LandlordViewModel(
     private val landlord: IndividualLandlord,
     private val withChangeLinks: Boolean = true,
+    private val withSystemOperatorNotes: Boolean = false,
 ) {
+    // TODO PDJB-2309: remove this and the non-England/Wales branch below once the country of residence columns are dropped
     private val isEnglandOrWalesResident = landlord.isEnglandOrWalesResident()
 
     private val changeLinkMessageKey = "forms.links.change"
@@ -61,14 +63,8 @@ class LandlordViewModel(
                     withActionLink = withChangeLinks,
                 )
                 addRow(
-                    "landlordDetails.personalDetails.oneLoginVerified",
-                    MessageKeyConverter.convert(landlord.isVerified),
-                    null,
-                    withActionLink = withChangeLinks,
-                )
-                addRow(
                     "landlordDetails.personalDetails.emailAddress",
-                    landlord.email,
+                    landlord.email ?: "commonText.notProvided",
                     changeLinkMessageKey,
                     "$UPDATE_EMAIL_ROUTE/${EmailStep.ROUTE_SEGMENT}",
                     withActionLink = withChangeLinks,
@@ -80,12 +76,14 @@ class LandlordViewModel(
                     "$UPDATE_PHONE_NUMBER_ROUTE/${PhoneNumberStep.ROUTE_SEGMENT}",
                     withActionLink = withChangeLinks,
                 )
+
+                // TODO PDJB-2309: remove else branch individual_country_of_residence and individual_non_england_or_wales_address are dropped
                 if (isEnglandOrWalesResident) {
                     addRow(
                         "landlordDetails.personalDetails.homeAddress",
                         landlord.address.toMultiLineAddress().split("\n"),
                         changeLinkMessageKey,
-                        "$UPDATE_ADDRESS_ROUTE/${LookupAddressStep.ROUTE_SEGMENT}",
+                        "$UPDATE_ADDRESS_ROUTE/${AddressInUkStep.ROUTE_SEGMENT}",
                         withActionLink = withChangeLinks,
                     )
                 } else {
@@ -112,6 +110,12 @@ class LandlordViewModel(
                         // TODO: PRSD-688 "$UPDATE_ROUTE/contact-address",
                         null,
                         withActionLink = withChangeLinks,
+                    )
+                }
+                if (withSystemOperatorNotes) {
+                    addSystemOperatorNotesRow(
+                        notes = landlord.systemOperatorNotes,
+                        changeLink = UpdateSystemOperatorLandlordNotesController.getUpdateNotesStepPath(landlord.id),
                     )
                 }
             }.toList()

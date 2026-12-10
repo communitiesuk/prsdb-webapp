@@ -1,12 +1,20 @@
 <!DOCTYPE html>
-<html th:replace="~{fragments/layout :: layout(#{signOut.header}, ~{::main/content()},false, ${backUrl}, null)}">
+<html th:replace="~{fragments/layout :: layout(#{signOut.heading}, ~{::main/content()}, false, null, null)}">
 <main>
     <div th:replace="~{fragments/layouts/twoThirdsLayout :: twoThirdsLayout(~{::#page-content})}">
         <div id="page-content">
-            <section>
-                <h1 class="govuk-heading-l" th:text="#{signOut.header}">signOut.header</h1>
-                <button th:replace="~{fragments/buttons/primaryButtonLink :: primaryButtonLink(${buttonUrl}, #{signOut.buttonText})}"></button>
-            </section>
+            <h1 class="govuk-heading-l" th:text="#{signOut.heading}">signOut.heading</h1>
+            <p class="govuk-body">
+                <span th:remove="tag" th:text="#{signOut.closeWindow.beforeLink}">signOut.closeWindow.beforeLink</span>
+                <a class="govuk-link" th:href="${govUkHomepageUrl}"
+                   th:text="#{signOut.closeWindow.link}">signOut.closeWindow.link</a><span
+                    th:remove="tag" th:text="#{signOut.closeWindow.afterLink}">signOut.closeWindow.afterLink</span>
+            </p>
+            <h2 class="govuk-heading-m" th:text="#{signOut.signBackIn.heading}">signOut.signBackIn.heading</h2>
+            <p class="govuk-body">
+                <a class="govuk-link" th:href="@{${signInUrl}}"
+                   th:text="#{signOut.signBackIn.link}">signOut.signBackIn.link</a>
+            </p>
         </div>
     </div>
 </main>

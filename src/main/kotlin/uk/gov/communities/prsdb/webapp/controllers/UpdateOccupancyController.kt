@@ -11,6 +11,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfLandlor
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_DETAILS_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOccupancyController.Companion.UPDATE_OCCUPANCY_ROUTE
 import uk.gov.communities.prsdb.webapp.journeys.FormData
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStepDispatcher
@@ -20,7 +21,7 @@ import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import java.security.Principal
 
 @PrsdbController
-@RequestMapping(UPDATE_OCCUPANCY_ROUTE)
+@RequestMapping(UPDATE_OCCUPANCY_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$UPDATE_OCCUPANCY_ROUTE")
 @AllowIfLandlord
 class UpdateOccupancyController(
     private val journeyFactory: UpdateOccupancyJourneyFactory,
@@ -32,7 +33,7 @@ class UpdateOccupancyController(
         @PathVariable propertyOwnershipId: Long,
         @PathVariable stepPath: String,
     ): ModelAndView {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
         return dispatchJourneyStep(stepPath, propertyOwnershipId, principal) { getStepModelAndView() }
     }
 
@@ -44,7 +45,7 @@ class UpdateOccupancyController(
         @PathVariable stepPath: String,
         @RequestParam formData: FormData,
     ): ModelAndView {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
         return dispatchJourneyStep(stepPath, propertyOwnershipId, principal) { postStepModelAndView(formData) }
     }
 

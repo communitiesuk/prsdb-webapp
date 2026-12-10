@@ -105,6 +105,32 @@ class OrganisationalLandlordUserServiceTests {
     }
 
     @Test
+    fun `getOrganisationalLandlordUserInOrganisationByBaseUserId returns the user's membership of the organisation`() {
+        whenever(mockOrganisationLandlord.id).thenReturn(1L)
+        whenever(mockOtherOrganisationLandlord.id).thenReturn(2L)
+        val otherMembership = MockLandlordData.createOrganisationalLandlordUser(organisationalLandlord = mockOtherOrganisationLandlord)
+        val membership = MockLandlordData.createOrganisationalLandlordUser(organisationalLandlord = mockOrganisationLandlord)
+        whenever(mockOrganisationalLandlordUserRepository.findByBaseUser_Id("base-user-id"))
+            .thenReturn(listOf(otherMembership, membership))
+
+        assertEquals(
+            membership,
+            organisationalLandlordUserService.getOrganisationalLandlordUserInOrganisationByBaseUserId(1L, "base-user-id"),
+        )
+    }
+
+    @Test
+    fun `getOrganisationalLandlordUserInOrganisationByBaseUserId throws when the user is not in the organisation`() {
+        whenever(mockOtherOrganisationLandlord.id).thenReturn(2L)
+        val otherMembership = MockLandlordData.createOrganisationalLandlordUser(organisationalLandlord = mockOtherOrganisationLandlord)
+        whenever(mockOrganisationalLandlordUserRepository.findByBaseUser_Id("base-user-id")).thenReturn(listOf(otherMembership))
+
+        assertFailsWith<PrsdbWebException> {
+            organisationalLandlordUserService.getOrganisationalLandlordUserInOrganisationByBaseUserId(1L, "base-user-id")
+        }
+    }
+
+    @Test
     fun `updateRole loads the user, sets the new role and saves`() {
         val user = MockLandlordData.createOrganisationalLandlordUser(role = OrganisationalLandlordUserRole.EDITOR)
         whenever(mockOrganisationalLandlordUserRepository.findById(5)).thenReturn(Optional.of(user))

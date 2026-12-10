@@ -4,7 +4,6 @@ import io.gatling.javaapi.core.ChainBuilder
 import io.gatling.javaapi.core.CoreDsl.css
 import io.gatling.javaapi.core.CoreDsl.exec
 import io.gatling.javaapi.http.HttpDsl.header
-import io.gatling.javaapi.http.HttpDsl.headerRegex
 import io.gatling.javaapi.http.HttpDsl.http
 import io.gatling.javaapi.http.HttpDsl.status
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController
@@ -22,8 +21,8 @@ object IndividualLandlordRegistrationJourney {
     const val PHONE_SUBMIT_REQUEST = "Registration: submit phone"
     const val LANDLORD_TYPE_FORM_REQUEST = "Registration: landlord type form"
     const val LANDLORD_TYPE_SUBMIT_REQUEST = "Registration: submit landlord type"
-    const val COUNTRY_FORM_REQUEST = "Registration: country form"
-    const val COUNTRY_SUBMIT_REQUEST = "Registration: submit country"
+    const val ADDRESS_IN_UK_FORM_REQUEST = "Registration: address in UK form"
+    const val ADDRESS_IN_UK_SUBMIT_REQUEST = "Registration: submit address in UK"
     const val ADDRESS_LOOKUP_FORM_REQUEST = "Registration: address lookup form"
     const val ADDRESS_LOOKUP_SUBMIT_REQUEST = "Registration: submit address lookup"
     const val ADDRESS_SELECTION_FORM_REQUEST = "Registration: address selection form"
@@ -63,8 +62,8 @@ object IndividualLandlordRegistrationJourney {
                     PHONE_SUBMIT_REQUEST,
                     LANDLORD_TYPE_FORM_REQUEST,
                     LANDLORD_TYPE_SUBMIT_REQUEST,
-                    COUNTRY_FORM_REQUEST,
-                    COUNTRY_SUBMIT_REQUEST,
+                    ADDRESS_IN_UK_FORM_REQUEST,
+                    ADDRESS_IN_UK_SUBMIT_REQUEST,
                 ) + addressSteps +
                 listOf(
                     CHECK_ANSWERS_FORM_REQUEST,
@@ -157,17 +156,17 @@ object IndividualLandlordRegistrationJourney {
                     formPage(
                         config,
                         requestNamePrefix,
-                        COUNTRY_FORM_REQUEST,
+                        ADDRESS_IN_UK_FORM_REQUEST,
                         "registrationNextUrl",
-                        "livesInEnglandOrWales",
+                        "addressInUk",
                     ),
                 )
                 .exec(
                     submitForm(
                         config,
                         requestNamePrefix,
-                        COUNTRY_SUBMIT_REQUEST,
-                        mapOf("livesInEnglandOrWales" to "true"),
+                        ADDRESS_IN_UK_SUBMIT_REQUEST,
+                        mapOf("addressInUk" to "true"),
                     ),
                 )
                 .exec(formPage(config, requestNamePrefix, ADDRESS_LOOKUP_FORM_REQUEST, "registrationNextUrl", "postcode"))
@@ -274,10 +273,9 @@ object IndividualLandlordRegistrationJourney {
             http("$requestNamePrefix$START_REQUEST")
                 .get(RegisterLandlordController.LANDLORD_REGISTRATION_START_PAGE_ROUTE)
                 .disableFollowRedirect()
-                .check(status().`is`(200))
-                .check(headerRegex("Content-Type", "^text/html(?:;.*)?$"))
+                .check(status().`is`(302))
                 .check(
-                    css("a.govuk-button", "href")
+                    header("Location")
                         .transform { HttpDestination.resolve(it, config.baseUrl) }
                         .saveAs("registrationPrivacyUrl"),
                 ),

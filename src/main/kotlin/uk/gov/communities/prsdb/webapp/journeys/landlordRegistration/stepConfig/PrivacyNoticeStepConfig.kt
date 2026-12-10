@@ -1,7 +1,7 @@
 package uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
-import uk.gov.communities.prsdb.webapp.controllers.LandlordPrivacyNoticeController.Companion.LANDLORD_PRIVACY_NOTICE_ROUTE
+import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PRIVACY_NOTICE_URL
 import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.JourneyState
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep.RequestableStep
@@ -16,7 +16,7 @@ class PrivacyNoticeStepConfig : AbstractRequestableStepConfig<Complete, Landlord
     override fun getStepSpecificContent(state: JourneyState) =
         mapOf(
             "submitButtonText" to "forms.buttons.continue",
-            "landlordPrivacyNoticeUrl" to LANDLORD_PRIVACY_NOTICE_ROUTE,
+            "landlordPrivacyNoticeUrl" to LANDLORD_PRIVACY_NOTICE_URL,
             "options" to
                 listOf(
                     CheckboxButtonViewModel(

@@ -5,6 +5,7 @@ import org.springframework.context.MessageSource
 import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.ui.Model
 import org.springframework.validation.BindingResult
+import org.springframework.validation.Validator
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PostMapping
@@ -13,17 +14,24 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbControlle
 import uk.gov.communities.prsdb.webapp.constants.METRICS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.helpers.MetricsDurationHelper
+import uk.gov.communities.prsdb.webapp.helpers.converters.MessageKeyConverter
+import uk.gov.communities.prsdb.webapp.helpers.extensions.MessageSourceExtensions.Companion.getMessageForKey
+import uk.gov.communities.prsdb.webapp.helpers.extensions.replaceBindingFailuresWithValidationErrors
 import uk.gov.communities.prsdb.webapp.models.dataModels.CloudWatchMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.CostMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.JourneyCompletionRatesDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.MetricsDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.ReportingPeriod
+import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.MetricsDateRangeFormModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import uk.gov.communities.prsdb.webapp.services.CloudWatchMetricsService
 import uk.gov.communities.prsdb.webapp.services.CostExplorerMetricsService
 import uk.gov.communities.prsdb.webapp.services.MetricsService
+import uk.gov.communities.prsdb.webapp.services.PaymentMetricsService
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService
+import uk.gov.communities.prsdb.webapp.services.UptimeMetricsService
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
@@ -38,7 +46,10 @@ class MetricsController(
     private val plausibleMetricsService: PlausibleMetricsService,
     private val cloudWatchMetricsService: CloudWatchMetricsService,
     private val costExplorerMetricsService: CostExplorerMetricsService,
+    private val paymentMetricsService: PaymentMetricsService,
+    private val uptimeMetricsService: UptimeMetricsService,
     private val messageSource: MessageSource,
+    private val validator: Validator,
 ) {
     @GetMapping
     fun getMetrics(model: Model): String {
@@ -53,6 +64,12 @@ class MetricsController(
         bindingResult: BindingResult,
         model: Model,
     ): String {
+        if (bindingResult.hasErrors()) {
+            model.addAttribute(
+                BindingResult.MODEL_KEY_PREFIX + "formModel",
+                bindingResult.replaceBindingFailuresWithValidationErrors(validator),
+            )
+        }
         val metricRows =
             getReportingPeriodOrNull(bindingResult, formModel)
                 ?.let { period ->
@@ -61,8 +78,11 @@ class MetricsController(
                         metricsService.getMetrics(period),
                         plausibleMetricsService.getCompletionRates(period),
                         cloudWatchMetricsService.getMetrics(period),
+                        uptimeMetricsService.getUptimePercentage(period),
                         totalTransactions,
                         costExplorerMetricsService.getMetrics(period, totalTransactions),
+                        paymentMetricsService.getMetrics(period),
+                        paymentMetricsService.getSuccessfulPaymentCountsByCardBrand(period),
                     )
                 }
                 ?: emptyList()
@@ -84,14 +104,22 @@ class MetricsController(
         metrics: MetricsDataModel,
         completionRates: JourneyCompletionRatesDataModel,
         cloudWatch: CloudWatchMetricsDataModel,
+        uptimePercentage: BigDecimal?,
         totalTransactions: Long,
         costMetrics: CostMetricsDataModel,
+        paymentMetrics: PaymentMetricsDataModel,
+        successfulPaymentCountsByCardBrand: Map<GovUkPayCardBrand, Long>?,
     ): List<SummaryListRowViewModel> =
         listOf(
             countRow("metrics.rows.landlordRegistrations", metrics.numberOfLandlordRegistrations),
             countRow("metrics.rows.verifiedLandlords", metrics.numberOfVerifiedLandlords),
             countRow("metrics.rows.properties", metrics.numberOfProperties),
+            countRow("metrics.rows.propertiesWithMultipleLandlords", metrics.numberOfPropertiesWithMultipleLandlords),
+            countRow("metrics.rows.propertiesWithOrganisationalLandlord", metrics.numberOfPropertiesWithOrganisationalLandlord),
             countRow("metrics.rows.landlordsWithProperty", metrics.numberOfLandlordsWithAProperty),
+            countRow("metrics.rows.landlordsWithOneProperty", metrics.numberOfLandlordsWithOneProperty),
+            countRow("metrics.rows.landlordsWithTwoToNineProperties", metrics.numberOfLandlordsWithTwoToNineProperties),
+            countRow("metrics.rows.landlordsWithTenOrMoreProperties", metrics.numberOfLandlordsWithTenOrMoreProperties),
             durationRow("metrics.rows.medianTimeToFirstProperty", metrics.medianTimeToFirstProperty),
             durationRow("metrics.rows.p90TimeToFirstProperty", metrics.p90TimeToFirstProperty),
             durationRow("metrics.rows.p95TimeToFirstProperty", metrics.p95TimeToFirstProperty),
@@ -101,6 +129,7 @@ class MetricsController(
                 "metrics.rows.localCouncilUserRegistrationCompletionRate",
                 completionRates.localCouncilUserRegistration,
             ),
+            uptimeRow("metrics.rows.uptime", uptimePercentage),
             percentRow("metrics.rows.peakMemoryUtilisation", cloudWatch.peakMemoryUtilisation),
             percentRow("metrics.rows.averageMemoryUtilisation", cloudWatch.averageMemoryUtilisation),
             percentRow("metrics.rows.peakCpuUtilisation", cloudWatch.peakCpuUtilisation),
@@ -110,7 +139,18 @@ class MetricsController(
             countRow("metrics.rows.totalTransactions", totalTransactions),
             costRow("metrics.rows.totalAwsCost", costMetrics.totalCost, costMetrics),
             costRow("metrics.rows.costPerTransaction", costMetrics.costPerTransaction, costMetrics),
-        )
+            countRow("metrics.rows.successfulPayments", paymentMetrics.numberOfSuccessfulPayments),
+            countRow("metrics.rows.failedPayments", paymentMetrics.numberOfFailedPayments),
+            amountInPenceRow("metrics.rows.totalSuccessfulPaymentValue", paymentMetrics.totalSuccessfulPaymentAmountInPence),
+            amountInPenceRow("metrics.rows.averageSuccessfulPaymentValue", paymentMetrics.averageSuccessfulPaymentAmountInPence),
+        ) +
+            GovUkPayCardBrand.entries.map { cardBrand ->
+                countRow(
+                    "metrics.rows.successfulPaymentsByCardType",
+                    successfulPaymentCountsByCardBrand?.get(cardBrand),
+                    headingParam = messageSource.getMessageForKey(MessageKeyConverter.convert(cardBrand)),
+                )
+            }
 
     private fun percentRow(
         headingKey: String,
@@ -121,6 +161,15 @@ class MetricsController(
             fieldValue = value?.let { String.format(Locale.UK, "%.2f%%", it) } ?: "metrics.saveAndReturn.noData",
         )
 
+    private fun uptimeRow(
+        headingKey: String,
+        percentage: BigDecimal?,
+    ): SummaryListRowViewModel =
+        SummaryListRowViewModel(
+            fieldHeading = headingKey,
+            fieldValue = percentage?.let { "${it.toPlainString()}%" } ?: "metrics.saveAndReturn.noData",
+        )
+
     private fun numberRow(
         headingKey: String,
         value: Double?,
@@ -129,11 +178,13 @@ class MetricsController(
             fieldHeading = headingKey,
             fieldValue =
                 value?.let {
-                    NumberFormat.getNumberInstance(Locale.UK).apply {
-                        isGroupingUsed = true
-                        minimumFractionDigits = 2
-                        maximumFractionDigits = 2
-                    }.format(it)
+                    NumberFormat
+                        .getNumberInstance(Locale.UK)
+                        .apply {
+                            isGroupingUsed = true
+                            minimumFractionDigits = 2
+                            maximumFractionDigits = 2
+                        }.format(it)
                 } ?: "metrics.saveAndReturn.noData",
         )
 
@@ -148,11 +199,13 @@ class MetricsController(
 
     private fun countRow(
         headingKey: String,
-        count: Long,
+        count: Long?,
+        headingParam: Any? = null,
     ): SummaryListRowViewModel =
         SummaryListRowViewModel(
             fieldHeading = headingKey,
-            fieldValue = NumberFormat.getIntegerInstance(Locale.UK).format(count),
+            fieldValue = count?.let { NumberFormat.getIntegerInstance(Locale.UK).format(it) } ?: "metrics.saveAndReturn.noData",
+            optionalFieldHeadingParam = headingParam,
         )
 
     private fun costRow(
@@ -184,6 +237,20 @@ class MetricsController(
             optionalFieldValueParam = if (costMetrics.isEstimated) formattedCost else null,
         )
     }
+
+    private fun amountInPenceRow(
+        headingKey: String,
+        amountInPence: Number?,
+    ): SummaryListRowViewModel =
+        SummaryListRowViewModel(
+            fieldHeading = headingKey,
+            fieldValue =
+                amountInPence?.let {
+                    NumberFormat
+                        .getCurrencyInstance(Locale.UK)
+                        .format(BigDecimal(it.toString()).movePointLeft(2).setScale(2, RoundingMode.HALF_UP))
+                } ?: "metrics.saveAndReturn.noData",
+        )
 
     private fun durationRow(
         headingKey: String,

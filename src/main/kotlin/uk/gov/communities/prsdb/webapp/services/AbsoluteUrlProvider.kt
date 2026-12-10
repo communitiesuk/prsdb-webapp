@@ -10,8 +10,8 @@ import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrRejectJointLandlordInvitationController
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrganisationalLandlordUserInvitationController
+import uk.gov.communities.prsdb.webapp.controllers.CrossSiteEntryController
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController
-import uk.gov.communities.prsdb.webapp.controllers.LandlordPrivacyNoticeController
 import uk.gov.communities.prsdb.webapp.controllers.LettingAgentPropertyDetailsController
 import uk.gov.communities.prsdb.webapp.controllers.LocalCouncilDashboardController
 import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController
@@ -39,22 +39,6 @@ class AbsoluteUrlProvider(
     }
 
     fun buildLandlordDashboardUri(): URI = uriFromMethodCall(on(LandlordController::class.java).index())
-
-    // TODO PDJB-2234: Use the final privacy notice URL for letters and emails, accessible without logging in.
-    fun buildLandlordPrivacyNoticeUri(): URI =
-        UriComponentsBuilder
-            .fromUriString(landlordBaseUrl)
-            .replacePath(LandlordPrivacyNoticeController.LANDLORD_PRIVACY_NOTICE_ROUTE)
-            .build()
-            .toUri()
-
-    // For printed letters only: without a scheme, this URL won't work as a link in emails, so use buildLandlordPrivacyNoticeUri there.
-    fun buildLandlordPrivacyNoticeLetterDisplayUrl(): String =
-        buildLandlordPrivacyNoticeUri()
-            .toString()
-            .removePrefix("https://")
-            .removePrefix("http://")
-            .removePrefix("www.")
 
     fun buildLocalCouncilDashboardUri(): URI = uriFromMethodCall(on(LocalCouncilDashboardController::class.java).index())
 
@@ -93,6 +77,27 @@ class AbsoluteUrlProvider(
             .queryParam(JourneyIdProvider.PARAMETER_NAME, journeyId)
             .queryParam(PaymentReferenceParameterService.PARAMETER_NAME, paymentReference)
             .build()
+            .toUri()
+
+    fun buildPropertyReactivationPaymentReturnUri(
+        propertyOwnershipId: Long,
+        journeyId: String,
+        paymentReference: String,
+    ): URI =
+        UriComponentsBuilder
+            .fromUriString(landlordBaseUrl)
+            .replacePath(
+                "${ReactivatePropertyController.getPropertyReactivationBasePath(propertyOwnershipId)}/${PaymentReturnStep.ROUTE_SEGMENT}",
+            ).queryParam(JourneyIdProvider.PARAMETER_NAME, journeyId)
+            .queryParam(PaymentReferenceParameterService.PARAMETER_NAME, paymentReference)
+            .build()
+            .toUri()
+
+    fun buildCrossSiteEntryUri(destination: URI): URI =
+        UriComponentsBuilder
+            .fromUri(destination)
+            .replacePath("${CrossSiteEntryController.CROSS_SITE_ENTRY_ROUTE}${destination.rawPath}")
+            .build(true)
             .toUri()
 
     fun buildComplianceInformationUri(propertyOwnershipId: Long): URI {

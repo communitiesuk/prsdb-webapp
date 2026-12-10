@@ -6,6 +6,8 @@ import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -15,6 +17,7 @@ import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.Import
+import org.springframework.security.core.context.SecurityContextImpl
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.get
@@ -25,11 +28,12 @@ import uk.gov.communities.prsdb.webapp.config.MessageSourceConfig
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL
-import uk.gov.communities.prsdb.webapp.constants.ORG_PROPERTY_REGISTRATION_SURVEY_URL
+import uk.gov.communities.prsdb.webapp.constants.JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS
 import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_NUMBER
 import uk.gov.communities.prsdb.webapp.constants.RESUME_PAGE_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
+import uk.gov.communities.prsdb.webapp.constants.ROLE_SYSTEM_OPERATOR
 import uk.gov.communities.prsdb.webapp.constants.TASK_LIST_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
@@ -41,13 +45,15 @@ import uk.gov.communities.prsdb.webapp.helpers.CertificateUploadHelper
 import uk.gov.communities.prsdb.webapp.helpers.CompleteByDateHelper
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.PropertyRegistrationJourneyFactory
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
-import uk.gov.communities.prsdb.webapp.models.viewModels.ProvideMissingDetailsViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PaymentSummaryViewModel
+import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationService
 import uk.gov.communities.prsdb.webapp.services.PaymentService
 import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.PropertyRegistrationConfirmationService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
+import uk.gov.communities.prsdb.webapp.testHelpers.ActingAsLandlordTestHelper.Companion.createOneLoginToken
+import uk.gov.communities.prsdb.webapp.testHelpers.ActingAsLandlordTestHelper.Companion.createSession
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createIndividualLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOrgLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPropertyOwnership
@@ -86,6 +92,9 @@ class RegisterPropertyControllerTests(
     @MockitoBean
     private lateinit var paymentService: PaymentService
 
+    @MockitoBean
+    private lateinit var jointLandlordInvitationService: JointLandlordInvitationService
+
     @Test
     fun `index returns a redirect for unauthenticated user`() {
         mvc.get(RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE).andExpect {
@@ -123,6 +132,23 @@ class RegisterPropertyControllerTests(
                 status { is3xxRedirection() }
                 redirectedUrl("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$TASK_LIST_PATH_SEGMENT?withBackUrl=3")
             }
+    }
+
+    @Test
+    fun `visiting the acting-as-landlord property registration route as a system operator redirects to the task list`() {
+        // Arrange
+        val session =
+            createSession(
+                SecurityContextImpl(createOneLoginToken("system-operator-user-id", ROLE_SYSTEM_OPERATOR)),
+                actingAsUserId = "landlord-user-id",
+            )
+        whenever(userRolesService.getLandlordRolesForSubjectId("landlord-user-id")).thenReturn(listOf(ROLE_INDIVIDUAL_LANDLORD))
+
+        // Act, Assert
+        mvc.get(RegisterPropertyController.ACTING_AS_LANDLORD_PROPERTY_REGISTRATION_ROUTE) { this.session = session }.andExpect {
+            status { is3xxRedirection() }
+            redirectedUrl("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$TASK_LIST_PATH_SEGMENT")
+        }
     }
 
     @Test
@@ -170,19 +196,28 @@ class RegisterPropertyControllerTests(
             .andExpect(MockMvcResultMatchers.model().attribute("landlordDashboardUrl", LandlordController.LANDLORD_DASHBOARD_URL))
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(strings = ["licensing", "tenancy", "gasSafety", "electricalSafety", "epc"])
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `getConfirmation shows missing tenancy details when compliance record is absent`() {
+    fun `getConfirmation shows the provide missing details step when a detail is marked as provide later`(provideLaterDetail: String) {
         val propertyRegistrationNumber = 0L
         val propertyOwnership =
             createPropertyOwnership(
                 registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
                 isOccupied = true,
-                tenancyProvideLater = true,
+                licenseProvideLater = provideLaterDetail == "licensing",
+                tenancyProvideLater = provideLaterDetail == "tenancy",
             )
+        val compliance =
+            mock<PropertyCompliance> {
+                on { gasSafetyCertProvideLater } doReturn (provideLaterDetail == "gasSafety")
+                on { electricalSafetyCertProvideLater } doReturn (provideLaterDetail == "electricalSafety")
+                on { epcProvideLater } doReturn (provideLaterDetail == "epc")
+            }
 
         whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
         whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
+        whenever(propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnership.id)).thenReturn(compliance)
         whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
         val expectedCompleteByDate =
             CompleteByDateHelper
@@ -198,65 +233,15 @@ class RegisterPropertyControllerTests(
                     .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
             ).andExpect(MockMvcResultMatchers.status().isOk)
             .andExpect(MockMvcResultMatchers.view().name("registerPropertyConfirmation"))
+            .andExpect(MockMvcResultMatchers.model().attribute("completeByDate", expectedCompleteByDate))
+            .andExpect(MockMvcResultMatchers.content().string(containsString("Steps left for this property")))
+            .andExpect(MockMvcResultMatchers.content().string(containsString("Provide any missing details")))
             .andExpect(
-                MockMvcResultMatchers.model().attribute(
-                    "provideMissingDetailsViewModel",
-                    ProvideMissingDetailsViewModel(
-                        showGasSafetyCertificate = false,
-                        showElectricalSafetyCertificate = false,
-                        showEpc = false,
-                        showLicensingDetails = false,
-                        showTenancyDetails = true,
-                    ),
-                ),
-            ).andExpect(MockMvcResultMatchers.model().attribute("completeByDate", expectedCompleteByDate))
-            .andExpect(MockMvcResultMatchers.content().string(not(containsString("What you need to do next"))))
-    }
-
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `getConfirmation includes every selected provide later detail`() {
-        val propertyRegistrationNumber = 0L
-        val propertyOwnership =
-            createPropertyOwnership(
-                registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
-                isOccupied = true,
-                licenseProvideLater = true,
-                tenancyProvideLater = true,
-            )
-        val compliance =
-            mock<PropertyCompliance> {
-                on { isGasSafetyCertMissing } doReturn null
-                on { epcHasFaults } doReturn false
-                on { gasSafetyCertProvideLater } doReturn true
-                on { electricalSafetyCertProvideLater } doReturn true
-                on { epcProvideLater } doReturn true
-            }
-
-        whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
-        whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
-        whenever(propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnership.id)).thenReturn(compliance)
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-        whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
-
-        mvc
-            .perform(
-                MockMvcRequestBuilders
-                    .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
-                    .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
-            ).andExpect(MockMvcResultMatchers.status().isOk)
-            .andExpect(
-                MockMvcResultMatchers.model().attribute(
-                    "provideMissingDetailsViewModel",
-                    ProvideMissingDetailsViewModel(
-                        showGasSafetyCertificate = true,
-                        showElectricalSafetyCertificate = true,
-                        showEpc = true,
-                        showLicensingDetails = true,
-                        showTenancyDetails = true,
-                    ),
+                MockMvcResultMatchers.content().string(
+                    not(containsString("Your letting agent or property manager must provide any missing details")),
                 ),
             )
+            .andExpect(MockMvcResultMatchers.content().string(not(containsString("Joint landlords must add themselves"))))
     }
 
     @Test
@@ -290,51 +275,10 @@ class RegisterPropertyControllerTests(
                     .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
                     .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
             ).andExpect(MockMvcResultMatchers.status().isOk)
-            .andExpect(MockMvcResultMatchers.model().attribute("provideMissingDetailsViewModel", null))
             .andExpect(MockMvcResultMatchers.model().attribute("delegatedToLettingAgent", true))
-    }
-
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `getConfirmation only shows provide later items that were selected`() {
-        val propertyRegistrationNumber = 0L
-        val propertyOwnership =
-            createPropertyOwnership(
-                registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
-                isOccupied = true,
-                tenancyProvideLater = true,
-            )
-        val compliance =
-            mock<PropertyCompliance> {
-                on { gasSafetyCertProvideLater } doReturn false
-                on { electricalSafetyCertProvideLater } doReturn false
-                on { epcProvideLater } doReturn false
-            }
-
-        whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
-        whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
-        whenever(propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnership.id)).thenReturn(compliance)
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-        whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
-
-        mvc
-            .perform(
-                MockMvcRequestBuilders
-                    .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
-                    .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
-            ).andExpect(MockMvcResultMatchers.status().isOk)
-            .andExpect(
-                MockMvcResultMatchers.model().attribute(
-                    "provideMissingDetailsViewModel",
-                    ProvideMissingDetailsViewModel(
-                        showGasSafetyCertificate = false,
-                        showElectricalSafetyCertificate = false,
-                        showEpc = false,
-                        showLicensingDetails = false,
-                        showTenancyDetails = true,
-                    ),
-                ),
-            )
+            .andExpect(MockMvcResultMatchers.model().attribute("hasProvideMissingDetailsStep", false))
+            .andExpect(MockMvcResultMatchers.content().string(containsString("1. Your letting agent or property manager")))
+            .andExpect(MockMvcResultMatchers.content().string(not(containsString("Provide any missing details"))))
     }
 
     @Test
@@ -426,62 +370,6 @@ class RegisterPropertyControllerTests(
                     .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
                     .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
             ).andExpect(MockMvcResultMatchers.status().isBadRequest)
-    }
-
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `getConfirmation includes individual survey URL in the model for individual landlord`() {
-        val propertyRegistrationNumber = 0L
-        val propertyOwnership =
-            createPropertyOwnership(
-                registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
-            )
-
-        whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
-        whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-        whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
-
-        mvc
-            .perform(
-                MockMvcRequestBuilders
-                    .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
-                    .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
-            ).andExpect(MockMvcResultMatchers.status().isOk)
-            .andExpect(
-                MockMvcResultMatchers.model().attribute(
-                    "propertyRegistrationSurveyUrl",
-                    INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL,
-                ),
-            )
-    }
-
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `getConfirmation includes org survey URL in the model for org landlord`() {
-        val propertyRegistrationNumber = 0L
-        val propertyOwnership =
-            createPropertyOwnership(
-                registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
-            )
-
-        whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
-        whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createOrgLandlord())
-        whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
-
-        mvc
-            .perform(
-                MockMvcRequestBuilders
-                    .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
-                    .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
-            ).andExpect(MockMvcResultMatchers.status().isOk)
-            .andExpect(
-                MockMvcResultMatchers.model().attribute(
-                    "propertyRegistrationSurveyUrl",
-                    ORG_PROPERTY_REGISTRATION_SURVEY_URL,
-                ),
-            )
     }
 
     @Test
@@ -637,6 +525,12 @@ class RegisterPropertyControllerTests(
             .andExpect(MockMvcResultMatchers.model().attribute("delegatedToLettingAgent", true))
             .andExpect(MockMvcResultMatchers.model().attribute("actionRequiredForCompliance", true))
             .andExpect(MockMvcResultMatchers.model().attributeExists("completeByDate"))
+            .andExpect(MockMvcResultMatchers.content().string(containsString("Steps left for this property")))
+            .andExpect(
+                MockMvcResultMatchers.content().string(
+                    containsString("Your letting agent or property manager must provide any missing details"),
+                ),
+            )
     }
 
     @Test
@@ -661,6 +555,93 @@ class RegisterPropertyControllerTests(
                     .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
             ).andExpect(MockMvcResultMatchers.status().isOk)
             .andExpect(MockMvcResultMatchers.model().attribute("delegatedToLettingAgent", false))
+            .andExpect(
+                MockMvcResultMatchers.content().string(
+                    not(containsString("Your letting agent or property manager must provide any missing details")),
+                ),
+            )
+            .andExpect(MockMvcResultMatchers.content().string(not(containsString("Steps left for this property"))))
+    }
+
+    @Test
+    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+    fun `getConfirmation returns hasPendingJointLandlords true when there are pending invitations`() {
+        val propertyRegistrationNumber = 0L
+        val propertyOwnership =
+            createPropertyOwnership(
+                registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
+            )
+
+        whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
+        whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
+        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
+        whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
+        whenever(jointLandlordInvitationService.getPendingInvitations(propertyOwnership)).thenReturn(listOf(mock()))
+
+        mvc
+            .perform(
+                MockMvcRequestBuilders
+                    .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
+                    .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
+            ).andExpect(MockMvcResultMatchers.status().isOk)
+            .andExpect(MockMvcResultMatchers.model().attribute("hasPendingJointLandlords", true))
+            .andExpect(MockMvcResultMatchers.model().attribute("jointLandlordsStepNumber", 1))
+            .andExpect(MockMvcResultMatchers.content().string(containsString("Steps left for this property")))
+            .andExpect(MockMvcResultMatchers.content().string(containsString("Joint landlords must add themselves to this registration")))
+            .andExpect(MockMvcResultMatchers.content().string(containsString("within $JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS days")))
+    }
+
+    @Test
+    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+    fun `getConfirmation numbers the joint landlords step 2 when another step is shown`() {
+        val propertyRegistrationNumber = 0L
+        val propertyOwnership =
+            createPropertyOwnership(
+                registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
+            )
+
+        whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
+        whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
+        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
+        whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
+        whenever(propertyOwnershipService.hasLettingAgent(propertyOwnership.id)).thenReturn(true)
+        whenever(jointLandlordInvitationService.getPendingInvitations(propertyOwnership)).thenReturn(listOf(mock()))
+
+        mvc
+            .perform(
+                MockMvcRequestBuilders
+                    .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
+                    .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
+            ).andExpect(MockMvcResultMatchers.status().isOk)
+            .andExpect(MockMvcResultMatchers.model().attribute("jointLandlordsStepNumber", 2))
+            .andExpect(
+                MockMvcResultMatchers.content().string(containsString("2. Joint landlords must add themselves to this registration")),
+            )
+    }
+
+    @Test
+    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+    fun `getConfirmation returns hasPendingJointLandlords false when there are no pending invitations`() {
+        val propertyRegistrationNumber = 0L
+        val propertyOwnership =
+            createPropertyOwnership(
+                registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
+            )
+
+        whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
+        whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
+        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
+        whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
+        whenever(jointLandlordInvitationService.getPendingInvitations(propertyOwnership)).thenReturn(emptyList())
+
+        mvc
+            .perform(
+                MockMvcRequestBuilders
+                    .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
+                    .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
+            ).andExpect(MockMvcResultMatchers.status().isOk)
+            .andExpect(MockMvcResultMatchers.model().attribute("hasPendingJointLandlords", false))
+            .andExpect(MockMvcResultMatchers.content().string(not(containsString("Joint landlords must add themselves"))))
     }
 
     @Test

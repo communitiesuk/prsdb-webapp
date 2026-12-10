@@ -2,7 +2,6 @@
 <!--/*@thymesVar id="backUrl" type="java.lang.String"*/-->
 <!--/*@thymesVar id="sectionHeaderInfo" type="uk.gov.communities.prsdb.webapp.models.viewModels.SectionHeaderViewModel"*/-->
 <!--/*@thymesVar id="answersLastChangedAt" type="java.lang.String"*/-->
-<!--/*@thymesVar id="propertyName" type="java.lang.String"*/-->
 <!--/*@thymesVar id="showLicensing" type="java.lang.Boolean"*/-->
 <!--/*@thymesVar id="showGasSafety" type="java.lang.Boolean"*/-->
 <!--/*@thymesVar id="showElectricalSafety" type="java.lang.Boolean"*/-->
@@ -25,10 +24,10 @@
 <!--/*@thymesVar id="epcInsetTextKey" type="java.lang.String"*/-->
 <!--/*@thymesVar id="tenancyRows" type="java.util.List"*/-->
 <!DOCTYPE html>
-<html th:replace="~{fragments/forms/complexQuestionPage :: complexQuestionPage(#{forms.checkPropertyAnswers.headingPrefix} + ' ' + ${propertyName}, ${formModel}, ~{::#form-content}, ~{::#question-content}, ${backUrl}, ${sectionHeaderInfo})}">
+<html th:replace="~{fragments/forms/complexQuestionPage :: complexQuestionPage(#{forms.checkPropertyAnswers.heading}, ${formModel}, ~{::#form-content}, ~{::#question-content}, ${backUrl}, ${sectionHeaderInfo})}">
     <th:block id="question-content">
-        <h1 class="govuk-heading-xl" th:text="#{forms.checkPropertyAnswers.headingPrefix} + ' ' + ${propertyName}">
-            forms.checkPropertyAnswers.headingPrefix
+        <h1 class="govuk-heading-xl" th:text="#{forms.checkPropertyAnswers.heading}">
+            forms.checkPropertyAnswers.heading
         </h1>
         <div class="govuk-inset-text" th:text="#{reactivateProperty.checkAnswers.insetText}">
             reactivateProperty.checkAnswers.insetText
@@ -41,7 +40,7 @@
             <h2 class="govuk-heading-m" th:text="#{checkGasSafety.heading}">checkGasSafety.heading</h2>
             <dl th:replace="~{fragments/summaryList :: summaryList(${gasSupplyRows})}"></dl>
             <th:block th:if="${gasCertRows != null and !gasCertRows.isEmpty()}">
-                <h3 class="govuk-heading-m" th:text="#{checkGasSafety.certSubHeading}">checkGasSafety.certSubHeading</h3>
+                <h3 class="govuk-heading-s" th:text="#{checkGasSafety.certSubHeading}">checkGasSafety.certSubHeading</h3>
                 <dl th:replace="~{fragments/summaryList :: summaryList(${gasCertRows})}"></dl>
             </th:block>
             <th:block th:if="${gasInsetTextKey != null}">
@@ -85,6 +84,6 @@
     </th:block>
     <th:block id="form-content">
         <input type="hidden" name="answersLastChangedAt" th:value="${answersLastChangedAt}"/>
-        <button th:replace="~{fragments/buttons/transactionSubmitButton :: transactionSubmitButton(#{reactivateProperty.checkAnswers.submitButton})}"></button>
+        <button th:replace="~{fragments/buttons/transactionSubmitButton :: transactionSubmitButton(#{${submitButtonText}})}"></button>
     </th:block>
 </html>

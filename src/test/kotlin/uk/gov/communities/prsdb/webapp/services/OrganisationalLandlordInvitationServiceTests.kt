@@ -30,7 +30,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.constants.ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION_EMAIL
+import uk.gov.communities.prsdb.webapp.constants.ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION
 import uk.gov.communities.prsdb.webapp.constants.ORGANISATIONAL_LANDLORD_INVITATION_LIFETIME_IN_DAYS
 import uk.gov.communities.prsdb.webapp.constants.ORGANISATIONAL_LANDLORD_INVITATION_TOKEN_WITH_JOURNEY_IDS
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordInvitationStatus
@@ -93,6 +93,7 @@ class OrganisationalLandlordInvitationServiceTests {
     private val inviteeName = "Jane Smith"
     private val inviteeEmail = "invitee@example.com"
     private val invitationId = 1L
+    private val invitingUserName = "Alex Admin"
 
     @BeforeEach
     fun setup() {
@@ -110,27 +111,27 @@ class OrganisationalLandlordInvitationServiceTests {
     }
 
     @Test
-    fun `storeAcceptedInvitationEmailInSession records the submitted email`() {
+    fun `storeInvitationAcceptedInSession records that an invitation was accepted`() {
         // Act
-        invitationService.storeAcceptedInvitationEmailInSession("invitee@example.com")
+        invitationService.storeInvitationAcceptedInSession()
 
         // Assert
-        verify(mockHttpSession).setAttribute(ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION_EMAIL, "invitee@example.com")
+        verify(mockHttpSession).setAttribute(ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION, true)
     }
 
     @Test
-    fun `getAcceptedInvitationEmailFromSession returns null without an accepted invitation`() {
+    fun `isAcceptedInvitationInSession returns false without an accepted invitation`() {
         // Act & Assert
-        assertNull(invitationService.getAcceptedInvitationEmailFromSession())
+        assertFalse(invitationService.isAcceptedInvitationInSession())
     }
 
     @Test
-    fun `getAcceptedInvitationEmailFromSession returns the saved email`() {
+    fun `isAcceptedInvitationInSession returns true when an invitation was accepted`() {
         // Arrange
-        whenever(mockHttpSession.getAttribute(ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION_EMAIL)).thenReturn("invitee@example.com")
+        whenever(mockHttpSession.getAttribute(ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION)).thenReturn(true)
 
         // Act & Assert
-        assertEquals("invitee@example.com", invitationService.getAcceptedInvitationEmailFromSession())
+        assertTrue(invitationService.isAcceptedInvitationInSession())
     }
 
     @Test
@@ -321,6 +322,7 @@ class OrganisationalLandlordInvitationServiceTests {
     @Test
     fun `createInvitation saves an invitation for the organisation with the given email, role and a token`() {
         // Arrange
+        arrangeInvitingUser()
         val organisation = createOrgLandlord()
         whenever(mockAbsoluteUrlProvider.buildOrganisationalLandlordInvitationUri(any()))
             .thenReturn(URI("https://www.example.com/landlord/accept-invitation"))
@@ -341,6 +343,7 @@ class OrganisationalLandlordInvitationServiceTests {
     @Test
     fun `createInvitation emails the invitee a link to accept the saved invitation`() {
         // Arrange
+        arrangeInvitingUser()
         val organisation = createOrgLandlord(name = "Example Housing Association")
         val invitationUri = URI("https://www.example.com/landlord/accept-invitation?token=abc")
         whenever(mockAbsoluteUrlProvider.buildOrganisationalLandlordInvitationUri(any())).thenReturn(invitationUri)
@@ -355,6 +358,7 @@ class OrganisationalLandlordInvitationServiceTests {
         verify(mockInvitationEmailSender).sendEmail(
             "invitee@example.com",
             OrganisationalLandlordInvitationEmail(
+                inviterName = invitingUserName,
                 organisationName = "Example Housing Association",
                 invitationUri = invitationUri,
             ),
@@ -364,6 +368,7 @@ class OrganisationalLandlordInvitationServiceTests {
     @Test
     fun `createInvitation propagates the exception when the invitation email fails to send`() {
         // Arrange
+        arrangeInvitingUser()
         val organisation = createOrgLandlord()
         whenever(mockAbsoluteUrlProvider.buildOrganisationalLandlordInvitationUri(any()))
             .thenReturn(URI("https://www.example.com/landlord/accept-invitation"))
@@ -401,6 +406,7 @@ class OrganisationalLandlordInvitationServiceTests {
     @Test
     fun `createInvitation saves an invitation when the email address's previous invitation has expired`() {
         // Arrange
+        arrangeInvitingUser()
         val organisation = createOrgLandlord()
         val expiredInvitation = expiredInvitation(organisation, "invitee@example.com")
         whenever(mockInvitationRepository.findByOrganisationalLandlord(organisation)).thenReturn(listOf(expiredInvitation))
@@ -420,6 +426,7 @@ class OrganisationalLandlordInvitationServiceTests {
     @Test
     fun `createInvitation hides the email address's expired invitations, ignoring case`() {
         // Arrange
+        arrangeInvitingUser()
         val organisation = createOrgLandlord()
         val expiredInvitation = expiredInvitation(organisation, "Invitee@Example.com")
         whenever(mockInvitationRepository.findByOrganisationalLandlord(organisation)).thenReturn(listOf(expiredInvitation))
@@ -437,6 +444,7 @@ class OrganisationalLandlordInvitationServiceTests {
     @Test
     fun `createInvitation does not hide expired invitations for a different email address`() {
         // Arrange
+        arrangeInvitingUser()
         val organisation = createOrgLandlord()
         val unrelatedExpiredInvitation = expiredInvitation(organisation, "someone.else@example.com")
         whenever(mockInvitationRepository.findByOrganisationalLandlord(organisation)).thenReturn(listOf(unrelatedExpiredInvitation))
@@ -479,6 +487,7 @@ class OrganisationalLandlordInvitationServiceTests {
     @Test
     fun `resendInvitation deletes the invitation and saves a new one with the same token, email and role`() {
         // Arrange
+        arrangeInvitingUser()
         val organisation = createOrgLandlord()
         val invitation =
             createOrganisationalLandlordInvitation(
@@ -511,6 +520,7 @@ class OrganisationalLandlordInvitationServiceTests {
     @Test
     fun `resendInvitation emails the invitee a link to accept the invitation and returns their email address`() {
         // Arrange
+        arrangeInvitingUser()
         val organisation = createOrgLandlord(name = "Example Housing Association")
         val invitation =
             createOrganisationalLandlordInvitation(
@@ -531,6 +541,7 @@ class OrganisationalLandlordInvitationServiceTests {
         verify(mockInvitationEmailSender).sendEmail(
             inviteeEmail,
             OrganisationalLandlordInvitationEmail(
+                inviterName = invitingUserName,
                 organisationName = "Example Housing Association",
                 invitationUri = invitationUri,
             ),
@@ -540,6 +551,7 @@ class OrganisationalLandlordInvitationServiceTests {
     @Test
     fun `resendInvitation resends an expired invitation`() {
         // Arrange
+        arrangeInvitingUser()
         val organisation = createOrgLandlord()
         val invitation =
             createOrganisationalLandlordInvitation(
@@ -593,6 +605,7 @@ class OrganisationalLandlordInvitationServiceTests {
     @Test
     fun `resendInvitation resends a hidden invitation as a visible one`() {
         // Arrange
+        arrangeInvitingUser()
         val organisation = createOrgLandlord()
         val invitation =
             createOrganisationalLandlordInvitation(
@@ -1218,6 +1231,11 @@ class OrganisationalLandlordInvitationServiceTests {
         whenever(currentUser.role).thenReturn(ADMIN)
         whenever(currentUser.organisationalLandlord).thenReturn(organisation)
         whenever(mockUserToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser()).thenReturn(currentUser)
+    }
+
+    private fun arrangeInvitingUser() {
+        whenever(mockUserToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser())
+            .thenReturn(createOrganisationalLandlordUser(name = invitingUserName))
     }
 
     private fun arrangeCurrentUserIsEditor() {

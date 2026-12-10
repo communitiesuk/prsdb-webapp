@@ -3,9 +3,10 @@ package uk.gov.communities.prsdb.webapp.services
 import jakarta.servlet.http.HttpSession
 import jakarta.transaction.Transactional
 import org.springframework.http.HttpStatus
+import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
-import uk.gov.communities.prsdb.webapp.constants.ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION_EMAIL
+import uk.gov.communities.prsdb.webapp.constants.ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION
 import uk.gov.communities.prsdb.webapp.constants.ORGANISATIONAL_LANDLORD_INVITATION_TOKEN_WITH_JOURNEY_IDS
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordInvitationStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
@@ -46,12 +47,11 @@ class OrganisationalLandlordInvitationService(
         session.setAttribute(ORGANISATIONAL_LANDLORD_INVITATION_TOKEN_WITH_JOURNEY_IDS, remainingPairs)
     }
 
-    fun storeAcceptedInvitationEmailInSession(email: String) {
-        session.setAttribute(ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION_EMAIL, email)
+    fun storeInvitationAcceptedInSession() {
+        session.setAttribute(ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION, true)
     }
 
-    fun getAcceptedInvitationEmailFromSession(): String? =
-        session.getAttribute(ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION_EMAIL) as? String
+    fun isAcceptedInvitationInSession(): Boolean = session.getAttribute(ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION) == true
 
     @Transactional
     fun acceptInvitation(
@@ -245,11 +245,18 @@ class OrganisationalLandlordInvitationService(
         invitationEmailSender.sendEmail(
             invitedEmail,
             OrganisationalLandlordInvitationEmail(
+                inviterName = getCurrentOrganisationalLandlordUserName(),
                 organisationName = organisationalLandlord.name,
                 invitationUri = absoluteUrlProvider.buildOrganisationalLandlordInvitationUri(token.toString()),
             ),
         )
     }
+
+    private fun getCurrentOrganisationalLandlordUserName(): String =
+        userToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser()?.name
+            ?: throw PrsdbWebException(
+                "Current user ${SecurityContextHolder.getContext().authentication!!.name} is not an organisational landlord user",
+            )
 
     @Suppress("UNCHECKED_CAST")
     private fun getJourneyIdInvitationTokenPairsFromSession(): MutableList<Pair<String, String>>? =

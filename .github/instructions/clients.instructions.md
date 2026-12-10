@@ -36,7 +36,7 @@ Error handling uses `.onStatus()` callbacks:
 
 ### Java HttpClient (for non-Spring HTTP needs)
 
-`OsDownloadsClient` uses `java.net.http.HttpClient` for direct HTTP calls with manual response handling and status code switching.
+`OsDownloadsClient` uses `java.net.http.HttpClient` for direct HTTP calls with manual response handling and status code switching. File downloads use `HttpURLConnection` instead, so the read timeout applies to each read rather than the whole download.
 
 ## Configuration
 

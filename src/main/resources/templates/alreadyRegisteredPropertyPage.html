@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html th:replace="~{fragments/layout :: layout(#{forms.alreadyRegistered.heading}, ~{::main/content()},false, ${backUrl}, null)}">
+<html th:replace="~{fragments/layout :: layout(#{forms.alreadyRegistered.heading}, ~{::main/content()}, false, ${backUrl}, null)}">
 <main>
     <div th:replace="~{fragments/layouts/twoThirdsLayout :: twoThirdsLayout(~{::#page-content})}">
         <div id="page-content">
@@ -7,31 +7,34 @@
                 <h1 class="govuk-heading-l" th:text="#{forms.alreadyRegistered.heading}">forms.alreadyRegistered.heading</h1>
             </header>
             <section>
-                <p class="govuk-body" th:text="#{forms.alreadyRegistered.paragraph.one(${singleLineAddress})}">forms.alreadyRegistered.paragraph.one</p>
-                <p class="govuk-body" >
-                    <span th:text="#{forms.alreadyRegistered.paragraph.two.beforeLink}">forms.alreadyRegistered.paragraph.two.beforeLink</span>
-                    <a class="govuk-link" th:href="@{${searchAgainUrl}}" th:text="#{forms.alreadyRegistered.paragraph.two.link.text}">
-                        forms.alreadyRegistered.paragraph.two.link.text
-                    </a>
+                <p class="govuk-body" th:text="#{forms.alreadyRegistered.paragraph.one}">forms.alreadyRegistered.paragraph.one</p>
+                <p id="address-lines" class="govuk-body">
+                    <th:block th:replace="~{fragments/multiLineText :: multiLineText(${addressLines})}"></th:block>
+                </p>
+                <p class="govuk-body">
+                    <span th:remove="tag" th:text="#{forms.alreadyRegistered.paragraph.two.beforeLink}">forms.alreadyRegistered.paragraph.two.beforeLink</span>
+                    <a id="search-again-link" class="govuk-link" th:href="@{${searchAgainUrl}}"
+                       th:text="#{forms.alreadyRegistered.paragraph.two.link}">forms.alreadyRegistered.paragraph.two.link
+                    </a><span th:remove="tag" th:text="#{forms.alreadyRegistered.paragraph.two.afterLink}">forms.alreadyRegistered.paragraph.two.afterLink</span>
                 </p>
             </section>
-            <details id="details-content" th:replace="~{fragments/details :: details(#{'forms.alreadyRegistered.details.summary.text'},~{::#details-content/content()})}">
-                <div class="govuk-details__text">
-                    <p  th:text="#{'forms.alreadyRegistered.details.paragraph.one'}">
-                        forms.alreadyRegistered.details.paragraph.one
-                    </p>
-                    <p>
-                        <span th:text="#{'forms.alreadyRegistered.details.paragraph.two.beforeEmailLink'}">forms.alreadyRegistered.details.paragraph.two.beforeEmailLink</span>
-                        <a class="govuk-link"
-                           th:href="'mailto:' + #{common.contactDetails.email}"
-                            th:text="#{common.contactDetails.email}">
-                            common.contactDetails.email
-                        </a>
-                    </p>
-                    <p th:text="#{common.contactDetails.phone}">Phone: 0303 444 7000</p>
-                    <p th:text="#{common.contactDetails.phoneHours}">Monday to Friday, 9am to 5pm</p>
-                </div>
-            </details>
+            <section>
+                <h2 class="govuk-heading-m" th:text="#{forms.alreadyRegistered.recentlyPurchased.heading}">forms.alreadyRegistered.recentlyPurchased.heading</h2>
+                <p class="govuk-body" th:text="#{forms.alreadyRegistered.recentlyPurchased.paragraph}">forms.alreadyRegistered.recentlyPurchased.paragraph</p>
+                <th:block th:replace="~{fragments/contactDetails :: contactDetails}"></th:block>
+            </section>
+            <section>
+                <h2 class="govuk-heading-m" th:text="#{forms.alreadyRegistered.multipleProperties.heading}">forms.alreadyRegistered.multipleProperties.heading</h2>
+                <p class="govuk-body" th:text="#{forms.alreadyRegistered.multipleProperties.paragraph.one}">forms.alreadyRegistered.multipleProperties.paragraph.one</p>
+                <ol class="govuk-list govuk-list--number">
+                    <li>
+                        <a id="select-address-link" class="govuk-link" th:href="@{${selectAddressUrl}}"
+                           th:utext="#{forms.alreadyRegistered.multipleProperties.listItem.one}">forms.alreadyRegistered.multipleProperties.listItem.one</a>
+                    </li>
+                    <li th:utext="#{forms.alreadyRegistered.multipleProperties.listItem.two}">forms.alreadyRegistered.multipleProperties.listItem.two</li>
+                </ol>
+                <p class="govuk-body" th:text="#{forms.alreadyRegistered.multipleProperties.paragraph.two}">forms.alreadyRegistered.multipleProperties.paragraph.two</p>
+            </section>
         </div>
     </div>
 </main>

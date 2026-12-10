@@ -1,5 +1,6 @@
 package uk.gov.communities.prsdb.webapp.services
 
+import jakarta.transaction.Transactional
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -13,9 +14,11 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.ArgumentCaptor.captor
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Spy
 import org.mockito.internal.matchers.apachecommons.ReflectionEquals
@@ -96,6 +99,7 @@ import java.time.LocalDate
 import java.time.MonthDay
 import java.time.temporal.ChronoUnit
 import java.util.Optional
+import kotlin.reflect.full.hasAnnotation
 
 @ExtendWith(MockitoExtension::class)
 class PropertyOwnershipServiceTests {
@@ -212,7 +216,6 @@ class PropertyOwnershipServiceTests {
                 rentFrequency = rentFrequency,
                 customRentFrequency = customRentFrequency,
                 rentAmount = rentAmount,
-                lastOccupiedDate = LocalDate.now(),
             )
 
         whenever(mockRegistrationNumberService.createRegistrationNumber(RegistrationNumberType.PROPERTY)).thenReturn(
@@ -304,7 +307,6 @@ class PropertyOwnershipServiceTests {
                 rentFrequency = rentFrequency,
                 customRentFrequency = customRentFrequency,
                 rentAmount = rentAmount,
-                lastOccupiedDate = LocalDate.now(),
             )
 
         whenever(mockRegistrationNumberService.createRegistrationNumber(RegistrationNumberType.PROPERTY)).thenReturn(
@@ -341,90 +343,6 @@ class PropertyOwnershipServiceTests {
             ReflectionEquals(expectedPropertyOwnership, "ownershipLinks").matches(propertyOwnershipCaptor.value),
         )
         assertEquals(setOf(landlord), propertyOwnershipCaptor.value.landlords)
-    }
-
-    @Test
-    fun `createPropertyOwnership sets lastOccupiedDate when property is occupied`() {
-        val registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, 1233456)
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val propertyBuildType = PropertyType.OTHER
-        val address = MockLandlordData.createAddress("11 Example Road, EG1 2AB")
-
-        whenever(mockRegistrationNumberService.createRegistrationNumber(RegistrationNumberType.PROPERTY)).thenReturn(
-            registrationNumber,
-        )
-        whenever(mockPropertyOwnershipRepository.save(any<PropertyOwnership>())).thenAnswer {
-            it.arguments[0] as PropertyOwnership
-        }
-        whenever(mockAddressService.findOrCreateAddress(MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL))
-            .thenReturn(MockPropertyRegistrationData.createDefaultCorrespondenceAddress())
-
-        propertyOwnershipService.createPropertyOwnership(
-            ownershipType = OwnershipType.SOLE_FREEHOLD,
-            isOccupied = true,
-            numberOfHouseholds = 1,
-            numberOfPeople = 2,
-            registeringLandlord = landlord,
-            anniversary = MonthDay.now(DateTimeHelper.UK_ZONE),
-            propertyBuildType = propertyBuildType,
-            customPropertyType = "End terrace",
-            address = address,
-            numBedrooms = 1,
-            billsIncludedList = "Electricity, Water",
-            customBillsIncluded = "Internet",
-            furnishedStatus = FurnishedStatus.FURNISHED,
-            rentFrequency = RentFrequency.OTHER,
-            customRentFrequency = "Fortnightly",
-            rentAmount = 123.toBigDecimal(),
-            correspondenceEmail = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_EMAIL,
-            correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
-        )
-
-        val propertyOwnershipCaptor = captor<PropertyOwnership>()
-        verify(mockPropertyOwnershipRepository).save(propertyOwnershipCaptor.capture())
-        assertEquals(LocalDate.now(), propertyOwnershipCaptor.value.lastOccupiedDate)
-    }
-
-    @Test
-    fun `createPropertyOwnership does not set lastOccupiedDate when property is unoccupied`() {
-        val registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, 1233456)
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val propertyBuildType = PropertyType.OTHER
-        val address = MockLandlordData.createAddress("11 Example Road, EG1 2AB")
-
-        whenever(mockRegistrationNumberService.createRegistrationNumber(RegistrationNumberType.PROPERTY)).thenReturn(
-            registrationNumber,
-        )
-        whenever(mockPropertyOwnershipRepository.save(any<PropertyOwnership>())).thenAnswer {
-            it.arguments[0] as PropertyOwnership
-        }
-        whenever(mockAddressService.findOrCreateAddress(MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL))
-            .thenReturn(MockPropertyRegistrationData.createDefaultCorrespondenceAddress())
-
-        propertyOwnershipService.createPropertyOwnership(
-            ownershipType = OwnershipType.SOLE_FREEHOLD,
-            isOccupied = false,
-            numberOfHouseholds = 0,
-            numberOfPeople = 0,
-            registeringLandlord = landlord,
-            anniversary = MonthDay.now(DateTimeHelper.UK_ZONE),
-            propertyBuildType = propertyBuildType,
-            customPropertyType = "End terrace",
-            address = address,
-            numBedrooms = null,
-            billsIncludedList = null,
-            customBillsIncluded = null,
-            furnishedStatus = null,
-            rentFrequency = null,
-            customRentFrequency = null,
-            rentAmount = null,
-            correspondenceEmail = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_EMAIL,
-            correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
-        )
-
-        val propertyOwnershipCaptor = captor<PropertyOwnership>()
-        verify(mockPropertyOwnershipRepository).save(propertyOwnershipCaptor.capture())
-        assertEquals(null, propertyOwnershipCaptor.value.lastOccupiedDate)
     }
 
     @ParameterizedTest
@@ -853,7 +771,7 @@ class PropertyOwnershipServiceTests {
         @Test
         fun `Returns landlords properties with record links to the system operator view when isSystemOperatorView is true`() {
             whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(currentLandlord.id),
+                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_Id(currentLandlord.id),
             ).thenReturn(landlordsProperties)
 
             whenever(mockBackUrlStorageService.storeCurrentUrlReturningKey(REGISTERED_PROPERTIES_FRAGMENT))
@@ -874,6 +792,57 @@ class PropertyOwnershipServiceTests {
                 },
                 result.map { it.recordLink },
             )
+        }
+
+        @Test
+        fun `Includes the landlord's deactivated properties when isSystemOperatorView is true`() {
+            val deactivatedPropertyOwnership =
+                MockLandlordData.createPropertyOwnership(
+                    id = 3,
+                    landlords = registeredLandlords,
+                    address = MockLandlordData.createAddress("6 Mythical Place, FA1 1AK", localCouncil),
+                    registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, 7654321),
+                    isActive = false,
+                )
+            val allProperties = landlordsProperties + deactivatedPropertyOwnership
+            whenever(mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_Id(currentLandlord.id))
+                .thenReturn(allProperties)
+            whenever(mockBackUrlStorageService.storeCurrentUrlReturningKey(REGISTERED_PROPERTIES_FRAGMENT))
+                .thenReturn(expectedCurrentUrlKey)
+
+            val result =
+                propertyOwnershipService.getRegisteredPropertiesForLandlord(
+                    currentLandlord.id,
+                    currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
+                    isSystemOperatorView = true,
+                )
+
+            assertEquals(
+                allProperties.map {
+                    PropertyDetailsController
+                        .getPropertyDetailsForSystemOperatorPath(it.id)
+                        .overrideBackLinkForUrl(expectedCurrentUrlKey)
+                },
+                result.map { it.recordLink },
+            )
+            verify(mockPropertyOwnershipRepository, never()).findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(any())
+        }
+
+        @Test
+        fun `Only returns the landlord's active properties when isSystemOperatorView is false`() {
+            whenever(mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(currentLandlord.id))
+                .thenReturn(landlordsProperties)
+            whenever(mockBackUrlStorageService.storeCurrentUrlReturningKey(REGISTERED_PROPERTIES_FRAGMENT))
+                .thenReturn(expectedCurrentUrlKey)
+
+            val result =
+                propertyOwnershipService.getRegisteredPropertiesForLandlord(
+                    currentLandlord.id,
+                    currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
+                )
+
+            assertEquals(landlordsProperties.size, result.size)
+            verify(mockPropertyOwnershipRepository, never()).findAllByOwnershipLinks_Landlord_Id(any())
         }
     }
 
@@ -1228,6 +1197,53 @@ class PropertyOwnershipServiceTests {
     }
 
     @Nested
+    inner class ThrowIfCurrentUserIsNotLandlord {
+        @Test
+        fun `does not throw when the current user is a landlord of the property`() {
+            val landlord = MockLandlordData.createIndividualLandlord(baseUser = MockLandlordData.createPrsdbUser("baseUserId"))
+            val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(landlord)
+            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(propertyOwnership)
+
+            assertDoesNotThrow { propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnership.id) }
+        }
+
+        @Test
+        fun `throws not found when the current user is not a landlord of the property`() {
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
+
+            val errorThrown =
+                assertThrows<ResponseStatusException> {
+                    propertyOwnershipService.throwIfCurrentUserIsNotLandlord(1L)
+                }
+            assertEquals(HttpStatus.NOT_FOUND, errorThrown.statusCode)
+        }
+
+        @Test
+        fun `throws not found for another landlord even if the property's letting agent token is authorised in the session`() {
+            // Arrange
+            val otherLandlord = MockLandlordData.createIndividualLandlord(baseUser = MockLandlordData.createPrsdbUser("other-user"))
+            val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(id = 1L)
+            val access = MockLettingAgentData.createLettingAgentAccess(propertyOwnership = propertyOwnership)
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(otherLandlord)
+            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(propertyOwnership)
+            // Lenient because the landlord-only check must never consult letting agent access
+            lenient().`when`(mockLettingAgentAccessRepository.findByPropertyOwnershipId(propertyOwnership.id)).thenReturn(access)
+            lenient().`when`(mockLettingAgentSessionService.isTokenAuthorisedInSession(access.token.toString())).thenReturn(true)
+
+            // Act
+            val errorThrown =
+                assertThrows<ResponseStatusException> {
+                    propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnership.id)
+                }
+
+            // Assert
+            assertEquals(HttpStatus.NOT_FOUND, errorThrown.statusCode)
+            verify(mockLettingAgentSessionService, never()).isTokenAuthorisedInSession(any())
+        }
+    }
+
+    @Nested
     inner class GetInactivePropertyOwnershipForCurrentLandlord {
         @Test
         fun `returns the property when it is inactive and the current user is its landlord`() {
@@ -1308,6 +1324,36 @@ class PropertyOwnershipServiceTests {
                 }
             assertEquals(HttpStatus.NOT_FOUND, errorThrown.statusCode)
         }
+    }
+
+    @Test
+    fun `searchForProperties returns results linking to the system operator view when isSystemOperatorView is true`() {
+        val searchTerm = "Fake Way"
+        val systemOperatorBaseUserId = "id"
+        val pageRequest = PageRequest.of(0, 10)
+        val matchingPropertyOwnerships = listOf(MockLandlordData.createPropertyOwnership())
+        val currentUrlKey = 13
+
+        whenever(
+            mockPropertyOwnershipRepository.searchMatching(searchTerm, systemOperatorBaseUserId, pageable = pageRequest),
+        ).thenReturn(PageImpl(matchingPropertyOwnerships))
+        whenever(mockBackUrlStorageService.storeCurrentUrlReturningKey()).thenReturn(currentUrlKey)
+
+        val searchResults =
+            propertyOwnershipService.searchForProperties(
+                searchTerm,
+                systemOperatorBaseUserId,
+                requestedPageIndex = pageRequest.pageNumber,
+                pageSize = pageRequest.pageSize,
+                isSystemOperatorView = true,
+            )
+
+        assertEquals(
+            matchingPropertyOwnerships.map {
+                PropertySearchResultViewModel.fromPropertyOwnership(it, currentUrlKey, isSystemOperatorView = true)
+            },
+            searchResults.content,
+        )
     }
 
     @Test
@@ -1599,7 +1645,7 @@ class PropertyOwnershipServiceTests {
     @Test
     fun `saveReactivationTenancyDetails sets the property's tenancy details and clears tenancyProvideLater`() {
         // Arrange
-        val propertyOwnership = MockLandlordData.createPropertyOwnership(isActive = false, tenancyProvideLater = true)
+        val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(isActive = false, tenancyProvideLater = true)
         val tenancyDetails =
             TenancyDetailsDataModel(
                 numberOfHouseholds = 2,
@@ -2490,132 +2536,20 @@ class PropertyOwnershipServiceTests {
     @Nested
     inner class UpdateIsOccupied {
         @Test
-        fun `updateIsOccupied clears stale tenancy details when a property becomes unoccupied`() {
+        fun `updateIsOccupied marks occupancy as changed and clears stale tenancy details when a property becomes unoccupied`() {
             // Arrange
             val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(id = 1)
             val originalNumBedrooms = propertyOwnership.numBedrooms
-            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-                propertyOwnership,
-            )
-
-            // Act
-            propertyOwnershipService.updateIsOccupied(
-                propertyOwnership.id,
-                isOccupied = false,
-                initialLastModifiedDate = propertyOwnership.getMostRecentlyUpdated(),
-            )
-
-            // Assert
-            assertEquals(false, propertyOwnership.isOccupied)
-            assertEquals(0, propertyOwnership.currentNumHouseholds)
-            assertEquals(0, propertyOwnership.currentNumTenants)
-            assertEquals(originalNumBedrooms, propertyOwnership.numBedrooms)
-            assertNull(propertyOwnership.billsIncludedList)
-            assertNull(propertyOwnership.customBillsIncluded)
-            assertNull(propertyOwnership.furnishedStatus)
-            assertNull(propertyOwnership.rentFrequency)
-            assertNull(propertyOwnership.customRentFrequency)
-            assertNull(propertyOwnership.rentAmount)
-            assertNull(propertyOwnership.tenancyProvideLater)
-            verify(mockPropertyOwnershipRepository).save(propertyOwnership)
-        }
-
-        @Test
-        @Suppress("ktlint:standard:max-line-length")
-        fun `updateIsOccupied sets lastOccupiedDate and defaults to provide-later when a property becomes occupied`() {
-            // Arrange
-            val propertyOwnership =
-                MockLandlordData.createOccupiedPropertyOwnership(id = 1).apply {
-                    isOccupied = false
-                }
-            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-                propertyOwnership,
-            )
-
-            // Act
-            propertyOwnershipService.updateIsOccupied(
-                propertyOwnership.id,
-                isOccupied = true,
-                initialLastModifiedDate = propertyOwnership.getMostRecentlyUpdated(),
-            )
-
-            // Assert
-            assertEquals(LocalDate.now(), propertyOwnership.lastOccupiedDate)
-            assertEquals(true, propertyOwnership.tenancyProvideLater)
-        }
-
-        @Test
-        fun `updateIsOccupied nulls tenancyStartedBeforeEpcExpiry when property transitions to unoccupied`() {
-            // Arrange
-            val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(id = 1)
-            val propertyCompliance =
-                PropertyCompliance(propertyOwnership = propertyOwnership, tenancyStartedBeforeEpcExpiry = true)
-            ReflectionTestUtils.setField(propertyOwnership, "propertyCompliance", propertyCompliance)
-            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-                propertyOwnership,
-            )
-
-            // Act
-            propertyOwnershipService.updateIsOccupied(
-                propertyOwnership.id,
-                isOccupied = false,
-                initialLastModifiedDate = propertyOwnership.getMostRecentlyUpdated(),
-            )
-
-            // Assert
-            assertEquals(null, propertyCompliance.tenancyStartedBeforeEpcExpiry)
-        }
-
-        @Test
-        fun `updateIsOccupied nulls compliance provide-later flags when property transitions to unoccupied`() {
-            // Arrange
-            val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(id = 1)
-            val propertyCompliance =
-                PropertyCompliance(
-                    propertyOwnership = propertyOwnership,
-                    epcUrl = "https://example.test/epc",
-                    gasSafetyCertProvideLater = true,
-                    electricalSafetyCertProvideLater = true,
-                    epcProvideLater = true,
-                )
-            ReflectionTestUtils.setField(propertyOwnership, "propertyCompliance", propertyCompliance)
-            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-                propertyOwnership,
-            )
-
-            // Act
-            propertyOwnershipService.updateIsOccupied(
-                propertyOwnership.id,
-                isOccupied = false,
-                initialLastModifiedDate = propertyOwnership.getMostRecentlyUpdated(),
-            )
-
-            // Assert
-            assertNull(propertyCompliance.gasSafetyCertProvideLater)
-            assertNull(propertyCompliance.electricalSafetyCertProvideLater)
-            assertNull(propertyCompliance.epcProvideLater)
-            assertEquals("https://example.test/epc", propertyCompliance.epcUrl)
-        }
-
-        @Test
-        fun `updateIsOccupied clears stale tenancy and compliance data when property is already unoccupied`() {
-            // Arrange
-            val propertyOwnership =
-                MockLandlordData.createOccupiedPropertyOwnership(id = 1, tenancyProvideLater = true).apply {
-                    isOccupied = false
-                }
             val propertyCompliance =
                 PropertyCompliance(
                     propertyOwnership = propertyOwnership,
                     tenancyStartedBeforeEpcExpiry = true,
                     gasSafetyCertProvideLater = true,
-                    electricalSafetyCertProvideLater = true,
-                    epcProvideLater = true,
+                    electricalSafetyCertProvideLater = false,
+                    epcProvideLater = null,
                 )
             ReflectionTestUtils.setField(propertyOwnership, "propertyCompliance", propertyCompliance)
-            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-                propertyOwnership,
-            )
+            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(propertyOwnership)
 
             // Act
             propertyOwnershipService.updateIsOccupied(
@@ -2626,6 +2560,7 @@ class PropertyOwnershipServiceTests {
 
             // Assert
             assertFalse(propertyOwnership.isOccupied)
+            assertTrue(propertyOwnership.hasOccupancyBeenUpdated)
             assertEquals(0, propertyOwnership.currentNumHouseholds)
             assertEquals(0, propertyOwnership.currentNumTenants)
             assertNull(propertyOwnership.billsIncludedList)
@@ -2634,12 +2569,52 @@ class PropertyOwnershipServiceTests {
             assertNull(propertyOwnership.rentFrequency)
             assertNull(propertyOwnership.customRentFrequency)
             assertNull(propertyOwnership.rentAmount)
-            assertNull(propertyOwnership.tenancyProvideLater)
             assertNull(propertyCompliance.tenancyStartedBeforeEpcExpiry)
-            assertNull(propertyCompliance.gasSafetyCertProvideLater)
-            assertNull(propertyCompliance.electricalSafetyCertProvideLater)
+
+            // Not tenancy details so should not be cleared
+            assertEquals(originalNumBedrooms, propertyOwnership.numBedrooms)
+            assertTrue(propertyCompliance.gasSafetyCertProvideLater!!)
+            assertFalse(propertyCompliance.electricalSafetyCertProvideLater!!)
             assertNull(propertyCompliance.epcProvideLater)
+
             verify(mockPropertyOwnershipRepository).save(propertyOwnership)
+        }
+
+        @Test
+        fun `updateIsOccupied marks occupancy as changed and sets tenancy provide-later flag when property becomes occupied`() {
+            // Arrange
+            val propertyOwnership = MockLandlordData.createPropertyOwnership(id = 1, isOccupied = false, tenancyProvideLater = false)
+            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(propertyOwnership)
+
+            // Act
+            propertyOwnershipService.updateIsOccupied(
+                propertyOwnership.id,
+                isOccupied = true,
+                initialLastModifiedDate = propertyOwnership.getMostRecentlyUpdated(),
+            )
+
+            // Assert
+            assertTrue(propertyOwnership.isOccupied)
+            assertTrue(propertyOwnership.hasOccupancyBeenUpdated)
+            assertEquals(true, propertyOwnership.tenancyProvideLater)
+        }
+
+        @ParameterizedTest
+        @ValueSource(booleans = [true, false])
+        fun `updateIsOccupied does not mark occupancy as changed when occupancy stays the same`(isOccupied: Boolean) {
+            // Arrange
+            val propertyOwnership = MockLandlordData.createPropertyOwnership(id = 1, isOccupied = isOccupied)
+            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(propertyOwnership)
+
+            // Act
+            propertyOwnershipService.updateIsOccupied(
+                propertyOwnership.id,
+                isOccupied = isOccupied,
+                initialLastModifiedDate = propertyOwnership.getMostRecentlyUpdated(),
+            )
+
+            // Assert
+            assertFalse(propertyOwnership.hasOccupancyBeenUpdated)
         }
 
         @Test
@@ -2663,7 +2638,7 @@ class PropertyOwnershipServiceTests {
             // Assert
             assertFalse(propertyOwnership.isOccupied)
             assertNull(propertyOwnership.propertyCompliance)
-            assertNull(propertyOwnership.tenancyProvideLater)
+            assertEquals(true, propertyOwnership.tenancyProvideLater)
             verify(mockPropertyOwnershipRepository).save(propertyOwnership)
         }
 
@@ -2807,6 +2782,71 @@ class PropertyOwnershipServiceTests {
                 "The property ownership record has been updated since this update session started.",
                 exception.message,
             )
+        }
+    }
+
+    @Nested
+    inner class UpdateSystemOperatorNotes {
+        @Test
+        fun `updateSystemOperatorNotes saves the notes on the property`() {
+            val propertyOwnership = MockLandlordData.createPropertyOwnership()
+            whenever(mockPropertyOwnershipRepository.findById(propertyOwnership.id)).thenReturn(Optional.of(propertyOwnership))
+
+            propertyOwnershipService.updateSystemOperatorNotes(
+                propertyOwnership.id,
+                "Changed bedrooms at landlord's request",
+                propertyOwnership.getMostRecentlyUpdated(),
+            )
+
+            assertEquals("Changed bedrooms at landlord's request", propertyOwnership.systemOperatorNotes)
+            verify(mockPropertyOwnershipRepository).save(propertyOwnership)
+        }
+
+        @Test
+        fun `updateSystemOperatorNotes saves the notes for an inactive property`() {
+            val propertyOwnership = MockLandlordData.createPropertyOwnership(isActive = false)
+            whenever(mockPropertyOwnershipRepository.findById(propertyOwnership.id)).thenReturn(Optional.of(propertyOwnership))
+
+            propertyOwnershipService.updateSystemOperatorNotes(
+                propertyOwnership.id,
+                "Some notes",
+                propertyOwnership.getMostRecentlyUpdated(),
+            )
+
+            assertEquals("Some notes", propertyOwnership.systemOperatorNotes)
+            verify(mockPropertyOwnershipRepository).save(propertyOwnership)
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = ["", "   ", "\n\t"])
+        fun `updateSystemOperatorNotes stores blank notes as null`(notes: String) {
+            val propertyOwnership = MockLandlordData.createPropertyOwnership()
+            propertyOwnership.updateSystemOperatorNotes("Existing notes")
+            whenever(mockPropertyOwnershipRepository.findById(propertyOwnership.id)).thenReturn(Optional.of(propertyOwnership))
+
+            propertyOwnershipService.updateSystemOperatorNotes(propertyOwnership.id, notes, propertyOwnership.getMostRecentlyUpdated())
+
+            assertNull(propertyOwnership.systemOperatorNotes)
+        }
+
+        @Test
+        fun `updateSystemOperatorNotes throws an UpdateConflictException if the property has been updated since the journey started`() {
+            val propertyOwnership = MockLandlordData.createPropertyOwnership()
+            whenever(mockPropertyOwnershipRepository.findById(propertyOwnership.id)).thenReturn(Optional.of(propertyOwnership))
+
+            assertThrows<UpdateConflictException> {
+                propertyOwnershipService.updateSystemOperatorNotes(
+                    propertyOwnership.id,
+                    "notes",
+                    propertyOwnership.getMostRecentlyUpdated().minusSeconds(60),
+                )
+            }
+            verify(mockPropertyOwnershipRepository, never()).save(any())
+        }
+
+        @Test
+        fun `updateSystemOperatorNotes is annotated with @Transactional`() {
+            assertTrue(propertyOwnershipService::updateSystemOperatorNotes.hasAnnotation<Transactional>())
         }
     }
 
@@ -3111,6 +3151,7 @@ class PropertyOwnershipServiceTests {
         verify(mockPropertyOwnershipRepository).deleteAll(propertyOwnerships)
     }
 
+    // TODO PDJB-2006: Delete this nested class when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
     @Nested
     inner class GetNumberOfIncompleteCompliancesForLandlord {
         val landlord = MockLandlordData.createIndividualLandlord()
@@ -3152,6 +3193,45 @@ class PropertyOwnershipServiceTests {
 
             // Assert
             assertEquals(0, numberOfIncompleteCompliances)
+        }
+    }
+
+    @Nested
+    inner class GetNumberOfOutstandingActionsForLandlord {
+        val landlord = MockLandlordData.createIndividualLandlord()
+
+        @Test
+        fun `returns the number of outstanding actions across all pages`() {
+            // Arrange
+            val properties =
+                (1L..12L).map { MockLandlordData.createOccupiedPropertyOwnership(id = it, tenancyProvideLater = true) }
+            whenever(
+                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
+            ).thenReturn(properties)
+
+            // Act
+            val numberOfOutstandingActions = propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord)
+
+            // Assert
+            assertEquals(12, numberOfOutstandingActions)
+        }
+
+        @Test
+        fun `counts properties with only licensing or tenancy details outstanding`() {
+            // Arrange
+            val licensingProperty = MockLandlordData.createOccupiedPropertyOwnership(id = 1, licenseProvideLater = true)
+            val tenancyProperty = MockLandlordData.createOccupiedPropertyOwnership(id = 2, tenancyProvideLater = true)
+            MockPropertyComplianceData.createPropertyComplianceForOwnership(licensingProperty)
+            MockPropertyComplianceData.createPropertyComplianceForOwnership(tenancyProperty)
+            whenever(
+                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
+            ).thenReturn(listOf(licensingProperty, tenancyProperty))
+
+            // Act
+            val numberOfOutstandingActions = propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord)
+
+            // Assert
+            assertEquals(2, numberOfOutstandingActions)
         }
     }
 
@@ -3311,11 +3391,10 @@ class PropertyOwnershipServiceTests {
         @Test
         fun `anchors the compliance provide-later deadline to the registration date when the property was occupied since registration`() {
             // Arrange
-            val registrationDate = LocalDate.of(2025, 3, 1)
+            val registrationInstant = LocalDate.of(2025, 3, 1).atStartOfDay(DateTimeHelper.UK_ZONE).toInstant()
             val propertyOwnership =
                 MockLandlordData.createOccupiedPropertyOwnership(
-                    createdDate = registrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant(),
-                    lastOccupiedDate = registrationDate,
+                    createdDate = registrationInstant,
                 )
             addGasSafetyCertProvideLaterCompliance(propertyOwnership)
             whenever(
@@ -3327,7 +3406,7 @@ class PropertyOwnershipServiceTests {
 
             // Assert
             assertEquals(
-                registrationDate.plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()),
+                registrationInstant.atZone(DateTimeHelper.UK_ZONE).toLocalDate().plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()),
                 outstandingActions.content
                     .single()
                     .complianceStatus!!
@@ -3338,12 +3417,7 @@ class PropertyOwnershipServiceTests {
         @Test
         fun `leaves the compliance provide-later deadline null when the property was occupied after registration`() {
             // Arrange
-            val registrationDate = LocalDate.of(2025, 3, 1)
-            val propertyOwnership =
-                MockLandlordData.createOccupiedPropertyOwnership(
-                    createdDate = registrationDate.atStartOfDay(DateTimeHelper.UK_ZONE).toInstant(),
-                    lastOccupiedDate = registrationDate.plusDays(30),
-                )
+            val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(hasOccupancyBeenUpdated = true)
             addGasSafetyCertProvideLaterCompliance(propertyOwnership)
             whenever(
                 mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),

@@ -26,7 +26,9 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
+import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
+import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.enums.AssociatedPartyNotificationOutcome
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
@@ -53,6 +55,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyManagerDataMode
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.SuperiorLandlordDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyRegistrationConfirmationEmail
+import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUserDetails
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockJointLandlordData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLettingAgentData
@@ -241,7 +244,7 @@ class PropertyRegistrationServiceTests {
                 correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
 
         propertyRegistrationService.registerProperty(
             MockPropertyRegistrationData
@@ -344,7 +347,7 @@ class PropertyRegistrationServiceTests {
                 tenancyProvideLater = false,
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
 
         // Act
         val propertyOwnership =
@@ -414,7 +417,7 @@ class PropertyRegistrationServiceTests {
         val registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, 1233456)
         val gasSafetyCertIssueDate = LocalDate.of(2025, 6, 15)
         val eicIssueDate = LocalDate.of(2024, 3, 20)
-        val epcUrl = "https://epc.example.com/cert/1234"
+        val epcNumber = "0000-0000-0000-0961-0832"
         val epcExpiryDate = LocalDate.of(2030, 1, 1)
         val epcEnergyRating = "B"
         val epcExemptionReason = EpcExemptionReason.PROTECTED_ARCHITECTURAL_OR_HISTORICAL_MERIT
@@ -461,7 +464,7 @@ class PropertyRegistrationServiceTests {
                 propertyManager = anyOrNull(),
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
 
         // Act
         propertyRegistrationService.registerProperty(
@@ -489,7 +492,7 @@ class PropertyRegistrationServiceTests {
                 eicrExpiryDate = null,
                 eicIssueDate = eicIssueDate,
                 electricalCertType = uk.gov.communities.prsdb.webapp.constants.enums.CertificateType.Eic,
-                epcCertificateUrl = epcUrl,
+                epcCertificateNumber = epcNumber,
                 epcExpiryDate = epcExpiryDate,
                 epcEnergyRating = epcEnergyRating,
                 tenancyStartedBeforeEpcExpiry = true,
@@ -509,7 +512,7 @@ class PropertyRegistrationServiceTests {
             eicrExpiryDate = null,
             electricalCertType = uk.gov.communities.prsdb.webapp.constants.enums.CertificateType.Eic,
             electricalSafetyCertProvideLater = false,
-            epcCertificateUrl = epcUrl,
+            epcCertificateNumber = epcNumber,
             epcExpiryDate = epcExpiryDate,
             epcEnergyRating = epcEnergyRating,
             tenancyStartedBeforeEpcExpiry = true,
@@ -531,9 +534,11 @@ class PropertyRegistrationServiceTests {
             MockLandlordData.createPropertyOwnership(
                 landlords = mutableSetOf(landlord),
                 registrationNumber = registrationNumber,
+                currentNumHouseholds = 1,
+                currentNumTenants = 2,
             )
 
-        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn(currentUserEmail)
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails(CURRENT_USER_NAME, currentUserEmail))
         whenever(mockAddressService.findOrCreateAddress(any())).thenReturn(expectedPropertyOwnership.address)
         whenever(mockUserToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
         whenever(mockLicenseService.createLicense(any(), any())).thenReturn(expectedPropertyOwnership.license)
@@ -570,8 +575,8 @@ class PropertyRegistrationServiceTests {
             ),
         ).thenReturn(expectedPropertyOwnership)
 
-        val dashboardUri = URI("https:gov.uk")
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(dashboardUri)
+        val propertyDetailsUri = URI("https://gov.uk/property-details/1")
+        whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(eq(expectedPropertyOwnership.id))).thenReturn(propertyDetailsUri)
 
         // Act
         propertyRegistrationService.registerProperty(
@@ -599,10 +604,14 @@ class PropertyRegistrationServiceTests {
         verify(mockConfirmationEmailSender).sendEmail(
             eq(currentUserEmail),
             argThat<PropertyRegistrationConfirmationEmail> { email ->
-                email.prn == RegistrationNumberDataModel.fromRegistrationNumber(registrationNumber).toString() &&
+                email.recipientName == CURRENT_USER_NAME &&
+                    email.singleLineAddress == expectedPropertyOwnership.address.singleLineAddress &&
                     email.multiLineAddress == expectedPropertyOwnership.address.toMultiLineAddress() &&
-                    email.prsdUrl == dashboardUri.toString() &&
-                    email.isOccupied == (expectedPropertyOwnership.currentNumTenants > 0)
+                    email.prn == RegistrationNumberDataModel.fromRegistrationNumber(registrationNumber).toString() &&
+                    email.propertyUrl == propertyDetailsUri.toString() &&
+                    email.isOccupied == (expectedPropertyOwnership.currentNumTenants > 0) &&
+                    email.provideLaterDeadline ==
+                    expectedPropertyOwnership.registrationDate.plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong())
             },
         )
 
@@ -677,7 +686,7 @@ class PropertyRegistrationServiceTests {
                 correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
 
         propertyRegistrationService.registerProperty(
             MockPropertyRegistrationData.createPropertyRegistrationDataModel(
@@ -794,7 +803,7 @@ class PropertyRegistrationServiceTests {
                 correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
 
         // Act
         propertyRegistrationService.registerProperty(
@@ -905,7 +914,7 @@ class PropertyRegistrationServiceTests {
                 correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
         val jointLandlordInvitations =
             jointLandlordEmails.map { email ->
                 MockJointLandlordData.createJointLandlordInvitation(email = email, propertyOwnership = expectedPropertyOwnership)
@@ -1001,7 +1010,7 @@ class PropertyRegistrationServiceTests {
                 correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
 
         // Act
         propertyRegistrationService.registerProperty(
@@ -1085,7 +1094,7 @@ class PropertyRegistrationServiceTests {
                 correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
         val expectedToken = UUID.randomUUID()
         whenever(mockLettingAgentAccessService.createInvitation(expectedPropertyOwnership, lettingAgentEmail))
             .thenReturn(
@@ -1123,7 +1132,6 @@ class PropertyRegistrationServiceTests {
         verify(mockLettingAgentAccessService).createInvitation(expectedPropertyOwnership, lettingAgentEmail)
         verify(mockDelegateToLettingAgentEmailService).sendDelegationEmailToLettingAgent(
             eq(expectedPropertyOwnership),
-            any(),
             eq(lettingAgentEmail),
             any(),
             invitationToken = eq(expectedToken),
@@ -1184,7 +1192,7 @@ class PropertyRegistrationServiceTests {
                 correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
 
         // Act
         propertyRegistrationService.registerProperty(
@@ -1267,7 +1275,7 @@ class PropertyRegistrationServiceTests {
                 correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
 
         // Act
         propertyRegistrationService.registerProperty(
@@ -1345,7 +1353,7 @@ class PropertyRegistrationServiceTests {
                 propertyManager = anyOrNull(),
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
 
         // Act
         propertyRegistrationService.registerProperty(
@@ -1415,7 +1423,7 @@ class PropertyRegistrationServiceTests {
         whenever(mockUserToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
         whenever(mockPropertyManagerService.createPropertyManager("Pat Manager", "pat@example.com")).thenReturn(propertyManager)
         arrangeCreatePropertyOwnershipWithAnyArguments(MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord)))
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
 
         // Act
         propertyRegistrationService.registerProperty(
@@ -1440,7 +1448,7 @@ class PropertyRegistrationServiceTests {
         whenever(mockAddressService.findOrCreateAddress(addressDataModel)).thenReturn(address)
         whenever(mockUserToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
         arrangeCreatePropertyOwnershipWithAnyArguments(MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord)))
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
 
         // Act
         propertyRegistrationService.registerProperty(
@@ -1569,7 +1577,7 @@ class PropertyRegistrationServiceTests {
                 propertyManager = anyOrNull(),
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https:gov.uk"))
+        stubConfirmationEmailDependencies()
 
         // Act
         propertyRegistrationService.registerProperty(
@@ -1638,7 +1646,7 @@ class PropertyRegistrationServiceTests {
                 registrationNumber = registrationNumber,
             )
 
-        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn(currentUserEmail)
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails(CURRENT_USER_NAME, currentUserEmail))
         whenever(mockAddressService.findOrCreateAddress(any())).thenReturn(expectedPropertyOwnership.address)
         whenever(mockUserToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
         whenever(
@@ -1673,7 +1681,7 @@ class PropertyRegistrationServiceTests {
                 propertyManager = anyOrNull(),
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https://gov.uk"))
+        whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(any())).thenReturn(URI("https://gov.uk"))
 
         propertyRegistrationService.registerProperty(
             MockPropertyRegistrationData.createPropertyRegistrationDataModel(
@@ -1715,7 +1723,7 @@ class PropertyRegistrationServiceTests {
                 registrationNumber = registrationNumber,
             )
 
-        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn(currentUserEmail)
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails(CURRENT_USER_NAME, currentUserEmail))
         whenever(mockAddressService.findOrCreateAddress(any())).thenReturn(expectedPropertyOwnership.address)
         whenever(mockUserToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
         whenever(
@@ -1750,7 +1758,7 @@ class PropertyRegistrationServiceTests {
                 propertyManager = anyOrNull(),
             ),
         ).thenReturn(expectedPropertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https://gov.uk"))
+        whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(any())).thenReturn(URI("https://gov.uk"))
         propertyRegistrationService.registerProperty(
             MockPropertyRegistrationData.createPropertyRegistrationDataModel(
                 addressModel = AddressDataModel.fromAddress(expectedPropertyOwnership.address),
@@ -1861,9 +1869,9 @@ class PropertyRegistrationServiceTests {
         stubPropertyOwnershipCreation(landlord, propertyOwnership)
         whenever(mockPropertyManagerService.createPropertyManager("Pat Manager", "pat@example.com"))
             .thenReturn(PropertyManager("Pat Manager", "pat@example.com"))
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https://gov.uk"))
+        whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(any())).thenReturn(URI("https://gov.uk"))
         val currentUserEmail = "admin@example.com"
-        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn(currentUserEmail)
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails(CURRENT_USER_NAME, currentUserEmail))
         val lettingAgentInvitation = createLettingAgentInvitation(propertyOwnership)
         whenever(mockLettingAgentAccessService.createInvitation(propertyOwnership, LETTING_AGENT_EMAIL))
             .thenReturn(lettingAgentInvitation)
@@ -1898,7 +1906,6 @@ class PropertyRegistrationServiceTests {
             .sendNotificationToPropertyManagerAddedToProperty(propertyManager, propertyOwnership)
         verify(mockDelegateToLettingAgentEmailService).sendDelegationEmailToLettingAgent(
             eq(propertyOwnership),
-            eq(landlord.name),
             eq(LETTING_AGENT_EMAIL),
             any(),
             invitationToken = eq(lettingAgentInvitation.token),
@@ -1925,7 +1932,7 @@ class PropertyRegistrationServiceTests {
                 address = AddressDataModel("Flat 2, 18 Market Street, Bristol, BS1 4DJ"),
             )
         stubPropertyOwnershipCreation(landlord, propertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https://gov.uk"))
+        stubConfirmationEmailDependencies()
         whenever(mockLettingAgentAccessService.createInvitation(propertyOwnership, LETTING_AGENT_EMAIL))
             .thenReturn(createLettingAgentInvitation(propertyOwnership))
         val jointLandlordInvitations = createJointLandlordInvitations(propertyOwnership)
@@ -1954,7 +1961,6 @@ class PropertyRegistrationServiceTests {
         // Assert
         assertEquals(propertyOwnership, registeredPropertyOwnership)
         verify(mockDelegateToLettingAgentEmailService).sendDelegationEmailToLettingAgent(
-            any(),
             any(),
             any(),
             any(),
@@ -2143,6 +2149,33 @@ class PropertyRegistrationServiceTests {
                 secondSuperiorLandlord,
                 propertyOwnership,
             )
+    }
+
+    // TODO PDJB-1952: Update this test once notifications for ADS users have been decided.
+    @Test
+    fun `registerProperty sends confirmation to the ADS sentinel when the user has no email and still notifies other parties`() {
+        // Arrange
+        val landlord = MockLandlordData.createIndividualLandlord()
+        val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
+        val freeholder = FreeholderDataModel(detailsKnown = true, name = "Daniel Roberts", email = "daniel@example.com")
+        stubPropertyOwnershipCreation(landlord, propertyOwnership)
+        whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(any())).thenReturn(URI("https://gov.uk"))
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails(CURRENT_USER_NAME, null))
+        TransactionSynchronizationManager.initSynchronization()
+
+        // Act
+        val result =
+            propertyRegistrationService.registerProperty(
+                MockPropertyRegistrationData.createPropertyRegistrationDataModel(freeholders = listOf(freeholder)),
+            )
+        TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
+
+        // Assert
+        assertEquals(propertyOwnership, result)
+        verify(mockCurrentUserService).getRegisteredUserDetails()
+        verify(mockConfirmationEmailSender).sendEmail(eq(ADS_USER_SENTINEL_EMAIL_ADDRESS), any())
+        verify(mockPropertyRegistrationConfirmationService).setLastPrnRegisteredThisSession(propertyOwnership.registrationNumber.number)
+        verify(mockAssociatedPartyNotificationService).sendNotificationToFreeholderAddedToProperty(freeholder, propertyOwnership)
     }
 
     // TODO PDJB-1734: Remove "when payments is enabled" from this test name when the PAYMENTS flag is removed
@@ -2361,8 +2394,8 @@ class PropertyRegistrationServiceTests {
     }
 
     private fun stubConfirmationEmailDependencies() {
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https://gov.uk"))
-        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn(CURRENT_USER_EMAIL)
+        whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(any())).thenReturn(URI("https://gov.uk"))
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails(CURRENT_USER_NAME, CURRENT_USER_EMAIL))
     }
 
     private fun createLettingAgentInvitation(propertyOwnership: PropertyOwnership) =
@@ -2375,6 +2408,7 @@ class PropertyRegistrationServiceTests {
 
     companion object {
         private const val CURRENT_USER_EMAIL = "admin@example.com"
+        private const val CURRENT_USER_NAME = "Current User"
         private const val LETTING_AGENT_EMAIL = "agent@example.com"
         private val JOINT_LANDLORD_EMAILS = listOf("landlord1@example.com", "landlord2@example.com")
         private val registrationDataWithInvitations =

@@ -4,6 +4,7 @@ import org.json.JSONObject
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Profile
 import org.springframework.data.repository.findByIdOrNull
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
@@ -11,7 +12,10 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.util.UriComponentsBuilder
 import tools.jackson.databind.ObjectMapper
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbRestController
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
@@ -44,12 +48,17 @@ import kotlin.random.Random
  * the status we last recorded for it.
  *
  * A `moto_api` payment is authorised by POSTing its card details and one-time token to `/v1/auth`. The payment moves
- * straight to capturable (delayed capture) or success, or to failed if using the declined card number. Only payments
- * created through this mock since the app started can be authorised, because one-time tokens aren't stored in our
- * payment table.
+ * straight to capturable (delayed capture) or success, to failed if using [DECLINED_CARD_NUMBER], or to error if using
+ * [ERROR_CARD_NUMBER]. With [TIMEOUT_CARD_NUMBER], the request times out with a `500`, as it can with GOV.UK Pay, but
+ * the payment carries on and is authorised after `gov-uk-pay.mock-card-entry-delay-seconds`. Only payments created
+ * through this mock since the app started can be authorised, because one-time tokens aren't stored in our payment table.
  *
  * After the mock card page, a payment stays in progress for `gov-uk-pay.mock-card-entry-delay-seconds`, as a real
  * payment can while GOV.UK Pay finishes processing it, so that our payment processing page can be seen locally.
+ *
+ * Searching payments supports filtering by state, card brand and created date, with paging. It only searches the
+ * payments held in memory (those created through this mock, or looked up, since the app started) rather than the
+ * whole payment table, so that it stays cheap with NFT's seeded payments.
  *
  * Set `gov-uk-pay.mock-failing-calls-from-capture` to make that many of a payment's calls fail with `503`, starting
  * with its first capture, and `gov-uk-pay.mock-failing-capture-takes-payment` to choose whether that failing capture
@@ -63,6 +72,7 @@ class MockGovUkPayController(
     @Value("\${gov-uk-pay.mock-card-entry-delay-seconds}") private val cardEntryDelaySeconds: Long,
     @Value("\${gov-uk-pay.mock-failing-calls-from-capture}") private val failingCallsFromCapture: Int,
     @Value("\${gov-uk-pay.mock-failing-capture-takes-payment}") private val failingCaptureTakesPayment: Boolean,
+    @Value("\${gov-uk-pay.moto-api-key}") private val motoApiKey: String,
     private val objectMapper: ObjectMapper,
     private val paymentRepository: PaymentRepository,
 ) {
@@ -133,6 +143,14 @@ class MockGovUkPayController(
             payment.markFailed()
             return jsonResponse(HttpStatus.PAYMENT_REQUIRED, errorJson("P0010", "The payment was rejected"))
         }
+        if (cardNumber == ERROR_CARD_NUMBER) {
+            payment.markErrored()
+            return jsonResponse(HttpStatus.INTERNAL_SERVER_ERROR, errorJson("P0050", "Downstream system error"))
+        }
+        if (cardNumber == TIMEOUT_CARD_NUMBER) {
+            payment.enterCardDetails(completesAt = Instant.now().plus(Duration.ofSeconds(cardEntryDelaySeconds)))
+            return jsonResponse(HttpStatus.INTERNAL_SERVER_ERROR, errorJson("P0050", "Downstream system error"))
+        }
         payment.authorise()
         return ResponseEntity.noContent().build()
     }
@@ -157,6 +175,77 @@ class MockGovUkPayController(
         val payment = findPayment(paymentId) ?: return notFound()
         if (payment.consumeFailingCall()) return unavailable()
         return jsonResponse(HttpStatus.OK, payment.toResponseJson())
+    }
+
+    // GOV.UK Pay has an API key per account, so the MOTO API key searches the MOTO account's payments
+    @GetMapping("/v1/payments")
+    fun searchPayments(
+        @RequestHeader(HttpHeaders.AUTHORIZATION, required = false) authorization: String?,
+        @RequestParam(required = false) state: String?,
+        @RequestParam("card_brand", required = false) cardBrand: String?,
+        @RequestParam("from_date", required = false) fromDate: String?,
+        @RequestParam("to_date", required = false) toDate: String?,
+        @RequestParam(defaultValue = "1") page: Int,
+        @RequestParam("display_size", defaultValue = "500") displaySize: Int,
+    ): ResponseEntity<String> {
+        val isMotoAccount = authorization == "Bearer $motoApiKey"
+        val from = fromDate?.let { Instant.parse(it) }
+        val to = toDate?.let { Instant.parse(it) }
+        val matchingPayments =
+            allPayments()
+                .filter { it.isMotoAccount == isMotoAccount }
+                .filter { state == null || it.status.name.lowercase() == state }
+                // Every payment made through this mock is paid with a Visa card
+                .filter { cardBrand == null || (it.cardEntered && cardBrand == MOCK_CARD_BRAND) }
+                .filter { from == null || !Instant.parse(it.createdDate).isBefore(from) }
+                .filter { to == null || Instant.parse(it.createdDate).isBefore(to) }
+                .sortedByDescending { Instant.parse(it.createdDate) }
+        val pageSize = displaySize.coerceIn(1, MAX_SEARCH_DISPLAY_SIZE)
+        val pageOfPayments = matchingPayments.drop((page - 1) * pageSize).take(pageSize)
+        val searchParams = mapOf("state" to state, "card_brand" to cardBrand, "from_date" to fromDate, "to_date" to toDate)
+        return jsonResponse(
+            HttpStatus.OK,
+            """
+            {
+                "total": ${matchingPayments.size},
+                "count": ${pageOfPayments.size},
+                "page": $page,
+                "results": [${pageOfPayments.joinToString(",") { it.toResponseJson() }}],
+                "_links": ${searchLinksJson(searchParams, page, pageSize, matchingPayments.size)}
+            }
+            """.trimIndent(),
+        )
+    }
+
+    private fun searchLinksJson(
+        searchParams: Map<String, String?>,
+        page: Int,
+        pageSize: Int,
+        total: Int,
+    ): String {
+        val lastPage = maxOf(1, (total + pageSize - 1) / pageSize)
+
+        fun link(targetPage: Int): String {
+            val href =
+                UriComponentsBuilder
+                    .fromUriString("$baseUrl/v1/payments")
+                    .apply { searchParams.forEach { (name, value) -> if (value != null) queryParam(name, value) } }
+                    .queryParam("display_size", pageSize)
+                    .queryParam("page", targetPage)
+                    .encode()
+                    .toUriString()
+            return """{ "href": ${JSONObject.quote(href)} }"""
+        }
+
+        val links =
+            listOfNotNull(
+                "\"self\": ${link(page)}",
+                "\"first_page\": ${link(1)}",
+                "\"last_page\": ${link(lastPage)}",
+                if (page > 1) "\"prev_page\": ${link(page - 1)}" else null,
+                if (page < lastPage) "\"next_page\": ${link(page + 1)}" else null,
+            )
+        return links.joinToString(prefix = "{ ", separator = ", ", postfix = " }")
     }
 
     @PostMapping("/v1/payments/{paymentId}/capture")
@@ -201,6 +290,8 @@ class MockGovUkPayController(
         return payment?.also { it.completeCardEntryIfDue() }
     }
 
+    private fun allPayments(): Collection<StoredPayment> = payments.values.onEach { it.completeCardEntryIfDue() }
+
     private fun Payment.toStoredPayment(): StoredPayment {
         val storedPayment =
             StoredPayment(
@@ -212,8 +303,8 @@ class MockGovUkPayController(
                 language = "en",
                 email = null,
                 delayedCapture = true,
-                moto = false,
-                authorisationMode = "web",
+                moto = isMoto,
+                authorisationMode = if (isMoto) MOTO_API_AUTHORISATION_MODE else "web",
                 metadata = null,
                 cardholderName = null,
                 billingAddress = null,
@@ -411,6 +502,9 @@ class MockGovUkPayController(
         val finished: Boolean
             get() = status in GovUkPayPaymentStatus.FINISHED_STATUSES
 
+        val isMotoAccount: Boolean
+            get() = authorisationMode == MOTO_API_AUTHORISATION_MODE
+
         private var cardEntryCompletesAt: Instant? = null
 
         private var isOneTimeTokenUsed = false
@@ -480,6 +574,10 @@ class MockGovUkPayController(
             status = GovUkPayPaymentStatus.FAILED
         }
 
+        fun markErrored() {
+            status = GovUkPayPaymentStatus.ERROR
+        }
+
         fun markCancelled() {
             status = GovUkPayPaymentStatus.CANCELLED
         }
@@ -488,8 +586,20 @@ class MockGovUkPayController(
     companion object {
         private const val MOTO_API_AUTHORISATION_MODE = "moto_api"
 
+        private const val MOCK_CARD_BRAND = "visa"
+
+        private const val MAX_SEARCH_DISPLAY_SIZE = 500
+
         private val MOTO_AUTH_REQUIRED_FIELDS = listOf("one_time_token", "card_number", "cvc", "expiry_date", "cardholder_name")
 
-        private const val DECLINED_CARD_NUMBER = "4000000000000002"
+        // GOV.UK Pay's test card numbers. This mock accepts any other card number
+        const val SUCCESSFUL_CARD_NUMBER = "4444333322221111"
+
+        const val DECLINED_CARD_NUMBER = "4000000000000002"
+
+        const val ERROR_CARD_NUMBER = "4000000000000119"
+
+        // Only recognised by this mock, as GOV.UK Pay has no test card for a timeout
+        const val TIMEOUT_CARD_NUMBER = "4000000000000051"
     }
 }

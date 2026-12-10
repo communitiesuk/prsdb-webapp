@@ -10,6 +10,8 @@ import uk.gov.communities.prsdb.webapp.database.entity.Payment
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import java.time.Instant
 
+// The underscore tells JPA to access fields relating to the referenced table
+@Suppress("ktlint:standard:function-naming")
 interface PaymentRepository : JpaRepository<Payment, String> {
     fun findByAssociatedIncompletePropertyAndStatus(
         associatedIncompleteProperty: LandlordIncompleteProperty,
@@ -26,12 +28,39 @@ interface PaymentRepository : JpaRepository<Payment, String> {
         status: PaymentStatus,
     ): Payment?
 
+    fun findByAssociatedProperty_IdAndStatus(
+        propertyOwnershipId: Long,
+        status: PaymentStatus,
+    ): Payment?
+
+    fun findByReferenceAndAssociatedProperty_IdAndPayingUser_Id(
+        reference: String,
+        propertyOwnershipId: Long,
+        payingUserId: String,
+    ): Payment?
+
     fun findAllByStatus(status: PaymentStatus): List<Payment>
 
     fun findAllByStatusAndPaymentCreatedAtBefore(
         status: PaymentStatus,
         paymentCreatedAt: Instant,
     ): List<Payment>
+
+    fun countByStatusAndPaymentCreatedAtBetween(
+        status: PaymentStatus,
+        start: Instant,
+        end: Instant,
+    ): Long
+
+    @Query(
+        "SELECT COALESCE(SUM(p.amountInPence), 0) FROM Payment p " +
+            "WHERE p.status = :status AND p.paymentCreatedAt BETWEEN :start AND :end",
+    )
+    fun sumAmountInPenceByStatusAndPaymentCreatedAtBetween(
+        status: PaymentStatus,
+        start: Instant,
+        end: Instant,
+    ): Long
 
     @Modifying
     @Transactional
@@ -48,4 +77,7 @@ interface PaymentRepository : JpaRepository<Payment, String> {
 
     @Query("SELECT p.status FROM Payment p WHERE p.paymentId = :paymentId")
     fun findStatusByPaymentId(paymentId: String): PaymentStatus?
+
+    @Query("SELECT p.isMoto FROM Payment p WHERE p.paymentId = :paymentId")
+    fun findIsMotoByPaymentId(paymentId: String): Boolean?
 }

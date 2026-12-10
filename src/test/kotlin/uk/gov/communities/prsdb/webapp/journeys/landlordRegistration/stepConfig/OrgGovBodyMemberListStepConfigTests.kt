@@ -7,10 +7,12 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.OrgGovBodyMembersState
+import uk.gov.communities.prsdb.webapp.journeys.shared.tasks.InternationalAddressTask
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
@@ -35,14 +37,28 @@ class OrgGovBodyMemberListStepConfigTests {
     lateinit var removeGovBodyMemberStep: RemoveGovBodyMemberStep
 
     @Test
-    fun `afterStepIsReached resets editingGovBodyMemberId to null`() {
+    fun `afterStepIsReached clears the member being edited and unfinished form data`() {
+        // Arrange
         val stepConfig = OrgGovBodyMemberListStepConfig(urlParameterService)
         stepConfig.urlPath = OrgGovBodyMemberListStep.ROUTE_SEGMENT
         stepConfig.validator = AlwaysTrueValidator()
+        val nameStep = mock<OrgGovBodyMemberNameStep>()
+        val dobStep = mock<OrgGovBodyMemberDobStep>()
+        val addressTask = mock<InternationalAddressTask>()
+        whenever(mockState.orgGovBodyWhoToProvideStep).thenReturn(orgGovBodyWhoToProvideStep)
+        whenever(mockState.orgGovBodyMemberNameStep).thenReturn(nameStep)
+        whenever(mockState.orgGovBodyMemberDobStep).thenReturn(dobStep)
+        whenever(mockState.govBodyMemberAddressTask).thenReturn(addressTask)
 
+        // Act
         stepConfig.afterStepIsReached(mockState)
 
+        // Assert
         verify(mockState).editingGovBodyMemberId = null
+        verify(orgGovBodyWhoToProvideStep).clearFormData()
+        verify(nameStep).clearFormData()
+        verify(dobStep).clearFormData()
+        verify(addressTask).clearFormData()
     }
 
     @Test

@@ -59,7 +59,7 @@ class PlausibleMetricsServiceTests {
         whenever(plausibleClient.query(any())).thenReturn(
             PlausibleQueryResponse(
                 listOf(
-                    row("/landlord/register-as-a-landlord/start", visitors = 1000.0, pageViews = 9999.0),
+                    row("/landlord/register-as-a-landlord/privacy-notice", visitors = 1000.0, pageViews = 9999.0),
                     row("/landlord/register-as-a-landlord/confirmation", visitors = 732.0, pageViews = 9999.0),
                     row("/landlord/register-property", visitors = 9999.0, pageViews = 80.0),
                     row("/landlord/register-property/confirmation", visitors = 9999.0, pageViews = 20.0),
@@ -80,7 +80,7 @@ class PlausibleMetricsServiceTests {
     fun `getCompletionRates returns null for a journey with zero start visitors`() {
         whenever(plausibleClient.query(any())).thenReturn(
             PlausibleQueryResponse(
-                listOf(row("/landlord/register-as-a-landlord/start", visitors = 0.0)),
+                listOf(row("/landlord/register-as-a-landlord/privacy-notice", visitors = 0.0)),
             ),
         )
 

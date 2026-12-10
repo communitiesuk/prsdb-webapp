@@ -76,13 +76,13 @@ class LocalCouncilUserRegistrationJourneyTests : IntegrationTestWithMutableData(
         val namePage = assertPageIs(page, NameFormPageLocalCouncilUserRegistration::class)
 
         // Name page - render
-        assertThat(namePage.form.fieldsetHeading).containsText("What is your full name?")
+        assertThat(namePage.heading).containsText("What is your full name?")
         // Fill in, submit and go to next page
         namePage.submitName("Test User")
         val emailPage = assertPageIs(page, EmailFormPageLocalCouncilUserRegistration::class)
 
         // Email page - render
-        assertThat(emailPage.form.fieldsetHeading).containsText("What is your work email address?")
+        assertThat(emailPage.heading).containsText("What is your work email address?")
         assertThat(emailPage.form.emailInput).hasValue(invitation.invitedEmail)
         // Fill in, submit and go to next page
         emailPage.submitEmail("test@example.com")

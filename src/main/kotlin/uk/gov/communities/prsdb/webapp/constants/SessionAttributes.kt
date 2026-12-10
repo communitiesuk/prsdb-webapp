@@ -10,6 +10,8 @@ const val LANDLORD_REACTIVATED_BY_LAST_PROPERTY_REGISTRATION = "landlordReactiva
 
 const val LANDLORD_REACTIVATED_BY_LAST_PROPERTY_REACTIVATION = "landlordReactivatedByLastPropertyReactivation"
 
+const val LAST_PROPERTY_REACTIVATION_WAS_PAID = "lastPropertyReactivationWasPaid"
+
 const val PROPERTIES_DEREGISTERED_THIS_SESSION_WITH_ADDRESSES = "propertiesDeregisteredThisSessionWithAddresses"
 
 const val PROPERTIES_LEFT_THIS_SESSION = "propertiesLeftThisSession"
@@ -22,21 +24,14 @@ const val LETTING_AGENT_AUTHORISED_ACCESS_TOKENS = "lettingAgentAuthorisedAccess
 
 const val LETTING_AGENTS_REMOVED_THIS_SESSION_WITH_EMAILS = "lettingAgentsRemovedThisSessionWithEmails"
 
+// TODO PDJB-2149: Remove this constant when the ACTIVE_INACTIVE flag is removed
 const val LANDLORD_HAD_ACTIVE_PROPERTIES = "landlordHadActiveProperties"
 
 const val COOKIE_TOKENS = "cookieTokens"
 
 const val BACK_URL_STORAGE_SESSION_ATTRIBUTE = "backUrlStorage"
 
-const val LAST_GENERATED_PASSCODE = "lastGeneratedPasscode"
-
 const val PENDING_PASSPHRASE = "pendingPassphrase"
-
-const val SUBMITTED_PASSCODE = "submittedPasscode"
-
-const val PASSCODE_REDIRECT_URL = "passcodeRedirectUrl"
-
-const val HAS_USER_CLAIMED_A_PASSCODE = "hasUserClaimedAPasscode"
 
 const val LOCAL_COUNCIL_USERS_DELETED_THIS_SESSION = "localCouncilUsersDeletedThisSession"
 
@@ -60,6 +55,7 @@ const val LANDLORD_REACTIVATED_BY_LAST_JOINT_LANDLORD_INVITATION_ACCEPTANCE = "l
 
 const val SWITCHED_TO_INDIVIDUAL_PROPERTY_ID = "switchedToIndividualPropertyId"
 
+// TODO PDJB-2149: Remove this constant when the ACTIVE_INACTIVE flag is removed
 const val DEREGISTERED_ORGANISATION_NAME = "deregisteredOrganisationName"
 
 const val FEATURE_FLAG_OVERRIDES = "featureFlagOverrides"
@@ -69,6 +65,8 @@ const val LETTING_AGENT_INVITATION_TOKEN_WITH_JOURNEY_IDS = "lettingAgentInvitat
 const val ORGANISATIONAL_LANDLORD_INVITATION_TOKEN_WITH_JOURNEY_IDS =
     "organisationalLandlordInvitationTokenWithJourneyIds"
 
-const val ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION_EMAIL = "acceptedOrganisationalLandlordInvitationEmail"
+const val ACCEPTED_ORGANISATIONAL_LANDLORD_INVITATION = "acceptedOrganisationalLandlordInvitation"
 
 const val ACTING_AS_USER_ID = "actingAsUserId"
+
+const val ASSISTED_LANDLORD_ID = "assistedLandlordId"

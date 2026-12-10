@@ -1,5 +1,6 @@
 package uk.gov.communities.prsdb.webapp.services
 
+import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpSession
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.constants.LETTING_AGENTS_REMOVED_THIS_SESSION_WITH_EMAILS
@@ -11,11 +12,13 @@ import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 @PrsdbWebService
 class LettingAgentSessionService(
     private val session: HttpSession,
+    private val request: HttpServletRequest,
 ) {
-    fun addAuthorisedTokenToSession(token: String) {
+    fun addAuthorisedTokenAndChangeSessionId(token: String) {
         val tokens = getAuthorisedTokensFromSession()
         tokens.add(token)
         session.setAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS, tokens)
+        request.changeSessionId()
     }
 
     fun isTokenAuthorisedInSession(token: String): Boolean = token in getAuthorisedTokensFromSession()
@@ -26,6 +29,8 @@ class LettingAgentSessionService(
             session.setAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS, tokens)
         }
     }
+
+    fun clearAuthorisedTokens() = session.removeAttribute(LETTING_AGENT_AUTHORISED_ACCESS_TOKENS)
 
     @Suppress("UNCHECKED_CAST")
     private fun getAuthorisedTokensFromSession(): MutableSet<String> =

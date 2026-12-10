@@ -1,0 +1,17 @@
+<html>
+    <div class="govuk-phase-banner" id="acting-as-landlord-banner"
+         th:fragment="actingAsLandlordBanner" th:if="${actingAsLandlordBanner}">
+        <form class="govuk-phase-banner__content" method="post"
+              th:action="@{${actingAsLandlordBanner.stopActingUrl}}">
+            <strong class="govuk-tag govuk-phase-banner__content__tag"
+                    th:text="#{actingAsLandlordBanner.tag}">actingAsLandlordBanner.tag</strong>
+            <span class="govuk-phase-banner__text" th:if="${actingAsLandlordBanner.organisationName != null}"
+                  th:text="#{actingAsLandlordBanner.text.organisation(${actingAsLandlordBanner.landlordName}, ${actingAsLandlordBanner.organisationName}, ${actingAsLandlordBanner.registrationNumber})} + '&nbsp;'">actingAsLandlordBanner.text.organisation</span>
+            <span class="govuk-phase-banner__text"
+                  th:if="${actingAsLandlordBanner.organisationName == null and actingAsLandlordBanner.landlordName != null}"
+                  th:text="#{actingAsLandlordBanner.text.individual(${actingAsLandlordBanner.landlordName}, ${actingAsLandlordBanner.registrationNumber})} + '&nbsp;'">actingAsLandlordBanner.text.individual</span>
+            <button class="govuk-link prsdb-link-button" type="submit"
+                    th:text="#{actingAsLandlordBanner.button}">actingAsLandlordBanner.button</button>
+        </form>
+    </div>
+</html>

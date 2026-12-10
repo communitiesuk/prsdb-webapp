@@ -11,6 +11,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenF
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.constants.CANCEL_INVITATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.CancelOrganisationalLandlordInvitationController.Companion.CANCEL_ORGANISATIONAL_LANDLORD_INVITATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController.Companion.TEAM_MEMBERS_ROUTE
 import uk.gov.communities.prsdb.webapp.journeys.FormData
@@ -21,7 +22,10 @@ import uk.gov.communities.prsdb.webapp.journeys.cancelOrganisationalLandlordInvi
 
 @PreAuthorize("hasRole('ORG_ADMIN')")
 @PrsdbController
-@RequestMapping(CANCEL_ORGANISATIONAL_LANDLORD_INVITATION_ROUTE)
+@RequestMapping(
+    CANCEL_ORGANISATIONAL_LANDLORD_INVITATION_ROUTE,
+    "/$SYSTEM_OPERATOR_PATH_SEGMENT$CANCEL_ORGANISATIONAL_LANDLORD_INVITATION_ROUTE",
+)
 class CancelOrganisationalLandlordInvitationController(
     private val journeyFactory: CancelOrganisationalLandlordInvitationJourneyFactory,
 ) {

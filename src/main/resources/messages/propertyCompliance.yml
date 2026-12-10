@@ -588,25 +588,13 @@ confirmMissingCompliance:
   intro: This property is occupied by tenants, but it’s missing compliance certificates. These certificates keep tenants safe and are required by law.
   gas:
     heading: Missing valid gas safety certificate
-    paragraph: A valid gas safety certificate shows that a Gas Safe engineer has checked the gas supply and appliances within the last 12 months.
-    withoutCertificate: 'Without this certificate, you can be:'
-    bullet:
-      one: fined an unlimited amount
-      two: sent to prison
+    paragraph: There’s no proof that a Gas Safe engineer has recently checked the gas supply and appliances.
   electrical:
     heading: Missing valid electrical safety certificate
-    paragraph: A valid electrical safety certificate shows that an electrician has checked the electrics in the last 5 years.
-    withoutCertificate: 'Without this certificate, you can be:'
-    bullet:
-      one: fined or prosecuted
-      two: ordered to fix electrical problems
+    paragraph: There’s no proof that an electrician has checked the electrics in the last 5 years.
   epc:
     heading: Missing valid EPC
-    paragraph: A valid EPC shows that the property meets the minimum energy efficiency standards for rental properties.
-    withoutCertificate: 'Without this certificate, you can be:'
-    bullet:
-      one: fined or prosecuted
-      two: unable to use grounds for possession to evict a tenant
+    paragraph: There’s no proof that this property meets the required energy efficiency standards for rental properties.
   areYouSure:
     hint: The local council will be able to see that certificates are missing
   radios:

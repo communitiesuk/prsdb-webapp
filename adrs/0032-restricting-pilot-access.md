@@ -93,3 +93,7 @@ registration, the user would enter the passcode they received, which would be as
 * Bad, because it requires additional work to implement the invitation flow, which cannot be reused after the pilot.
 * Bad, because it requires additional work to implement the user account association, which cannot be reused after the
   pilot.
+
+## Subsequent changes
+
+Passcodes were removed after the private beta closed (PDJB-2156).

@@ -1,4 +1,4 @@
-((organisation name)) has invited you to join their team on the Register your rental property service.
+((admin name)) has invited you to join ((organisation name)) on the Register your rental property service.
 
 # What you need to do next
 
@@ -13,10 +13,10 @@ This link will expire in 28 days.
 
 ((invitation url))
 
-# If you don’t work for this organisation
+# If you do not work for this organisation
 
 You can ignore this email.
 
 ---
 
-This is an automated email - do not reply.
+((footer))

@@ -10,9 +10,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.PropertyDetailsPageLandlordView
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.acceptOrRejectJointLandlordInvitationJourneyPages.ConfirmYouAreALandlordForThisPropertyPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.AddressInUkFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.CheckAnswersPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.ConfirmIdentityFormPageLandlordRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.CountryOfResidenceFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.EmailFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LandlordTypeFormPageLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LookupAddressFormPageLandlordRegistration
@@ -48,9 +48,7 @@ class LandlordRegistrationTransactionEventTests : IntegrationTestWithImmutableDa
     fun `only the landlord registration check answers commit button is tagged for the Plausible Transaction event`(page: Page) {
         whenever(identityService.getVerifiedIdentityData(any())).thenReturn(VerifiedIdentityDataModel("name", LocalDate.now()))
 
-        val landlordRegistrationStartPage = navigator.goToLandlordRegistrationServiceInformationStartPage()
-        assertThat(page.locator(TAGGED_BUTTON_SELECTOR)).hasCount(0)
-        landlordRegistrationStartPage.startButton.clickAndWait()
+        navigator.navigateToLandlordRegistrationStartPage()
 
         val privacyNoticePage = assertPageIs(page, PrivacyNoticePageLandlordRegistration::class)
         assertThat(page.locator(TAGGED_BUTTON_SELECTOR)).hasCount(0)
@@ -72,9 +70,9 @@ class LandlordRegistrationTransactionEventTests : IntegrationTestWithImmutableDa
         assertThat(page.locator(TAGGED_BUTTON_SELECTOR)).hasCount(0)
         landlordTypePage.submitIndividual()
 
-        val countryOfResidencePage = assertPageIs(page, CountryOfResidenceFormPageLandlordRegistration::class)
+        val addressInUkPage = assertPageIs(page, AddressInUkFormPageLandlordRegistration::class)
         assertThat(page.locator(TAGGED_BUTTON_SELECTOR)).hasCount(0)
-        countryOfResidencePage.submitUk()
+        addressInUkPage.submitYes()
 
         val lookupAddressPage = assertPageIs(page, LookupAddressFormPageLandlordRegistration::class)
         assertThat(page.locator(TAGGED_BUTTON_SELECTOR)).hasCount(0)
