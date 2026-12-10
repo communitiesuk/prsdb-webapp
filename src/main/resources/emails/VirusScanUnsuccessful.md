@@ -1,10 +1,12 @@
+Dear ((recipient name))
+
 This certificate failed our virus scan. It has not been added to the property’s registration.
 
 # Certificate
 
 ((certificate type))
 
-# Property
+# Rental property
 
 ((property address))
 
@@ -14,6 +16,8 @@ Check the file and try uploading it again.
 
 If the file fails the virus scan again, upload a different version of the file.
 
+[Sign in to your account](((urlDashboard)))
+
 ---
 
-This is an automated email - do not reply.
+((footer))
