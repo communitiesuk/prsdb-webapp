@@ -20,6 +20,7 @@ import uk.gov.communities.prsdb.webapp.database.repository.OrganisationLandlordR
 import uk.gov.communities.prsdb.webapp.exceptions.RepositoryQueryTimeoutException
 import uk.gov.communities.prsdb.webapp.exceptions.UpdateConflictException
 import uk.gov.communities.prsdb.webapp.helpers.extensions.StringExtensions.Companion.toNormalizedEmail
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.EntityLastModifiedBy
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
@@ -519,7 +520,7 @@ class LandlordService(
                 else -> null
             }
 
-        val emails = listOfNotNull(landlord.email, oldEmail).distinctBy { it.toNormalizedEmail() }
+        val emails = listOfNotNull(landlord.email.orAdsUserSentinel(), oldEmail).distinctBy { it.toNormalizedEmail() }
 
         updatedDetail?.let { detail ->
             // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
@@ -554,21 +555,19 @@ class LandlordService(
     ) {
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
         val currentUser = currentUserService.getRegisteredUserDetails()
-        currentUser.email?.let { email ->
-            orgUpdateConfirmationSender.sendEmail(
-                email,
-                OrganisationalLandlordUpdateConfirmation(
-                    recipientName = currentUser.name,
-                    organisationName = landlord.name,
-                    registrationNumber =
-                        RegistrationNumberDataModel
-                            .fromRegistrationNumber(landlord.registrationNumber)
-                            .toString(),
-                    dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri(),
-                    updatedDetail = updatedDetail,
-                ),
-            )
-        }
+        orgUpdateConfirmationSender.sendEmail(
+            currentUser.email.orAdsUserSentinel(),
+            OrganisationalLandlordUpdateConfirmation(
+                recipientName = currentUser.name,
+                organisationName = landlord.name,
+                registrationNumber =
+                    RegistrationNumberDataModel
+                        .fromRegistrationNumber(landlord.registrationNumber)
+                        .toString(),
+                dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri(),
+                updatedDetail = updatedDetail,
+            ),
+        )
         // TODO: PDJB-1274: Update emails to account for other users in the org
     }
 }

@@ -25,6 +25,7 @@ import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepo
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import uk.gov.communities.prsdb.webapp.exceptions.UpdateConflictException
 import uk.gov.communities.prsdb.webapp.helpers.CertificateExpiryHelper
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.ComplianceStatusDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.ElectricalSafetyDetailsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.EpcDetailsDataModel
@@ -602,21 +603,19 @@ class PropertyComplianceService(
 
         val currentUser = currentUserService.getRegisteredUserDetails()
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        currentUser.email?.let { email ->
-            complianceUpdateConfirmationSender.sendEmail(
-                email,
-                buildComplianceUpdateConfirmationEmail(
-                    recipientName = currentUser.name,
-                    propertyOwnership = propertyOwnership,
-                    updateType = updateType,
-                    certificateType = certificateType,
-                    certificateTypeLabel = certificateTypeLabel,
-                    certificateDate = formattedCertificateDate,
-                    certificateDateHeading = certificateDateHeading,
-                    deadlineDate = formattedDeadlineDate,
-                ),
-            )
-        }
+        complianceUpdateConfirmationSender.sendEmail(
+            currentUser.email.orAdsUserSentinel(),
+            buildComplianceUpdateConfirmationEmail(
+                recipientName = currentUser.name,
+                propertyOwnership = propertyOwnership,
+                updateType = updateType,
+                certificateType = certificateType,
+                certificateTypeLabel = certificateTypeLabel,
+                certificateDate = formattedCertificateDate,
+                certificateDateHeading = certificateDateHeading,
+                deadlineDate = formattedDeadlineDate,
+            ),
+        )
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         val otherLandlords =

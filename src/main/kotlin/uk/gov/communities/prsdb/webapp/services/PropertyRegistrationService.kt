@@ -19,6 +19,7 @@ import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper.Companion.send
 import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper.Companion.sendNotificationAndLogFailures
 import uk.gov.communities.prsdb.webapp.helpers.RenewalDateHelper
 import uk.gov.communities.prsdb.webapp.helpers.TransactionHelper.Companion.runAfterTransactionCommits
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyRegistrationDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyRegistrationConfirmationEmail
@@ -235,34 +236,32 @@ class PropertyRegistrationService(
         // TODO PDJB-1274: For organisational landlords, also send this email to all organisation admins
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
         val currentUser = currentUserService.getRegisteredUserDetails()
-        currentUser.email?.let { email ->
-            confirmationEmailSender.sendEmail(
-                email,
-                PropertyRegistrationConfirmationEmail(
-                    recipientName = currentUser.name,
-                    singleLineAddress = propertyOwnership.address.singleLineAddress,
-                    multiLineAddress = propertyOwnership.address.toMultiLineAddress(),
-                    prn =
-                        RegistrationNumberDataModel
-                            .fromRegistrationNumber(propertyOwnership.registrationNumber)
-                            .toString(),
-                    propertyUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString(),
-                    isOccupied = propertyOwnership.isOccupied,
-                    provideLaterDeadline = propertyOwnership.provideLaterDeadline,
-                    jointLandlordEmails = jointLandlordEmails,
-                    isDelegatedToLettingAgent = isDelegatedToLettingAgent,
-                    licenseProvideLater = licenseProvideLater,
-                    gasSafetyCertProvideLater = gasSafetyCertProvideLater,
-                    electricalSafetyCertProvideLater = electricalSafetyCertProvideLater,
-                    epcProvideLater = epcProvideLater,
-                    tenancyProvideLater = tenancyProvideLater,
-                    // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
-                    landlordReactivated = featureFlagManager.checkFeature(ACTIVE_INACTIVE) && landlordReactivated,
-                    // TODO PDJB-1734: Always get the payment details when the PAYMENTS flag is removed
-                    paymentDetails = if (featureFlagManager.checkFeature(PAYMENTS)) getPaymentDetails(propertyOwnership) else null,
-                ),
-            )
-        }
+        confirmationEmailSender.sendEmail(
+            currentUser.email.orAdsUserSentinel(),
+            PropertyRegistrationConfirmationEmail(
+                recipientName = currentUser.name,
+                singleLineAddress = propertyOwnership.address.singleLineAddress,
+                multiLineAddress = propertyOwnership.address.toMultiLineAddress(),
+                prn =
+                    RegistrationNumberDataModel
+                        .fromRegistrationNumber(propertyOwnership.registrationNumber)
+                        .toString(),
+                propertyUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString(),
+                isOccupied = propertyOwnership.isOccupied,
+                provideLaterDeadline = propertyOwnership.provideLaterDeadline,
+                jointLandlordEmails = jointLandlordEmails,
+                isDelegatedToLettingAgent = isDelegatedToLettingAgent,
+                licenseProvideLater = licenseProvideLater,
+                gasSafetyCertProvideLater = gasSafetyCertProvideLater,
+                electricalSafetyCertProvideLater = electricalSafetyCertProvideLater,
+                epcProvideLater = epcProvideLater,
+                tenancyProvideLater = tenancyProvideLater,
+                // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
+                landlordReactivated = featureFlagManager.checkFeature(ACTIVE_INACTIVE) && landlordReactivated,
+                // TODO PDJB-1734: Always get the payment details when the PAYMENTS flag is removed
+                paymentDetails = if (featureFlagManager.checkFeature(PAYMENTS)) getPaymentDetails(propertyOwnership) else null,
+            ),
+        )
     }
 
     private fun getPaymentDetails(propertyOwnership: PropertyOwnership): PropertyRegistrationConfirmationEmail.PaymentDetails {

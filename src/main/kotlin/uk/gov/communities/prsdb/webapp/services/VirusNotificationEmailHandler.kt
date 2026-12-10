@@ -16,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepo
 import uk.gov.communities.prsdb.webapp.database.repository.SavedJourneyStateRepository
 import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper.Companion.sendNotificationAndLogFailures
 import uk.gov.communities.prsdb.webapp.helpers.TransactionHelper.Companion.runAfterTransactionCommits
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.helpers.extensions.savedJourneyStateExtensions.SavedJourneyStateExtensions.Companion.getPropertyRegistrationMultiLineAddress
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LettingAgentVirusScanUnsuccessfulEmail
@@ -93,7 +94,7 @@ class VirusNotificationEmailHandler(
             sendEmailAfterCommit(monitoringEmailAddress, buildEmail(MONITORING_RECIPIENT_NAME))
         } else {
             // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-            userDetails.email?.let { emailAddress -> sendEmailAfterCommit(emailAddress, buildEmail(userDetails.name)) }
+            sendEmailAfterCommit(userDetails.email.orAdsUserSentinel(), buildEmail(userDetails.name))
         }
     }
 
