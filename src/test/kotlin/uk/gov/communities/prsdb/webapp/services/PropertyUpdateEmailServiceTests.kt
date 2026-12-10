@@ -13,11 +13,10 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordPropertyUpdateNotificationEmail
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordPropertyUpdateWithLettingAgentRemovedNotification
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LettingAgentPropertyUpdateNotificationEmail
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateWithLettingAgentRemovedConfirmation
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdater
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUserDetails
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import java.net.URI
@@ -34,22 +33,11 @@ class PropertyUpdateEmailServiceTests {
     private lateinit var mockAbsoluteUrlProvider: AbsoluteUrlProvider
 
     @Mock
-    private lateinit var mockConfirmationEmailService: EmailNotificationService<PropertyUpdateConfirmation>
-
-    @Mock
-    private lateinit var mockNotificationEmailService: EmailNotificationService<JointLandlordPropertyUpdateNotificationEmail>
+    private lateinit var mockUpdateEmailService: EmailNotificationService<PropertyUpdateConfirmation>
 
     @Mock
     private lateinit var mockLettingAgentRemovedEmailService:
         EmailNotificationService<PropertyUpdateWithLettingAgentRemovedConfirmation>
-
-    @Mock
-    private lateinit var mockJointLandlordLettingAgentRemovedEmailService:
-        EmailNotificationService<JointLandlordPropertyUpdateWithLettingAgentRemovedNotification>
-
-    @Mock
-    private lateinit var mockLettingAgentUpdateEmailService:
-        EmailNotificationService<LettingAgentPropertyUpdateNotificationEmail>
 
     @Mock
     private lateinit var mockCurrentUserService: CurrentUserService
@@ -67,17 +55,14 @@ class PropertyUpdateEmailServiceTests {
                 mockPropertyOwnershipService,
                 mockUserToLandlordService,
                 mockAbsoluteUrlProvider,
-                mockConfirmationEmailService,
-                mockNotificationEmailService,
+                mockUpdateEmailService,
                 mockLettingAgentRemovedEmailService,
-                mockJointLandlordLettingAgentRemovedEmailService,
-                mockLettingAgentUpdateEmailService,
                 mockCurrentUserService,
             )
     }
 
     @Test
-    fun `sendUpdateEmails sends the confirmation to the current user with the given bullets`() {
+    fun `sendUpdateEmails sends the update email to the current user as You`() {
         val baseUserId = "acting-user"
         val actor =
             MockLandlordData.createIndividualLandlord(
@@ -87,17 +72,22 @@ class PropertyUpdateEmailServiceTests {
         val other = MockLandlordData.createIndividualLandlord(email = "other@example.com")
         val propertyOwnership =
             MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actor, other))
+        val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
         whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
-        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("current-user@example.com")
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("http://dashboard"))
+        whenever(mockCurrentUserService.getRegisteredUserDetails())
+            .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
 
         notifier.sendUpdateEmails(propertyId, bullets)
 
-        verify(mockConfirmationEmailService).sendEmail(
+        verify(mockUpdateEmailService).sendEmail(
             eq("current-user@example.com"),
-            argThat<PropertyUpdateConfirmation> { this.updatedBullets == bullets },
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == "Current User" && this.updater == PropertyUpdater.YOU &&
+                    this.updatedBullets == bullets && this.propertyRecordUrl == "http://property" &&
+                    this.prn == expectedPrn
+            },
         )
     }
 
@@ -109,13 +99,14 @@ class PropertyUpdateEmailServiceTests {
         val ownership = MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actor, other))
         whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(ownership)
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
-        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn(null)
+        whenever(mockCurrentUserService.getRegisteredUserDetails())
+            .thenReturn(RegisteredUserDetails(name = "Current User", email = null))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
 
         notifier.sendUpdateEmails(propertyId, bullets)
 
-        verify(mockConfirmationEmailService, never()).sendEmail(any(), any())
-        verify(mockNotificationEmailService).sendEmailToLandlord(eq(other), any())
+        verify(mockUpdateEmailService, never()).sendEmail(any(), any())
+        verify(mockUpdateEmailService).sendEmailToLandlord(eq(other), any())
     }
 
     @Test
@@ -131,20 +122,20 @@ class PropertyUpdateEmailServiceTests {
             MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actor, other))
         whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
-        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("current-user@example.com")
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("http://dashboard"))
+        whenever(mockCurrentUserService.getRegisteredUserDetails())
+            .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
 
         notifier.sendUpdateEmails(propertyId, bullets)
 
-        verify(mockNotificationEmailService).sendEmailToLandlord(
+        verify(mockUpdateEmailService).sendEmailToLandlord(
             eq(other),
-            argThat<JointLandlordPropertyUpdateNotificationEmail> {
-                this.recipientName == other.name && this.updatedBullets == bullets &&
-                    this.propertyRecordUrl == "http://property"
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == other.name && this.updater == PropertyUpdater.JOINT_LANDLORD &&
+                    this.updatedBullets == bullets && this.propertyRecordUrl == "http://property"
             },
         )
-        verify(mockNotificationEmailService, never()).sendEmailToLandlord(eq(actor), any())
+        verify(mockUpdateEmailService, never()).sendEmailToLandlord(eq(actor), any())
     }
 
     @Test
@@ -159,12 +150,13 @@ class PropertyUpdateEmailServiceTests {
             MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actor))
         whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
-        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn("current-user@example.com")
-        whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("http://dashboard"))
+        whenever(mockCurrentUserService.getRegisteredUserDetails())
+            .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
+        whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
 
         notifier.sendUpdateEmails(propertyId, bullets)
 
-        verify(mockNotificationEmailService, never()).sendEmailToLandlord(any(), any())
+        verify(mockUpdateEmailService, never()).sendEmailToLandlord(any(), any())
     }
 
     @Test
@@ -180,16 +172,15 @@ class PropertyUpdateEmailServiceTests {
 
         notifier.sendUpdateEmails(propertyId, bullets)
 
-        verify(mockLettingAgentUpdateEmailService).sendEmailToLandlord(
+        verify(mockUpdateEmailService).sendEmailToLandlord(
             eq(landlordOne),
-            argThat<LettingAgentPropertyUpdateNotificationEmail> {
-                this.recipientName == landlordOne.name && this.updatedBullets == bullets &&
-                    this.propertyRecordUrl == "http://property"
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == landlordOne.name && this.updater == PropertyUpdater.LETTING_AGENT &&
+                    this.updatedBullets == bullets && this.propertyRecordUrl == "http://property"
             },
         )
-        verify(mockLettingAgentUpdateEmailService).sendEmailToLandlord(eq(landlordTwo), any())
-        verify(mockConfirmationEmailService, never()).sendEmail(any(), any())
-        verify(mockNotificationEmailService, never()).sendEmailToLandlord(any(), any())
+        verify(mockUpdateEmailService).sendEmailToLandlord(eq(landlordTwo), any())
+        verify(mockUpdateEmailService, never()).sendEmail(any(), any())
     }
 
     @Test
@@ -199,9 +190,8 @@ class PropertyUpdateEmailServiceTests {
 
         assertThrows<ResponseStatusException> { notifier.sendUpdateEmails(propertyId, bullets) }
 
-        verify(mockConfirmationEmailService, never()).sendEmail(any(), any())
-        verify(mockNotificationEmailService, never()).sendEmail(any(), any())
-        verify(mockLettingAgentUpdateEmailService, never()).sendEmail(any(), any())
+        verify(mockUpdateEmailService, never()).sendEmail(any(), any())
+        verify(mockUpdateEmailService, never()).sendEmailToLandlord(any(), any())
     }
 
     @Test
@@ -217,16 +207,15 @@ class PropertyUpdateEmailServiceTests {
 
         notifier.sendLettingAgentUpdateEmailsIfLettingAgentUpdated(propertyId, bullets)
 
-        verify(mockLettingAgentUpdateEmailService).sendEmailToLandlord(
+        verify(mockUpdateEmailService).sendEmailToLandlord(
             eq(landlordOne),
-            argThat<LettingAgentPropertyUpdateNotificationEmail> {
-                this.recipientName == landlordOne.name && this.updatedBullets == bullets &&
-                    this.propertyRecordUrl == "http://property"
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == landlordOne.name && this.updater == PropertyUpdater.LETTING_AGENT &&
+                    this.updatedBullets == bullets && this.propertyRecordUrl == "http://property"
             },
         )
-        verify(mockLettingAgentUpdateEmailService).sendEmailToLandlord(eq(landlordTwo), any())
-        verify(mockConfirmationEmailService, never()).sendEmail(any(), any())
-        verify(mockNotificationEmailService, never()).sendEmailToLandlord(any(), any())
+        verify(mockUpdateEmailService).sendEmailToLandlord(eq(landlordTwo), any())
+        verify(mockUpdateEmailService, never()).sendEmail(any(), any())
     }
 
     @Test
@@ -236,9 +225,8 @@ class PropertyUpdateEmailServiceTests {
 
         notifier.sendLettingAgentUpdateEmailsIfLettingAgentUpdated(propertyId, bullets)
 
-        verify(mockLettingAgentUpdateEmailService, never()).sendEmail(any(), any())
-        verify(mockConfirmationEmailService, never()).sendEmail(any(), any())
-        verify(mockNotificationEmailService, never()).sendEmail(any(), any())
+        verify(mockUpdateEmailService, never()).sendEmail(any(), any())
+        verify(mockUpdateEmailService, never()).sendEmailToLandlord(any(), any())
     }
 
     @Test
@@ -248,7 +236,8 @@ class PropertyUpdateEmailServiceTests {
 
         assertThrows<ResponseStatusException> { notifier.sendLettingAgentUpdateEmailsIfLettingAgentUpdated(propertyId, bullets) }
 
-        verify(mockLettingAgentUpdateEmailService, never()).sendEmail(any(), any())
+        verify(mockUpdateEmailService, never()).sendEmail(any(), any())
+        verify(mockUpdateEmailService, never()).sendEmailToLandlord(any(), any())
     }
 
     @Test
@@ -273,11 +262,11 @@ class PropertyUpdateEmailServiceTests {
         verify(mockLettingAgentRemovedEmailService).sendEmail(
             eq("current-user@example.com"),
             argThat<PropertyUpdateWithLettingAgentRemovedConfirmation> {
-                this.name == "Current User" && this.lettingAgentEmail == lettingAgentEmail &&
-                    this.updatedMessage == updatedMessage
+                this.recipientName == "Current User" && this.updater == PropertyUpdater.YOU &&
+                    this.lettingAgentEmail == lettingAgentEmail && this.updatedBullets == listOf(updatedMessage)
             },
         )
-        verify(mockJointLandlordLettingAgentRemovedEmailService, never()).sendEmailToLandlord(any(), any())
+        verify(mockLettingAgentRemovedEmailService, never()).sendEmailToLandlord(any(), any())
     }
 
     @Test
@@ -300,12 +289,13 @@ class PropertyUpdateEmailServiceTests {
 
         notifier.sendUpdateWithLettingAgentRemovedEmails(propertyId, updatedMessage, lettingAgentEmail)
 
-        verify(mockJointLandlordLettingAgentRemovedEmailService).sendEmailToLandlord(
+        verify(mockLettingAgentRemovedEmailService).sendEmailToLandlord(
             eq(other),
-            argThat<JointLandlordPropertyUpdateWithLettingAgentRemovedNotification> {
-                this.recipientName == other.name && this.lettingAgentEmail == lettingAgentEmail
+            argThat<PropertyUpdateWithLettingAgentRemovedConfirmation> {
+                this.recipientName == other.name && this.updater == PropertyUpdater.JOINT_LANDLORD &&
+                    this.lettingAgentEmail == lettingAgentEmail
             },
         )
-        verify(mockJointLandlordLettingAgentRemovedEmailService, never()).sendEmailToLandlord(eq(actor), any())
+        verify(mockLettingAgentRemovedEmailService, never()).sendEmailToLandlord(eq(actor), any())
     }
 }
