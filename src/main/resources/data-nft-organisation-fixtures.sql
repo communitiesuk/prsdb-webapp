@@ -18,6 +18,7 @@ WITH fixtures AS (
           WHERE individual.individual_subject_identifier = u.subject_identifier
       )
     ORDER BY l.id, u.id
-       LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 230 ELSE 101 END
+       LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 470
+                  WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 230 ELSE 101 END
 )
 SELECT COALESCE(json_agg(fixtures ORDER BY "organisationId"), '[]'::json) FROM fixtures;

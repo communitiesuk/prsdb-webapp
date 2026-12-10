@@ -38,7 +38,7 @@ test('normal performance dispatch is restricted to the NFT branch and matching a
   const shell = guard.split('        run: |\n')[1].split('\n').map(line => line.replace(/^          /, '')).join('\n');
   const sha = 'a'.repeat(40);
   const run = (expected, workflowSha = sha) => spawnSync('bash', ['-eu', '-c', shell], {
-    env: {...process.env, GITHUB_SHA: workflowSha, EXPECTED_APP_SHA: expected}, encoding: 'utf8',
+    env: {...process.env, GITHUB_SHA: workflowSha, EXPECTED_APP_SHA: expected, REQUESTED_SPIKE_PROFILE: 'short'}, encoding: 'utf8',
   });
   assert.equal(run('').status, 0);
   assert.equal(run(sha).status, 0);

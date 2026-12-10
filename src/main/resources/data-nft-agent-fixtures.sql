@@ -78,7 +78,8 @@ WITH landlord_pool AS MATERIALIZED (
           WHERE incomplete.user_id = l.individual_subject_identifier
       )
     ORDER BY l.individual_subject_identifier, p.id
-     LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 80 ELSE 101 END
+     LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 140
+                WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 80 ELSE 101 END
 ), fixture_compliance AS MATERIALIZED (
     SELECT eligible.property_id, compliance.id AS compliance_id
     FROM eligible

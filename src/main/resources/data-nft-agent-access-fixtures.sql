@@ -32,7 +32,8 @@ WITH owner_pool AS MATERIALIZED (
           WHERE incomplete.user_id = owner.individual_subject_identifier
       )
     ORDER BY owner.individual_subject_identifier, property.id
-     LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 80 ELSE 101 END
+     LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 140
+                WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 80 ELSE 101 END
 ), fixture_compliance AS MATERIALIZED (
     SELECT eligible.property_id, compliance.id AS compliance_id
     FROM eligible

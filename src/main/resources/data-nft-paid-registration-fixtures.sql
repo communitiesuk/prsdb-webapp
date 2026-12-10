@@ -5,7 +5,8 @@ WITH owners AS MATERIALIZED (
     FROM landlord
     WHERE individual_subject_identifier LIKE 'urn:fdc:gov.uk:2022:%'
     ORDER BY individual_subject_identifier
-    OFFSET 3000 LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 2000 ELSE 1000 END
+    OFFSET 3000 LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 5000
+                           WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 2000 ELSE 1000 END
 ), eligible AS (
     SELECT subject, row_number() OVER (ORDER BY subject) AS ordinal
     FROM owners
@@ -23,7 +24,8 @@ WITH owners AS MATERIALIZED (
           SELECT 1 FROM organisational_landlord_user u WHERE u.subject_identifier = owners.subject
       )
     ORDER BY subject
-    LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 1353 ELSE 456 END
+    LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 2913
+               WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 1353 ELSE 456 END
 ), allocations AS (
     SELECT subject, 9200000000 + ordinal AS uprn, ordinal::text AS building,
            'FA1 1AA'::text AS postcode, 1::bigint AS "localCouncilId"

@@ -9,7 +9,7 @@ WITH owner_pool AS MATERIALIZED (
     FROM landlord
     WHERE individual_subject_identifier LIKE 'urn:fdc:gov.uk:2022:%'
     ORDER BY individual_subject_identifier
-    OFFSET 2400 LIMIT 200
+    OFFSET 2400 LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 600 ELSE 200 END
 ), duplicated_invitee_emails AS MATERIALIZED (
     -- Invitations are matched to landlords by email, so invitees must own their email uniquely.
     SELECT lower(other.individual_email) AS email
@@ -125,7 +125,8 @@ WITH owner_pool AS MATERIALIZED (
     FROM ranked_owners owner
     JOIN eligible_invitees invitee ON invitee.pair_rank = owner.pair_rank
     ORDER BY owner.pair_rank
-     LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 80 ELSE 101 END
+     LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 140
+                WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 80 ELSE 101 END
 ), fixture_compliance AS MATERIALIZED (
     SELECT eligible.property_id, compliance.id AS compliance_id
     FROM eligible

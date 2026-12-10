@@ -61,6 +61,6 @@ data class RegistrationFixture(
         }
 
         private const val MAX_FIXTURES = 456
-        private const val SPIKE_MAX_FIXTURES = 1_353
+        private const val SPIKE_MAX_FIXTURES = 2_913
     }
 }

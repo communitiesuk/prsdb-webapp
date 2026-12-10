@@ -30,7 +30,8 @@ WITH fixtures AS (
           WHERE lip.user_id = l.individual_subject_identifier
       )
     ORDER BY l.individual_subject_identifier, p.id
-     LIMIT CASE WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 282 ELSE 121 END
+     LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 582
+                WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 282 ELSE 121 END
 ), fixture_files AS MATERIALIZED (
     SELECT pc.property_ownership_id, f.object_key AS "objectKey", f.extension,
            f.version_id AS "versionId"
