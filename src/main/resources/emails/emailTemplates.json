@@ -35,10 +35,10 @@
     "bodyLocation": "/emails/LandlordRegistrationConfirmationBefore844.md"
   },
   {
-    "test_id": "1a0b2de3-55ef-49b1-9d15-c3ad059aabcb",
-    "prod_id": "620ce926-2f48-4a67-a899-daa0b42d1c59",
+    "test_id": "1c9aa650-ae82-434b-b48d-0950ef01bc08",
+    "prod_id": "9215bbe6-ba23-4216-b4fb-39aaf3120a2d",
     "enumName": "LANDLORD_REGISTRATION_CONFIRMATION_EMAIL",
-    "subject": "You have registered as a landlord",
+    "subject": "Registered as a landlord",
     "bodyLocation": "/emails/LandlordRegistrationConfirmation.md"
   },
   {
@@ -85,31 +85,31 @@
   },
 
   {
-    "test_id": "a02380bd-5766-497e-bc79-0043e2cb809f",
-    "prod_id": "33d56a91-2247-4df8-877c-352c83847c52",
+    "test_id": "0f6855d0-c689-4391-a217-871f41ef00b4",
+    "prod_id": "69afaf4b-3a54-4373-8763-7651a23b9af6",
     "enumName": "VIRUS_SCAN_UNSUCCESSFUL",
     "subject": "There was a problem with a compliance certificate",
     "bodyLocation": "/emails/VirusScanUnsuccessful.md"
   },
   {
-    "test_id": "35f2b441-8d8c-4d36-bdaf-a9f9a4aa339f",
-    "prod_id": "346998d7-6be1-4679-8b22-39fc5309bb8a",
+    "test_id": "936eab97-cf32-4cb1-abb4-79f1975a8c6c",
+    "prod_id": "e5b1770e-589b-4e1c-b31c-3a3d8a84ddfd",
     "enumName": "PROPERTY_UPDATE_CONFIRMATION",
-    "subject": "You have updated a rental property registration",
+    "subject": "An update was made to ((single line address))",
     "bodyLocation": "/emails/PropertyUpdateConfirmation.md"
   },
   {
-    "test_id": "f808f0c9-b7c0-48c5-b9a7-f289e999ccd0",
-    "prod_id": "7410b9e9-2d57-475b-b912-66b3ca1421bf",
+    "test_id": "b0310d14-a5ce-47d2-b1cc-07c1acc3205d",
+    "prod_id": "291185d1-48ab-47a0-b6af-6ac41c670529",
     "enumName": "INDIVIDUAL_LANDLORD_UPDATE_CONFIRMATION",
     "subject": "You have updated your landlord details",
     "bodyLocation": "/emails/IndividualLandlordUpdateConfirmation.md"
   },
   {
-    "test_id": "dba4cde2-c217-4c7e-a012-ffd4b86b8294",
-    "prod_id": "ef8e7b2e-6c71-4daa-93ae-7aa141d3ee29",
+    "test_id": "c5453cf1-3e8a-4663-89b7-a7534e0aa40e",
+    "prod_id": "271ff48f-d73d-4b27-8011-b369ec087d8e",
     "enumName": "ORGANISATIONAL_LANDLORD_UPDATE_CONFIRMATION",
-    "subject": "Landlord details updated",
+    "subject": "You have updated your landlord details",
     "bodyLocation": "/emails/OrganisationalLandlordUpdateConfirmation.md"
   },
   {
@@ -184,10 +184,10 @@
     "bodyLocation": "/emails/IncompletePropertyReminder.md"
   },
   {
-    "test_id": "5218fb24-4b33-4d46-bfee-dafc8a3c33c4",
-    "prod_id": "db3d7dfc-6ec6-4344-9b69-b3eef695ffff",
+    "test_id": "453656b7-abdf-48a1-9ab6-16f29add0431",
+    "prod_id": "283c7658-cf05-4d7a-aeff-089e7bc53070",
     "enumName": "JOINT_LANDLORD_INVITATION_EMAIL",
-    "subject": "You've been invited to join a rental property registration",
+    "subject": "You’ve been invited to join ((single line address))",
     "bodyLocation": "/emails/JointLandlordInvitation.md"
   },
   {
@@ -240,10 +240,10 @@
     "bodyLocation": "/emails/JointLandlordInvitationRejection.md"
   },
   {
-    "test_id": "227a40c5-f571-4869-a3cf-61a9a0cfd68e",
-    "prod_id": "72c37078-c575-4c83-8685-1951fe447b90",
+    "test_id": "8a59f8d3-7783-4f8b-9227-a1741366d778",
+    "prod_id": "84165054-4a2d-4055-b70e-da2ac9ed680a",
     "enumName": "JOINT_LANDLORD_INVITATION_ACCEPTED_EMAIL",
-    "subject": "You’re now a registered landlord for a property",
+    "subject": "You’ve joined a rental property registration",
     "bodyLocation": "/emails/JointLandlordInvitationAccepted.md"
   },
   {
@@ -252,13 +252,6 @@
     "enumName": "JOINT_LANDLORD_INVITATION_ACCEPTED_OTHER_LANDLORD_EMAIL",
     "subject": "((invitee name)) has accepted their invitation to be a landlord for a property",
     "bodyLocation": "/emails/JointLandlordInvitationAcceptedOtherLandlord.md"
-  },
-  {
-    "test_id": "77de82a1-97c7-41f5-beb9-913c1a8aa9fa",
-    "prod_id": "5544d8c3-5479-4d2a-8d72-700fde69af47",
-    "enumName": "JOINT_LANDLORD_PROPERTY_UPDATE_NOTIFICATION_EMAIL",
-    "subject": "A joint landlord made an update to a property record",
-    "bodyLocation": "/emails/JointLandlordPropertyUpdateNotification.md"
   },
   {
     "test_id": "4f8e73b9-1ba6-40ff-a3fe-6e994e06af13",
@@ -373,10 +366,10 @@
     "bodyLocation": "/emails/LettingAgentPropertyDeactivatedNotification.md"
   },
   {
-    "test_id": "70155b2c-453f-41a3-9226-d39eb7eab0ee",
-    "prod_id": "4282d1fb-1b25-4dc5-89cd-a53dcdca6d49",
+    "test_id": "d0b578c7-0719-4bd5-91a4-590254436b18",
+    "prod_id": "95221382-899d-4439-90bb-d625f4678d25",
     "enumName": "PROPERTY_DEACTIVATION_INVITEE_CANCELLATION",
-    "subject": "Your invitation to join a rental property has been cancelled",
+    "subject": "Your joint landlord invitation has been cancelled",
     "bodyLocation": "/emails/PropertyDeactivationInviteeCancellation.md"
   },
   {
@@ -394,18 +387,11 @@
     "bodyLocation": "/emails/JointLandlordDelegateToLettingAgentNotification.md"
   },
   {
-    "test_id": "024382de-23ee-41bf-8d76-d66d668f1a61",
-    "prod_id": "b4a40f0a-2001-47e5-a71a-852c7c76e1b7",
+    "test_id": "a1cf9ca6-7bf3-44a6-a872-aedaaf1b780a",
+    "prod_id": "532d75cc-9b20-4ec3-84d8-ecbc9463a19d",
     "enumName": "PROPERTY_UPDATE_WITH_LETTING_AGENT_REMOVED_CONFIRMATION",
-    "subject": "You updated a property record",
+    "subject": "An update was made to ((single line address))",
     "bodyLocation": "/emails/PropertyUpdateWithLettingAgentRemovedConfirmation.md"
-  },
-  {
-    "test_id": "fedf5c4a-be8d-418f-9881-a7e30bfa8a7d",
-    "prod_id": "79328d1f-e477-4b7d-b502-0928dcfa30b2",
-    "enumName": "JOINT_LANDLORD_PROPERTY_UPDATE_WITH_LETTING_AGENT_REMOVED_NOTIFICATION",
-    "subject": "A joint landlord made an update to a property record",
-    "bodyLocation": "/emails/JointLandlordPropertyUpdateWithLettingAgentRemovedNotification.md"
   },
   {
     "test_id": "ddc927e7-8c05-4521-bb9e-5da1aadd6b3f",
@@ -420,13 +406,6 @@
     "enumName": "DELEGATE_TO_LETTING_AGENT_INVITATION_WITH_DEADLINE_EMAIL",
     "subject": "You can provide details for ((single line address))",
     "bodyLocation": "/emails/DelegateToLettingAgentInvitationWithDeadline.md"
-  },
-  {
-    "test_id": "eadf7eaa-e7c0-4248-8346-1eda09044d80",
-    "prod_id": "11bb66e7-f171-4981-b699-c8e7d6805406",
-    "enumName": "LETTING_AGENT_PROPERTY_UPDATE_NOTIFICATION_EMAIL",
-    "subject": "Your letting agent or property manager made an update to a property record",
-    "bodyLocation": "/emails/LettingAgentPropertyUpdateNotification.md"
   },
   {
     "test_id": "326a1f07-d521-4dd0-b11a-d435a2e7668c",

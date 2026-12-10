@@ -1,13 +1,20 @@
-You’ve previously been invited to join this rental property’s registration:
+You were previously invited to join a rental property’s registration.
+
+However, we’ve cancelled your invitation. This is because this property’s registration has been deactivated.
+
+# Rental property
 
 ((property address))
 
-However, this property has been deactivated. This means we’ve cancelled your invitation.
+# What this means
 
-# If you’re still a landlord for this property
+This means either:
 
-Contact a registered landlord for the property. They can reactivate the property and invite you again.
+* we've been told that this property will no longer be rented out
+* the registration was incomplete for too long
+
+Speak to the other joint landlords to understand why this property’s registration has been deactivated.
 
 ---
 
-This is an automated email - do not reply.
+((footer))

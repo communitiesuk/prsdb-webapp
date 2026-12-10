@@ -247,6 +247,81 @@ VALUES (2001, 2201, TIMESTAMPTZ '2029-12-03 09:00:00+00'),
        (2005, 2202, TIMESTAMPTZ '2031-02-07 09:00:00+00')
 ON CONFLICT DO NOTHING;
 
+-- =============================================================================
+-- Metrics test cohort 5: landlord portfolio sizes and organisational landlords
+-- =============================================================================
+-- Anchored in 2033 so it is isolated from the other cohorts. Three landlords register
+-- on 2033-01-01:
+--   * individual landlord 3001 registers 3 properties (counted as "2 to 9 properties");
+--   * individual landlord 3002 registers 10 properties (counted as "10 or more properties");
+--   * organisational landlord 3003 registers 1 property (counted as "exactly 1 property"
+--     and as a property with an organisational landlord).
+-- Registrations and verified landlords only count individual landlords. Query 1/1/2033
+-- to 31/12/2033 to expect 2 registrations, 2 verified landlords, 14 properties,
+-- 0 properties with multiple landlords, 1 property with an organisational landlord,
+-- 3 landlords gaining a property, and 1 landlord in each portfolio size bucket.
+-- =============================================================================
+INSERT INTO prsdb_user (id, created_date)
+VALUES ('metrics-portfolio-user-1', TIMESTAMPTZ '2033-01-01 09:00:00+00'),
+       ('metrics-portfolio-user-2', TIMESTAMPTZ '2033-01-01 09:00:00+00')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO address (id, created_date, single_line_address, local_council_id, postcode, building_number)
+VALUES (3001, TIMESTAMPTZ '2033-01-01 09:00:00+00', '1 Portfolio Metrics Landlord Street, PM1 1AA', NULL, 'PM1 1AA', '1'),
+       (3002, TIMESTAMPTZ '2033-01-01 09:00:00+00', '2 Portfolio Metrics Landlord Street, PM1 1AA', NULL, 'PM1 1AA', '2'),
+       (3003, TIMESTAMPTZ '2033-01-01 09:00:00+00', '3 Portfolio Metrics Landlord Street, PM1 1AA', NULL, 'PM1 1AA', '3')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO address (id, created_date, single_line_address, local_council_id, postcode, building_number)
+SELECT 3200 + i, TIMESTAMPTZ '2033-02-01 09:00:00+00',
+       i || ' Portfolio Metrics Property Road, PM2 2BB', NULL::integer, 'PM2 2BB', i || ''
+FROM generate_series(1, 14) AS s(i)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO registration_number (id, created_date, number, type)
+VALUES (3001, TIMESTAMPTZ '2033-01-01 09:00:00+00', 900003000001, 1),
+       (3002, TIMESTAMPTZ '2033-01-01 09:00:00+00', 900003000002, 1),
+       (3003, TIMESTAMPTZ '2033-01-01 09:00:00+00', 900003000003, 1)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO registration_number (id, created_date, number, type)
+SELECT 3200 + i, TIMESTAMPTZ '2033-02-01 09:00:00+00', 900003200000 + i, 0
+FROM generate_series(1, 14) AS s(i)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO landlord (id, created_date, last_modified_date, registration_number_id, individual_address_id, individual_date_of_birth,
+                      is_active, individual_phone_number, individual_subject_identifier, individual_name, individual_email, individual_country_of_residence, individual_is_verified,
+                      individual_has_accepted_privacy_notice)
+VALUES (3001, TIMESTAMPTZ '2033-01-01 09:00:00+00', NULL, 3001, 3001, DATE '1980-01-01', true, '07300003001', 'metrics-portfolio-user-1', 'Portfolio Metrics Landlord 1', 'metrics.portfolio.1@example.com', 'England or Wales', true, true),
+       (3002, TIMESTAMPTZ '2033-01-01 09:00:00+00', NULL, 3002, 3002, DATE '1980-01-02', true, '07300003002', 'metrics-portfolio-user-2', 'Portfolio Metrics Landlord 2', 'metrics.portfolio.2@example.com', 'England or Wales', true, true)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO landlord (id, created_date, last_modified_date, registration_number_id, landlord_type, is_active,
+                      organisation_landlord_name, organisation_address_id, organisation_email, organisation_phone_number,
+                      organisation_registrant_name, organisation_registrant_date_of_birth, organisation_registrant_email, organisation_registrant_phone_number,
+                      organisation_is_company, organisation_is_charity, organisation_is_trust, organisation_company_number,
+                      organisation_main_contact_name, organisation_main_contact_email, organisation_main_contact_phone)
+VALUES (3003, TIMESTAMPTZ '2033-01-01 09:00:00+00', NULL, 3003, 1, true,
+        'Portfolio Metrics Organisation', 3003, 'metrics.portfolio.org@example.com', '07300003003',
+        'Portfolio Metrics Registrant', DATE '1980-01-03', 'metrics.portfolio.registrant@example.com', '07300003004',
+        true, false, false, '33000003',
+        'Portfolio Metrics Main Contact', 'metrics.portfolio.contact@example.com', '07300003005')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO property_ownership (id, is_active, ownership_type_before_pdjb955, ownership_type, current_num_households, current_num_tenants,
+                               registration_number_id, address_id, created_date, last_modified_date, license_id,
+                               property_build_type, num_bedrooms, marked_joint_landlord, is_occupied, correspondence_email, correspondence_address_id, renewal_date, paid_for_until)
+SELECT 3200 + i, true, 1, 1, 1, 2, 3200 + i, 3200 + i, TIMESTAMPTZ '2033-02-01 09:00:00+00', NULL, NULL, 1, 2, false, true, 'email@example.com', 1001, current_date + 365, current_date + 365
+FROM generate_series(1, 14) AS s(i)
+ON CONFLICT DO NOTHING;
+
+-- Properties 3201-3203 belong to landlord 3001, 3204-3213 to landlord 3002 and 3214 to landlord 3003.
+INSERT INTO ownership_link (landlord_id, landlordship_id, created_date)
+SELECT CASE WHEN i <= 3 THEN 3001 WHEN i <= 13 THEN 3002 ELSE 3003 END,
+       3200 + i, TIMESTAMPTZ '2033-02-01 09:00:00+00'
+FROM generate_series(1, 14) AS s(i)
+ON CONFLICT DO NOTHING;
+
 UPDATE landlord l
 SET has_registered_property = true
 WHERE EXISTS (SELECT 1 FROM ownership_link ol WHERE ol.landlord_id = l.id);

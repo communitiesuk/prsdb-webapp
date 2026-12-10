@@ -1,13 +1,21 @@
-# You have updated your landlord details
+Dear ((landlord name))
 
-## You have updated the landlord details for:
-^ ((registration number))
+You updated your landlord registration.
 
-You have updated your ((updated detail))
+# Landlord registration
 
-If you made a mistake, you can go to the landlord record and update this information again.
+((landlord name))
 
-[Sign in to your account](((dashboard url))) to view your landlord record.
+Landlord number: ((registration number))
+
+# What was updated
+
+((updated detail))
+
+If this is a mistake, go to your landlord registration and update this information.
+
+[Go to your landlord registration](((dashboard url))).
 
 ---
-This is an automated email – do not reply.
+
+((footer))

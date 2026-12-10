@@ -41,6 +41,7 @@ const val PEOPLE_RESPONSIBLE_FRAGMENT = "people-responsible"
 const val PROPERTY_DETAILS_FRAGMENT = "property-details"
 const val COOKIES_PATH_SEGMENT = "cookies"
 const val PRIVACY_NOTICE_PATH_SEGMENT = "privacy-notice"
+const val ACCESSIBILITY_STATEMENT_PATH_SEGMENT = "accessibility-statement"
 
 // TODO PDJB-2006: Remove COMPLIANCE_ACTIONS_PATH_SEGMENT when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
 const val COMPLIANCE_ACTIONS_PATH_SEGMENT = "compliance-actions"
