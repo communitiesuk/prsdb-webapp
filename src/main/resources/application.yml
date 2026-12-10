@@ -254,7 +254,7 @@ spring:
             client-id: ${ONE_LOGIN_CLIENT_ID}
             client-authentication-method: private_key_jwt
             authorization-grant-type: authorization_code
-            scope: openid
+            scope: openid,email
           internal-access:
             client-id: ${INTERNAL_ACCESS_CLIENT_ID}
             client-secret: ${INTERNAL_ACCESS_CLIENT_SECRET}

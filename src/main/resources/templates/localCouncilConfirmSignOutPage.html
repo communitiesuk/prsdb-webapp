@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: layout(#{signOut.localCouncilConfirm.heading}, ~{::main/content()}, false, null, null)}">
+<main>
+    <form method="post" th:action="@{${logoutUrl}}">
+        <h1 class="govuk-heading-l" th:text="#{signOut.localCouncilConfirm.heading}">signOut.localCouncilConfirm.heading</h1>
+        <button th:replace="~{fragments/buttons/primaryButton :: primaryButton(#{signOut.localCouncilConfirm.buttonText})}"></button>
+    </form>
+</main>
+</html>
