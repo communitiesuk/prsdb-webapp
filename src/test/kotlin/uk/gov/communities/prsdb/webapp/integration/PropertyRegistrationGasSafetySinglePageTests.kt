@@ -174,9 +174,50 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
         }
 
         @Test
+        fun `Submitting a multipart body with a CSRF part over 1024 characters returns a 400 error`() {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+
+            val response =
+                uploadPage.submitRawMultipartBody(
+                    BOUNDARY,
+                    csrfPart("a".repeat(1025)) + filePart("cert.pdf", "file content\r\n") + "--$BOUNDARY--\r\n",
+                )
+
+            assertEquals(400, response.status())
+        }
+
+        @Test
         fun `Uploading a file with a name over 255 characters returns a 400 error`() {
             val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
             val fileName = "a".repeat(252) + ".pdf"
+
+            val response =
+                uploadPage.submitRawMultipartBody(
+                    BOUNDARY,
+                    csrfPart(uploadPage.form.csrfToken) + filePart(fileName, "file content\r\n") + "--$BOUNDARY--\r\n",
+                )
+
+            assertEquals(400, response.status())
+        }
+
+        @Test
+        fun `Uploading a file with a name too long for the multipart part headers returns a 400 error`() {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+            val fileName = "a".repeat(3000) + ".pdf"
+
+            val response =
+                uploadPage.submitRawMultipartBody(
+                    BOUNDARY,
+                    csrfPart(uploadPage.form.csrfToken) + filePart(fileName, "file content\r\n") + "--$BOUNDARY--\r\n",
+                )
+
+            assertEquals(400, response.status())
+        }
+
+        @Test
+        fun `Uploading a file with a name containing a NUL character returns a 400 error`() {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+            val fileName = "cert\u0000.pdf"
 
             val response =
                 uploadPage.submitRawMultipartBody(

@@ -1,25 +1,25 @@
-Hello ((recipient name)),
+Dear ((recipient name))
 
-You have registered as a joint landlord for:
+You have successfully joined a property as a joint landlord.
+
+# Rental property
 
 ((property address))
 
-[View property record](((property record url)))
+Rental property number: ((property registration number))
 
-## Property Registration Number
+# Your responsibility
 
-^ ((property registration number))
+You now share responsibility for keeping this property’s details up to date.
 
-When advertising this property for rent, you must include this Property Registration Number. You must also include the Landlord Registration Number for each registered landlord — find these by using the link above.
+If something changes (for example, how much rent you charge), you’ll need to update the property registration.
 
-## Your responsibilities
+[Go to property](((property record url)))
 
-If something changes (like the rent charged) you must update this property's details on the service. All landlords have a shared responsibility to keep the property up to date.
-
-((landlordReactivated??## Your landlord account))
+((landlordReactivated??# Your landlord account))
 
 ((landlordReactivated??Your landlord account is now active.))
 
 ---
 
-This is an automated email – do not reply.
+((footer))

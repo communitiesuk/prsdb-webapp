@@ -11,6 +11,7 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplate
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordOtherLandlordLeftNotification
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
@@ -84,15 +85,19 @@ class JointLandlordOtherLandlordLeftEmailServiceTests {
         verify(mockNotificationEmailService).sendEmailToLandlord(eq(remainingLandlordOne), emailCaptor.capture())
         verify(mockNotificationEmailService).sendEmailToLandlord(eq(remainingLandlordTwo), emailCaptor.capture())
 
+        val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
+
         val bobEmail = emailCaptor.allValues.single { it.notifiedLandlord == "Bob" }
         assertEquals("Alice", bobEmail.leavingLandlord)
         assertEquals(address.toMultiLineAddress(), bobEmail.address)
         assertEquals(propertyRecordUri.toString(), bobEmail.propertyRecordUrl)
+        assertEquals(expectedPrn, bobEmail.prn)
 
         val carolEmail = emailCaptor.allValues.single { it.notifiedLandlord == "Carol" }
         assertEquals("Alice", carolEmail.leavingLandlord)
         assertEquals(address.toMultiLineAddress(), carolEmail.address)
         assertEquals(propertyRecordUri.toString(), carolEmail.propertyRecordUrl)
+        assertEquals(expectedPrn, carolEmail.prn)
 
         emailCaptor.allValues.forEach {
             assertEquals(EmailTemplate.JOINT_LANDLORD_OTHER_LANDLORD_LEFT_NOTIFICATION, it.template)

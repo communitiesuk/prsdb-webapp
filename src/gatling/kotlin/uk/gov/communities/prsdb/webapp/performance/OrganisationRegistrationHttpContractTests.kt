@@ -152,7 +152,7 @@ class OrganisationRegistrationHttpContractTests {
                     answers = mutableMapOf()
                     registeredNumber = null
                     awaitingReauthentication = false
-                    response.body = """<a class="govuk-button" href="$REGISTRATION/privacy-notice">Start now</a>"""
+                    response.redirect("$REGISTRATION/privacy-notice")
                 }
                 path == "$REGISTRATION/privacy-notice" && query == null -> response.redirect("$path?journeyId=reg")
                 path == "$REGISTRATION/verify-identity" -> response.redirect("/id-verification/oauth2/authorize/one-login")
@@ -170,7 +170,7 @@ class OrganisationRegistrationHttpContractTests {
                 path == "/landlord/dashboard" -> response.body = "<h1>Dashboard</h1>"
                 path == "/landlord/landlord-details" ->
                     response.body =
-                        """<dl><div class="govuk-summary-list__row"><dt class="govuk-summary-list__key">Landlord Registration Number</dt>
+                        """<dl><div class="govuk-summary-list__row"><dt class="govuk-summary-list__key">Landlord number</dt>
                         <dd class="govuk-summary-list__value">$registeredNumber</dd></div></dl>""" +
                         (saved.lastOrNull()?.values?.flatten()?.joinToString("") { "<p>$it</p>" } ?: "")
                 path.startsWith("$REGISTRATION/") && query == "journeyId=reg" -> response.body = page(path)

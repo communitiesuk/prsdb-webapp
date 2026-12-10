@@ -36,12 +36,12 @@ class OrgLandlordViewModel(
         mutableListOf<SummaryListRowViewModel>()
             .apply {
                 addRow(
-                    "landlordDetails.org.registrationDate",
-                    DateTimeHelper.getDateInUK(landlord.createdDate.toKotlinInstant()),
-                )
-                addRow(
                     "landlordDetails.org.lrn",
                     RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber),
+                )
+                addRow(
+                    "landlordDetails.org.registrationDate",
+                    DateTimeHelper.getDateInUK(landlord.createdDate.toKotlinInstant()),
                 )
                 addRow(
                     "landlordDetails.org.landlordType",

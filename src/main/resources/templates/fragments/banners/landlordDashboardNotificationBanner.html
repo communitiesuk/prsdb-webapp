@@ -1,28 +1,40 @@
 <div th:fragment="landlordDashboardNotificationBanner(viewModel, viewIncompletePropertiesUrl, outstandingActionsUrl, outstandingActionsLinkTextKey)">
+    <!--/* TODO PDJB-2006: Remove the viewIncompletePropertiesUrl fragment argument when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed */-->
+    <!--/* TODO PDJB-2006: Remove the showOutstandingActionsSummary condition and always show this banner when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed */-->
+    <div id="notification-banner-outstanding-actions" th:replace="${viewModel.showOutstandingActionsSummary} ? ~{fragments/banners/notificationBanner :: notificationBanner(#{landlord.dashboard.notificationBanner.title}, ~{::#notification-banner-outstanding-actions/content()})} : ~{}">
+        <p class="govuk-notification-banner__heading">
+            <span th:remove="tag" th:text="#{${viewModel.numberOfOutstandingActions == 1 ? 'landlord.dashboard.notificationBanner.outstandingActions.summarySingular' : 'landlord.dashboard.notificationBanner.outstandingActions.summary'}(${viewModel.numberOfOutstandingActions})}">landlord.dashboard.notificationBanner.outstandingActions.summary</span>
+            <a class="govuk-notification-banner__link" th:href="@{${outstandingActionsUrl}}" th:text="#{${outstandingActionsLinkTextKey}}">landlord.dashboard.notificationBanner.outstandingActions.linkText</a>.
+        </p>
+    </div>
+
+    <!--/* TODO PDJB-2006: Delete this banner when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed */-->
     <div id="notification-banner" th:replace="${viewModel.showOutstandingActionsHeading} ? ~{fragments/banners/notificationBanner :: notificationBanner(#{landlord.dashboard.notificationBanner.title}, ~{::#notification-banner/content()})} : ~{}">
-        <p class="govuk-notification-banner__heading" th:text="#{landlord.dashboard.notificationBanner.heading(${viewModel.numberOfOutstandingActions})}">landlord.dashboard.notificationBanner.heading</p>
+        <p class="govuk-notification-banner__heading" th:text="#{landlord.dashboard.notificationBanner.beforePdjb1606.heading(${viewModel.numberOfOutstandingActions})}">landlord.dashboard.notificationBanner.beforePdjb1606.heading</p>
         <ul class="govuk-list govuk-list--bullet">
             <li>
-                <span th:text="#{landlord.dashboard.notificationBanner.incompleteProperties.subheading(${viewModel.numberOfIncompleteProperties}, #{${viewModel.numberOfIncompleteProperties == 1 ? 'landlord.dashboard.notificationBanner.property' : 'landlord.dashboard.notificationBanner.properties'}})}">landlord.dashboard.notificationBanner.incompleteProperties.subheading</span>
-                <a class="govuk-notification-banner__link" th:href="@{${viewIncompletePropertiesUrl}}" th:text="#{landlord.dashboard.notificationBanner.incompleteProperties.linkText}">landlord.dashboard.notificationBanner.incompleteProperties.linkText</a>
+                <span th:text="#{landlord.dashboard.notificationBanner.beforePdjb1606.incompleteProperties.subheading(${viewModel.numberOfIncompleteProperties}, #{${viewModel.numberOfIncompleteProperties == 1 ? 'landlord.dashboard.notificationBanner.beforePdjb1606.property' : 'landlord.dashboard.notificationBanner.beforePdjb1606.properties'}})}">landlord.dashboard.notificationBanner.beforePdjb1606.incompleteProperties.subheading</span>
+                <a class="govuk-notification-banner__link" th:href="@{${viewIncompletePropertiesUrl}}" th:text="#{landlord.dashboard.notificationBanner.beforePdjb1606.incompleteProperties.linkText}">landlord.dashboard.notificationBanner.beforePdjb1606.incompleteProperties.linkText</a>
             </li>
             <li>
-                <span th:text="#{landlord.dashboard.notificationBanner.complianceActions.subheading(${viewModel.numberOfComplianceActions}, #{${viewModel.numberOfComplianceActions == 1 ? 'landlord.dashboard.notificationBanner.property' : 'landlord.dashboard.notificationBanner.properties'}})}">landlord.dashboard.notificationBanner.complianceActions.subheading</span>
+                <span th:text="#{landlord.dashboard.notificationBanner.beforePdjb1606.complianceActions.subheading(${viewModel.numberOfComplianceActions}, #{${viewModel.numberOfComplianceActions == 1 ? 'landlord.dashboard.notificationBanner.beforePdjb1606.property' : 'landlord.dashboard.notificationBanner.beforePdjb1606.properties'}})}">landlord.dashboard.notificationBanner.beforePdjb1606.complianceActions.subheading</span>
                 <a class="govuk-notification-banner__link" th:href="@{${outstandingActionsUrl}}" th:text="#{${outstandingActionsLinkTextKey}}">landlord.dashboard.notificationBanner.outstandingActions.linkText</a>
             </li>
         </ul>
     </div>
 
+    <!--/* TODO PDJB-2006: Delete this banner when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed */-->
     <div id="notification-banner-incomplete-properties" th:replace="${viewModel.onlyIncompleteProperties} ? ~{fragments/banners/notificationBanner ::notificationBanner(#{landlord.dashboard.notificationBanner.title}, ~{::#notification-banner-incomplete-properties/content()})} : ~{}">
         <p class="govuk-notification-banner__heading">
-            <span th:remove="tag" th:text="#{landlord.dashboard.notificationBanner.incompleteProperties.subheading(${viewModel.numberOfIncompleteProperties}, #{${viewModel.numberOfIncompleteProperties == 1 ? 'landlord.dashboard.notificationBanner.property' : 'landlord.dashboard.notificationBanner.properties'}})}">landlord.dashboard.notificationBanner.incompleteProperties.subheading</span>
-            <a class="govuk-notification-banner__link" th:href="@{${viewIncompletePropertiesUrl}}" th:text="#{landlord.dashboard.notificationBanner.incompleteProperties.linkText}">landlord.dashboard.notificationBanner.incompleteProperties.linkText</a>
+            <span th:remove="tag" th:text="#{landlord.dashboard.notificationBanner.beforePdjb1606.incompleteProperties.subheading(${viewModel.numberOfIncompleteProperties}, #{${viewModel.numberOfIncompleteProperties == 1 ? 'landlord.dashboard.notificationBanner.beforePdjb1606.property' : 'landlord.dashboard.notificationBanner.beforePdjb1606.properties'}})}">landlord.dashboard.notificationBanner.beforePdjb1606.incompleteProperties.subheading</span>
+            <a class="govuk-notification-banner__link" th:href="@{${viewIncompletePropertiesUrl}}" th:text="#{landlord.dashboard.notificationBanner.beforePdjb1606.incompleteProperties.linkText}">landlord.dashboard.notificationBanner.beforePdjb1606.incompleteProperties.linkText</a>
         </p>
     </div>
 
+    <!--/* TODO PDJB-2006: Delete this banner when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed */-->
     <div id="notification-banner-incomplete-compliance" th:replace="${viewModel.onlyComplianceActions} ? ~{fragments/banners/notificationBanner :: notificationBanner(#{landlord.dashboard.notificationBanner.title}, ~{::#notification-banner-incomplete-compliance/content()})} : ~{}">
         <p class="govuk-notification-banner__heading">
-            <span th:remove="tag" th:text="#{landlord.dashboard.notificationBanner.complianceActions.subheading(${viewModel.numberOfComplianceActions}, #{${viewModel.numberOfComplianceActions == 1 ? 'landlord.dashboard.notificationBanner.property' : 'landlord.dashboard.notificationBanner.properties'}})}">landlord.dashboard.notificationBanner.complianceActions.subheading</span>
+            <span th:remove="tag" th:text="#{landlord.dashboard.notificationBanner.beforePdjb1606.complianceActions.subheading(${viewModel.numberOfComplianceActions}, #{${viewModel.numberOfComplianceActions == 1 ? 'landlord.dashboard.notificationBanner.beforePdjb1606.property' : 'landlord.dashboard.notificationBanner.beforePdjb1606.properties'}})}">landlord.dashboard.notificationBanner.beforePdjb1606.complianceActions.subheading</span>
             <a class="govuk-notification-banner__link" th:href="@{${outstandingActionsUrl}}" th:text="#{${outstandingActionsLinkTextKey}}">landlord.dashboard.notificationBanner.outstandingActions.linkText</a>
         </p>
     </div>

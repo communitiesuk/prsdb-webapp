@@ -7,7 +7,13 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.VirusScanUn
 
 class QueuedEmailTests {
     // This only tests the general email functionality, so any email will do. Replace it if VirusScanUnsuccessfulEmail is ever removed.
-    private val email = VirusScanUnsuccessfulEmail("Gas safety certificate", "1 Example Street, Example Town, EX1 1EX")
+    private val email =
+        VirusScanUnsuccessfulEmail(
+            recipientName = "Jane Smith",
+            certificateType = "Gas safety certificate",
+            propertyAddress = "1 Example Street, Example Town, EX1 1EX",
+            dashboardUrl = "https://example.com/dashboard",
+        )
 
     @Test
     fun `from captures the recipient, template and personalisation of an email`() {

@@ -19,7 +19,7 @@
         <dl th:replace="~{fragments/summaryList :: summaryList(${summaryListData})}"></dl>
 
         <th:block th:unless="${companyVariant}">
-            <h2 class="govuk-heading-m" th:text="#{landlordDetails.org.governingBody.heading}">landlordDetails.org.governingBody.heading</h2>
+            <h2 class="govuk-heading-m" th:text="#{landlordDetails.org.governingBody.checkYourAnswersHeading}">landlordDetails.org.governingBody.checkYourAnswersHeading</h2>
             <th:block th:each="memberCard : ${governingBodyMemberCards}">
                 <div th:replace="~{fragments/summaryCard :: summaryCard(${memberCard.title}, ${memberCard.cardNumber}, ${memberCard.actions}, ${memberCard.summaryList})}"></div>
             </th:block>

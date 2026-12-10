@@ -7,8 +7,8 @@ class IntegrationTestHelper {
     companion object {
         // Tables that must survive a reset. flyway_schema_history is Flyway's own bookkeeping - dropping it
         // would cause every migration to re-run on the next context start. local_council holds reference
-        // data inserted by V1_0_0__la_and_address_tables.sql (as local_authority, renamed by V1_6_0) and is
-        // never written to by a seed script. These are the only two tables with rows after a bare migrate.
+        // data inserted by B2_0_0__baseline.sql and is never written to by a seed script. These are the only
+        // two tables with rows after a bare migrate.
         // Any future migration that inserts reference data must add its table to this set.
         val PRESERVED_TABLES = setOf("flyway_schema_history", "local_council")
 

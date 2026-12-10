@@ -100,8 +100,8 @@ object OrganisationRegistrationJourney {
                 http(prefix + label(variant, "start page"))
                     .get(START)
                     .disableFollowRedirect()
-                    .check(status().`is`(200))
-                    .check(css("a.govuk-button", "href").transform { HttpDestination.resolve(it, config.baseUrl) }.saveAs(NEXT)),
+                    .check(status().`is`(302))
+                    .check(header("Location").transform { inRegistration(it, config) }.saveAs(NEXT)),
             ).exitHereIfFailed()
             .exec(
                 http(prefix + label(variant, "initialize privacy journey"))
@@ -176,7 +176,7 @@ object OrganisationRegistrationJourney {
                     .disableFollowRedirect()
                     .check(status().`is`(200))
                     .check(
-                        css(".govuk-summary-list__key:contains('Landlord Registration Number') + .govuk-summary-list__value")
+                        css(".govuk-summary-list__key:contains('Landlord number') + .govuk-summary-list__value")
                             .find()
                             .transformWithSession { number, session -> normalise(number) == session.getString(REGISTRATION_NUMBER) }
                             .`is`(true),

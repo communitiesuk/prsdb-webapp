@@ -50,19 +50,37 @@ class CancelLettingAgentDelegationControllerTests(
     private fun mockAuthorizedProperty() {
         doNothing()
             .whenever(propertyOwnershipService)
-            .throwIfCurrentUserNotAuthorizedToEdit(eq(testPropertyOwnershipId))
+            .throwIfCurrentUserIsNotLandlord(eq(testPropertyOwnershipId))
     }
 
     private fun mockUnauthorizedProperty() {
         doThrow(ResponseStatusException(HttpStatus.NOT_FOUND, "not authorised"))
             .whenever(propertyOwnershipService)
-            .throwIfCurrentUserNotAuthorizedToEdit(eq(testPropertyOwnershipId))
+            .throwIfCurrentUserIsNotLandlord(eq(testPropertyOwnershipId))
     }
 
     private fun mockJourneySteps() {
         whenever(
             cancelLettingAgentDelegationJourneyFactory.createJourneySteps(testPropertyOwnershipId),
         ).thenReturn(mapOf(AreYouSureStep.ROUTE_SEGMENT to mockStepLifecycleOrchestrator))
+    }
+
+    private fun mockCompletedRemoval() {
+        whenever(lettingAgentSessionService.wasLettingAgentRemovedInThisSession(eq(testPropertyOwnershipId)))
+            .thenReturn(true)
+        whenever(lettingAgentSessionService.getRemovedLettingAgentEmailFromSession(eq(testPropertyOwnershipId)))
+            .thenReturn("letting.agent@example.com")
+        whenever(propertyOwnershipService.getPropertyOwnership(eq(testPropertyOwnershipId)))
+            .thenReturn(createPropertyOwnership())
+    }
+
+    private fun mockOtherwiseSuccessfulRequests() {
+        mockJourneySteps()
+        whenever(mockStepLifecycleOrchestrator.getStepModelAndView())
+            .thenReturn(ModelAndView("placeholder", mapOf("title" to "placeholder")))
+        whenever(mockStepLifecycleOrchestrator.postStepModelAndView(any()))
+            .thenReturn(ModelAndView("placeholder", mapOf("title" to "placeholder")))
+        mockCompletedRemoval()
     }
 
     @Test
@@ -82,8 +100,9 @@ class CancelLettingAgentDelegationControllerTests(
 
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = "user")
-    fun `getJourneyStep returns 404 for a landlord not authorised for this property`() {
+    fun `getJourneyStep returns 404 for a user who is not a landlord of this property`() {
         mockUnauthorizedProperty()
+        mockOtherwiseSuccessfulRequests()
 
         mvc.get(getRemoveLettingAgentPath(testPropertyOwnershipId)).andExpect {
             status { isNotFound() }
@@ -167,8 +186,9 @@ class CancelLettingAgentDelegationControllerTests(
 
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = "user")
-    fun `postJourneyData returns 404 for a landlord not authorised for this property`() {
+    fun `postJourneyData returns 404 for a user who is not a landlord of this property`() {
         mockUnauthorizedProperty()
+        mockOtherwiseSuccessfulRequests()
 
         mvc
             .post(getRemoveLettingAgentPath(testPropertyOwnershipId)) {
@@ -212,13 +232,7 @@ class CancelLettingAgentDelegationControllerTests(
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = "user")
     fun `getConfirmation returns 200 for an authorised landlord`() {
         mockAuthorizedProperty()
-        whenever(lettingAgentSessionService.wasLettingAgentRemovedInThisSession(eq(testPropertyOwnershipId)))
-            .thenReturn(true)
-        whenever(lettingAgentSessionService.getRemovedLettingAgentEmailFromSession(eq(testPropertyOwnershipId)))
-            .thenReturn("letting.agent@example.com")
-        val propertyOwnership = createPropertyOwnership()
-        whenever(propertyOwnershipService.getPropertyOwnership(eq(testPropertyOwnershipId)))
-            .thenReturn(propertyOwnership)
+        mockCompletedRemoval()
 
         mvc.get("${getRemoveLettingAgentBasePath(testPropertyOwnershipId)}/$CONFIRMATION_PATH_SEGMENT").andExpect {
             status { isOk() }
@@ -239,8 +253,9 @@ class CancelLettingAgentDelegationControllerTests(
 
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], value = "user")
-    fun `getConfirmation returns 404 for a landlord not authorised for this property`() {
+    fun `getConfirmation returns 404 for a user who is not a landlord of this property`() {
         mockUnauthorizedProperty()
+        mockOtherwiseSuccessfulRequests()
 
         mvc.get("${getRemoveLettingAgentBasePath(testPropertyOwnershipId)}/$CONFIRMATION_PATH_SEGMENT").andExpect {
             status { isNotFound() }

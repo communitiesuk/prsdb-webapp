@@ -40,7 +40,7 @@ try {
         clientId,
         publicKeySource: 'STATIC',
         publicKey: await readFile(publicKeyPath, 'utf8'),
-        scopes: ['openid'],
+        scopes: ['openid', 'email'],
         redirectUrls: [`${appUrl}/login/oauth2/code/one-login`],
         postLogoutRedirectUrls: [`${appUrl}/signout`],
         claims: [

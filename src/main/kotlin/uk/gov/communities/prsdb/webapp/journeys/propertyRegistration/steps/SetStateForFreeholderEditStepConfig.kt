@@ -29,6 +29,7 @@ class SetStateForFreeholderEditStepConfig(
 
     override fun afterStepIsReached(state: FreeholdersDetailsState) {
         val keyToEdit = collectionKeyParameterService.getParameterOrNull() ?: return
+        // TODO PDJB-2408: Clear abandoned answers here, as the list page may be shown from the browser cache
         state.editingFreeholderId = keyToEdit
     }
 

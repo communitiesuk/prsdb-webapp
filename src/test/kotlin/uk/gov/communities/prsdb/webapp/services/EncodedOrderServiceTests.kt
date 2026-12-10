@@ -18,7 +18,9 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import uk.gov.communities.prsdb.webapp.clients.EncodedClient
 import uk.gov.communities.prsdb.webapp.exceptions.EncodedException
+import uk.gov.communities.prsdb.webapp.models.dataModels.CardholderName
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCreateOrderRequest
+import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedCustomer
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedGovUkPayAttributes
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrder
 import uk.gov.communities.prsdb.webapp.models.dataModels.encoded.EncodedOrderAttributes
@@ -55,8 +57,23 @@ class EncodedOrderServiceTests {
                         govUkPay = EncodedGovUkPayAttributes(paymentId = GOV_UK_PAY_PAYMENT_ID, oneTimeToken = ONE_TIME_TOKEN),
                     ),
                 paynow = EncodedPayNowOptions(returnUrl = RETURN_URL),
+                billingCustomer = EncodedCustomer(forename = "Arthur", surname = "Dent"),
             ),
         )
+    }
+
+    @Test
+    fun `createPayNowOrder sends a billing customer without a forename when the cardholder has no first name`() {
+        // Arrange
+        whenever(encodedClient.createOrder(any())).thenReturn(createdOrder())
+
+        // Act
+        createPayNowOrder(cardholderName = CardholderName(null, "Dent"))
+
+        // Assert
+        val requestCaptor = argumentCaptor<EncodedCreateOrderRequest>()
+        verify(encodedClient).createOrder(requestCaptor.capture())
+        assertEquals(EncodedCustomer(forename = null, surname = "Dent"), requestCaptor.firstValue.billingCustomer)
     }
 
     // BigDecimal equality includes scale, so these also check the amount keeps two decimal places
@@ -112,15 +129,18 @@ class EncodedOrderServiceTests {
         verifyNoInteractions(encodedClient)
     }
 
-    private fun createPayNowOrder(amountInPence: Int = 6500) =
-        encodedOrderService.createPayNowOrder(
-            amountInPence = amountInPence,
-            reference = REFERENCE,
-            description = DESCRIPTION,
-            govUkPayPaymentId = GOV_UK_PAY_PAYMENT_ID,
-            oneTimeToken = ONE_TIME_TOKEN,
-            returnUrl = RETURN_URL,
-        )
+    private fun createPayNowOrder(
+        amountInPence: Int = 6500,
+        cardholderName: CardholderName = CardholderName("Arthur", "Dent"),
+    ) = encodedOrderService.createPayNowOrder(
+        amountInPence = amountInPence,
+        reference = REFERENCE,
+        description = DESCRIPTION,
+        govUkPayPaymentId = GOV_UK_PAY_PAYMENT_ID,
+        oneTimeToken = ONE_TIME_TOKEN,
+        returnUrl = RETURN_URL,
+        cardholderName = cardholderName,
+    )
 
     private fun createdOrder(payNowUrl: String? = PAYNOW_URL) = EncodedOrder(id = ORDER_ID, links = EncodedOrderLinks(paynow = payNowUrl))
 

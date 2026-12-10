@@ -9,8 +9,11 @@ import uk.gov.communities.prsdb.webapp.integration.IntegrationTestWithImmutableD
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.AuthenticatedHeader
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordDashboardPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilConfirmSignOutPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ManageLocalCouncilUsersPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.OneLoginConfirmSignOutPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SignedOutPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.TeamMembersPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
@@ -41,6 +44,37 @@ class AuthenticatedHeaderTests : IntegrationTestWithImmutableData("data-local.sq
         assertThat(dashboard.authenticatedHeader.oneLoginToggleButton).hasCount(0)
         assertThat(dashboard.authenticatedHeader.oneLoginAccountLink).hasCount(0)
         assertThat(dashboard.authenticatedHeader.signOutLink).isVisible()
+    }
+
+    @Test
+    fun `selecting sign out in the landlord header shows the One Login sign out page, which signs the user out`(page: Page) {
+        // Arrange
+        val dashboard = navigator.goToLandlordDashboard()
+
+        // Act
+        dashboard.authenticatedHeader.signOutLink.clickAndWait()
+        val confirmSignOutPage = assertPageIs(page, OneLoginConfirmSignOutPage::class)
+        assertThat(confirmSignOutPage.signedInAs).containsText("test@example.com")
+        confirmSignOutPage.form.submit()
+
+        // Assert
+        assertPageIs(page, SignedOutPage::class)
+        assertThat(AuthenticatedHeader(page).signOutLink).hasCount(0)
+    }
+
+    @Test
+    fun `selecting sign out in the local council header shows the local council sign out page, which signs the user out`(page: Page) {
+        // Arrange
+        val dashboard = navigator.goToLocalCouncilDashboard()
+
+        // Act
+        dashboard.authenticatedHeader.signOutLink.clickAndWait()
+        val confirmSignOutPage = assertPageIs(page, LocalCouncilConfirmSignOutPage::class)
+        confirmSignOutPage.form.submit()
+
+        // Assert
+        assertPageIs(page, SignedOutPage::class)
+        assertThat(AuthenticatedHeader(page).signOutLink).hasCount(0)
     }
 
     @Test

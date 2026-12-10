@@ -11,7 +11,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mock
 import org.mockito.Mockito.lenient
-import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -26,6 +25,7 @@ import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
+import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
@@ -295,6 +295,7 @@ class LandlordRegistrationServiceTests {
                 eq("john@test.com"),
                 eq(
                     LandlordRegistrationConfirmationEmail(
+                        individualLandlord.name,
                         RegistrationNumberDataModel.fromRegistrationNumber(registrationNumber).toString(),
                         dashboardUri.toString(),
                     ),
@@ -323,6 +324,7 @@ class LandlordRegistrationServiceTests {
                 eq("john@test.com"),
                 eq(
                     LandlordRegistrationConfirmationEmail(
+                        individualLandlord.name,
                         RegistrationNumberDataModel.fromRegistrationNumber(registrationNumber).toString(),
                         dashboardUri.toString(),
                         scheduledDeactivationDate = LocalDate.of(2027, 2, 17),
@@ -339,6 +341,7 @@ class LandlordRegistrationServiceTests {
         @BeforeEach
         fun setup() {
             whenever(mockPrsdbUserService.findOrCreatePrsdbUser(any())).thenAnswer { PrsdbUser(it.getArgument(0)) }
+            whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https://www.example.com/landlord/dashboard"))
             whenever(
                 mockLandlordService.createIndividualLandlord(
                     any(),
@@ -391,7 +394,9 @@ class LandlordRegistrationServiceTests {
             )
             assertEquals(subjects.allValues, users.allValues.map { it.id })
 
-            verifyNoInteractions(mockRegistrationConfirmationSender)
+            // TODO PDJB-1952: Update confirmation sender verification once
+            //  which notifications ADS users should receive by letter has been decided
+            verify(mockRegistrationConfirmationSender, times(2)).sendEmail(eq(ADS_USER_SENTINEL_EMAIL_ADDRESS), any())
             verify(mockAssistedConfirmationService, times(2)).setLastLandlordRegisteredThisSession(landlord.id)
         }
 

@@ -20,6 +20,7 @@ import org.springframework.mock.web.MockHttpSession
 import org.springframework.web.context.request.RequestContextHolder
 import org.springframework.web.context.request.ServletRequestAttributes
 import uk.gov.communities.prsdb.webapp.exceptions.JourneyInitialisationException
+import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService.Companion.sessionKey
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -134,7 +135,7 @@ class JourneyStateServiceTests {
 
         // Assert
         verify(journeyStatePersistenceService).retrieveJourneyStateData(newJourneyId)
-        verify(session).setAttribute(newJourneyId, retrievedData)
+        verify(session).setAttribute(sessionKey(newJourneyId), retrievedData)
         verify(session).setAttribute(
             eq("journeyStateKeyStore"),
             org.mockito.kotlin.argThat<String> { encoded ->
@@ -246,7 +247,7 @@ class JourneyStateServiceTests {
         service.addSingleStepData(newStepDataKey, newStepDataValue)
 
         // Assert
-        val updatedJourneyData = objectToStringKeyedMap(session.getAttribute(service.journeyMetadata.journeyId))!!
+        val updatedJourneyData = objectToStringKeyedMap(session.getAttribute(sessionKey(service.journeyMetadata.journeyId)))!!
         val stepData = objectToTypedStringKeyedMap<Map<String, String>>(updatedJourneyData["journeyData"])
 
         assertEquals("value1", stepData?.get("step-1")?.get("field1"))
@@ -267,7 +268,7 @@ class JourneyStateServiceTests {
 
         // Assert
 
-        val updatedJourneyData = objectToStringKeyedMap(session.getAttribute(service.journeyMetadata.journeyId))!!
+        val updatedJourneyData = objectToStringKeyedMap(session.getAttribute(sessionKey(service.journeyMetadata.journeyId)))!!
 
         assertEquals("existingValue", updatedJourneyData["existingKey"])
         assertEquals(17, updatedJourneyData["newKey"])
@@ -320,7 +321,7 @@ class JourneyStateServiceTests {
         val existingStepData = mapOf("step-1" to mapOf("field" to "value"))
         val journeyData = mapOf("journeyData" to existingStepData)
         val metadataStore = JourneyMetadataStore(mapOf(journeyId to JourneyMetadata(journeyId, lastUpdated = pastTime)))
-        session.setAttribute(journeyId, journeyData)
+        session.setAttribute(sessionKey(journeyId), journeyData)
         session.setJourneyStateMetadataStore(metadataStore)
         val service = createJourneyStateServiceWithJourneyId(session, journeyId)
 
@@ -359,7 +360,7 @@ class JourneyStateServiceTests {
         service.deleteState()
 
         // Assert
-        assertNull(session.getAttribute(journeyId))
+        assertNull(session.getAttribute(sessionKey(journeyId)))
         val updatedMetadataStore = session.getJourneyStateMetadataStore()
 
         assertNotNull(updatedMetadataStore)
@@ -429,7 +430,7 @@ class JourneyStateServiceTests {
         // Assert
         val updatedMetadataStore = session.getJourneyStateMetadataStore()
         val newMetadata = updatedMetadataStore?.get(newJourneyId)!!
-        val newJourneyData = objectToStringKeyedMap(session.getAttribute(newMetadata.journeyId))
+        val newJourneyData = objectToStringKeyedMap(session.getAttribute(sessionKey(newMetadata.journeyId)))
         assertEquals("initialValue", newJourneyData?.get("initialKey"))
     }
 
@@ -481,7 +482,7 @@ class JourneyStateServiceTests {
         val sourceData = mapOf("key" to "value")
         val metadataStore = JourneyMetadataStore(mapOf(sourceJourneyId to JourneyMetadata.createNew(sourceJourneyId)))
         session.setJourneyStateMetadataStore(metadataStore)
-        session.setAttribute(sourceJourneyId, sourceData)
+        session.setAttribute(sessionKey(sourceJourneyId), sourceData)
         val service = createJourneyStateServiceWithJourneyId(session, sourceJourneyId)
         val newJourneyId = "new-journey"
 
@@ -495,7 +496,7 @@ class JourneyStateServiceTests {
         assertEquals(newJourneyId, newMetadata.journeyId)
         assertEquals(sourceJourneyId, newMetadata.baseJourneyId)
 
-        val copiedData = objectToStringKeyedMap(session.getAttribute(newJourneyId))
+        val copiedData = objectToStringKeyedMap(session.getAttribute(sessionKey(newJourneyId)))
         assertEquals("value", copiedData?.get("key"))
     }
 
@@ -515,7 +516,7 @@ class JourneyStateServiceTests {
             )
         session.setJourneyStateMetadataStore(metadataStore)
         val sourceData = mapOf("key" to "value")
-        session.setAttribute(sourceJourneyId, sourceData)
+        session.setAttribute(sessionKey(sourceJourneyId), sourceData)
         val service = createJourneyStateServiceWithJourneyId(session, sourceJourneyId)
 
         // Act
@@ -527,7 +528,7 @@ class JourneyStateServiceTests {
         assertNotNull(resultMetadata)
         assertEquals("other-base", resultMetadata.baseJourneyId)
 
-        val copiedData = objectToStringKeyedMap(session.getAttribute(existingNewJourneyId))
+        val copiedData = objectToStringKeyedMap(session.getAttribute(sessionKey(existingNewJourneyId)))
         assertEquals("value", copiedData?.get("key"))
     }
 
@@ -591,7 +592,7 @@ class JourneyStateServiceTests {
         // Arrange
         val session = MockHttpSession()
         val journeyId = "journey-1"
-        session.setAttribute(journeyId, mapOf("lastModifiedDate" to Json.encodeToString("2024-01-01T00:00:00Z")))
+        session.setAttribute(sessionKey(journeyId), mapOf("lastModifiedDate" to Json.encodeToString("2024-01-01T00:00:00Z")))
         val service = JourneyStateService(session, mock(), mock())
 
         // Act
@@ -615,7 +616,7 @@ class JourneyStateServiceTests {
         // Arrange
         val session = MockHttpSession()
         val journeyId = "journey-1"
-        session.setAttribute(journeyId, mapOf("otherKey" to Json.encodeToString("x")))
+        session.setAttribute(sessionKey(journeyId), mapOf("otherKey" to Json.encodeToString("x")))
         val service = JourneyStateService(session, mock(), mock())
 
         // Act & Assert
@@ -628,8 +629,8 @@ class JourneyStateServiceTests {
         val session = MockHttpSession()
         val journeyId = "journey-1"
         val childJourneyId = "journey-1-child"
-        session.setAttribute(journeyId, mapOf("lastModifiedDate" to Json.encodeToString("t0")))
-        session.setAttribute(childJourneyId, mapOf<String, Any?>())
+        session.setAttribute(sessionKey(journeyId), mapOf("lastModifiedDate" to Json.encodeToString("t0")))
+        session.setAttribute(sessionKey(childJourneyId), mapOf<String, Any?>())
         val metadataStore =
             JourneyMetadataStore(
                 mapOf(
@@ -647,14 +648,36 @@ class JourneyStateServiceTests {
         service.deleteState(journeyId)
 
         // Assert
-        assertNull(session.getAttribute(journeyId))
-        assertNull(session.getAttribute(childJourneyId))
+        assertNull(session.getAttribute(sessionKey(journeyId)))
+        assertNull(session.getAttribute(sessionKey(childJourneyId)))
         val store = session.getJourneyStateMetadataStore()!!
         assertNull(store[journeyId])
         assertNull(store[childJourneyId])
         assertEquals("journey-2", store["journey-2"]?.journeyId)
         verify(mockPersistenceService).deleteJourneyStateData(journeyId)
         verify(mockPersistenceService).deleteJourneyStateData(childJourneyId)
+    }
+
+    @Test
+    fun `journey ids that match other session attribute names do not overwrite or delete those attributes`() {
+        // Arrange
+        val session = MockHttpSession()
+        val otherAttributeNames =
+            listOf("org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository.CSRF_TOKEN", "otherAttribute")
+        otherAttributeNames.forEach { session.setAttribute(it, "original-$it") }
+        session.setJourneyStateMetadataStore(JourneyMetadataStore(mapOf("existing" to JourneyMetadata.createNew("existing"))))
+
+        // Act
+        (otherAttributeNames + "journeyStateKeyStore").forEach { name ->
+            val service = createJourneyStateServiceWithJourneyId(session, name)
+            service.setValue("key", "value")
+            service.getValue("key")
+            service.deleteState()
+        }
+
+        // Assert
+        otherAttributeNames.forEach { assertEquals("original-$it", session.getAttribute(it)) }
+        assertNotNull(session.getJourneyStateMetadataStore()?.get("existing"))
     }
 
     private fun createJourneyStateServiceWithJourneyId(
@@ -673,7 +696,7 @@ class JourneyStateServiceTests {
     ): JourneyStateService {
         val journeyId = "journey"
         val metadataStore = JourneyMetadataStore(mapOf(journeyId to JourneyMetadata.createNew(journeyId)))
-        session.setAttribute(journeyId, existingData)
+        session.setAttribute(sessionKey(journeyId), existingData)
         session.setJourneyStateMetadataStore(metadataStore)
         return createJourneyStateServiceWithJourneyId(session, journeyId)
     }

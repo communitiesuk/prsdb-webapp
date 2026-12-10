@@ -1,17 +1,24 @@
-Your invitation to join this property as a joint landlord has been cancelled:
+Your invitation to join this rental property’s registration as a joint landlord has been cancelled.
+
+# Rental property
 
 ((property address))
 
-# If you're a joint landlord for this property
+Rental property number: ((prn))
 
-Everyone who acts as a landlord needs to be registered on the property.
+# If you are a joint landlord
 
-If you can, contact a registered landlord and ask them to invite you again.
+Contact a landlord and ask them to invite you again.
 
-# If you're not a landlord for this property
+If you cannot contact a landlord, contact us. You can reply to this email to speak to our team. Or call us:
+
+Phone: 0303 444 7000
+Monday to Friday, 9am to 6pm (except public holidays)
+
+# If you are not
 
 The invitation to join this rental property may have been sent by mistake. You do not need to do anything.
 
 ---
 
-This is an automated email – do not reply.
+((footer))

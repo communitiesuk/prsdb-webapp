@@ -139,6 +139,40 @@ class PlausibleInterceptorTests {
     }
 
     @Test
+    fun `postHandle replaces the letting agent access token in currentUrl with a placeholder`() {
+        mockRequest.requestURI = "/landlord/letting-agent/property-details/3334abcd-5678-abcd-1234-567abcd2222a/update-epc"
+        val modelAndView = newModelAndView()
+        callPostHandle(modelAndView)
+        assertEquals("/landlord/letting-agent/property-details/:token/update-epc", modelAndView.modelMap["plausibleEventCurrentUrl"])
+    }
+
+    @Test
+    fun `postHandle replaces the letting agent access token in a percent-encoded currentUrl with a placeholder`() {
+        mockRequest.requestURI = "/landlord/letting%2Dagent/property-details/3334abcd-5678-abcd-1234-567abcd2222a"
+        val modelAndView = newModelAndView()
+        callPostHandle(modelAndView)
+        assertEquals("/landlord/letting-agent/property-details/:token", modelAndView.modelMap["plausibleEventCurrentUrl"])
+    }
+
+    @Test
+    fun `postHandle keeps the raw currentUrl when its percent-encoding is invalid`() {
+        mockRequest.requestURI = "/landlord/some-page%zz"
+        val modelAndView = newModelAndView()
+        callPostHandle(modelAndView)
+        assertEquals("/landlord/some-page%zz", modelAndView.modelMap["plausibleEventCurrentUrl"])
+    }
+
+    @Test
+    fun `postHandle replaces the letting agent access token in referrer with a placeholder`() {
+        mockRequest.requestURI = "/page"
+        mockRequest.serverName = "example.com"
+        mockRequest.addHeader("Referer", "https://example.com/landlord/letting-agent/property-details/3334abcd-5678-abcd-1234-567abcd2222a")
+        val modelAndView = newModelAndView()
+        callPostHandle(modelAndView)
+        assertEquals("/landlord/letting-agent/property-details/:token", modelAndView.modelMap["plausibleEventReferrer"])
+    }
+
+    @Test
     fun `postHandle does nothing when modelAndView is null`() {
         mockRequest.requestURI = "/page"
         callPostHandle(null)

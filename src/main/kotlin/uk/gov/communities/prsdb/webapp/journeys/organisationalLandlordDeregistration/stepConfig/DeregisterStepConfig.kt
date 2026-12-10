@@ -1,6 +1,7 @@
 package uk.gov.communities.prsdb.webapp.journeys.organisationalLandlordDeregistration.stepConfig
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.journeys.AbstractInternalStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
@@ -42,15 +43,13 @@ class DeregisterStepConfig(
         landlordDeregistrationService.addDeregisteredOrganisationNameToSession(organisationName)
 
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        currentUser.email?.let { email ->
-            deregistrationEmailSender.sendEmail(
-                email,
-                OrganisationalLandlordDeregistrationConfirmationEmail(
-                    registrantName = currentUser.name,
-                    organisationName = organisationName,
-                ),
-            )
-        }
+        deregistrationEmailSender.sendEmail(
+            currentUser.email.orAdsUserSentinel(),
+            OrganisationalLandlordDeregistrationConfirmationEmail(
+                registrantName = currentUser.name,
+                organisationName = organisationName,
+            ),
+        )
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         jointlyOwnedProperties.forEach {

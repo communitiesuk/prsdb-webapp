@@ -1,46 +1,43 @@
-# You have registered a rental property
+Dear ((recipient name))
 
-## You registered:
+You have registered this rental property:
 
-^ ((property address))
+((property address))
 
-Property Registration Number:
+Rental property number: ((prn))
 
-((prn number))
+((hasRemainingActions??# Steps left for this property))
 
-[Sign in to your account](((prsd url))) to view or update this property.
+((hasMissingDetails??## Provide any missing details))
 
-You need to include your Landlord Registration Number and a Property Registration Number on any property advertisements.
+((hasMissingDetails??You still need to provide:))
 
-Make a note of the Property Registration Number.
+((missingDetailsList))
 
-((hasJointLandlords??## You invited these landlords to the property))
+((missingDetailsDeadlineText))
+
+((hasDelegatedToLettingAgent??## Your letting agent or property manager must provide any missing details))
+
+((hasDelegatedToLettingAgent??We’ve sent an email asking them to provide:))
+
+((lettingAgentProvideList))
+
+((lettingAgentDeadlineText))
+
+((hasJointLandlords??## Joint landlords must add themselves to this registration))
+
+((hasJointLandlords??We’ve now sent invitations to:))
 
 ((landlordInvites))
 
 ((hasJointLandlords??These invitations will expire in 28 days.))
 
-((hasMissingDetails??## Providing missing details))
-
-((hasMissingDetails??You still need to provide the:))
-
-((missingDetailsList))
-
-((hasMissingDetails??^ To keep your property registered, provide these details within 28 days.))
-
-((hasDelegatedToLettingAgent??## You sent a request to your letting agent or property manager))
-
-((hasDelegatedToLettingAgent??You’ve asked your letting agent or property manager to provide the:))
-
-((lettingAgentProvideList))
-
-((hasDelegatedToLettingAgent??To keep the property registered, they must provide these details within 28 days. We’ll notify you when they’ve provided this information.))
-
-((landlordReactivated??## Your landlord account))
+((landlordReactivated??# Your landlord account))
 
 ((landlordReactivated??Your landlord account is now active.))
 
-You should save this email so you can reference it if needed.
+[Go to property](((property url)))
 
 ---
-This is an automated email - do not reply.
+
+((footer))

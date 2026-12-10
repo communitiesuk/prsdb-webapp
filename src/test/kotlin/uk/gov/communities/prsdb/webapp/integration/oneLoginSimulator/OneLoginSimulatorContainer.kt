@@ -45,7 +45,7 @@ class OneLoginSimulatorContainer : AutoCloseable {
                         .put("clientId", clientId)
                         .put("publicKeySource", "STATIC")
                         .put("publicKey", publicKey)
-                        .put("scopes", listOf("openid"))
+                        .put("scopes", listOf("openid", "email"))
                         .put("redirectUrls", listOf(redirectUrl))
                         .put("postLogoutRedirectUrls", listOf(postLogoutRedirectUrl))
                         .put(

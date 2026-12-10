@@ -6,10 +6,17 @@ invalidLink:
     heading: If you’ve used this link before
     body: The landlord may have removed your access. Speak to the landlord if you were not expecting this.
 setPassword:
-  heading: Set your password for this property
+  heading: Setting a password for this property
   intro: "A landlord has given you access to provide details for this rental property:"
-  explanation: To continue, create a password. You’ll use this password when you come back and update the property’s registration.
-  warning: You cannot change this password later.
+  explanation: To continue, create a password. You’ll use this password whenever you come back to update this registration.
+  warning: You cannot change this password later. If you forget it, you’ll need to ask the landlord to cancel the access link and send you a new one.
+  passwordSecurity:
+    heading: Password security
+    paragraph:
+      one: Use a different password for each property you’ve been given access to.
+      two: Only share the link and password with colleagues who manage this property. Do this using a password manager for security.
+  setAPassword:
+    heading: Set a password
   password:
     label: Enter a password
     hint: Must be at least 8 characters and include letters and numbers
