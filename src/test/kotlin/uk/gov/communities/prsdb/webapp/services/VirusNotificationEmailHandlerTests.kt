@@ -155,6 +155,7 @@ class VirusNotificationEmailHandlerTests {
 
         // Assert
         verify(emailNotificationService).sendEmail(eq(virusMonitoringEmail), eq(callback.expectedEmailFor("landlord")))
+        verify(emailNotificationService, never()).sendEmail(eq(LETTING_AGENT_EMAIL), any())
         verify(emailNotificationService).sendEmail(any(), any())
     }
 

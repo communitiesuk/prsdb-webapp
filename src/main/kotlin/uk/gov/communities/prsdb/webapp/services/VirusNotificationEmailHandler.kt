@@ -62,16 +62,18 @@ class VirusNotificationEmailHandler(
                 }
             }
 
-            val lettingAgentAccess = lettingAgentAccessRepository.findByPropertyOwnershipId(ownership.id)
-            if (PropertyOwnershipService.hasLettingAgent(ownership, lettingAgentAccess)) {
-                sendEmailAfterCommit(
-                    lettingAgentAccess!!.invitedEmail,
-                    LettingAgentVirusScanUnsuccessfulEmail(
-                        certificateType = certificateDescriptionForBody(notification.certificateType),
-                        propertyAddress = ownership.address.toMultiLineAddress(),
-                    ),
-                )
-            }
+            lettingAgentAccessRepository
+                .findByPropertyOwnershipId(ownership.id)
+                ?.takeIf { PropertyOwnershipService.hasLettingAgent(ownership, it) }
+                ?.let { lettingAgentAccess ->
+                    sendEmailAfterCommit(
+                        lettingAgentAccess.invitedEmail,
+                        LettingAgentVirusScanUnsuccessfulEmail(
+                            certificateType = certificateDescriptionForBody(notification.certificateType),
+                            propertyAddress = ownership.address.toMultiLineAddress(),
+                        ),
+                    )
+                }
         }
     }
 
