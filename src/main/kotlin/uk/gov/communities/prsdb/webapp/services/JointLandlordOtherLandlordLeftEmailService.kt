@@ -5,6 +5,7 @@ import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordOtherLandlordLeftNotification
 
 @PrsdbWebService
@@ -26,6 +27,7 @@ class JointLandlordOtherLandlordLeftEmailService(
                     leavingLandlord = previousLandlord.name,
                     notifiedLandlord = otherLandlord.name,
                     address = propertyOwnership.address.toMultiLineAddress(),
+                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                     propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString(),
                     useBeforePdjb844Template = !isActiveInactiveEnabled,
                 ),

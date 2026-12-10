@@ -26,11 +26,18 @@ class MetricsService(
                 individualLandlordRepository.countByIsVerifiedTrueAndCreatedDateBetween(period.start, period.end),
             numberOfProperties =
                 propertyOwnershipRepository.countByCreatedDateBetween(period.start, period.end),
+            numberOfPropertiesWithMultipleLandlords =
+                propertyOwnershipRepository.countPropertiesWithMultipleOwnershipLinksCreatedBetween(period.start, period.end),
+            numberOfPropertiesWithOrganisationalLandlord =
+                propertyOwnershipRepository.countPropertiesWithOrganisationalLandlordOwnershipLinkCreatedBetween(period.start, period.end),
             numberOfLandlordsWithAProperty =
-                propertyOwnershipRepository.countDistinctLandlordsWithOwnershipLinkCreatedBetween(
-                    period.start,
-                    period.end,
-                ),
+                propertyOwnershipRepository.countDistinctLandlordsWithOwnershipLinkCreatedBetween(period.start, period.end),
+            numberOfLandlordsWithOneProperty =
+                propertyOwnershipRepository.countLandlordsWithNumberInRangeOfOwnershipLinksCreatedBetween(period.start, period.end, 1, 1),
+            numberOfLandlordsWithTwoToNineProperties =
+                propertyOwnershipRepository.countLandlordsWithNumberInRangeOfOwnershipLinksCreatedBetween(period.start, period.end, 2, 9),
+            numberOfLandlordsWithTenOrMoreProperties =
+                propertyOwnershipRepository.countLandlordsWithAtLeastNumberOfOwnershipLinksCreatedBetween(period.start, period.end, 10),
             medianTimeToFirstProperty = percentile(timesToFirstPropertyOwnership, 0.5),
             p90TimeToFirstProperty = percentile(timesToFirstPropertyOwnership, 0.9),
             p95TimeToFirstProperty = percentile(timesToFirstPropertyOwnership, 0.95),

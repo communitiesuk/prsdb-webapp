@@ -1,23 +1,27 @@
-Hello ((recipient name)),
+Dear ((recipient name))
 
-A joint landlord for this property cancelled an invitation. The invited person can no longer join the property.
+A joint landlord cancelled an invitation to a joint landlord.
+
+The invited person can no longer join the property.
 
 # Cancelled invitation
 
 ## Invited joint landlord
 
-((invited joint landlord)) (can no longer join this property)
+((invited joint landlord))
 
-## Property
+## Rental property
 
 ((property address))
 
+Rental property number: ((prn))
+
 # What to do next
 
-If the invited person was a joint landlord, they need to be added to the property. Speak to the other registered landlords, then invite them again.
+If the invited person is a joint landlord, they need to be added to the property. Speak to the other landlords, then invite them again.
 
-[View property record](((property record url)))
+[Go to property](((property record url)))
 
 ---
 
-This is an automated email – do not reply.
+((footer))

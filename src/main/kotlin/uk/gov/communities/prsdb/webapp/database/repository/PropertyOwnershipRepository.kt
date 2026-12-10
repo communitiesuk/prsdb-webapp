@@ -77,6 +77,57 @@ interface PropertyOwnershipRepository :
     ): Long
 
     @Query(
+        value =
+            "SELECT COUNT(*) FROM (" +
+                "SELECT landlord_id FROM ownership_link WHERE created_date BETWEEN :start AND :end " +
+                "GROUP BY landlord_id HAVING COUNT(*) BETWEEN :minimum AND :maximum" +
+                ") landlords",
+        nativeQuery = true,
+    )
+    fun countLandlordsWithNumberInRangeOfOwnershipLinksCreatedBetween(
+        @Param("start") start: Instant,
+        @Param("end") end: Instant,
+        @Param("minimum") minimum: Int,
+        @Param("maximum") maximum: Int,
+    ): Long
+
+    @Query(
+        value =
+            "SELECT COUNT(*) FROM (" +
+                "SELECT landlord_id FROM ownership_link WHERE created_date BETWEEN :start AND :end " +
+                "GROUP BY landlord_id HAVING COUNT(*) >= :minimum" +
+                ") landlords",
+        nativeQuery = true,
+    )
+    fun countLandlordsWithAtLeastNumberOfOwnershipLinksCreatedBetween(
+        @Param("start") start: Instant,
+        @Param("end") end: Instant,
+        @Param("minimum") minimum: Int,
+    ): Long
+
+    @Query(
+        value =
+            "SELECT COUNT(*) FROM (" +
+                "SELECT landlordship_id FROM ownership_link WHERE created_date BETWEEN :start AND :end " +
+                "GROUP BY landlordship_id HAVING COUNT(*) > 1" +
+                ") properties",
+        nativeQuery = true,
+    )
+    fun countPropertiesWithMultipleOwnershipLinksCreatedBetween(
+        @Param("start") start: Instant,
+        @Param("end") end: Instant,
+    ): Long
+
+    @Query(
+        "SELECT COUNT(DISTINCT ol.propertyOwnership) FROM OwnershipLink ol " +
+            "WHERE ol.createdDate BETWEEN :start AND :end AND TYPE(ol.landlord) = OrganisationalLandlord",
+    )
+    fun countPropertiesWithOrganisationalLandlordOwnershipLinkCreatedBetween(
+        @Param("start") start: Instant,
+        @Param("end") end: Instant,
+    ): Long
+
+    @Query(
         "SELECT l.createdDate, MIN(ol.createdDate) FROM PropertyOwnership po " +
             "JOIN po.ownershipLinks ol " +
             "JOIN ol.landlord l " +

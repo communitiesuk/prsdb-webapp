@@ -12,6 +12,7 @@ data class JointLandlordInvitationAcceptedEmail(
     private val propertyRecordUrlKey = "property record url"
     private val propertyRegistrationNumberKey = "property registration number"
     private val landlordReactivatedKey = "landlordReactivated"
+    private val footerKey = "footer"
 
     override val template = EmailTemplate.JOINT_LANDLORD_INVITATION_ACCEPTED_EMAIL
 
@@ -22,5 +23,6 @@ data class JointLandlordInvitationAcceptedEmail(
             propertyRecordUrlKey to propertyRecordUrl,
             propertyRegistrationNumberKey to propertyRegistrationNumber,
             landlordReactivatedKey to if (landlordReactivated) "yes" else "no",
+            footerKey to GET_HELP_EMAIL_FOOTER,
         )
 }

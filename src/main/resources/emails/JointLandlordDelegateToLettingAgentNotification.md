@@ -1,26 +1,35 @@
-Hello ((recipient name)),
+Dear ((recipient name))
 
-A joint landlord made an update to a property record.
+A joint landlord has given a letting agent or property manager access to a property’s registration.
 
-# Property
+# Rental property
 
 ((property address))
 
-# What was updated
+Rental property number: ((prn))
 
-Allowed a letting agent or property manager to provide details
-
-## Letting agent or property manager
+# Letting agent or property manager
 
 ((letting agent email))
 
-## What happens next
+# What they can do
 
-Letting agents and property managers can now provide a property’s licensing, compliance certificates and tenancy details.
+This letting agent or property manager can now provide details about:
 
-^ You remain responsible for this registration. We’ll email you whenever your letting agent or property manager makes any updates, so you can check the provided details are correct.
+* if your property needs a licence
+* compliance certificates
+* the current tenancy
 
-[View property record](((property record url)))
+They can also keep these details updated for you.
+
+## You remain responsible for this registration
+
+You should always check that your registration is correct. We’ll email you whenever your letting agent or property manager makes an update.
+
+You can remove this letting agent or property manager at any time.
+
+[Go to property](((property record url)))
 
 ---
-This is an automated email – do not reply.
+
+((footer))

@@ -14,6 +14,8 @@ class Footer(
 
     val accessibilityStatementLink = Link.byText(parentLocator, "Accessibility statement", selectorOrLocator = ".govuk-footer__link")
 
+    val emailLink = Link.byText(parentLocator, "registerrentalproperty@communities.gov.uk", selectorOrLocator = ".govuk-footer__link")
+
     companion object {
         const val SELECTOR = "footer.govuk-footer"
     }

@@ -6,6 +6,7 @@ data class RemoveOrgTeamMemberNotificationEmail(
 ) : EmailTemplateModel {
     private val memberNameKey = "member name"
     private val organisationNameKey = "organisation name"
+    private val footerKey = "footer"
 
     override val template = EmailTemplate.REMOVE_ORG_TEAM_MEMBER_NOTIFICATION
 
@@ -13,5 +14,6 @@ data class RemoveOrgTeamMemberNotificationEmail(
         hashMapOf(
             memberNameKey to memberName,
             organisationNameKey to organisationName,
+            footerKey to GET_HELP_EMAIL_FOOTER,
         )
 }

@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.GasS
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
+import uk.gov.communities.prsdb.webapp.services.UploadedFileIdService
 import uk.gov.communities.prsdb.webapp.services.VirusScanCallbackService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysTrueValidator
 
@@ -62,11 +63,9 @@ class UploadGasCertStepConfigTests {
     }
 
     @Test
-    fun `afterStepDataIsAdded uses the landlord id when property ownership id is not known`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "cert.pdf", "fileUploadId" to "42"),
-        )
+    fun `afterStepDataIsAdded saves a gas safety virus scan email and adds the upload to the gas upload map`() {
+        val stepConfig = setupStepConfig(uploadedFileId = 42L)
+        whenever(mockState.getStepData(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(mapOf("name" to "cert.pdf"))
         whenever(mockState.gasUploadMap).thenReturn(mapOf())
         whenever(mockState.getNextGasUploadMemberId()).thenReturn(1)
         whenever(memberIdService.getParameterOrNull()).thenReturn(null)
@@ -88,58 +87,19 @@ class UploadGasCertStepConfigTests {
         verify(uploadGasCertStep).clearFormData()
     }
 
-    @Test
-    fun `afterStepDataIsAdded uses the property ownership id when known`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "cert.pdf", "fileUploadId" to "42"),
-        )
-        whenever(mockState.gasUploadMap).thenReturn(mapOf())
-        whenever(mockState.getNextGasUploadMemberId()).thenReturn(1)
-        whenever(memberIdService.getParameterOrNull()).thenReturn(null)
-        whenever(mockState.journeyId).thenReturn("test-journey-id")
-        whenever(mockState.uploadGasCertStep).thenReturn(uploadGasCertStep)
-        whenever(mockState.propertyOwnershipId).thenReturn(99L)
-        stepConfig.afterStepDataIsAdded(mockState)
-
-        verify(virusScanCallbackService).saveVirusScanFailureEmail(
-            journeyId = "test-journey-id",
-            fileUploadId = 42L,
-            certificateType = CertificateType.GasSafetyCert,
-            propertyOwnershipId = 99L,
-        )
-    }
-
-    @Test
-    fun `afterStepDataIsAdded updates existing entry when memberIdService returns a key`() {
-        val stepConfig = setupStepConfig()
-        whenever(mockState.getStepData(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(
-            mapOf("name" to "updated.pdf", "fileUploadId" to "55"),
-        )
-        whenever(mockState.gasUploadMap).thenReturn(mapOf(3 to CertificateUpload(10L, "old.pdf")))
-        whenever(memberIdService.getParameterOrNull()).thenReturn(3)
-        stubStateForAfterStepDataIsAdded()
-
-        stepConfig.afterStepDataIsAdded(mockState)
-
-        val updatedMapCaptor = argumentCaptor<Map<Int, CertificateUpload>>()
-        verify(mockState).gasUploadMap = updatedMapCaptor.capture()
-        assertEquals(CertificateUpload(55L, "updated.pdf"), updatedMapCaptor.firstValue[3])
-        verify(mockState).highestAssignedGasMemberId = 3
-    }
-
     private fun stubStateForAfterStepDataIsAdded() {
         whenever(mockState.journeyId).thenReturn("test-journey-id")
         whenever(mockState.uploadGasCertStep).thenReturn(uploadGasCertStep)
         whenever(mockState.propertyOwnershipId).thenReturn(null)
     }
 
-    private fun setupStepConfig(): UploadGasCertStepConfig {
+    private fun setupStepConfig(uploadedFileId: Long? = null): UploadGasCertStepConfig {
         val stepConfig =
             UploadGasCertStepConfig(
                 virusScanCallbackService,
                 fileUploadCookieService,
                 memberIdService,
+                UploadedFileIdService().apply { recordUploadedFileId(uploadedFileId) },
             )
         stepConfig.urlPath = UploadGasCertStep.ROUTE_SEGMENT
         stepConfig.validator = AlwaysTrueValidator()

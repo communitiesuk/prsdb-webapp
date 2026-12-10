@@ -18,6 +18,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.ArgumentCaptor.captor
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Spy
 import org.mockito.internal.matchers.apachecommons.ReflectionEquals
@@ -1192,6 +1193,53 @@ class PropertyOwnershipServiceTests {
                     propertyOwnershipService.isCurrentUserLandlord(1)
                 }
             assertEquals(HttpStatus.NOT_FOUND, errorThrown.statusCode)
+        }
+    }
+
+    @Nested
+    inner class ThrowIfCurrentUserIsNotLandlord {
+        @Test
+        fun `does not throw when the current user is a landlord of the property`() {
+            val landlord = MockLandlordData.createIndividualLandlord(baseUser = MockLandlordData.createPrsdbUser("baseUserId"))
+            val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(landlord)
+            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(propertyOwnership)
+
+            assertDoesNotThrow { propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnership.id) }
+        }
+
+        @Test
+        fun `throws not found when the current user is not a landlord of the property`() {
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
+
+            val errorThrown =
+                assertThrows<ResponseStatusException> {
+                    propertyOwnershipService.throwIfCurrentUserIsNotLandlord(1L)
+                }
+            assertEquals(HttpStatus.NOT_FOUND, errorThrown.statusCode)
+        }
+
+        @Test
+        fun `throws not found for another landlord even if the property's letting agent token is authorised in the session`() {
+            // Arrange
+            val otherLandlord = MockLandlordData.createIndividualLandlord(baseUser = MockLandlordData.createPrsdbUser("other-user"))
+            val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(id = 1L)
+            val access = MockLettingAgentData.createLettingAgentAccess(propertyOwnership = propertyOwnership)
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(otherLandlord)
+            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(propertyOwnership)
+            // Lenient because the landlord-only check must never consult letting agent access
+            lenient().`when`(mockLettingAgentAccessRepository.findByPropertyOwnershipId(propertyOwnership.id)).thenReturn(access)
+            lenient().`when`(mockLettingAgentSessionService.isTokenAuthorisedInSession(access.token.toString())).thenReturn(true)
+
+            // Act
+            val errorThrown =
+                assertThrows<ResponseStatusException> {
+                    propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnership.id)
+                }
+
+            // Assert
+            assertEquals(HttpStatus.NOT_FOUND, errorThrown.statusCode)
+            verify(mockLettingAgentSessionService, never()).isTokenAuthorisedInSession(any())
         }
     }
 
@@ -3103,6 +3151,7 @@ class PropertyOwnershipServiceTests {
         verify(mockPropertyOwnershipRepository).deleteAll(propertyOwnerships)
     }
 
+    // TODO PDJB-2006: Delete this nested class when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
     @Nested
     inner class GetNumberOfIncompleteCompliancesForLandlord {
         val landlord = MockLandlordData.createIndividualLandlord()
@@ -3144,6 +3193,45 @@ class PropertyOwnershipServiceTests {
 
             // Assert
             assertEquals(0, numberOfIncompleteCompliances)
+        }
+    }
+
+    @Nested
+    inner class GetNumberOfOutstandingActionsForLandlord {
+        val landlord = MockLandlordData.createIndividualLandlord()
+
+        @Test
+        fun `returns the number of outstanding actions across all pages`() {
+            // Arrange
+            val properties =
+                (1L..12L).map { MockLandlordData.createOccupiedPropertyOwnership(id = it, tenancyProvideLater = true) }
+            whenever(
+                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
+            ).thenReturn(properties)
+
+            // Act
+            val numberOfOutstandingActions = propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord)
+
+            // Assert
+            assertEquals(12, numberOfOutstandingActions)
+        }
+
+        @Test
+        fun `counts properties with only licensing or tenancy details outstanding`() {
+            // Arrange
+            val licensingProperty = MockLandlordData.createOccupiedPropertyOwnership(id = 1, licenseProvideLater = true)
+            val tenancyProperty = MockLandlordData.createOccupiedPropertyOwnership(id = 2, tenancyProvideLater = true)
+            MockPropertyComplianceData.createPropertyComplianceForOwnership(licensingProperty)
+            MockPropertyComplianceData.createPropertyComplianceForOwnership(tenancyProperty)
+            whenever(
+                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
+            ).thenReturn(listOf(licensingProperty, tenancyProperty))
+
+            // Act
+            val numberOfOutstandingActions = propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord)
+
+            // Assert
+            assertEquals(2, numberOfOutstandingActions)
         }
     }
 

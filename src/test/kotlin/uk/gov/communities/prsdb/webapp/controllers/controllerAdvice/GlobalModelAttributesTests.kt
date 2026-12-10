@@ -25,6 +25,8 @@ import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.ActingAsLandlordController.Companion.STOP_ACTING_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.FeatureFlagOverrideController.Companion.FEATURE_FLAG_OVERRIDES_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.HealthCheckController
+import uk.gov.communities.prsdb.webapp.controllers.SignOutController.Companion.CONFIRM_SIGN_OUT_ROUTE
+import uk.gov.communities.prsdb.webapp.controllers.SignOutController.Companion.LOCAL_COUNCIL_CONFIRM_SIGN_OUT_ROUTE
 import uk.gov.communities.prsdb.webapp.models.viewModels.ActingAsLandlordBannerViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.NavigationLinkViewModel
 import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordBannerService
@@ -136,7 +138,7 @@ class GlobalModelAttributesTests {
     }
 
     @Test
-    fun `addGlobalModelAttributes sets privacyUrl with a backUrl query param so the privacy page renders a back link`() {
+    fun `addGlobalModelAttributes sets accessibilityStatementUrl with a backUrl query param so its page renders a back link`() {
         whenever(messageSource.getMessage(eq("serviceName"), anyOrNull(), any<String>(), any()))
             .thenReturn(defaultServiceName)
         whenever(backUrlStorageService.storeCurrentUrlReturningKey()).thenReturn(42)
@@ -147,7 +149,7 @@ class GlobalModelAttributesTests {
 
         globalModelAttributes.addGlobalModelAttributes(model, request)
 
-        assertEquals("/privacy-notice?withBackUrl=42", model["privacyUrl"])
+        assertEquals("/accessibility-statement?withBackUrl=42", model["accessibilityStatementUrl"])
     }
 
     @Test
@@ -178,6 +180,36 @@ class GlobalModelAttributesTests {
         globalModelAttributes.addGlobalModelAttributes(model, request)
 
         assertEquals(false, model["showOneLoginNav"])
+    }
+
+    @Test
+    fun `addGlobalModelAttributes sets confirmSignOutUrl to the One Login sign out page for one-login users`() {
+        whenever(messageSource.getMessage(eq("serviceName"), anyOrNull(), any<String>(), any()))
+            .thenReturn(defaultServiceName)
+        val globalModelAttributes = createGlobalModelAttributes()
+        val model = ExtendedModelMap()
+        val request = MockHttpServletRequest()
+        request.requestURI = "/landlord/dashboard"
+        request.userPrincipal = createOAuth2AuthenticationToken("one-login")
+
+        globalModelAttributes.addGlobalModelAttributes(model, request)
+
+        assertEquals(CONFIRM_SIGN_OUT_ROUTE, model["confirmSignOutUrl"])
+    }
+
+    @Test
+    fun `addGlobalModelAttributes sets confirmSignOutUrl to the local council sign out page for internal-access users`() {
+        whenever(messageSource.getMessage(eq("localCouncilServiceName"), anyOrNull(), any<String>(), any()))
+            .thenReturn(customServiceName)
+        val globalModelAttributes = createGlobalModelAttributes()
+        val model = ExtendedModelMap()
+        val request = MockHttpServletRequest()
+        request.requestURI = "/$LOCAL_COUNCIL_PATH_SEGMENT/dashboard"
+        request.userPrincipal = createOAuth2AuthenticationToken("internal-access")
+
+        globalModelAttributes.addGlobalModelAttributes(model, request)
+
+        assertEquals(LOCAL_COUNCIL_CONFIRM_SIGN_OUT_ROUTE, model["confirmSignOutUrl"])
     }
 
     @Test

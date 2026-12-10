@@ -16,8 +16,10 @@ import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepo
 import uk.gov.communities.prsdb.webapp.database.repository.SavedJourneyStateRepository
 import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper.Companion.sendNotificationAndLogFailures
 import uk.gov.communities.prsdb.webapp.helpers.TransactionHelper.Companion.runAfterTransactionCommits
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.helpers.extensions.savedJourneyStateExtensions.SavedJourneyStateExtensions.Companion.getPropertyRegistrationMultiLineAddress
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LettingAgentVirusScanUnsuccessfulEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.VirusScanUnsuccessfulEmail
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationData.IncompletePropertyEmailNotification
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationData.OwnerEmailNotification
@@ -28,10 +30,11 @@ class VirusNotificationEmailHandler(
     private val emailNotificationService: EmailNotificationService<EmailTemplateModel>,
     private val propertyOwnershipRepository: PropertyOwnershipRepository,
     private val landlordRepository: LandlordRepository,
+    private val lettingAgentAccessRepository: LettingAgentAccessRepository,
     private val organisationalLandlordUserRepository: OrganisationalLandlordUserRepository,
     private val savedJourneyStateRepository: SavedJourneyStateRepository,
-    private val lettingAgentAccessRepository: LettingAgentAccessRepository,
     private val landlordUserEmailService: LandlordUserEmailService,
+    private val absoluteUrlProvider: AbsoluteUrlProvider,
     @Value("\${notify.support-email}") private val virusMonitoringEmail: String,
 ) {
     fun handleCallback(callback: VirusScanCallback) =
@@ -46,32 +49,32 @@ class VirusNotificationEmailHandler(
         monitoringEmailAddress: String? = null,
     ) {
         val ownership = getPropertyOwnership(notification.propertyOwnershipId)
+        val buildEmail = { recipientName: String ->
+            buildAlertEmail(recipientName, notification.certificateType, ownership.address.toMultiLineAddress())
+        }
 
         if (monitoringEmailAddress != null) {
-            sendEmailAfterCommit(
-                monitoringEmailAddress,
-                buildAlertEmail(notification.certificateType, ownership.address.toMultiLineAddress()),
-            )
+            sendEmailAfterCommit(monitoringEmailAddress, buildEmail(MONITORING_RECIPIENT_NAME))
         } else {
+            // TODO PDJB-1274: For organisational landlords, also email the organisation's editors
             ownership.landlords.forEach { landlord ->
                 emailNotificationService.getLandlordRecipientAddresses(landlord).forEach { recipientAddress ->
-                    sendEmailAfterCommit(
-                        recipientAddress,
-                        buildAlertEmail(notification.certificateType, ownership.address.toMultiLineAddress()),
-                    )
+                    sendEmailAfterCommit(recipientAddress, buildEmail(landlord.name))
                 }
             }
 
-            val lettingAgentAccess = lettingAgentAccessRepository.findByPropertyOwnershipId(ownership.id)
-            if (PropertyOwnershipService.hasLettingAgent(ownership, lettingAgentAccess)) {
-                sendEmailAfterCommit(
-                    lettingAgentAccess!!.invitedEmail,
-                    buildAlertEmail(
-                        notification.certificateType,
-                        ownership.address.toMultiLineAddress(),
-                    ),
-                )
-            }
+            lettingAgentAccessRepository
+                .findByPropertyOwnershipId(ownership.id)
+                ?.takeIf { PropertyOwnershipService.hasLettingAgent(ownership, it) }
+                ?.let { lettingAgentAccess ->
+                    sendEmailAfterCommit(
+                        lettingAgentAccess.invitedEmail,
+                        LettingAgentVirusScanUnsuccessfulEmail(
+                            certificateType = certificateDescriptionForBody(notification.certificateType),
+                            propertyAddress = ownership.address.toMultiLineAddress(),
+                        ),
+                    )
+                }
         }
     }
 
@@ -82,25 +85,16 @@ class VirusNotificationEmailHandler(
         val savedJourneyState =
             findSavedJourneyState(notification)
                 ?: throw IllegalStateException("No saved journey state found for journeyId: ${notification.journeyId}")
+        val userDetails = landlordUserEmailService.getUserDetailsByBaseUserId(savedJourneyState.user.id)
+        val buildEmail = { recipientName: String ->
+            buildAlertEmail(recipientName, notification.certificateType, savedJourneyState.getPropertyRegistrationMultiLineAddress())
+        }
 
         if (monitoringEmailAddress != null) {
-            val email =
-                buildAlertEmail(
-                    notification.certificateType,
-                    savedJourneyState.getPropertyRegistrationMultiLineAddress(),
-                )
-            sendEmailAfterCommit(monitoringEmailAddress, email)
+            sendEmailAfterCommit(monitoringEmailAddress, buildEmail(MONITORING_RECIPIENT_NAME))
         } else {
-            val userDetails = landlordUserEmailService.getUserDetailsByBaseUserId(savedJourneyState.user.id)
             // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-            userDetails.email?.let { emailAddress ->
-                val email =
-                    buildAlertEmail(
-                        notification.certificateType,
-                        savedJourneyState.getPropertyRegistrationMultiLineAddress(),
-                    )
-                sendEmailAfterCommit(emailAddress, email)
-            }
+            sendEmailAfterCommit(userDetails.email.orAdsUserSentinel(), buildEmail(userDetails.name))
         }
     }
 
@@ -154,7 +148,7 @@ class VirusNotificationEmailHandler(
 
     private fun sendEmailAfterCommit(
         recipientAddress: String,
-        email: VirusScanUnsuccessfulEmail,
+        email: EmailTemplateModel,
     ) = runAfterTransactionCommits {
         sendNotificationAndLogFailures("a virus scan unsuccessful email") {
             emailNotificationService.sendEmail(recipientAddress, email)
@@ -162,12 +156,15 @@ class VirusNotificationEmailHandler(
     }
 
     private fun buildAlertEmail(
+        recipientName: String,
         certificateType: CertificateType,
         multiLineAddress: String,
     ): VirusScanUnsuccessfulEmail =
         VirusScanUnsuccessfulEmail(
+            recipientName = recipientName,
             certificateType = certificateDescriptionForBody(certificateType),
             propertyAddress = multiLineAddress,
+            dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri().toString(),
         )
 
     private fun certificateDescriptionForBody(category: CertificateType): String =
@@ -176,4 +173,9 @@ class VirusNotificationEmailHandler(
             CertificateType.Eicr -> "EICR"
             CertificateType.Eic -> "EIC"
         }
+
+    companion object {
+        // The monitoring team's copy is generic, so it doesn't name a landlord who may not have uploaded the file
+        private const val MONITORING_RECIPIENT_NAME = "landlord"
+    }
 }

@@ -89,7 +89,7 @@ class PropertyReactivationSinglePageTests : IntegrationTestWithImmutableData("da
             val checkAnswersPage = navigator.skipToPropertyReactivationCheckAnswersPage(inactivePropertyOwnershipId)
 
             assertThatComponent(checkAnswersPage.heading)
-                .containsText("Check your answers for: Inactive House, PRSDB Road, IN1 1AA")
+                .containsText("Check this property’s registration details")
             assertThatComponent(checkAnswersPage.licensingHeading).isVisible()
             assertThatComponent(checkAnswersPage.gasSafetyHeading).isVisible()
             assertThatComponent(checkAnswersPage.electricalSafetyHeading).isVisible()
