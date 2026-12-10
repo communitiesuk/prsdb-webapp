@@ -17,6 +17,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.transaction.support.TransactionSynchronizationManager
+import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
@@ -388,10 +389,11 @@ class VirusNotificationEmailHandlerTests {
     }
 
     @Test
-    fun `handleCallback for incomplete property does not send an email when the user has no email address`() {
+    fun `handleCallback for incomplete property sends the email to the ADS user sentinel address when the user has no email address`() {
         // Arrange
         arrangeSavedJourneyStateForUser(journeyId = "journey-1", userId = "subject-1")
         arrangeUserDetails("subject-1", "Jane Smith", null)
+        val expectedEmail = expectedIncompletePropertyEmail(CertificateType.Eicr, "Jane Smith")
         val data =
             EmailNotificationData.IncompletePropertyEmailNotification(
                 "journey-1",
@@ -406,7 +408,7 @@ class VirusNotificationEmailHandlerTests {
         )
 
         // Assert
-        verify(emailNotificationService, never()).sendEmail(any(), any())
+        verify(emailNotificationService).sendEmail(eq(ADS_USER_SENTINEL_EMAIL_ADDRESS), eq(expectedEmail))
     }
 
     @Test
