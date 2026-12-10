@@ -1,13 +1,21 @@
-Hello ((recipient name)),
+Dear ((recipient name))
 
-((invitee name)) has accepted their invitation to become a joint landlord for:
+A joint landlord has now joined a rental property’s registration.
 
-((property address)).
+# Rental property
 
-They can now edit the property's details. We'll email you about any updates made to the property's registration.
+((property address))
 
-[View property record](((property record url)))
+Rental property number: ((prn))
+
+# Joint landlord now registered on this property
+
+((invitee name))
+
+This person can now edit the property’s registration details. We’ll email you about any updates they make.
+
+[Go to property](((property record url)))
 
 ---
 
-This is an automated email – do not reply.
+((footer))

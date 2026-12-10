@@ -14,6 +14,7 @@ data class OrganisationalLandlordInvitationAcceptedEmail(
     private val organisationNameKey = "organisation name"
     private val isAdminKey = "isAdmin"
     private val dashboardUrlKey = "dashboard url"
+    private val footerKey = "footer"
 
     override val template = EmailTemplate.ORGANISATIONAL_LANDLORD_INVITATION_ACCEPTED_EMAIL
 
@@ -24,5 +25,6 @@ data class OrganisationalLandlordInvitationAcceptedEmail(
             organisationNameKey to organisationName,
             isAdminKey to isAdmin.toNotifyYesNo(),
             dashboardUrlKey to dashboardUrl.toASCIIString(),
+            footerKey to GET_HELP_EMAIL_FOOTER,
         )
 }

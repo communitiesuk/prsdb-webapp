@@ -202,7 +202,7 @@ class PropertyRegistrationService(
 
         lettingAgentInvitation?.let { invitation ->
             sendNotificationAndLogFailures("the letting agent invitation email for property ownership ${propertyOwnership.id}") {
-                sendLettingAgentInvitationEmail(invitation, landlord)
+                sendLettingAgentInvitationEmail(invitation)
             }
         }
 
@@ -281,17 +281,13 @@ class PropertyRegistrationService(
         )
     }
 
-    private fun sendLettingAgentInvitationEmail(
-        invitation: LettingAgentAccess,
-        landlord: Landlord,
-    ) {
+    private fun sendLettingAgentInvitationEmail(invitation: LettingAgentAccess) {
         val deadlineDate =
             LocalDate.now().plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()).format(
                 DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK),
             )
         delegateToLettingAgentEmailService.sendDelegationEmailToLettingAgent(
             invitation.propertyOwnership,
-            landlord.name,
             invitation.invitedEmail,
             deadlineDate,
             invitationToken = invitation.token,

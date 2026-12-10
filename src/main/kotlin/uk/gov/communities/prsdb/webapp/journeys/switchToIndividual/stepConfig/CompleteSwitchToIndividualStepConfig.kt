@@ -10,6 +10,7 @@ import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.journeys.switchToIndividual.SwitchToIndividualJourneyState
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationCancellationInviteeEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.SwitchToIndividualConfirmationEmail
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
@@ -39,6 +40,7 @@ class CompleteSwitchToIndividualStepConfig(
 
         val pendingInvitations = jointLandlordInvitationService.getPendingInvitations(propertyOwnership)
         val propertyAddress = propertyOwnership.address.toMultiLineAddress()
+        val prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
 
         val currentUser = currentUserService.getRegisteredUserDetails()
 
@@ -49,14 +51,14 @@ class CompleteSwitchToIndividualStepConfig(
         currentUser.email?.let { email ->
             switchToIndividualConfirmationEmailSender.sendEmail(
                 email,
-                SwitchToIndividualConfirmationEmail(landlordName = currentUser.name, propertyAddress = propertyAddress),
+                SwitchToIndividualConfirmationEmail(landlordName = currentUser.name, propertyAddress = propertyAddress, prn = prn),
             )
         }
 
         for (invitation in pendingInvitations) {
             inviteCancellationEmailSender.sendEmail(
                 invitation.invitedEmail,
-                JointLandlordInvitationCancellationInviteeEmail(propertyAddress = propertyAddress),
+                JointLandlordInvitationCancellationInviteeEmail(propertyAddress = propertyAddress, prn = prn),
             )
         }
 

@@ -300,3 +300,39 @@ Locally, GOV.UK Pay is served by `MockGovUkPayController`, which pays every paym
 treats requests made with the MOTO API key as searches of the MOTO account. Its search only covers
 payments it holds in memory, that is payments created through it or looked up since the app started, so
 seeded payments such as the 2032 metrics cohort show as 0 in the card type rows.
+
+## Sentry uptime
+
+`SentryClient.getUptimeCheckCounts(start, end)` fetches uptime check counts for this environment's Sentry uptime
+monitor from Sentry's
+[uptime stats endpoint](https://docs.sentry.io/api/crons/retrieve-check-stats-for-an-organizations-uptime-monitors/)
+(`GET /api/0/organizations/communitiesuk/uptime-stats/`). Sentry returns the counts in time buckets, and the client
+sums them into:
+
+| Count              | Meaning                                                                              |
+|--------------------|--------------------------------------------------------------------------------------|
+| `success`          | Checks that succeeded                                                                |
+| `failure`          | Checks that failed outside an incident (below the monitor's failure threshold)       |
+| `failureIncident`  | Checks that failed during an open incident (downtime)                                |
+| `missedWindow`     | Checks that didn't run in their time window                                          |
+
+Sentry's own uptime figure is `success / (success + failureIncident)`: missed windows and failures outside an
+incident are treated as unknown, not downtime.
+
+Locally, requests are served by `MockSentryController`, so no token is needed.
+
+### Configuration
+
+| Environment variable        | Source                                                  | Value                                                    |
+|-----------------------------|---------------------------------------------------------|----------------------------------------------------------|
+| `SENTRY_API_TOKEN`          | Secrets Manager `tf-<env>-prsdb-sentry-api-token`       | A Sentry token with the `org:read` scope                 |
+| `SENTRY_UPTIME_MONITOR_ID`  | SSM parameter `<env>-prsdb-sentry-uptime-monitor-id`    | The number at the end of the uptime monitor's Sentry URL |
+
+Each environment has its own uptime monitor in the `prsdb-webapp` Sentry project, so the monitor ID selects the
+environment.
+
+### API token
+
+We use a **personal token** with **Organization: Read** only: one for production and one for non-production
+environments. NFT has no uptime monitor, so its secret and monitor ID hold placeholders. A personal token stops
+working if its owner leaves the Sentry organisation.

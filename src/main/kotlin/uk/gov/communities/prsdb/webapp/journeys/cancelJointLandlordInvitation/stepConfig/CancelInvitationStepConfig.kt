@@ -6,6 +6,7 @@ import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 import uk.gov.communities.prsdb.webapp.journeys.cancelJointLandlordInvitation.CancelJointLandlordInvitationJourneyState
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationCancellationCancellerEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationCancellationInviteeEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationCancellationOtherLandlordEmail
@@ -35,6 +36,7 @@ class CancelInvitationStepConfig(
         val propertyAddress = propertyOwnership.address.toMultiLineAddress()
         val propertyRecordUrl =
             absoluteUrlProvider.buildPropertyDetailsUri(state.propertyOwnershipId).toString()
+        val prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
         val cancellerLandlord = userToLandlordService.getCurrentLandlordForUser()
 
         // Cancel the invitation
@@ -47,7 +49,7 @@ class CancelInvitationStepConfig(
         // Email the invitee
         inviteeEmailSender.sendEmail(
             state.invitedEmail,
-            JointLandlordInvitationCancellationInviteeEmail(propertyAddress = propertyAddress),
+            JointLandlordInvitationCancellationInviteeEmail(propertyAddress = propertyAddress, prn = prn),
         )
 
         // Email the canceller
@@ -61,6 +63,7 @@ class CancelInvitationStepConfig(
                     invitedEmail = state.invitedEmail,
                     propertyAddress = propertyAddress,
                     propertyRecordUrl = propertyRecordUrl,
+                    prn = prn,
                 ),
             )
         }
@@ -77,6 +80,7 @@ class CancelInvitationStepConfig(
                         invitedEmail = state.invitedEmail,
                         propertyAddress = propertyAddress,
                         propertyRecordUrl = propertyRecordUrl,
+                        prn = prn,
                     ),
                 )
             }

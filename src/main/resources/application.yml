@@ -142,6 +142,12 @@ plausible:
   # far-future default keeps the total-transactions metric on the legacy Flow-event counting method.
   transaction-event-start-date: ${PLAUSIBLE_TRANSACTION_EVENT_START_DATE:2099-01-01}
 
+sentry:
+  base-url: https://sentry.io
+  organisation-slug: communitiesuk
+  api-token: ${SENTRY_API_TOKEN}
+  uptime-monitor-id: ${SENTRY_UPTIME_MONITOR_ID}
+
 external-http-client:
   connect-timeout: 5s
   read-timeout: 10s

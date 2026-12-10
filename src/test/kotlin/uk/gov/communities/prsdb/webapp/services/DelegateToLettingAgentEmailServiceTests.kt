@@ -157,11 +157,12 @@ class DelegateToLettingAgentEmailServiceTests {
 
         emailService.sendDelegationEmailToLandlords(propertyOwnershipId, agentEmail)
 
+        val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
         verify(mockNotificationEmailService).sendEmailToLandlord(
             eq(other),
             argThat<JointLandlordDelegateToLettingAgentNotificationEmail> {
                 this.recipientName == other.name && this.lettingAgentEmail == agentEmail &&
-                    this.propertyRecordUrl == "http://property"
+                    this.propertyRecordUrl == "http://property" && this.prn == expectedPrn
             },
         )
         verify(mockNotificationEmailService, never()).sendEmailToLandlord(eq(actor), any())
@@ -194,13 +195,14 @@ class DelegateToLettingAgentEmailServiceTests {
         val token = UUID.randomUUID()
         whenever(mockAbsoluteUrlProvider.buildLettingAgentPropertyDetailsUri(token))
             .thenReturn(URI("https://example.com/landlord/letting-agent/property-details/$token"))
+        val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
 
-        emailService.sendDelegationEmailToLettingAgent(propertyOwnership, "Wallis Smith", agentEmail, invitationToken = token)
+        emailService.sendDelegationEmailToLettingAgent(propertyOwnership, agentEmail, invitationToken = token)
 
         verify(mockInvitationEmailService).sendEmail(
             eq(agentEmail),
             argThat<DelegateToLettingAgentInvitationEmail> {
-                this.landlordName == "Wallis Smith" &&
+                this.registrationNumber == expectedPrn &&
                     this.invitationLink == "https://example.com/landlord/letting-agent/property-details/$token"
             },
         )
@@ -213,10 +215,10 @@ class DelegateToLettingAgentEmailServiceTests {
         val token = UUID.randomUUID()
         whenever(mockAbsoluteUrlProvider.buildLettingAgentPropertyDetailsUri(token))
             .thenReturn(URI("https://example.com/landlord/letting-agent/property-details/$token"))
+        val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
 
         emailService.sendDelegationEmailToLettingAgent(
             propertyOwnership,
-            "Wallis Smith",
             agentEmail,
             "13 June 2026",
             invitationToken = token,
@@ -225,7 +227,7 @@ class DelegateToLettingAgentEmailServiceTests {
         verify(mockInvitationWithDeadlineEmailService).sendEmail(
             eq(agentEmail),
             argThat<DelegateToLettingAgentInvitationWithDeadlineEmail> {
-                this.landlordName == "Wallis Smith" && this.deadlineDate == "13 June 2026" &&
+                this.registrationNumber == expectedPrn && this.deadlineDate == "13 June 2026" &&
                     this.invitationLink == "https://example.com/landlord/letting-agent/property-details/$token"
             },
         )
@@ -303,6 +305,10 @@ class DelegateToLettingAgentEmailServiceTests {
         verify(mockCancelJointLandlordNotificationEmailService).sendEmailToLandlord(eq(jointLandlord), captor.capture())
         assertEquals("Bob", captor.firstValue.jointLandlordName)
         assertEquals(agentEmail, captor.firstValue.lettingAgentEmail)
+        assertEquals(
+            RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+            captor.firstValue.prn,
+        )
         verify(mockCancelJointLandlordNotificationEmailService, never()).sendEmailToLandlord(eq(actingLandlord), any())
     }
 
