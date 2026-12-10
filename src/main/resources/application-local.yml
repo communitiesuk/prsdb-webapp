@@ -211,7 +211,7 @@ spring:
             client-id: l0AE7SbEHrEa8QeQCGdml9KQ4bk
             client-authentication-method: private_key_jwt
             authorization-grant-type: authorization_code
-            scope: openid
+            scope: openid,email
             redirect-uri: http://localhost:${server.port}/login/oauth2/code/one-login
           internal-access:
             client-id: 902e8a06-4086-423d-8e67-3838c4e52d7f
@@ -275,7 +275,7 @@ spring:
             client-id: l0AE7SbEHrEa8QeQCGdml9KQ4bk
             client-authentication-method: private_key_jwt
             authorization-grant-type: authorization_code
-            scope: openid
+            scope: openid,email
           internal-access:
             client-id: 902e8a06-4086-423d-8e67-3838c4e52d7f
             client-secret: ${INTERNAL_ACCESS_CLIENT_SECRET}

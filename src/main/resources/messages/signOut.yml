@@ -6,3 +6,12 @@ closeWindow:
 signBackIn:
   heading: If you need to sign back in
   link: Sign in to the Register your rental property service
+confirm:
+  signedInAs: You are signed in as
+  buttonText: Sign out
+  oneLogin:
+    heading: Sign out of your GOV.UK One Login
+    body: Signing out of your GOV.UK One Login will also sign you out of the {0,,serviceName} service.
+  localCouncil:
+    heading: Sign out
+    body: This will sign you out of the {0,,serviceName} service.

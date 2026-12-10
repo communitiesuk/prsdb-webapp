@@ -19,10 +19,9 @@ import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordInvitationRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
 import uk.gov.communities.prsdb.webapp.integration.IntegrationTestWithMutableData.NestedIntegrationTestWithMutableData
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.AuthenticatedHeader
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordDashboardPage
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SignedOutPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.OneLoginConfirmSignOutPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.acceptInvitationJourneyPages.CheckAnswersPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.acceptInvitationJourneyPages.ConfirmationPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.acceptInvitationJourneyPages.EmailAddressPage
@@ -155,7 +154,7 @@ class AcceptOrganisationInvitationJourneyTests : IntegrationTestWithMutableData(
             BaseComponent
                 .assertThat(userIsAlreadyLandlordPage.heading)
                 .containsText("You need to use a different GOV.UK One Login to accept this invitation")
-            BaseComponent.assertThat(userIsAlreadyLandlordPage.signOutButton).isVisible()
+            BaseComponent.assertThat(userIsAlreadyLandlordPage.signOutLink).isVisible()
 
             // The invitation is untouched, so the correct account can still accept it
             val invitation = invitationRepository.findByToken(UUID.fromString(validToken))!!
@@ -163,17 +162,16 @@ class AcceptOrganisationInvitationJourneyTests : IntegrationTestWithMutableData(
         }
 
         @Test
-        fun `Invitees who are already an individual landlord can sign out from the already landlord page`(page: Page) {
+        fun `Invitees who are already an individual landlord can go to sign out from the already landlord page`(page: Page) {
             // Arrange
             val userIsAlreadyLandlordPage =
                 navigator.goToAcceptOrganisationalLandlordInvitationJourneyAsExistingLandlord(validToken)
 
             // Act
-            userIsAlreadyLandlordPage.signOutButton.clickAndWait()
+            userIsAlreadyLandlordPage.signOutLink.clickAndWait()
 
             // Assert
-            assertPageIs(page, SignedOutPage::class)
-            BaseComponent.assertThat(AuthenticatedHeader(page).signOutButton).hasCount(0)
+            assertPageIs(page, OneLoginConfirmSignOutPage::class)
         }
     }
 

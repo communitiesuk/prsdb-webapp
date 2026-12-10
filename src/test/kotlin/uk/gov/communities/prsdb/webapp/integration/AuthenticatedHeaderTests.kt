@@ -9,8 +9,10 @@ import uk.gov.communities.prsdb.webapp.integration.IntegrationTestWithImmutableD
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.AuthenticatedHeader
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordDashboardPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilConfirmSignOutPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCouncilDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ManageLocalCouncilUsersPage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.OneLoginConfirmSignOutPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SignedOutPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.TeamMembersPage
@@ -32,7 +34,7 @@ class AuthenticatedHeaderTests : IntegrationTestWithImmutableData("data-local.sq
 
         assertThat(dashboard.authenticatedHeader.oneLoginToggleButton).isAttached()
         assertThat(dashboard.authenticatedHeader.oneLoginAccountLink).isAttached()
-        assertThat(dashboard.authenticatedHeader.signOutButton).isVisible()
+        assertThat(dashboard.authenticatedHeader.signOutLink).isVisible()
     }
 
     @Test
@@ -41,27 +43,39 @@ class AuthenticatedHeaderTests : IntegrationTestWithImmutableData("data-local.sq
 
         assertThat(dashboard.authenticatedHeader.oneLoginToggleButton).hasCount(0)
         assertThat(dashboard.authenticatedHeader.oneLoginAccountLink).hasCount(0)
-        assertThat(dashboard.authenticatedHeader.signOutButton).isVisible()
+        assertThat(dashboard.authenticatedHeader.signOutLink).isVisible()
     }
 
     @Test
-    fun `selecting sign out in the landlord header signs the user out and shows the signed out page`(page: Page) {
+    fun `selecting sign out in the landlord header shows the One Login sign out page, which signs the user out`(page: Page) {
+        // Arrange
         val dashboard = navigator.goToLandlordDashboard()
 
-        dashboard.authenticatedHeader.signOutButton.clickAndWait()
+        // Act
+        dashboard.authenticatedHeader.signOutLink.clickAndWait()
+        val confirmSignOutPage = assertPageIs(page, OneLoginConfirmSignOutPage::class)
+        assertThat(confirmSignOutPage.signedInAs).containsText("test@example.com")
+        confirmSignOutPage.form.submit()
 
+        // Assert
         assertPageIs(page, SignedOutPage::class)
-        assertThat(AuthenticatedHeader(page).signOutButton).hasCount(0)
+        assertThat(AuthenticatedHeader(page).signOutLink).hasCount(0)
     }
 
     @Test
-    fun `selecting sign out in the local council header signs the user out and shows the signed out page`(page: Page) {
+    fun `selecting sign out in the local council header shows the local council sign out page, which signs the user out`(page: Page) {
+        // Arrange
         val dashboard = navigator.goToLocalCouncilDashboard()
 
-        dashboard.authenticatedHeader.signOutButton.clickAndWait()
+        // Act
+        dashboard.authenticatedHeader.signOutLink.clickAndWait()
+        val confirmSignOutPage = assertPageIs(page, LocalCouncilConfirmSignOutPage::class)
+        assertThat(confirmSignOutPage.signedInAs).containsText("test@example.com")
+        confirmSignOutPage.form.submit()
 
+        // Assert
         assertPageIs(page, SignedOutPage::class)
-        assertThat(AuthenticatedHeader(page).signOutButton).hasCount(0)
+        assertThat(AuthenticatedHeader(page).signOutLink).hasCount(0)
     }
 
     @Test
@@ -136,7 +150,7 @@ class AuthenticatedHeaderTests : IntegrationTestWithImmutableData("data-local.sq
 
             assertThat(header.oneLoginToggleButton).hasCount(0)
             assertThat(header.oneLoginAccountLink).hasCount(0)
-            assertThat(header.signOutButton).isVisible()
+            assertThat(header.signOutLink).isVisible()
         }
 
         @Test

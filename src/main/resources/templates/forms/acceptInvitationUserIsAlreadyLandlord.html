@@ -1,4 +1,4 @@
-<!--/*@thymesVar id="signOutUrl" type="java.lang.String"*/-->
+<!--/*@thymesVar id="confirmSignOutUrl" type="java.lang.String"*/-->
 <!DOCTYPE html>
 <html th:replace="~{fragments/layout :: layout(#{acceptOrganisationInvitation.userIsAlreadyLandlord.heading}, ~{::main/content()}, false, null, null)}">
 <main>
@@ -22,14 +22,11 @@
             <p class="govuk-body" th:text="#{acceptOrganisationInvitation.userIsAlreadyLandlord.whatToDo.paragraph.two}">
                 acceptOrganisationInvitation.userIsAlreadyLandlord.whatToDo.paragraph.two
             </p>
-            <form method="post" th:action="@{${signOutUrl}}">
-                <p class="govuk-body">
-                    <button type="submit" class="govuk-link prsdb-link-button"
-                            th:text="#{acceptOrganisationInvitation.userIsAlreadyLandlord.signOutLink.link}">
-                        acceptOrganisationInvitation.userIsAlreadyLandlord.signOutLink.link
-                    </button>
-                </p>
-            </form>
+            <p class="govuk-body">
+                <a class="govuk-link" th:href="@{${confirmSignOutUrl}}"
+                   th:text="#{acceptOrganisationInvitation.userIsAlreadyLandlord.signOutLink.link}">
+                    acceptOrganisationInvitation.userIsAlreadyLandlord.signOutLink.link</a>
+            </p>
         </div>
     </div>
 </main>

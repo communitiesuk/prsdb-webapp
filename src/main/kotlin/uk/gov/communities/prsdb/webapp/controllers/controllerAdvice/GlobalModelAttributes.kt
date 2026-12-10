@@ -18,7 +18,6 @@ import uk.gov.communities.prsdb.webapp.constants.BETA_FEEDBACK_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.CROWN_COPYRIGHT_URL
 import uk.gov.communities.prsdb.webapp.constants.GOV_LICENCE_URL
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.LOGOUT_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.MHCLG_URL
 import uk.gov.communities.prsdb.webapp.constants.PLAUSIBLE_URL
 import uk.gov.communities.prsdb.webapp.constants.PRIVACY_NOTICE_PATH_SEGMENT
@@ -26,6 +25,8 @@ import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.CookiesController.Companion.COOKIES_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.FeatureFlagOverrideController.Companion.FEATURE_FLAG_OVERRIDES_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.HealthCheckController.Companion.HEALTHCHECK_ROUTE
+import uk.gov.communities.prsdb.webapp.controllers.SignOutController.Companion.CONFIRM_SIGN_OUT_ROUTE
+import uk.gov.communities.prsdb.webapp.controllers.SignOutController.Companion.LOCAL_COUNCIL_CONFIRM_SIGN_OUT_ROUTE
 import uk.gov.communities.prsdb.webapp.models.viewModels.NavigationLinkViewModel
 import uk.gov.communities.prsdb.webapp.services.ActingAsLandlordBannerService
 import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
@@ -77,11 +78,16 @@ class GlobalModelAttributes(
         }
 
         // Authenticated header attributes
-        model.addAttribute("signOutUrl", "/$LOGOUT_PATH_SEGMENT")
         val principal = request.userPrincipal
         val isOneLoginUser =
             principal is OAuth2AuthenticationToken && principal.authorizedClientRegistrationId == "one-login"
         model.addAttribute("showOneLoginNav", isOneLoginUser)
+        val isInternalAccessUser =
+            principal is OAuth2AuthenticationToken && principal.authorizedClientRegistrationId == "internal-access"
+        model.addAttribute(
+            "confirmSignOutUrl",
+            if (isInternalAccessUser) LOCAL_COUNCIL_CONFIRM_SIGN_OUT_ROUTE else CONFIRM_SIGN_OUT_ROUTE,
+        )
 
         // Footer attributes
         model.addAttribute(
