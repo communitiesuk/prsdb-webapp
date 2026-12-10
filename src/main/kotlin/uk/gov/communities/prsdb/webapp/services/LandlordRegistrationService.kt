@@ -14,6 +14,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.helpers.LandlordScheduledDeactivationDateHelper
 import uk.gov.communities.prsdb.webapp.helpers.TransactionHelper.Companion.runAfterTransactionCommits
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
@@ -176,36 +177,32 @@ class LandlordRegistrationService(
 
     private fun sendRegistrationConfirmationEmail(landlord: IndividualLandlord) {
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        landlord.email?.let {
-            registrationConfirmationSender.sendEmail(
-                it,
-                LandlordRegistrationConfirmationEmail(
-                    landlord.name,
-                    RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
-                    absoluteUrlProvider.buildLandlordDashboardUri().toString(),
-                    scheduledDeactivationDate = getScheduledDeactivationDateIfActiveInactiveEnabled(landlord),
-                ),
-            )
-        }
+        registrationConfirmationSender.sendEmail(
+            landlord.email.orAdsUserSentinel(),
+            LandlordRegistrationConfirmationEmail(
+                landlord.name,
+                RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
+                absoluteUrlProvider.buildLandlordDashboardUri().toString(),
+                scheduledDeactivationDate = getScheduledDeactivationDateIfActiveInactiveEnabled(landlord),
+            ),
+        )
     }
 
     private fun sendOrganisationalRegistrationConfirmationEmail(landlord: OrganisationalLandlord) {
         val currentUser = currentUserService.getRegisteredUserDetails()
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        currentUser.email?.let { email ->
-            organisationalRegistrationConfirmationSender.sendEmail(
-                email,
-                OrganisationalLandlordRegistrationConfirmationEmail(
-                    registrantName = currentUser.name,
-                    organisationName = landlord.name,
-                    lrn = RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
-                    prsdURL = absoluteUrlProvider.buildLandlordDashboardUri().toString(),
-                    // TODO: PDJB-1828: Remove check when the MULTI_USER_ORGANISATIONS flag is removed
-                    isMultiUserOrganisationsEnabled = featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS),
-                    scheduledDeactivationDate = getScheduledDeactivationDateIfActiveInactiveEnabled(landlord),
-                ),
-            )
-        }
+        organisationalRegistrationConfirmationSender.sendEmail(
+            currentUser.email.orAdsUserSentinel(),
+            OrganisationalLandlordRegistrationConfirmationEmail(
+                registrantName = currentUser.name,
+                organisationName = landlord.name,
+                lrn = RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
+                prsdURL = absoluteUrlProvider.buildLandlordDashboardUri().toString(),
+                // TODO: PDJB-1828: Remove check when the MULTI_USER_ORGANISATIONS flag is removed
+                isMultiUserOrganisationsEnabled = featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS),
+                scheduledDeactivationDate = getScheduledDeactivationDateIfActiveInactiveEnabled(landlord),
+            ),
+        )
     }
 
     // TODO PDJB-2149: Remove the ACTIVE_INACTIVE feature flag check and always return the scheduled deactivation date

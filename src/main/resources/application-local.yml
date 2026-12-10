@@ -119,6 +119,11 @@ plausible:
   base-url: http://localhost:${server.port}/local/plausible
   api-key: local-no-analytics
 
+sentry:
+  base-url: http://localhost:${server.port}/local/sentry
+  api-token: local-no-sentry
+  uptime-monitor-id: 1
+
 gov-uk-pay:
   base-url: http://localhost:${server.port}/local/gov-uk-pay
   api-key: local-gov-uk-pay-api-key

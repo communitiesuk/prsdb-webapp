@@ -20,6 +20,7 @@ data class OrganisationalLandlordRegistrationConfirmationEmail(
     private val prsdURLKey = "PRSD URL"
     private val isMultiUserOrganisationsEnabledKey = "isMultiUserOrganisationsEnabled"
     private val scheduledDeactivationDateKey = "deactivation date"
+    private val footerKey = "footer"
 
     // TODO PDJB-2149: Always use ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL when the ACTIVE_INACTIVE flag is removed
     override val template =
@@ -37,6 +38,7 @@ data class OrganisationalLandlordRegistrationConfirmationEmail(
                 lrnKey to lrn,
                 prsdURLKey to prsdURL,
                 isMultiUserOrganisationsEnabledKey to isMultiUserOrganisationsEnabled.toNotifyYesNo(),
+                footerKey to GET_HELP_EMAIL_FOOTER,
             )
 
         // TODO PDJB-2149: Always add the scheduled deactivation date when the ACTIVE_INACTIVE flag is removed

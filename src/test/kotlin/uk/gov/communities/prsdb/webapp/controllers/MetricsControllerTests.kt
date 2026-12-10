@@ -27,14 +27,17 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.CostMetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.JourneyCompletionRatesDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.MetricsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentMetricsDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.ReportingPeriod
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCardBrand
 import uk.gov.communities.prsdb.webapp.services.CloudWatchMetricsService
 import uk.gov.communities.prsdb.webapp.services.CostExplorerMetricsService
 import uk.gov.communities.prsdb.webapp.services.MetricsService
 import uk.gov.communities.prsdb.webapp.services.PaymentMetricsService
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService
+import uk.gov.communities.prsdb.webapp.services.UptimeMetricsService
 import java.math.BigDecimal
 import java.time.Duration
+import java.time.LocalDate
 import kotlin.test.Test
 
 @WebMvcTest(MetricsController::class)
@@ -56,6 +59,9 @@ class MetricsControllerTests(
 
     @MockitoBean
     lateinit var paymentMetricsService: PaymentMetricsService
+
+    @MockitoBean
+    lateinit var uptimeMetricsService: UptimeMetricsService
 
     @BeforeEach
     fun setUpDefaultStubs() {
@@ -158,6 +164,7 @@ class MetricsControllerTests(
             cloudWatchMetricsService,
             costExplorerMetricsService,
             paymentMetricsService,
+            uptimeMetricsService,
         )
     }
 
@@ -208,7 +215,7 @@ class MetricsControllerTests(
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `submitMetrics populates thirty-six metric rows for a valid date range`() {
+    fun `submitMetrics populates thirty-seven metric rows for a valid date range`() {
         whenever(metricsService.getMetrics(any())).thenReturn(
             MetricsDataModel(
                 numberOfLandlordRegistrations = 5L,
@@ -240,6 +247,7 @@ class MetricsControllerTests(
                 isEstimated = false,
             ),
         )
+        whenever(uptimeMetricsService.getUptimePercentage(any())).thenReturn(BigDecimal("99.930"))
 
         mvc
             .post(METRICS_URL) {
@@ -255,7 +263,7 @@ class MetricsControllerTests(
                 status { isOk() }
                 view { name("metrics") }
                 model {
-                    attribute("metricRows", hasSize<Any>(36))
+                    attribute("metricRows", hasSize<Any>(37))
                 }
                 content {
                     string(
@@ -274,6 +282,8 @@ class MetricsControllerTests(
                             "12",
                             "Number of landlords with 10+ properties",
                             "13",
+                            "Uptime",
+                            "99.930%",
                             "Peak memory utilisation",
                             "73.40%",
                             "Average memory utilisation",
@@ -576,6 +586,92 @@ class MetricsControllerTests(
                                 "They do not include payments cancelled by the service. " +
                                 "Successful payments by card type come from GOV.UK Pay, " +
                                 "so may not exactly match the number of successful payments.",
+                        ),
+                    )
+                }
+            }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `submitMetrics renders no data for uptime when it is unavailable`() {
+        stubNonCostMetricsServices()
+        whenever(uptimeMetricsService.getUptimePercentage(any())).thenReturn(null)
+
+        mvc
+            .post(METRICS_URL) {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                param("fromDay", "10")
+                param("fromMonth", "1")
+                param("fromYear", "2025")
+                param("toDay", "20")
+                param("toMonth", "1")
+                param("toYear", "2025")
+                with(csrf())
+            }.andExpect {
+                status { isOk() }
+                content {
+                    string(stringContainsInOrder("Uptime", "No data", "Peak memory utilisation"))
+                }
+            }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `submitMetrics requests uptime for the reporting period`() {
+        stubNonCostMetricsServices()
+
+        mvc
+            .post(METRICS_URL) {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                param("fromDay", "10")
+                param("fromMonth", "1")
+                param("fromYear", "2025")
+                param("toDay", "20")
+                param("toMonth", "1")
+                param("toYear", "2025")
+                with(csrf())
+            }.andExpect {
+                status { isOk() }
+            }
+
+        verify(uptimeMetricsService).getUptimePercentage(
+            ReportingPeriod.fromDateRange(LocalDate.of(2025, 1, 10), LocalDate.of(2025, 1, 20)),
+        )
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `getMetrics does not render the uptime explanation when there are no metric rows`() {
+        mvc
+            .get(METRICS_URL)
+            .andExpect {
+                status { isOk() }
+                content { string(not(containsString("Uptime is measured by Sentry"))) }
+            }
+    }
+
+    @Test
+    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+    fun `submitMetrics renders the uptime explanation when metric rows are populated`() {
+        stubNonCostMetricsServices()
+
+        mvc
+            .post(METRICS_URL) {
+                contentType = MediaType.APPLICATION_FORM_URLENCODED
+                param("fromDay", "10")
+                param("fromMonth", "1")
+                param("fromYear", "2025")
+                param("toDay", "20")
+                param("toMonth", "1")
+                param("toYear", "2025")
+                with(csrf())
+            }.andExpect {
+                status { isOk() }
+                content {
+                    string(
+                        containsString(
+                            "Uptime is measured by Sentry and does not count missed checks or failures outside an outage.",
                         ),
                     )
                 }

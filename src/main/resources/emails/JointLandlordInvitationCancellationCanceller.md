@@ -1,6 +1,8 @@
-Hello ((recipient name)),
+Dear ((recipient name))
 
 You cancelled an invitation to a joint landlord.
+
+The invited person can no longer join the property.
 
 # Cancelled invitation
 
@@ -8,12 +10,14 @@ You cancelled an invitation to a joint landlord.
 
 ((invited joint landlord))
 
-## Property
+## Rental property
 
 ((property address))
 
-[View property record](((property record url)))
+Rental property number: ((prn))
+
+[Go to property](((property record url)))
 
 ---
 
-This is an automated email – do not reply.
+((footer))

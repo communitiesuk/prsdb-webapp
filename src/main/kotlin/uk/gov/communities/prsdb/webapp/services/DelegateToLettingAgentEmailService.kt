@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.services
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationJointLandlordNotificationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationLandlordConfirmationEmail
@@ -36,18 +37,16 @@ class DelegateToLettingAgentEmailService(
         val propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString()
 
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        currentUser.email?.let { email ->
-            confirmationEmailService.sendEmail(
-                email,
-                DelegateToLettingAgentConfirmationEmail(
-                    recipientName = currentUser.name,
-                    propertyAddress = propertyOwnership.address.toMultiLineAddress(),
-                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
-                    lettingAgentEmail = invitedLettingAgentEmail,
-                    propertyRecordUrl = propertyRecordUrl,
-                ),
-            )
-        }
+        confirmationEmailService.sendEmail(
+            currentUser.email.orAdsUserSentinel(),
+            DelegateToLettingAgentConfirmationEmail(
+                recipientName = currentUser.name,
+                propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+                lettingAgentEmail = invitedLettingAgentEmail,
+                propertyRecordUrl = propertyRecordUrl,
+            ),
+        )
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         propertyOwnership.otherLandlordsTo(actingLandlord).forEach { landlord ->
@@ -58,6 +57,7 @@ class DelegateToLettingAgentEmailService(
                     propertyAddress = propertyOwnership.address.toMultiLineAddress(),
                     lettingAgentEmail = invitedLettingAgentEmail,
                     propertyRecordUrl = propertyRecordUrl,
+                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                 ),
             )
         }
@@ -65,7 +65,6 @@ class DelegateToLettingAgentEmailService(
 
     fun sendDelegationEmailToLettingAgent(
         propertyOwnership: PropertyOwnership,
-        landlordName: String,
         lettingAgentEmail: String,
         deadlineDate: String? = null,
         invitationToken: UUID,
@@ -76,8 +75,11 @@ class DelegateToLettingAgentEmailService(
             invitationWithDeadlineEmailService.sendEmail(
                 lettingAgentEmail,
                 DelegateToLettingAgentInvitationWithDeadlineEmail(
-                    landlordName = landlordName,
                     propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                    registrationNumber =
+                        RegistrationNumberDataModel.fromRegistrationNumber(
+                            propertyOwnership.registrationNumber,
+                        ).toString(),
                     invitationLink = invitationLink,
                     deadlineDate = deadlineDate,
                     singleLineAddress = propertyOwnership.address.singleLineAddress,
@@ -87,8 +89,11 @@ class DelegateToLettingAgentEmailService(
             invitationEmailService.sendEmail(
                 lettingAgentEmail,
                 DelegateToLettingAgentInvitationEmail(
-                    landlordName = landlordName,
                     propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                    registrationNumber =
+                        RegistrationNumberDataModel.fromRegistrationNumber(
+                            propertyOwnership.registrationNumber,
+                        ).toString(),
                     invitationLink = invitationLink,
                     singleLineAddress = propertyOwnership.address.singleLineAddress,
                 ),
@@ -107,18 +112,16 @@ class DelegateToLettingAgentEmailService(
         val propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString()
 
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        currentUser.email?.let { email ->
-            cancelLandlordConfirmationEmailService.sendEmail(
-                email,
-                CancelDelegationLandlordConfirmationEmail(
-                    landlordName = currentUser.name,
-                    propertyAddress = propertyAddress,
-                    prn = prn,
-                    lettingAgentEmail = lettingAgentEmail,
-                    propertyRecordUrl = propertyRecordUrl,
-                ),
-            )
-        }
+        cancelLandlordConfirmationEmailService.sendEmail(
+            currentUser.email.orAdsUserSentinel(),
+            CancelDelegationLandlordConfirmationEmail(
+                landlordName = currentUser.name,
+                propertyAddress = propertyAddress,
+                prn = prn,
+                lettingAgentEmail = lettingAgentEmail,
+                propertyRecordUrl = propertyRecordUrl,
+            ),
+        )
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         propertyOwnership.otherLandlordsTo(actingLandlord).forEach { jointLandlord ->
@@ -129,6 +132,7 @@ class DelegateToLettingAgentEmailService(
                     propertyAddress = propertyAddress,
                     lettingAgentEmail = lettingAgentEmail,
                     propertyRecordUrl = propertyRecordUrl,
+                    prn = prn,
                 ),
             )
         }

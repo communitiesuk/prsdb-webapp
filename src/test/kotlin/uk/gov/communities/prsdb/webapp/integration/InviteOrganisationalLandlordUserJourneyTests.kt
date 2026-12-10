@@ -44,6 +44,7 @@ class InviteOrganisationalLandlordUserJourneyTests : IntegrationTestWithMutableD
         verify(invitationEmailSender).sendEmail(
             "new.member@example.com",
             OrganisationalLandlordInvitationEmail(
+                inviterName = "Local Registrant",
                 organisationName = "Local Organisation Landlord",
                 invitationUri = absoluteUrlProvider.buildOrganisationalLandlordInvitationUri(invitation.token.toString()),
             ),

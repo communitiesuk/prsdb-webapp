@@ -5,10 +5,13 @@ import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
+import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
@@ -100,6 +103,6 @@ class AssistedLandlordRegistrationJourneyTests : IntegrationTestWithMutableData(
         confirmationPage.goToDashboardButton.clickAndWait()
         assertPageIs(page, SystemOperatorDashboardPage::class)
 
-        verifyNoInteractions(confirmationEmailSender)
+        verify(confirmationEmailSender).sendEmail(eq(ADS_USER_SENTINEL_EMAIL_ADDRESS), any())
     }
 }

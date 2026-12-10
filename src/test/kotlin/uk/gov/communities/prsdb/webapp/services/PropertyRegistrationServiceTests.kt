@@ -26,6 +26,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
+import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.enums.AssociatedPartyNotificationOutcome
@@ -1131,7 +1132,6 @@ class PropertyRegistrationServiceTests {
         verify(mockLettingAgentAccessService).createInvitation(expectedPropertyOwnership, lettingAgentEmail)
         verify(mockDelegateToLettingAgentEmailService).sendDelegationEmailToLettingAgent(
             eq(expectedPropertyOwnership),
-            any(),
             eq(lettingAgentEmail),
             any(),
             invitationToken = eq(expectedToken),
@@ -1906,7 +1906,6 @@ class PropertyRegistrationServiceTests {
             .sendNotificationToPropertyManagerAddedToProperty(propertyManager, propertyOwnership)
         verify(mockDelegateToLettingAgentEmailService).sendDelegationEmailToLettingAgent(
             eq(propertyOwnership),
-            eq(landlord.name),
             eq(LETTING_AGENT_EMAIL),
             any(),
             invitationToken = eq(lettingAgentInvitation.token),
@@ -1962,7 +1961,6 @@ class PropertyRegistrationServiceTests {
         // Assert
         assertEquals(propertyOwnership, registeredPropertyOwnership)
         verify(mockDelegateToLettingAgentEmailService).sendDelegationEmailToLettingAgent(
-            any(),
             any(),
             any(),
             any(),
@@ -2155,12 +2153,13 @@ class PropertyRegistrationServiceTests {
 
     // TODO PDJB-1952: Update this test once notifications for ADS users have been decided.
     @Test
-    fun `registerProperty skips confirmation when the current user has no email but still notifies other parties`() {
+    fun `registerProperty sends confirmation to the ADS sentinel when the user has no email and still notifies other parties`() {
         // Arrange
         val landlord = MockLandlordData.createIndividualLandlord()
         val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
         val freeholder = FreeholderDataModel(detailsKnown = true, name = "Daniel Roberts", email = "daniel@example.com")
         stubPropertyOwnershipCreation(landlord, propertyOwnership)
+        whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(any())).thenReturn(URI("https://gov.uk"))
         whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails(CURRENT_USER_NAME, null))
         TransactionSynchronizationManager.initSynchronization()
 
@@ -2174,7 +2173,7 @@ class PropertyRegistrationServiceTests {
         // Assert
         assertEquals(propertyOwnership, result)
         verify(mockCurrentUserService).getRegisteredUserDetails()
-        verifyNoInteractions(mockConfirmationEmailSender)
+        verify(mockConfirmationEmailSender).sendEmail(eq(ADS_USER_SENTINEL_EMAIL_ADDRESS), any())
         verify(mockPropertyRegistrationConfirmationService).setLastPrnRegisteredThisSession(propertyOwnership.registrationNumber.number)
         verify(mockAssociatedPartyNotificationService).sendNotificationToFreeholderAddedToProperty(freeholder, propertyOwnership)
     }
