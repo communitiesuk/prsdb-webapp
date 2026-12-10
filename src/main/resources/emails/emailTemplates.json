@@ -366,6 +366,13 @@
     "bodyLocation": "/emails/LettingAgentPropertyDeactivatedNotification.md"
   },
   {
+    "test_id": "0985827a-c414-4dea-ab4b-a56a84de28ad",
+    "prod_id": "110c3bf2-383b-4bdd-b5d7-ab00492b8c09",
+    "enumName": "LETTING_AGENT_VIRUS_SCAN_UNSUCCESSFUL",
+    "subject": "There was a problem with a compliance certificate",
+    "bodyLocation": "/emails/LettingAgentVirusScanUnsuccessful.md"
+  },
+  {
     "test_id": "d0b578c7-0719-4bd5-91a4-590254436b18",
     "prod_id": "95221382-899d-4439-90bb-d625f4678d25",
     "enumName": "PROPERTY_DEACTIVATION_INVITEE_CANCELLATION",
