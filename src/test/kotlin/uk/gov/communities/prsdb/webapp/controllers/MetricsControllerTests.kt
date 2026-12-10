@@ -268,9 +268,6 @@ class MetricsControllerTests(
                 content {
                     string(
                         stringContainsInOrder(
-                            "Uptime",
-                            "99.930%",
-                            "Number of registrations (landlords)",
                             "Number of properties",
                             "3",
                             "Number of properties with more than one landlord",
@@ -285,6 +282,8 @@ class MetricsControllerTests(
                             "12",
                             "Number of landlords with 10+ properties",
                             "13",
+                            "Uptime",
+                            "99.930%",
                             "Peak memory utilisation",
                             "73.40%",
                             "Average memory utilisation",
@@ -612,7 +611,7 @@ class MetricsControllerTests(
             }.andExpect {
                 status { isOk() }
                 content {
-                    string(stringContainsInOrder("Uptime", "No data", "Number of registrations (landlords)"))
+                    string(stringContainsInOrder("Uptime", "No data", "Peak memory utilisation"))
                 }
             }
     }

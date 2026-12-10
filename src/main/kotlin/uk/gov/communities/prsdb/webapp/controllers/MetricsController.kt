@@ -111,7 +111,6 @@ class MetricsController(
         successfulPaymentCountsByCardBrand: Map<GovUkPayCardBrand, Long>?,
     ): List<SummaryListRowViewModel> =
         listOf(
-            uptimeRow("metrics.rows.uptime", uptimePercentage),
             countRow("metrics.rows.landlordRegistrations", metrics.numberOfLandlordRegistrations),
             countRow("metrics.rows.verifiedLandlords", metrics.numberOfVerifiedLandlords),
             countRow("metrics.rows.properties", metrics.numberOfProperties),
@@ -130,6 +129,7 @@ class MetricsController(
                 "metrics.rows.localCouncilUserRegistrationCompletionRate",
                 completionRates.localCouncilUserRegistration,
             ),
+            uptimeRow("metrics.rows.uptime", uptimePercentage),
             percentRow("metrics.rows.peakMemoryUtilisation", cloudWatch.peakMemoryUtilisation),
             percentRow("metrics.rows.averageMemoryUtilisation", cloudWatch.averageMemoryUtilisation),
             percentRow("metrics.rows.peakCpuUtilisation", cloudWatch.peakCpuUtilisation),
