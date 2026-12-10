@@ -41,8 +41,8 @@ class PropertyUpdateEmailService(
             updateEmailService.sendEmail(
                 email,
                 buildUpdateEmail(
-                    propertyOwnership,
-                    updatedBullets,
+                    propertyOwnership = propertyOwnership,
+                    updatedBullets = updatedBullets,
                     recipientName = currentUser.name,
                     updater = PropertyUpdater.YOU,
                 ),
@@ -62,8 +62,8 @@ class PropertyUpdateEmailService(
             updateEmailService.sendEmailToLandlord(
                 landlord,
                 buildUpdateEmail(
-                    propertyOwnership,
-                    updatedBullets,
+                    propertyOwnership = propertyOwnership,
+                    updatedBullets = updatedBullets,
                     recipientName = landlord.name,
                     updater = PropertyUpdater.JOINT_LANDLORD,
                 ),
@@ -84,8 +84,8 @@ class PropertyUpdateEmailService(
             updateEmailService.sendEmailToLandlord(
                 landlord,
                 buildUpdateEmail(
-                    propertyOwnership,
-                    updatedBullets,
+                    propertyOwnership = propertyOwnership,
+                    updatedBullets = updatedBullets,
                     recipientName = landlord.name,
                     updater = PropertyUpdater.LETTING_AGENT,
                 ),
@@ -125,9 +125,9 @@ class PropertyUpdateEmailService(
             lettingAgentRemovedEmailService.sendEmail(
                 email,
                 buildLettingAgentRemovedEmail(
-                    propertyOwnership,
-                    updatedBullets,
-                    lettingAgentEmail,
+                    propertyOwnership = propertyOwnership,
+                    updatedBullets = updatedBullets,
+                    lettingAgentEmail = lettingAgentEmail,
                     recipientName = currentUser.name,
                     updater = PropertyUpdater.YOU,
                 ),
@@ -147,9 +147,9 @@ class PropertyUpdateEmailService(
             lettingAgentRemovedEmailService.sendEmailToLandlord(
                 landlord,
                 buildLettingAgentRemovedEmail(
-                    propertyOwnership,
-                    updatedBullets,
-                    lettingAgentEmail,
+                    propertyOwnership = propertyOwnership,
+                    updatedBullets = updatedBullets,
+                    lettingAgentEmail = lettingAgentEmail,
                     recipientName = landlord.name,
                     updater = PropertyUpdater.JOINT_LANDLORD,
                 ),
