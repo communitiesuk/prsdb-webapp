@@ -324,10 +324,10 @@
     "bodyLocation": "/emails/OrganisationalLandlordRegistrationConfirmationBefore844.md"
   },
   {
-    "test_id": "91f760ab-08b4-4aa0-8277-6df27cf366ee",
-    "prod_id": "59248af4-feef-4141-b71b-a1e45c21c66c",
+    "test_id": "ac8a16fa-1cbf-490d-8da8-2790837327cc",
+    "prod_id": "82f61bfe-cd0b-4df4-a872-742ec2168555",
     "enumName": "ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL",
-    "subject": "Confirmation of landlord registration",
+    "subject": "Registered as a landlord",
     "bodyLocation": "/emails/OrganisationalLandlordRegistrationConfirmation.md"
   },
   {
@@ -415,36 +415,36 @@
     "bodyLocation": "/emails/LettingAgentComplianceUpdateNotification.md"
   },
   {
-    "test_id": "19edc189-1954-45b5-9732-605ee7497952",
-    "prod_id": "96b55bb8-5b37-45ae-a0f5-90ce071b128a",
+    "test_id": "be80c8f9-654e-4f72-b5a3-ec1a24a1c3ac",
+    "prod_id": "2a163cc6-f703-48d5-b6e2-53377d177a6b",
     "enumName": "ORGANISATIONAL_LANDLORD_INVITATION_EMAIL",
     "subject": "Invitation to join ((organisation name)) on Register your rental property",
     "bodyLocation": "/emails/OrganisationalLandlordInvitation.md"
   },
   {
-    "test_id": "9a28b667-bcca-41b4-8c2f-fbcde5c95066",
-    "prod_id": "aea51c4a-b4c0-45b2-8893-77fa37db6a3d",
+    "test_id": "9683c802-6eb2-4668-b308-22cb6a5fa63d",
+    "prod_id": "549381c5-e700-4acd-af1f-954195bcf0e9",
     "enumName": "CHANGE_ORG_TEAM_MEMBER_ACCESS_LEVEL",
     "subject": "Your access level has changed",
     "bodyLocation": "/emails/ChangeOrgTeamMemberAccessLevel.md"
   },
   {
-    "test_id": "594cf2bc-a9c7-4248-81db-c155a7dfd6c9",
-    "prod_id": "b2b6b10d-8a2a-4ff5-a546-73e5a4ae9294",
+    "test_id": "04e7e468-17e2-4f34-8ecf-78c1cc8f9c59",
+    "prod_id": "81d6ef6f-a677-4fb3-95ef-5b24278ee9ab",
     "enumName": "ORGANISATIONAL_LANDLORD_INVITATION_ACCEPTED_EMAIL",
     "subject": "You’ve joined an organisation on Register your rental property",
     "bodyLocation": "/emails/OrganisationalLandlordInvitationAccepted.md"
   },
   {
-    "test_id": "ee9c5038-048f-49a9-bc56-1550436308d5",
-    "prod_id": "e3ce9bac-e5ec-42ef-8693-70b66db7cc06",
+    "test_id": "3b2d7cb3-578d-4202-84c2-9afcfef604d4",
+    "prod_id": "1a9f4d31-b015-410c-8598-39138206817f",
     "enumName": "REMOVE_ORG_TEAM_MEMBER_CONFIRMATION",
     "subject": "Access removed for ((member name)) to ((organisation name))",
     "bodyLocation": "/emails/RemoveOrgTeamMemberConfirmation.md"
   },
   {
-    "test_id": "622cbb37-46a8-45a7-920f-189bb3427988",
-    "prod_id": "5b681022-e959-436f-a318-909d1f15e0c0",
+    "test_id": "d78271fe-ac17-4c77-840d-73c666a7e877",
+    "prod_id": "239ade2c-39e0-49c8-adf6-1bb97c40dd37",
     "enumName": "REMOVE_ORG_TEAM_MEMBER_NOTIFICATION",
     "subject": "Access removed for ((organisation name))",
     "bodyLocation": "/emails/RemoveOrgTeamMemberNotification.md"

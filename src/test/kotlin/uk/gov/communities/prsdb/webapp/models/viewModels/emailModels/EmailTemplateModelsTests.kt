@@ -130,6 +130,7 @@ class EmailTemplateModelsTests {
                 ),
                 EmailTemplateTestData(
                     OrganisationalLandlordInvitationEmail(
+                        inviterName = "Alex Admin",
                         organisationName = "Example Housing Association",
                         invitationUri = URI("https://example.com/landlord/accept-invitation?token=abc123"),
                     ),
@@ -144,6 +145,7 @@ class EmailTemplateModelsTests {
                         dashboardUrl = URI("dashboardUrl"),
                     ),
                     "/emails/OrganisationalLandlordInvitationAccepted.md",
+                    allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
                     OrganisationalLandlordInvitationAcceptedEmail(
@@ -154,6 +156,7 @@ class EmailTemplateModelsTests {
                         dashboardUrl = URI("dashboardUrl"),
                     ),
                     "/emails/OrganisationalLandlordInvitationAccepted.md",
+                    allowExtraKeys = true,
                 ),
                 // TODO PDJB-1734: Remove this entry when the PAYMENTS flag is removed
                 EmailTemplateTestData(
@@ -966,6 +969,7 @@ class EmailTemplateModelsTests {
                 "LRN" to "L-CCCC-CCCC",
                 "PRSD URL" to "prsdUrl",
                 "isMultiUserOrganisationsEnabled" to expectedPersonalisation,
+                "footer" to GET_HELP_EMAIL_FOOTER,
             ),
             email.toHashMap(),
         )
