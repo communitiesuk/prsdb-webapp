@@ -9,12 +9,9 @@ const deployedSha = 'd90b9f2bdbc2ac47835bb08ccd38231bfc41eddd';
 const temporaryRef = 'refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes';
 const spikeRef = 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing';
 const performanceSources = 'src/gatling/kotlin/uk/gov/communities/prsdb/webapp/performance';
-// Spike sources and deployed-app label fixes layered onto the proven workload.
+// Spike sources layered onto the proven workload.
 export const spikeWorkloadFiles = [
   'BaselineLoadSimulation.kt',
-  'OrganisationOperationsJourney.kt',
-  'OrganisationProfileJourney.kt',
-  'OrganisationRegistrationJourney.kt',
   'RampScheduleTests.kt',
   'RegistrationFixture.kt',
   'RegistrationFixtureTests.kt',

@@ -73,8 +73,7 @@ test('spike workload restores the proven workload then overlays only the spike s
         ['restore', `--source=${workflowSha}`, '--worktree', '--', ...spikeWorkloadFiles],
     ]);
     assert.deepEqual(spikeWorkloadFiles.map(path => path.split('/').pop()), [
-        'BaselineLoadSimulation.kt', 'OrganisationOperationsJourney.kt', 'OrganisationProfileJourney.kt',
-        'OrganisationRegistrationJourney.kt', 'RampScheduleTests.kt', 'RegistrationFixture.kt', 'RegistrationFixtureTests.kt',
+        'BaselineLoadSimulation.kt', 'RampScheduleTests.kt', 'RegistrationFixture.kt', 'RegistrationFixtureTests.kt',
         'SpikeLoadProfile.kt',
     ]);
 });
