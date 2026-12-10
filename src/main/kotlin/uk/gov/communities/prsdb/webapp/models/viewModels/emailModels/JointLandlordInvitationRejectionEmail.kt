@@ -5,11 +5,14 @@ data class JointLandlordInvitationRejectionEmail(
     val inviteeEmail: String,
     val propertyAddress: String,
     val propertyRecordUrl: String,
+    val prn: String,
 ) : EmailTemplateModel {
     private val recipientNameKey = "recipient name"
     private val inviteeEmailKey = "invitee email"
     private val propertyAddressKey = "property address"
     private val propertyRecordUrlKey = "property record url"
+    private val prnKey = "prn"
+    private val footerKey = "footer"
 
     override val template = EmailTemplate.JOINT_LANDLORD_INVITATION_REJECTION_EMAIL
 
@@ -19,5 +22,7 @@ data class JointLandlordInvitationRejectionEmail(
             inviteeEmailKey to inviteeEmail,
             propertyAddressKey to propertyAddress,
             propertyRecordUrlKey to propertyRecordUrl,
+            prnKey to prn,
+            footerKey to GET_HELP_EMAIL_FOOTER,
         )
 }

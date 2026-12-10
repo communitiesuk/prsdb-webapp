@@ -16,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.JointLandlordInvitation
 import uk.gov.communities.prsdb.webapp.database.repository.JointLandlordInvitationRepository
 import uk.gov.communities.prsdb.webapp.exceptions.NotificationSendFailureReason
 import uk.gov.communities.prsdb.webapp.exceptions.PersistentEmailSendException
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationExpiryEmail
 import uk.gov.communities.prsdb.webapp.testHelpers.DateTimeTestHelper.Companion.getInstantDaysAgoInUK
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockJointLandlordData
@@ -77,6 +78,10 @@ class JointLandlordInvitationExpiryEmailServiceTests {
         assertEquals("Flat 1\n11 Elm Drive\nLondon\nNW8 2DK\nEngland", sentEmail.propertyAddress)
         assertEquals(propertyRecordUri, sentEmail.propertyRecordUri)
         assertEquals(28, sentEmail.expiryDays)
+        assertEquals(
+            RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+            sentEmail.prn,
+        )
     }
 
     @Test

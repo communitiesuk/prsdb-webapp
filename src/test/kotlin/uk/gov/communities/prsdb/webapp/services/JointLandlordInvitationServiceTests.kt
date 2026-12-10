@@ -36,6 +36,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.JointLandlordInvitation
 import uk.gov.communities.prsdb.webapp.database.repository.JointLandlordInvitationRepository
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationNotifyExistingEmail
@@ -864,6 +865,7 @@ class JointLandlordInvitationServiceTests {
                     propertyAddress = "123 Test Street\nLondon\nSW1A 1AA\nEngland",
                     jointLandlordEmails = invitedEmails,
                     propertyRecordUrl = propertyDetailsUri.toString(),
+                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                 ),
             )
             verify(mockNotifyExistingEmailSender).sendEmailToLandlord(
@@ -873,6 +875,7 @@ class JointLandlordInvitationServiceTests {
                     propertyAddress = "123 Test Street\nLondon\nSW1A 1AA\nEngland",
                     jointLandlordEmails = invitedEmails,
                     propertyRecordUrl = propertyDetailsUri.toString(),
+                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                 ),
             )
             verify(mockNotifyExistingEmailSender, times(1)).sendEmailToLandlord(any(), any())

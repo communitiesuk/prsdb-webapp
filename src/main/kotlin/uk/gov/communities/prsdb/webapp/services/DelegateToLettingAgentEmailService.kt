@@ -58,6 +58,7 @@ class DelegateToLettingAgentEmailService(
                     propertyAddress = propertyOwnership.address.toMultiLineAddress(),
                     lettingAgentEmail = invitedLettingAgentEmail,
                     propertyRecordUrl = propertyRecordUrl,
+                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                 ),
             )
         }
@@ -134,6 +135,7 @@ class DelegateToLettingAgentEmailService(
                     propertyAddress = propertyAddress,
                     lettingAgentEmail = lettingAgentEmail,
                     propertyRecordUrl = propertyRecordUrl,
+                    prn = prn,
                 ),
             )
         }

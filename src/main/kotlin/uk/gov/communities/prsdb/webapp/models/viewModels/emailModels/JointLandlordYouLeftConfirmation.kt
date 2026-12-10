@@ -6,6 +6,7 @@ data class JointLandlordYouLeftConfirmation(
 ) : EmailTemplateModel {
     private val recipientNameKey = "recipient name"
     private val propertyAddressKey = "property address"
+    private val footerKey = "footer"
 
     override val template = EmailTemplate.JOINT_LANDLORD_YOU_LEFT_CONFIRMATION
 
@@ -13,5 +14,6 @@ data class JointLandlordYouLeftConfirmation(
         hashMapOf(
             recipientNameKey to recipientName,
             propertyAddressKey to propertyAddress,
+            footerKey to GET_HELP_EMAIL_FOOTER,
         )
 }
