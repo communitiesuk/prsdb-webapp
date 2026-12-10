@@ -131,7 +131,7 @@ base-url:
 
 gds:
   # TODO PDJB-349: Migrate non-secret environment variables to configuration
-  start-page-url: "${GDS_START_PAGE_URL:http://www.gov.uk/register-your-rental-property}"
+  start-page-url: "${GDS_START_PAGE_URL:https://www.gov.uk/register-your-rental-property}"
 
 plausible:
   site-id: ${PLAUSIBLE_SITE_ID}
