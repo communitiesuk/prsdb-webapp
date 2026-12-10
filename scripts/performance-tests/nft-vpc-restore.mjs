@@ -17,9 +17,9 @@ function requireCondition(condition, message) {
 
 const asyncName = 'nft-async-worker';
 const restoreTaskFamily = 'prsdb-nft-vpc-restore-performance';
-const longSpikeTaskArn = `${taskPrefix}prsdb-nft-vpc-restore-spike-15m:1`;
-const longSpikeDigest = '37b60e306bccde27351d4c99212d96b055be8464b9f51a36b5be790bdf4e3981';
-const longSpikeDumpVersion = 'fd.SfXu6ZPT3ciN463QlXhxW7K79EJp8';
+const longSpikeTaskArn = `${taskPrefix}prsdb-nft-vpc-restore-spike-15m:2`;
+const longSpikeDigest = '68c3b3e557183b82f2b1cb62fb138f1237eb385ee2b183036ec627c8a6d859af';
+const longSpikeDumpVersion = 'zv2WNRUtLyGKfdMKVPj97DbkEOV91zfo';
 const longSpikeCertificateVersion = 'Slbxit8aPt6zL27XiKXCsUQGWx.vRNnO';
 const restoreContainerName = 'nft-vpc-restore';
 const certificateBucket = 'prsdb-uploaded-files-nft';
@@ -75,7 +75,7 @@ function restoreDefinitionIdentity(taskDefinition, taskDefinitionArn) {
     requireCondition(environment.NFT_DUMP_BUCKET === 'prsdb-seed-data-nft' &&
       environment.NFT_DUMP_KEY === `spike-seeds/pdjb-554/${longSpikeDigest}/seed-data.dump` &&
       environment.NFT_DUMP_VERSION === longSpikeDumpVersion &&
-      environment.NFT_DUMP_BYTES === '1640422975' && environment.NFT_DUMP_SHA256 === longSpikeDigest &&
+      environment.NFT_DUMP_BYTES === '1640429632' && environment.NFT_DUMP_SHA256 === longSpikeDigest &&
       environment.NFT_CERTIFICATE_KEY === 'seeding/certificate_template.png' &&
       environment.NFT_CERTIFICATE_VERSION === longSpikeCertificateVersion,
     'Long spike restore identity does not match the approved immutable seed and certificate');
