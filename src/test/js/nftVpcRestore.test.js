@@ -295,20 +295,20 @@ test('discovers and checkpoints the newest active managed restore task and immut
 });
 
 test('long spike restores only the approved task and immutable seed pins', async () => {
-  const taskDefinition = `${prefix}task-definition/prsdb-nft-vpc-restore-spike-15m:1`;
-  const digest = '37b60e306bccde27351d4c99212d96b055be8464b9f51a36b5be790bdf4e3981';
-  const version = 'fd.SfXu6ZPT3ciN463QlXhxW7K79EJp8';
+  const taskDefinition = `${prefix}task-definition/prsdb-nft-vpc-restore-spike-15m:2`;
+  const digest = '68c3b3e557183b82f2b1cb62fb138f1237eb385ee2b183036ec627c8a6d859af';
+  const version = 'zv2WNRUtLyGKfdMKVPj97DbkEOV91zfo';
   const certVersion = 'Slbxit8aPt6zL27XiKXCsUQGWx.vRNnO';
   const metadata = {
     NFT_DUMP_BUCKET: 'prsdb-seed-data-nft',
     NFT_DUMP_KEY: `spike-seeds/pdjb-554/${digest}/seed-data.dump`,
-    NFT_DUMP_VERSION: version, NFT_DUMP_BYTES: '1640422975', NFT_DUMP_SHA256: digest,
+    NFT_DUMP_VERSION: version, NFT_DUMP_BYTES: '1640429632', NFT_DUMP_SHA256: digest,
     NFT_CERTIFICATE_KEY: 'seeding/certificate_template.png', NFT_CERTIFICATE_VERSION: certVersion,
-    NFT_CERTIFICATE_DUMP_VERSION: version, NFT_CERTIFICATE_DUMP_BYTES: '1640422975',
+    NFT_CERTIFICATE_DUMP_VERSION: version, NFT_CERTIFICATE_DUMP_BYTES: '1640429632',
     NFT_CERTIFICATE_DUMP_SHA256: digest,
   };
   const definition = values => ({
-    ...managedRestoreDefinition(1, values), taskDefinitionArn: taskDefinition,
+    ...managedRestoreDefinition(2, values), taskDefinitionArn: taskDefinition,
     family: 'prsdb-nft-vpc-restore-spike-15m',
   });
   const dependencies = values => {
@@ -325,9 +325,16 @@ test('long spike restores only the approved task and immutable seed pins', async
 
   await resolveRestoreTaskDefinition({runId: config.runId, taskDefinition, spikeProfile: 'long'}, dependencies(metadata));
   await assert.rejects(resolveRestoreTaskDefinition({runId: config.runId, taskDefinition}, dependencies(metadata)), /restore/i);
+  const oldTask = `${prefix}task-definition/prsdb-nft-vpc-restore-spike-15m:1`;
+  await assert.rejects(
+    resolveRestoreTaskDefinition({runId: config.runId, taskDefinition: oldTask, spikeProfile: 'long'}, dependencies(metadata)),
+    /exact approved restore task/i,
+  );
   for (const change of [
     {NFT_DUMP_BUCKET: 'other'}, {NFT_DUMP_KEY: 'seed-data.dump'}, {NFT_DUMP_VERSION: 'other'},
-    {NFT_DUMP_BYTES: '1640422974'}, {NFT_DUMP_SHA256: 'a'.repeat(64)},
+    {NFT_DUMP_BYTES: '1640429631'}, {NFT_DUMP_SHA256: 'a'.repeat(64)},
+    {NFT_DUMP_VERSION: 'fd.SfXu6ZPT3ciN463QlXhxW7K79EJp8'}, {NFT_DUMP_BYTES: '1640422975'},
+    {NFT_DUMP_SHA256: '37b60e306bccde27351d4c99212d96b055be8464b9f51a36b5be790bdf4e3981'},
     {NFT_CERTIFICATE_VERSION: 'other'}, {NFT_CERTIFICATE_DUMP_VERSION: 'other'},
   ]) {
     await assert.rejects(
