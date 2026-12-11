@@ -1,19 +1,21 @@
-Hello ((recipient name)),
+Dear ((recipient name))
 
-A joint landlord has invited new people to join a property.
+A joint landlord invited joint landlords to join a rental property’s registration.
 
-# Property
+# Rental property
 
 ((property address))
+
+Rental property number: ((prn))
 
 # Invited joint landlords
 
 ((landlord invites))
 
-We’ll email you when an invitation is accepted or rejected. Invitations expire after 28 days.
+^ We’ll email you when an invitation is accepted or rejected. Invitations expire after 28 days.
 
-[View property record](((property record url)))
+[Go to property](((property record url)))
 
 ---
 
-This is an automated email – do not reply.
+((footer))

@@ -12,6 +12,9 @@ class AuthenticatedHeader(
     val oneLoginAccountLink = Link(parentLocator.locator("$SELECTOR a[href='https://home.account.gov.uk/']"))
     val signOutLink = Link(parentLocator.locator("$SELECTOR a:has(.rebranded-one-login-header__nav__link-content--sign-out)"))
     val dashboardNavLink = Link.byText(parentLocator, "Dashboard", selectorOrLocator = ".govuk-service-navigation__link")
+    val landlordDashboardNavLink = Link.byText(parentLocator, "Landlord dashboard", selectorOrLocator = ".govuk-service-navigation__link")
+    val systemOperatorDashboardNavLink =
+        Link.byText(parentLocator, "System operator dashboard", selectorOrLocator = ".govuk-service-navigation__link")
     val manageUsersNavLink = Link.byText(parentLocator, "Manage users", selectorOrLocator = ".govuk-service-navigation__link")
     val manageTeamMembersNavLink = Link.byText(parentLocator, "Manage team members", selectorOrLocator = ".govuk-service-navigation__link")
 

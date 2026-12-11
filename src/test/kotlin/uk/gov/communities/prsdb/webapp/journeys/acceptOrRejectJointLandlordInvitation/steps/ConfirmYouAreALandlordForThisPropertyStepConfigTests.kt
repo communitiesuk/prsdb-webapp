@@ -323,6 +323,10 @@ class ConfirmYouAreALandlordForThisPropertyStepConfigTests {
         assertEquals(acceptingLandlord.name, email.inviteeName)
         assertEquals(propertyOwnership.address.toMultiLineAddress(), email.propertyAddress)
         assertEquals(expectedPropertyUrl, email.propertyRecordUrl)
+        assertEquals(
+            RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+            email.prn,
+        )
     }
 
     @Test

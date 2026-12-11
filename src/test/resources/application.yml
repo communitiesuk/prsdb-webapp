@@ -71,16 +71,27 @@ plausible:
   api-key: test-api-key
   transaction-event-start-date: 2099-01-01
 
+sentry:
+  base-url: https://sentry.test
+  organisation-slug: test-org
+  api-token: test-api-token
+  uptime-monitor-id: 12345
+
+external-http-client:
+  connect-timeout: 5s
+  read-timeout: 10s
+
 gov-uk-pay:
   base-url: https://gov-uk-pay.test
   api-key: test-api-key
   moto-api-key: test-moto-api-key
   annual-payment-amount-in-pence: 2000
   gratis-period-end-date: 2020-01-01
-  connect-timeout: 5s
-  read-timeout: 10s
   manual-intervention-email-address: payments-support@example.com
   payment-status-retry-delay: 0s
+
+encoded:
+  api-url: https://encoded.test/api/v1
 
 cloudwatch-metrics:
   ecs:
@@ -100,9 +111,6 @@ cloudwatch-metrics:
     client-error-rate-metric: 4xxErrorRate
     server-error-rate-metric: 5xxErrorRate
     distribution-id: test-distribution
-
-beta-feedback:
-  team-email-address: feedback@example.com
 
 os:
   api-key: ${OS_API_KEY}

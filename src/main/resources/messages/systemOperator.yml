@@ -1,13 +1,31 @@
 dashboard:
   banner:
     heading: System operator dashboard
+  searchAndView:
+    heading: Search and view a landlord or property record
+  searchForProperty:
+    button: Search for a property
+  searchForLandlord:
+    button: Search for a landlord
   manage:
     heading: Manage the service
-  generatePasscode:
-    button: Generate a passcode
   generatePassphrase:
     button: Generate a passphrase
   inviteLocalCouncilAdmin:
     button: Invite a local council admin
   metrics:
     button: View metrics
+  registerLandlord:
+    button: Register a landlord
+  manageSystemOperators:
+    button: Manage system operators
+notes:
+  key: System operator notes
+  notAdded: Not added
+  fieldSetHint: Record what you changed, why, and on whose behalf you made the change. Only system operators can see these notes.
+  error:
+    tooLong: Notes must be 5,000 characters or fewer
+  landlord:
+    fieldSetHeading: Notes on this landlord record
+  property:
+    fieldSetHeading: Notes on this property record

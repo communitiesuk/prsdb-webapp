@@ -3,9 +3,7 @@ package uk.gov.communities.prsdb.webapp.journeys.landlordRegistration
 import org.springframework.beans.factory.ObjectFactory
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_CONFIRMATION_ROUTE
-import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_START_PAGE_ROUTE
 import uk.gov.communities.prsdb.webapp.journeys.AbstractJourneyState
-import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyState
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
@@ -32,7 +30,6 @@ class LandlordRegistrationJourneyFactory(
 
     private fun mainJourneyMap(state: LandlordRegistrationJourneyState): Map<String, StepLifecycleOrchestrator> =
         journey(state) {
-            configureFirst { backDestination { Destination.ExternalUrl(LANDLORD_REGISTRATION_START_PAGE_ROUTE) } }
             unreachableStepStep { journey.landlordRegistrationTask.privacyNoticeStep }
             section {
                 withHeadingMessageKey("registerAsALandlord.caption", shouldUseNumbering = false)
@@ -68,6 +65,7 @@ class LandlordRegistrationJourney(
     }
 }
 
+// This mirrors AssistedLandlordRegistrationJourneyState and must be kept in sync with it.
 interface LandlordRegistrationJourneyState : JourneyState {
     val landlordRegistrationTask: LandlordRegistrationTask
     val deleteJourneyStep: DeleteJourneyStep

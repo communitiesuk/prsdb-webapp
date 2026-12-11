@@ -3,7 +3,7 @@ package uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig
 import org.springframework.context.MessageSource
 import org.springframework.security.core.context.SecurityContextHolder
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
-import uk.gov.communities.prsdb.webapp.constants.ENGLAND_OR_WALES
+import uk.gov.communities.prsdb.webapp.constants.DEPRECATED
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.OrgType
 import uk.gov.communities.prsdb.webapp.exceptions.NotNullFormModelValueIsNullException.Companion.notNullValue
@@ -14,7 +14,6 @@ import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.Land
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.OrgCompaniesHouseDetailsHelper
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AbstractCheckYourAnswersStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AbstractCheckYourAnswersStepConfig
-import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.CountryOfResidenceFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.EmailFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.LeadTrusteeEmailFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.LeadTrusteeNameFormModel
@@ -35,13 +34,16 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryCa
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import uk.gov.communities.prsdb.webapp.services.LandlordRegistrationService
 import uk.gov.communities.prsdb.webapp.services.SecurityContextService
+import uk.gov.communities.prsdb.webapp.services.UserRolesService
 
+// This mirrors AssistedLandlordRegistrationCyaStepConfig and must be kept in sync with it.
 @JourneyFrameworkComponent
 class LandlordRegistrationCyaStepConfig(
     private val landlordRegistrationService: LandlordRegistrationService,
     private val securityContextService: SecurityContextService,
     private val messageSource: MessageSource,
     private val orgCompaniesHouseDetailsHelper: OrgCompaniesHouseDetailsHelper,
+    private val userRolesService: UserRolesService,
 ) : AbstractCheckYourAnswersStepConfig<LandlordRegistrationState>() {
     override fun chooseTemplate(state: LandlordRegistrationState) =
         if (isOrgLandlord(state)) {
@@ -56,6 +58,10 @@ class LandlordRegistrationCyaStepConfig(
         } else {
             getIndividualStepContent(state)
         }
+
+    // We don't check if the user is already registered for assisted registration, as that always makes a new user account
+    override fun beforeAttemptingToReachStep(state: LandlordRegistrationState): Boolean =
+        !userRolesService.getUserHasLandlordRole(getCurrentUserId())
 
     override fun afterStepDataIsAdded(state: LandlordRegistrationState) {
         if (isOrgLandlord(state)) {
@@ -84,7 +90,7 @@ class LandlordRegistrationCyaStepConfig(
                 }
 
             landlordRegistrationService.registerOrganisationLandlord(
-                baseUserId = SecurityContextHolder.getContext().authentication!!.name,
+                baseUserId = getCurrentUserId(),
                 organisationTypes = organisationTypes,
                 organisationHasCompanyNumber = hasCompanyNumber,
                 orgIsRegisteredCharity = isRegisteredCharity,
@@ -144,7 +150,7 @@ class LandlordRegistrationCyaStepConfig(
             )
         } else {
             landlordRegistrationService.registerIndividualLandlord(
-                baseUserId = SecurityContextHolder.getContext().authentication!!.name,
+                baseUserId = getCurrentUserId(),
                 name = state.identityTask.getName(),
                 email =
                     state.emailStep.formModel
@@ -153,10 +159,12 @@ class LandlordRegistrationCyaStepConfig(
                     state.phoneNumberStep.formModel.notNullValue(
                         PhoneNumberFormModel::phoneNumber,
                     ),
-                address = state.individualLandlordLocationTask.addressTask.getAddress(),
-                countryOfResidence = ENGLAND_OR_WALES,
+                address = state.individualLandlordAddressTask.getAddress(),
+                // TODO PDJB-2309: remove once the individual_country_of_residence column is dropped
+                countryOfResidence = DEPRECATED,
                 isVerified = state.identityTask.getIsIdentityVerified(),
                 hasAcceptedPrivacyNotice = state.privacyNoticeStep.formModel.notNullValue(PrivacyNoticeFormModel::agreesToPrivacyNotice),
+                // TODO PDJB-2309: remove once the individual_non_england_or_wales_address column is dropped
                 nonEnglandOrWalesAddress = null,
                 dateOfBirth = state.identityTask.getDateOfBirth(),
             )
@@ -174,6 +182,8 @@ class LandlordRegistrationCyaStepConfig(
     ): Destination = defaultDestination
 
     private fun isOrgLandlord(state: LandlordRegistrationState): Boolean = state.landlordTypeStep.outcome == LandlordTypeMode.ORGANISATION
+
+    private fun getCurrentUserId(): String = SecurityContextHolder.getContext().authentication!!.name
 
     // Individual landlord content
     private fun getIndividualStepContent(state: LandlordRegistrationState): Map<String, Any?> =
@@ -257,23 +267,11 @@ class LandlordRegistrationCyaStepConfig(
     private fun getAddressRows(state: LandlordRegistrationState): List<SummaryListRowViewModel> =
         listOf(
             SummaryListRowViewModel.forCheckYourAnswersPage(
-                "registerAsALandlord.checkAnswers.rowHeading.englandOrWalesResident",
-                state.individualLandlordLocationTask.countryOfResidenceStep.formModel.notNullValue(
-                    CountryOfResidenceFormModel::livesInEnglandOrWales,
-                ),
-                Destination.VisitableStep(
-                    state.individualLandlordLocationTask.countryOfResidenceStep,
-                    state.getCyaJourneyId(state.individualLandlordLocationTask.countryOfResidenceStep),
-                ),
-            ),
-            SummaryListRowViewModel.forCheckYourAnswersPage(
                 "registerAsALandlord.checkAnswers.rowHeading.homeAddress",
-                state.individualLandlordLocationTask.addressTask
-                    .getAddress()
-                    .singleLineAddress,
+                state.individualLandlordAddressTask.getAddress().singleLineAddress,
                 Destination.VisitableStep(
-                    state.individualLandlordLocationTask.addressTask.lookupAddressStep,
-                    state.getCyaJourneyId(state.individualLandlordLocationTask.addressTask.lookupAddressStep),
+                    state.individualLandlordAddressTask.addressInUkStep,
+                    state.getCyaJourneyId(state.individualLandlordAddressTask.addressInUkStep),
                 ),
             ),
         )
@@ -288,62 +286,55 @@ class LandlordRegistrationCyaStepConfig(
         val registeredWithCompaniesHouse = isRegisteredWithCompaniesHouse(state)
         return mapOf(
             "submitButtonText" to "registerAsALandlord.orgCheckAnswers.submitButton",
-            "yourDetailsCard" to getYourDetailsCard(state),
+            "yourDetails" to getYourDetailsRows(state),
             "landlordDetails" to getLandlordDetailsRows(state),
+            "leadTrusteeCard" to getLeadTrusteeCard(state),
             "governingBodyMemberCards" to
-                (
-                    listOfNotNull(getLeadTrusteeCard(state)) +
-                        if (registeredWithCompaniesHouse) emptyList() else getGovBodyMemberCards(state)
-                ),
+                if (registeredWithCompaniesHouse) emptyList() else getGovBodyMemberCards(state),
             "mainContactCard" to getMainContactCard(state),
         )
     }
 
-    private fun getYourDetailsCard(state: LandlordRegistrationState): SummaryCardViewModel {
+    private fun getYourDetailsRows(state: LandlordRegistrationState): List<SummaryListRowViewModel> {
         val verified = state.identityTask.getIsIdentityVerified()
-        val rows =
-            listOf(
-                SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.yourDetails.name",
-                    state.identityTask.getName(),
-                    if (verified) {
-                        Destination.Nowhere()
-                    } else {
-                        Destination.VisitableStep(state.identityTask.nameStep, state.getCyaJourneyId(state.identityTask.nameStep))
-                    },
-                ),
-                SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.yourDetails.dateOfBirth",
-                    state.identityTask.getDateOfBirth(),
-                    if (verified) {
-                        Destination.Nowhere()
-                    } else {
-                        Destination.VisitableStep(
-                            state.identityTask.dateOfBirthStep,
-                            state.getCyaJourneyId(state.identityTask.dateOfBirthStep),
-                        )
-                    },
-                ),
-                SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.yourDetails.email",
-                    state.emailStep.formModel.notNullValue(EmailFormModel::emailAddress),
+        return listOf(
+            SummaryListRowViewModel.forCheckYourAnswersPage(
+                "forms.personalDetails.name",
+                state.identityTask.getName(),
+                if (verified) {
+                    Destination.Nowhere()
+                } else {
+                    Destination.VisitableStep(state.identityTask.nameStep, state.getCyaJourneyId(state.identityTask.nameStep))
+                },
+            ),
+            SummaryListRowViewModel.forCheckYourAnswersPage(
+                "forms.personalDetails.dateOfBirth",
+                state.identityTask.getDateOfBirth(),
+                if (verified) {
+                    Destination.Nowhere()
+                } else {
                     Destination.VisitableStep(
-                        state.emailStep,
-                        state.getCyaJourneyId(state.emailStep),
-                    ),
+                        state.identityTask.dateOfBirthStep,
+                        state.getCyaJourneyId(state.identityTask.dateOfBirthStep),
+                    )
+                },
+            ),
+            SummaryListRowViewModel.forCheckYourAnswersPage(
+                "forms.contactDetails.email",
+                state.emailStep.formModel.notNullValue(EmailFormModel::emailAddress),
+                Destination.VisitableStep(
+                    state.emailStep,
+                    state.getCyaJourneyId(state.emailStep),
                 ),
-                SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.yourDetails.phoneNumber",
-                    state.phoneNumberStep.formModel.notNullValue(PhoneNumberFormModel::phoneNumber),
-                    Destination.VisitableStep(
-                        state.phoneNumberStep,
-                        state.getCyaJourneyId(state.phoneNumberStep),
-                    ),
+            ),
+            SummaryListRowViewModel.forCheckYourAnswersPage(
+                "forms.contactDetails.phoneNumber",
+                state.phoneNumberStep.formModel.notNullValue(PhoneNumberFormModel::phoneNumber),
+                Destination.VisitableStep(
+                    state.phoneNumberStep,
+                    state.getCyaJourneyId(state.phoneNumberStep),
                 ),
-            )
-        return SummaryCardViewModel(
-            title = "registerAsALandlord.orgCheckAnswers.yourDetails.cardTitle",
-            summaryList = rows,
+            ),
         )
     }
 
@@ -370,7 +361,8 @@ class LandlordRegistrationCyaStepConfig(
                     "registerAsALandlord.orgCheckAnswers.landlordDetails.organisationAddress",
                     org.orgAddressTask
                         .getAddress()
-                        .singleLineAddress,
+                        .toMultiLineAddress()
+                        .split("\n"),
                     Destination.VisitableStep(
                         org.orgAddressTask.addressInUkStep,
                         state.getCyaJourneyId(org.orgAddressTask.addressInUkStep),
@@ -510,31 +502,25 @@ class LandlordRegistrationCyaStepConfig(
         val rows =
             listOf(
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.name",
-                    org.leadTrusteeTask.leadTrusteeNameStep.formModel
-                        .notNullValue(LeadTrusteeNameFormModel::name),
-                    Destination.Nowhere(),
-                ),
-                SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.dateOfBirth",
+                    "forms.personalDetails.dateOfBirth",
                     org.leadTrusteeTask.leadTrusteeDobStep.formModel
                         .toLocalDateOrNull(),
                     Destination.Nowhere(),
                 ),
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.email",
+                    "forms.contactDetails.email",
                     org.leadTrusteeTask.leadTrusteeEmailStep.formModel
                         .notNullValue(LeadTrusteeEmailFormModel::emailAddress),
                     Destination.Nowhere(),
                 ),
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.phoneNumber",
+                    "forms.contactDetails.phoneNumber",
                     org.leadTrusteeTask.leadTrusteePhoneStep.formModel
                         .notNullValue(LeadTrusteePhoneFormModel::phoneNumber),
                     Destination.Nowhere(),
                 ),
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.governingBody.address",
+                    "forms.contactDetails.address",
                     org.leadTrusteeTask.trusteeAddressTask
                         .getAddress()
                         .toMultiLineAddress()
@@ -543,7 +529,9 @@ class LandlordRegistrationCyaStepConfig(
                 ),
             )
         return SummaryCardViewModel(
-            title = "registerAsALandlord.orgCheckAnswers.governingBody.leadTrusteeCardTitle",
+            title =
+                org.leadTrusteeTask.leadTrusteeNameStep.formModel
+                    .notNullValue(LeadTrusteeNameFormModel::name),
             summaryList = rows,
             actions =
                 SummaryCardActionViewModel.changeAction(
@@ -559,6 +547,7 @@ class LandlordRegistrationCyaStepConfig(
         orgCompaniesHouseDetailsHelper.getGovBodyMemberCards(
             state,
             state.orgLandlordRegistrationTask.orgGovBodyTask.orgGovBodyMembersTask,
+            useMemberNameAsTitle = true,
         )
 
     private fun getMainContactCard(state: LandlordRegistrationState): SummaryCardViewModel {
@@ -567,23 +556,18 @@ class LandlordRegistrationCyaStepConfig(
         val rows =
             listOf(
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.mainContact.name",
-                    mainContact.notNullValue(OrgMainContactFormModel::name),
-                    Destination.Nowhere(),
-                ),
-                SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.mainContact.email",
+                    "forms.contactDetails.email",
                     mainContact.notNullValue(OrgMainContactFormModel::emailAddress),
                     Destination.Nowhere(),
                 ),
                 SummaryListRowViewModel.forCheckYourAnswersPage(
-                    "registerAsALandlord.orgCheckAnswers.mainContact.phoneNumber",
+                    "forms.contactDetails.phoneNumber",
                     mainContact.notNullValue(OrgMainContactFormModel::phoneNumber),
                     Destination.Nowhere(),
                 ),
             )
         return SummaryCardViewModel(
-            title = "registerAsALandlord.orgCheckAnswers.mainContact.cardTitle",
+            title = mainContact.notNullValue(OrgMainContactFormModel::name),
             summaryList = rows,
             actions =
                 SummaryCardActionViewModel.changeAction(

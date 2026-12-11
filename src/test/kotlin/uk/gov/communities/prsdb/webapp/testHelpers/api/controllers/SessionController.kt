@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbRestController
 import uk.gov.communities.prsdb.webapp.journeys.JourneyMetadata
 import uk.gov.communities.prsdb.webapp.journeys.JourneyMetadataStore
+import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService
 import uk.gov.communities.prsdb.webapp.services.LettingAgentSessionService
 import uk.gov.communities.prsdb.webapp.services.LocalCouncilInvitationService
 import uk.gov.communities.prsdb.webapp.services.OrganisationalLandlordInvitationService
@@ -37,7 +38,7 @@ class SessionController(
             ),
         )
         val state = requestBody.getJourneyState()
-        session.setAttribute(requestBody.journeyId, state)
+        session.setAttribute(JourneyStateService.sessionKey(requestBody.journeyId), state)
     }
 
     @PostMapping("/$STORE_INVITATION_TOKEN_PATH_SEGMENT", consumes = ["application/json"])
@@ -51,7 +52,7 @@ class SessionController(
     fun storeLettingAgentAccess(
         @RequestBody requestBody: StoreInvitationTokenRequestModel,
     ) {
-        lettingAgentSessionService.addAuthorisedTokenToSession(requestBody.token)
+        lettingAgentSessionService.addAuthorisedTokenAndChangeSessionId(requestBody.token)
     }
 
     @PostMapping("/$STORE_LETTING_AGENT_JOURNEY_TOKEN_PATH_SEGMENT", consumes = ["application/json"])

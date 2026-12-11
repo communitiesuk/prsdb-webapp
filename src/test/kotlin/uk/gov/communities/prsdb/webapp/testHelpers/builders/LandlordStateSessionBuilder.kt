@@ -305,6 +305,14 @@ class LandlordStateSessionBuilder(
         return self()
     }
 
+    fun withOrgGovBodyMemberAddressInUk(addressInUk: Boolean = true): LandlordStateSessionBuilder {
+        withSubmittedValue(
+            "${GovBodyMemberAddressTask.ROUTE_SEGMENT}/${AddressInUkStep.ROUTE_SEGMENT}",
+            AddressInUkFormModel().apply { this.addressInUk = addressInUk },
+        )
+        return self()
+    }
+
     fun withOrgGovBodyMemberLookupAddress(
         houseNameOrNumber: String = "4",
         postcode: String = "EG1 2AB",
@@ -386,7 +394,7 @@ class LandlordStateSessionBuilder(
 
         fun beforePhoneNumber() = beforeEmail().withEmail()
 
-        fun beforeCountryOfResidence() =
+        fun beforeAddressInUk() =
             beforeLandlordType()
                 .withLandlordType(LandlordType.INDIVIDUAL)
 
@@ -440,7 +448,9 @@ class LandlordStateSessionBuilder(
 
         fun beforeOrgGovBodyMemberDob() = beforeOrgGovBodyMemberName().withOrgGovBodyMemberName()
 
-        fun beforeOrgGovBodyMemberAddress() = beforeOrgGovBodyMemberDob().withOrgGovBodyMemberDob()
+        fun beforeOrgGovBodyMemberAddressInUk() = beforeOrgGovBodyMemberDob().withOrgGovBodyMemberDob()
+
+        fun beforeOrgGovBodyMemberAddress() = beforeOrgGovBodyMemberAddressInUk().withOrgGovBodyMemberAddressInUk()
 
         fun beforeOrgGovBodyMemberSelectAddress() = beforeOrgGovBodyMemberAddress().withOrgGovBodyMemberLookupAddress()
 
@@ -455,7 +465,9 @@ class LandlordStateSessionBuilder(
 
         fun beforeOrgCheckAnswers() = beforeOrgMainContact().withOrgMainContact()
 
-        fun beforeLookupAddress() = beforeCountryOfResidence().withEnglandOrWalesResidence()
+        fun beforeLookupAddress() = beforeAddressInUk().withAddressInUk()
+
+        fun beforeNonUkManualAddress() = beforeAddressInUk().withAddressInUk(false)
 
         fun beforeSelectAddress() = beforeLookupAddress().withLookupAddress()
 

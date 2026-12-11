@@ -5,6 +5,7 @@ import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep.RequestableStep
 import uk.gov.communities.prsdb.webapp.journeys.acceptOrRejectJointLandlordInvitation.AcceptOrRejectJointLandlordInvitationJourneyState
@@ -96,8 +97,9 @@ class ConfirmYouAreALandlordForThisPropertyStepConfig(
             RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
 
         val currentUser = currentUserService.getRegisteredUserDetails()
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
         acceptedEmailSender.sendEmail(
-            currentUser.email,
+            currentUser.email.orAdsUserSentinel(),
             JointLandlordInvitationAcceptedEmail(
                 recipientName = currentUser.name,
                 propertyAddress = propertyAddress,
@@ -119,6 +121,7 @@ class ConfirmYouAreALandlordForThisPropertyStepConfig(
                         inviteeName = acceptingLandlord.name,
                         propertyAddress = propertyAddress,
                         propertyRecordUrl = propertyRecordUrl,
+                        prn = propertyRegistrationNumber,
                     ),
                 )
             }

@@ -14,7 +14,8 @@ class AlreadyRegisteredStepConfig : AbstractRequestableStepConfig<Nothing, NoInp
     override fun getStepSpecificContent(state: PropertyRegistrationAddressState) =
         mapOf(
             "searchAgainUrl" to Destination(state.lookupAddressStep).toUrlStringOrNull(),
-            "singleLineAddress" to state.selectAddressStep.formModel.address,
+            "selectAddressUrl" to Destination(state.selectAddressStep).toUrlStringOrNull(),
+            "addressLines" to state.getAddress().toMultiLineAddress().split("\n"),
         )
 
     override fun chooseTemplate(state: PropertyRegistrationAddressState) = "alreadyRegisteredPropertyPage"

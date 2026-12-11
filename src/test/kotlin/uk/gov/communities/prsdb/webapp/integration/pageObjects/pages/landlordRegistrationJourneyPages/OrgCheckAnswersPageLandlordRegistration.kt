@@ -23,15 +23,22 @@ class OrgCheckAnswersPageLandlordRegistration(
 
     val sectionHeader = SectionHeader(page.locator("main"))
 
-    val yourDetailsCard = SummaryCard(page, "Your details")
+    val yourDetails = YourDetailsSummaryList(page)
 
-    val leadTrusteeCard = SummaryCard(page, "Lead trustee")
+    val leadTrusteeCard = SummaryCard(page.locator("#lead-trustee-section .govuk-summary-card"), "h5")
 
-    val governingBodyMemberCard = SummaryCard(page, "1. Director")
+    val governingBodyMemberCard = SummaryCard(page.locator("#governing-body-members-section .govuk-summary-card"), "h5")
 
-    val mainContactCard = SummaryCard(page, "Main contact")
+    val mainContactCard = SummaryCard(page.locator("#main-contact-section .govuk-summary-card"), "h4")
 
     val landlordDetails = LandlordDetailsSummaryList(page)
+
+    class YourDetailsSummaryList(
+        page: Page,
+    ) : SummaryList(page, index = 0) {
+        val emailRow = getRow("Email")
+        val phoneNumberRow = getRow("Phone number")
+    }
 
     class LandlordDetailsSummaryList(
         page: Page,

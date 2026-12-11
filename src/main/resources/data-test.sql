@@ -445,7 +445,7 @@ UPDATE property_ownership SET marked_joint_landlord = true WHERE id = 1;
 -- For manual QA of the notification banners and "Provide this later"
 -- rows in the property record. Each property takes one
 -- of the reserved QA addresses seeded at the top of this file, selected by rn. Occupied
--- properties set last_occupied_date so the "within 28 days" deadline renders.
+-- properties have been occupied since registration so the dated provide-later deadline renders.
 -- Fixed ids + ON CONFLICT DO NOTHING keep this idempotent under sql.init mode: always.
 --   18  occupied, licensing + tenancy skipped, compliance all provide-later -> COMBINED banner
 --   19  occupied, everything provided, fully compliant          -> no banner (control)
@@ -468,26 +468,26 @@ SELECT setval(pg_get_serial_sequence('license', 'id'), (SELECT MAX(id) FROM lice
 -- rn doubles as the reserved QA address selector (9000000000 + rn), so every row below
 -- gets a distinct address.
 WITH new_properties (rn, id, registration_number_id, license_id, current_num_households, current_num_tenants,
-                     furnished_status, rent_frequency, rent_amount, is_occupied, last_occupied_date,
+                     furnished_status, rent_frequency, rent_amount, is_occupied,
                      license_provide_later, tenancy_provide_later) AS (
-         VALUES (1, 18, 9000000902, null, 0, 0, null, null, null, true, current_date - INTERVAL '7 days', true, true),
-                (2, 19, 9000000903, 1, 1, 2, 2, 1, 123.12, true, current_date - INTERVAL '7 days', false, false),
-                (3, 20, 9000000904, 2, 0, 0, null, null, null, true, current_date - INTERVAL '7 days', false, true),
-                (4, 21, 9000000905, null, 1, 2, 2, 1, 123.12, true, current_date - INTERVAL '7 days', true, false),
-                (5, 22, 9000000906, null, 0, 0, null, null, null, true, current_date - INTERVAL '7 days', true, true),
-                (6, 23, 9000000907, null, 0, 0, null, null, null, false, null, true, false),
-                (7, 24, 9000000908, null, 1, 2, 2, 1, 123.12, true, current_date - INTERVAL '7 days', false, false),
-                (8, 25, 9000000909, null, 1, 2, 2, 1, 123.12, true, current_date - INTERVAL '7 days', false, false),
-                (9, 26, 9000000910, null, 1, 2, 2, 1, 123.12, true, current_date - INTERVAL '7 days', false, false))
+         VALUES (1, 18, 9000000902, null, 0, 0, null, null, null, true, true, true),
+                (2, 19, 9000000903, 1, 1, 2, 2, 1, 123.12, true, false, false),
+                (3, 20, 9000000904, 2, 0, 0, null, null, null, true, false, true),
+                (4, 21, 9000000905, null, 1, 2, 2, 1, 123.12, true, true, false),
+                (5, 22, 9000000906, null, 0, 0, null, null, null, true, true, true),
+                (6, 23, 9000000907, null, 0, 0, null, null, null, false, true, false),
+                (7, 24, 9000000908, null, 1, 2, 2, 1, 123.12, true, false, false),
+                (8, 25, 9000000909, null, 1, 2, 2, 1, 123.12, true, false, false),
+                (9, 26, 9000000910, null, 1, 2, 2, 1, 123.12, true, false, false))
 INSERT INTO property_ownership (id, is_active, ownership_type_before_pdjb955, ownership_type, current_num_households, current_num_tenants, registration_number_id,
                                 address_id, created_date, last_modified_date, license_id, property_build_type, num_bedrooms,
                                 bills_included_list, custom_bills_included, furnished_status, rent_frequency, custom_rent_frequency,
-                                rent_amount, custom_property_type, marked_joint_landlord, is_occupied, last_occupied_date,
+                                rent_amount, custom_property_type, marked_joint_landlord, is_occupied,
                                 license_provide_later, tenancy_provide_later, correspondence_email, correspondence_address_id, renewal_date, paid_for_until)
 SELECT np.id, true, 1, 1, np.current_num_households, np.current_num_tenants, np.registration_number_id,
        9000000000 + np.rn, current_date, current_date, np.license_id, 1, 1,
        null, null, np.furnished_status, np.rent_frequency, null,
-       np.rent_amount, null, false, np.is_occupied, np.last_occupied_date,
+       np.rent_amount, null, false, np.is_occupied,
        np.license_provide_later, np.tenancy_provide_later, 'email@example.com', 9000000001, current_date + 365, current_date + 365
 FROM new_properties np
 ON CONFLICT DO NOTHING;
@@ -541,37 +541,37 @@ WHERE l.has_registered_property IS DISTINCT FROM true
   AND EXISTS (SELECT 1 FROM ownership_link ol WHERE ol.landlord_id = l.id);
 
 INSERT INTO property_compliance (id, property_ownership_id, created_date, last_modified_date, gas_safety_cert_issue_date, has_gas_supply,
-                                 eicr_expiry_date, electrical_cert_type, eic_issue_date, epc_url, epc_expiry_date,
+                                 eicr_expiry_date, electrical_cert_type, eic_issue_date, epc_number, epc_expiry_date,
                                  tenancy_started_before_epc_expiry, epc_energy_rating, epc_exemption_reason, epc_mees_exemption_reason,
                                  has_fire_safety_declaration, has_keep_property_safe_declaration, has_responsibility_to_tenants_declaration)
 -- EIC examples (electrical_cert_type = 1, valid for 5 years from eic_issue_date): PO 6 valid, PO 7 expired
 VALUES (1, 6, '2026-04-14', '2026-04-14', '2026-01-15', true, null, 1, '2026-01-15',
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0892-1563', '2031-06-15',
+        '0000-0000-0000-0892-1563', '2031-06-15',
         null, 'c', null, null, true, true, true),
        (2, 7, '2026-04-14', '2026-04-14', '2024-06-01', true, null, 1, '2019-06-01',
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', '2025-04-14',
+        '0000-0000-0000-0961-0832', '2025-04-14',
         false, 'c', null, null, true, true, true),
        (3, 8, '2026-04-14', '2026-04-14', null, false, null, null, null, null, null, null, null, 0, null, true, true, true),
        (4, 9, '2026-04-14', '2026-04-14', null, false, null, null, null,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-1050-2867', '2031-06-15',
+        '0000-0000-0000-1050-2867', '2031-06-15',
         null, 'f', null, 0, true, true, true),
        (5, 10, '2026-04-14', '2026-04-14', null, true, null, null, null, null, null, null, null, null, null, true, true, true),
        (6, 11, '2026-04-14', '2026-04-14', null, false, null, null, null,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-1050-2867', '2031-06-15',
+        '0000-0000-0000-1050-2867', '2031-06-15',
         null, 'g', null, null, true, true, true),
        (7, 12, '2026-04-14', '2026-04-14', '2026-01-15', true, null, null, null,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0892-1563', '2031-06-15',
+        '0000-0000-0000-0892-1563', '2031-06-15',
         null, 'c', null, null, true, true, true),
        (8, 13, '2026-04-14', '2026-04-14', '2024-06-01', true, null, null, null,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', '2025-04-14',
+        '0000-0000-0000-0961-0832', '2025-04-14',
         false, 'c', null, null, true, true, true),
        (9, 14, '2026-04-14', '2026-04-14', null, false, null, null, null, null, null, null, null, 0, null, true, true, true),
        (10, 15, '2026-04-14', '2026-04-14', null, false, null, null, null,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-1050-2867', '2031-06-15',
+        '0000-0000-0000-1050-2867', '2031-06-15',
         null, 'f', null, 0, true, true, true),
        (11, 16, '2026-04-14', '2026-04-14', null, true, null, null, null, null, null, null, null, null, null, true, true, true),
        (12, 17, '2026-04-14', '2026-04-14', null, false, null, null, null,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-1050-2867', '2031-06-15',
+        '0000-0000-0000-1050-2867', '2031-06-15',
         null, 'g', null, null, true, true, true),
        (13, 1, '2026-04-14', null, null, null, null, null, null, null, null, null, null, null, null, true, true, true),
        (14, 2, '2026-04-14', null, null, null, null, null, null, null, null, null, null, null, null, true, true, true),
@@ -589,32 +589,32 @@ SELECT setval(pg_get_serial_sequence('property_compliance', 'id'), (SELECT MAX(i
 -- 24: PO 25 gas cert + EPC expired, electrical valid          -> "multiple certificates expired" banner.
 -- 25: PO 26 gas cert "provide later", electrical + EPC valid  -> "add compliance certificates" (missing) banner.
 INSERT INTO property_compliance (id, property_ownership_id, created_date, last_modified_date, gas_safety_cert_issue_date, has_gas_supply,
-                                 eicr_expiry_date, electrical_cert_type, epc_url, epc_expiry_date,
+                                 eicr_expiry_date, electrical_cert_type, epc_number, epc_expiry_date,
                                  tenancy_started_before_epc_expiry, epc_energy_rating, epc_exemption_reason, epc_mees_exemption_reason,
                                  has_fire_safety_declaration, has_keep_property_safe_declaration, has_responsibility_to_tenants_declaration,
                                  gas_safety_cert_provide_later, electrical_safety_cert_provide_later, epc_provide_later)
 VALUES (18, 19, current_date, current_date, null, false, '2035-01-01', 0,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', '2035-01-01',
+        '0000-0000-0000-0961-0832', '2035-01-01',
         null, 'c', null, null, true, true, true, false, false, false),
        (19, 20, current_date, current_date, null, false, '2035-01-01', 0,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', '2035-01-01',
+        '0000-0000-0000-0961-0832', '2035-01-01',
         null, 'c', null, null, true, true, true, false, false, false),
        (20, 21, current_date, current_date, null, false, '2035-01-01', 0,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', '2035-01-01',
+        '0000-0000-0000-0961-0832', '2035-01-01',
         null, 'c', null, null, true, true, true, false, false, false),
        (21, 22, current_date, current_date, null, false, '2035-01-01', 0,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', '2035-01-01',
+        '0000-0000-0000-0961-0832', '2035-01-01',
         null, 'c', null, null, true, true, true, false, false, false),
        (22, 18, current_date, current_date, null, true, null, null, null, null,
         null, null, null, null, true, true, true, true, true, true),
        (23, 24, current_date, current_date, current_date - 730, true, current_date + 730, 0,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', current_date + 730,
+        '0000-0000-0000-0961-0832', current_date + 730,
         null, 'c', null, null, true, true, true, false, false, false),
        (24, 25, current_date, current_date, current_date - 730, true, current_date + 730, 0,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', current_date - 365,
+        '0000-0000-0000-0961-0832', current_date - 365,
         false, 'c', null, null, true, true, true, false, false, false),
        (25, 26, current_date, current_date, null, true, current_date + 730, 0,
-        'https://find-energy-certificate-staging.digital.communities.gov.uk/energy-certificate/0000-0000-0000-0961-0832', current_date + 730,
+        '0000-0000-0000-0961-0832', current_date + 730,
         null, 'c', null, null, true, true, true, true, false, false) ON CONFLICT DO NOTHING;
 
 SELECT setval(pg_get_serial_sequence('property_compliance', 'id'), (SELECT MAX(id) FROM property_compliance));
@@ -683,40 +683,6 @@ VALUES (1, '2025-02-19 12:01:07.575927+00', null,
     ON CONFLICT DO NOTHING;
 
 SELECT setval(pg_get_serial_sequence('system_operator', 'id'), (SELECT MAX(id) FROM system_operator));
-
-INSERT INTO passcode (passcode, created_date, last_modified_date, subject_identifier)
-VALUES ('PRSD22', current_date, null,
-        'urn:fdc:gov.uk:2022:mGHDySEVfCsvfvc6lVWf6Qt9Dv0ZxPQWKoEzcjnBlUo'),                               -- Team-PRSDB+landlord@softwire.com
-       ('PRSD23', current_date, null,
-        'urn:fdc:gov.uk:2022:_RNZomOzEjxF4o2NzxWskS062b7hTVWLFI8TYsmoWAk'),                               -- travis.woodward@communities.gov.uk
-       ('PRSD24', current_date, null, 'urn:fdc:gov.uk:2022:A9B5GpzhlOrNoGQM65oUESHL5i3O9fp0wjizEFVcCrU'), -- alexander.read@softwire.com
-       ('PRSD25', current_date, null,
-        'urn:fdc:gov.uk:2022:ListhqO1Hu6G90tyF_Rozj4F0YkLHreBnCQZ3JQSiEU'),                               -- kiran.randhawakukar@softwire.com
-       ('PRSD26', current_date, null, 'urn:fdc:gov.uk:2022:07lXHJeQwE0k5PZO7w_PQF425vT8T7e63MrvyPYNSoI'), -- jasmin.conterio@softwire.com
-       ('PRSD27', current_date, null,
-        'urn:fdc:gov.uk:2022:sgO5-g7fThIp2MhXMcvFo5N6ObnstGFVNSYFkghMd24'),                               -- Team-PRSDB+Unverified@softwire.com
-       ('PRSD29', current_date, null,
-        'urn:fdc:gov.uk:2022:La9gwI6zvuzT3yvKjsKEH2cDbtL88wNbiqAeXQ0plEM'),                               -- team-prsdb+verified@softwire.com
-       ('PRSD34', current_date, null,
-        'urn:fdc:gov.uk:2022:ea8XwChQkjezm4MgGJIzI_HRm7l8IPPTIMT705UQXjI'),                               -- geetika.kejriwal@communities.gov.uk
-       ('PRSD35', current_date, null,
-        'urn:fdc:gov.uk:2022:kob7zYIuzdrUxKTYq7160l_6Tj2ScXTPJ876jZVvAFA'),                               -- catherine.graham2@communities.gov.uk
-       ('PRSD37', current_date, null,
-        'urn:fdc:gov.uk:2022:DXI5RSmCmbPQQhBAPCbw1nkL-Dauufg6VOWdR9TuYlk'),                               -- norris.orighoye@communities.gov.uk
-       ('PRSD39', current_date, null, 'urn:fdc:gov.uk:2022:vgKfvjYRO1LnJkmBr7CkEV62g9WoDeD-sZZNt9GCiVU'), -- sharan.flora@communities.gov.uk
-       ('PRSD42', current_date, null, 'urn:fdc:gov.uk:2022:pciqch9dYbtBx2rAhxvaCIEu00cQv3NFeIk5f4BesLo'), -- rowan.hill@softwire.com
-       ('PRSD52', current_date, null, 'urn:fdc:gov.uk:2022:Q2BSE6pweSpQF8oSBhjHAIjEuLlkRJZzJQ4TO0c7wgI'), -- sandra.lila@communities.gov.uk
-       ('PRSD53', current_date, null,
-        'urn:fdc:gov.uk:2022:T0PqJH7B2o8y3t8-cCEsAk1tL8iSf-svJy-O5HvsynE'),                               -- chris.lightfoot@communities.gov.uk
-       ('PRSD54', current_date, null,
-        'urn:fdc:gov.uk:2022:BqdyyKzMzY6miLk0NSjJZ8j4GHtmuLgL45KisrXMxMg'),                               -- Ned.FrederickCalas-Hathaway@softwire.com
-       ('PRSD55', current_date, null, 'urn:fdc:gov.uk:2022:po6yDD8EFb0c0UfVVoEZHKQyN_mvBG81mcZPz1r83Ss'), -- Dani
-       ('PRSD56', current_date, null, 'urn:fdc:gov.uk:2022:nzYcgBUq3Exgd00RvATgx6_nIUpEq5vO0mMeeNGoLI8'), -- Shannon
-       ('PRSD57', current_date, null, 'urn:fdc:gov.uk:2022:zLxuwilkLOLLpD3tTmOcG_lE8BNj0NFyqjU17lzn6cI'), -- Rebecca
-       ('PRSD58', current_date, null, 'urn:fdc:gov.uk:2022:mCqrvLgjky23tcKQNo4C4GjDn13sZNcVhdhfqqvimTc'), -- Lewis
-       ('PRSD59', current_date, null, 'urn:fdc:gov.uk:2022:V7SiTu5znvhYuTqkLgN0cOzaGrzkKpGBnrWj8BRQ34Y'),  -- Adam
-       ('PRSD60', current_date, null, 'urn:fdc:gov.uk:2022:9AAN88nNjxaMnuEL0mN45HoEITVd_aMBsrG05AFcdzY') -- Aimie
-    ON CONFLICT DO NOTHING;
 
 -- The V1_62_0 backfill only covered properties that existed when it ran, so any added to this seed
 -- afterwards get their placeholder freeholder here. A no-op for the rest.

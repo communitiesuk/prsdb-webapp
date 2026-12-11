@@ -39,6 +39,17 @@ class OrganisationalLandlordUserService(
         getOrganisationalLandlordUserOrNull(organisationalLandlordUserId)
             ?.takeIf { it.organisationalLandlord.id == organisationalLandlordId }
 
+    fun getOrganisationalLandlordUserInOrganisationByBaseUserId(
+        organisationalLandlordId: Long,
+        baseUserId: String,
+    ): OrganisationalLandlordUser =
+        organisationalLandlordUserRepository
+            .findByBaseUser_Id(baseUserId)
+            .singleOrNull { it.organisationalLandlord.id == organisationalLandlordId }
+            ?: throw PrsdbWebException(
+                "No organisational landlord user found with base user id $baseUserId in organisation $organisationalLandlordId",
+            )
+
     fun getCurrentUserIsAuthorizedToEditRecordOfOtherUser(otherOrganisationalLandlordUserId: Long): Boolean {
         val currentUser = userToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser() ?: return false
         if (currentUser.role != OrganisationalLandlordUserRole.ADMIN) {

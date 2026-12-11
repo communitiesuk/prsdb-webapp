@@ -1,5 +1,6 @@
 package uk.gov.communities.prsdb.webapp.models.requestModels.formModels
 
+import jakarta.validation.Validation
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Named
@@ -9,10 +10,10 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.internal.matchers.apachecommons.ReflectionEquals
+import org.springframework.beans.BeanWrapperImpl
 import org.springframework.beans.MutablePropertyValues
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.web.bind.WebDataBinder
-import uk.gov.communities.prsdb.webapp.database.entity.FileUpload
 import uk.gov.communities.prsdb.webapp.journeys.objectToStringKeyedMap
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockFileItemInput
 import java.io.File
@@ -100,7 +101,6 @@ class UploadCertificateFormModelTests {
         val fileName = "fileName"
         val contentType = "fileType"
         val contentLength = 20L
-        val fileUpload = FileUpload()
         val fileItemInput = MockFileItemInput(name = fileName, contentType = contentType)
 
         val expectedModel =
@@ -108,16 +108,12 @@ class UploadCertificateFormModelTests {
                 this.name = fileName
                 this.contentType = contentType
                 this.contentLength = contentLength
-                this.hasUploadFailed = false
-                this.isUserSubmittedMetadataOnly = false
-                this.fileUploadId = fileUpload.id
             }
 
         val returnedModel =
             UploadCertificateFormModel.fromUploadedFile(
                 fileItemInput,
                 contentLength,
-                fileUpload.id,
             )
 
         assertTrue(ReflectionEquals(returnedModel).matches(expectedModel))
@@ -131,7 +127,6 @@ class UploadCertificateFormModelTests {
         val fileName = "fileName"
         val contentType = "fileType"
         val contentLength = 20L
-        val fileUpload = FileUpload()
         val fileItemInput = MockFileItemInput(name = fileName, contentType = contentType)
 
         val expectedModel =
@@ -139,16 +134,12 @@ class UploadCertificateFormModelTests {
                 this.name = fileName
                 this.contentType = contentType
                 this.contentLength = contentLength
-                this.hasUploadFailed = false
-                this.isUserSubmittedMetadataOnly = false
-                this.fileUploadId = fileUpload.id
             }
 
         val baseModel =
             UploadCertificateFormModel.fromUploadedFile(
                 fileItemInput,
                 contentLength,
-                fileUpload.id,
             )
 
         val session = MockHttpSession()
@@ -162,6 +153,45 @@ class UploadCertificateFormModelTests {
         assertTrue(ReflectionEquals(binder.bindingResult.target).matches(expectedModel))
     }
 
+    @ParameterizedTest(name = "for the {0} class")
+    @MethodSource("provideAllUploadCertificateFormModelClasses")
+    fun `only the user-submitted file metadata can be bound to the form model`(formModelClass: KClass<out UploadCertificateFormModel>) {
+        val writablePropertyNames =
+            BeanWrapperImpl(formModelClass.java)
+                .propertyDescriptors
+                .filter { it.writeMethod != null }
+                .map { it.name }
+                .toSet()
+
+        assertEquals(setOf("name", "contentType", "contentLength"), writablePropertyNames)
+    }
+
+    @Test
+    fun `a submission for a file that is too big fails validation as too big`() {
+        val model =
+            bindToGasSafetyFormModel(
+                mapOf(
+                    "name" to "certificate.pdf",
+                    "contentType" to "application/pdf",
+                    "contentLength" to (UploadCertificateFormModel.maxContentLength.toLong() + 1).toString(),
+                ),
+            )
+
+        val violations = validator.validate(model)
+
+        assertEquals(listOf("forms.uploadCertificate.error.tooBig"), violations.map { it.message })
+    }
+
+    @Test
+    fun `a submission with valid metadata passes form model validation`() {
+        val model =
+            bindToGasSafetyFormModel(
+                mapOf("name" to "certificate.pdf", "contentType" to "application/pdf", "contentLength" to "1000"),
+            )
+
+        assertTrue(validator.validate(model).isEmpty())
+    }
+
     @Test
     fun `maxFileSizeBytes in javascript matches max size in UploadCertificateFormModel`() {
         val constantsJsonString = File("src/main/js/fileUploadConstants.json").readText()
@@ -173,7 +203,15 @@ class UploadCertificateFormModelTests {
         assertEquals(ktMaxSizeMB, jsMaxSizeMB, "File size limits must match between Kotlin and JavaScript")
     }
 
+    private fun bindToGasSafetyFormModel(formData: Map<String, Any?>): GasSafetyUploadCertificateFormModel {
+        val binder = WebDataBinder(GasSafetyUploadCertificateFormModel())
+        binder.bind(MutablePropertyValues(formData))
+        return binder.target as GasSafetyUploadCertificateFormModel
+    }
+
     companion object {
+        private val validator = Validation.buildDefaultValidatorFactory().validator
+
         @JvmStatic
         private fun provideUppercaseSupportedFileTypes() =
             listOf(
@@ -182,6 +220,11 @@ class UploadCertificateFormModelTests {
                 Arguments.of("certificate.JPEG", "image/jpeg"),
                 Arguments.of("certificate.JPG", "image/jpeg"),
             )
+
+        @JvmStatic
+        private fun provideAllUploadCertificateFormModelClasses() =
+            provideUploadCertificateFormModelClasses() +
+                Named.of(UploadCertificateFormModel::class.java.simpleName, UploadCertificateFormModel::class)
 
         @JvmStatic
         private fun provideUploadCertificateFormModelClasses() =

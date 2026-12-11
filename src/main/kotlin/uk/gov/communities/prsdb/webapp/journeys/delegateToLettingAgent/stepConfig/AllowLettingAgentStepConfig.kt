@@ -13,11 +13,9 @@ import uk.gov.communities.prsdb.webapp.services.DelegateToLettingAgentEmailServi
 import uk.gov.communities.prsdb.webapp.services.LettingAgentAccessService
 import uk.gov.communities.prsdb.webapp.services.LettingAgentSessionService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
-import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 
 @JourneyFrameworkComponent("delegateToLettingAgentAllowLettingAgentStepConfig")
 class AllowLettingAgentStepConfig(
-    private val userToLandlordService: UserToLandlordService,
     private val propertyOwnershipService: PropertyOwnershipService,
     private val lettingAgentAccessService: LettingAgentAccessService,
     private val lettingAgentSessionService: LettingAgentSessionService,
@@ -39,6 +37,7 @@ class AllowLettingAgentStepConfig(
         state: DelegateToLettingAgentJourneyState,
         formData: FormData,
     ): FormData =
+        // TODO PDJB-1952: Decide how to validate the letting agent's email when the current user has no email.
         super.enrichSubmittedDataBeforeValidation(state, formData) +
             (AllowLettingAgentEmailFormModel::currentUserEmail.name to currentUserService.getCurrentEmail())
 
@@ -50,7 +49,6 @@ class AllowLettingAgentStepConfig(
             delegateToLettingAgentEmailService.sendDelegationEmailToLandlords(state.propertyOwnershipId, invitedEmailAddress)
             delegateToLettingAgentEmailService.sendDelegationEmailToLettingAgent(
                 propertyOwnership,
-                userToLandlordService.getCurrentLandlordForUser().name,
                 invitedEmailAddress,
                 invitationToken = invitation.token,
             )

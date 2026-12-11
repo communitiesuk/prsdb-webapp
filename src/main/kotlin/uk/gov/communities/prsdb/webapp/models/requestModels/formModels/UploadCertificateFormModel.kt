@@ -28,26 +28,15 @@ open class UploadCertificateFormModel : FormModel {
                 validatorType = DelegatedPropertyConstraintValidator::class,
                 targetMethod = "isContentLengthValid",
             ),
-            ConstraintDescriptor(
-                messageKey = "forms.uploadCertificate.error.unsuccessfulUpload",
-                validatorType = DelegatedPropertyConstraintValidator::class,
-                targetMethod = "isUploadSuccessfulOrInvalid",
-            ),
         ],
     )
     open val certificate: Nothing? = null
 
     var name: String = ""
 
-    var fileUploadId: Long? = null
-
     var contentType: String = ""
 
     var contentLength: Long = 0
-
-    var hasUploadFailed: Boolean = false
-
-    var isUserSubmittedMetadataOnly: Boolean = true
 
     fun isNameNotBlank() = name.isNotBlank()
 
@@ -63,43 +52,19 @@ open class UploadCertificateFormModel : FormModel {
 
     fun isContentLengthValid() = name.isBlank() || !isFileTypeValid() || contentLength <= maxContentLength
 
-    fun isUploadSuccessfulOrInvalid() = !hasUploadFailed
-
     companion object {
         private val validExtensions = listOf("pdf", "png", "jpeg", "jpg")
         val validMimeTypes = listOf("application/pdf", "image/png", "image/jpeg")
         val maxContentLength = 15 * 1024.0.pow(2) // 15MB
 
-        fun fromUploadedFileMetadata(
-            fileItemInput: FileItemInput,
-            fileLength: Long,
-        ): UploadCertificateFormModel {
-            val uploadCertificateFormModel = UploadCertificateFormModel()
-
-            return uploadCertificateFormModel.apply {
-                this.name = fileItemInput.name
-                this.contentType = fileItemInput.contentType
-                this.contentLength = fileLength
-                this.hasUploadFailed = false
-                this.isUserSubmittedMetadataOnly = false
-            }
-        }
-
         fun fromUploadedFile(
             fileItemInput: FileItemInput,
             fileLength: Long,
-            fileUploadId: Long?,
-        ): UploadCertificateFormModel {
-            val uploadCertificateFormModel = UploadCertificateFormModel()
-
-            return uploadCertificateFormModel.apply {
+        ): UploadCertificateFormModel =
+            UploadCertificateFormModel().apply {
                 this.name = fileItemInput.name
                 this.contentType = fileItemInput.contentType
                 this.contentLength = fileLength
-                this.hasUploadFailed = fileUploadId == null
-                this.isUserSubmittedMetadataOnly = false
-                this.fileUploadId = fileUploadId
             }
-        }
     }
 }

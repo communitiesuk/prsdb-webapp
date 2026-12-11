@@ -19,6 +19,8 @@ import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.database.repository.JointLandlordInvitationRepository
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import uk.gov.communities.prsdb.webapp.helpers.extensions.StringExtensions.Companion.containsEmail
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationNotifyExistingEmail
@@ -67,7 +69,8 @@ class JointLandlordInvitationService(
         propertyOwnership.landlords
             // TODO: PDJB-1892: Decide how to handle org LLs in this check
             .filterIsInstance<IndividualLandlord>()
-            .map { it.email }
+            // TODO PDJB-1952: Decide how to handle landlords without email in the duplicate-invitation check.
+            .mapNotNull { it.email }
 
     fun sendInvitationEmails(
         jointLandlordEmails: List<String>,
@@ -117,6 +120,7 @@ class JointLandlordInvitationService(
             JointLandlordInvitationEmail(
                 senderName = invitation.invitingLandlordName,
                 propertyAddress = invitation.registeredOwnership.address.toMultiLineAddress(),
+                singleLineAddress = invitation.registeredOwnership.address.singleLineAddress,
                 invitationUri = absoluteUrlProvider.buildJointLandlordInvitationUri(invitation.token.toString()),
             ),
         )
@@ -129,14 +133,17 @@ class JointLandlordInvitationService(
     ) {
         val propertyAddress = propertyOwnership.address.toMultiLineAddress()
         val propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString()
+        val prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
 
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
         confirmationEmailSender.sendEmail(
-            currentUserService.getCurrentEmail(),
+            currentUserService.getCurrentEmail().orAdsUserSentinel(),
             JointLandlordInvitationConfirmationEmail(
                 senderName = invitingLandlord.name,
                 propertyAddress = propertyAddress,
                 jointLandlordEmails = invitedEmails,
                 propertyRecordUrl = propertyRecordUrl,
+                prn = prn,
             ),
         )
 
@@ -149,6 +156,7 @@ class JointLandlordInvitationService(
                     propertyAddress = propertyAddress,
                     jointLandlordEmails = invitedEmails,
                     propertyRecordUrl = propertyRecordUrl,
+                    prn = prn,
                 ),
             )
         }
@@ -204,6 +212,7 @@ class JointLandlordInvitationService(
             JointLandlordInvitationEmail(
                 senderName = invitingLandlord.name,
                 propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                singleLineAddress = propertyOwnership.address.singleLineAddress,
                 invitationUri = invitationUri,
             ),
         )
@@ -258,8 +267,8 @@ class JointLandlordInvitationService(
                 ResponseStatusException(HttpStatus.NOT_FOUND, "Invitation with id $invitationId was not found")
             }
 
-        if (!propertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(invitation.registeredOwnership.id)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "User is not authorized to modify this invitation")
+        if (!propertyOwnershipService.isCurrentUserLandlord(invitation.registeredOwnership.id)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Current user is not a landlord of the invitation's property")
         }
 
         if (invitation.status != JointLandlordInvitationStatus.EXPIRED) {
@@ -280,8 +289,8 @@ class JointLandlordInvitationService(
         if (invitation.status != JointLandlordInvitationStatus.PENDING) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Invitation is not pending")
         }
-        if (!propertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(invitation.registeredOwnership.id)) {
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Not authorized to cancel this invitation")
+        if (!propertyOwnershipService.isCurrentUserLandlord(invitation.registeredOwnership.id)) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Current user is not a landlord of the invitation's property")
         }
         return invitation
     }

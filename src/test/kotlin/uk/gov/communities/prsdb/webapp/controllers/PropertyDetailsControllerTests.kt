@@ -1,9 +1,11 @@
 package uk.gov.communities.prsdb.webapp.controllers
 
+import jakarta.servlet.ServletException
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
@@ -21,7 +23,11 @@ import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
+import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
+import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
+import uk.gov.communities.prsdb.webapp.constants.enums.PageViewRecordType
 import uk.gov.communities.prsdb.webapp.controllers.LocalCouncilDashboardController.Companion.LOCAL_COUNCIL_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.database.entity.LettingAgentAccess
@@ -29,14 +35,19 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.FreeholderSummary
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.PropertyManagerSummaryCardHelper
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.SuperiorLandlordSummaryCardHelper
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyDetailsNotificationBannerViewModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyDetailsViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyDetailsViewType
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryCardViewModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowActionsViewModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.propertyComplianceViewModels.NotificationBannerViewModelService
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.propertyComplianceViewModels.PropertyComplianceViewModelFactory
 import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationService
+import uk.gov.communities.prsdb.webapp.services.PageViewAuditService
 import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
+import uk.gov.communities.prsdb.webapp.testHelpers.ActingAsLandlordTestHelper.Companion.createActingSession
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createAddress
@@ -47,8 +58,11 @@ import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPropertyOwnership
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createSuperiorLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData.Companion.statusDerivingService
+import java.time.LocalDate
 import java.util.UUID
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @WebMvcTest(PropertyDetailsController::class)
 class PropertyDetailsControllerTests(
@@ -80,6 +94,9 @@ class PropertyDetailsControllerTests(
 
     @MockitoBean
     private lateinit var userToLandlordService: UserToLandlordService
+
+    @MockitoBean
+    private lateinit var pageViewAuditService: PageViewAuditService
 
     // TODO PDJB-2016 and PDJB-2149: remove this mock when the ASSOCIATED_PARTIES and ACTIVE_INACTIVE flags are removed
     @MockitoBean
@@ -190,6 +207,84 @@ class PropertyDetailsControllerTests(
                 }
 
             verify(jointLandlordInvitationService).getPendingAndExpiredInvitations(propertyOwnership)
+        }
+
+        @Test
+        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+        fun `getPropertyDetails records a landlord view of the property`() {
+            val propertyOwnership = createPropertyOwnership()
+            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
+                .thenReturn(propertyOwnership)
+            whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
+                .thenReturn(Pair(emptyList(), emptyList()))
+
+            mvc.get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id)).andExpect {
+                status { isOk() }
+            }
+
+            verify(pageViewAuditService).recordLandlordView(PageViewRecordType.PROPERTY, propertyOwnership.id)
+        }
+
+        @Test
+        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+        fun `getPropertyDetails does not record a view when the current landlord is not authorised for the property`() {
+            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(1)))
+                .thenThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
+
+            mvc.get(PropertyDetailsController.getPropertyDetailsPath(1L)).andExpect {
+                status { isNotFound() }
+            }
+
+            verify(pageViewAuditService, never()).recordLandlordView(any(), any())
+        }
+
+        @Test
+        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+        fun `getPropertyDetails does not record a view when the property has no compliance record`() {
+            val propertyOwnership = createPropertyOwnership()
+            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
+                .thenReturn(propertyOwnership)
+            whenever(propertyComplianceService.getComplianceForPropertyOrNull(any())).thenReturn(null)
+
+            assertThrows<ServletException> {
+                mvc.get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
+            }
+
+            verify(pageViewAuditService, never()).recordLandlordView(any(), any())
+        }
+
+        @Test
+        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+        fun `getPropertyDetails does not show the system operator notes row to landlords`() {
+            val propertyOwnership = createPropertyOwnership()
+            propertyOwnership.updateSystemOperatorNotes("Some notes")
+            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
+                .thenReturn(propertyOwnership)
+            whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
+                .thenReturn(Pair(emptyList(), emptyList()))
+
+            val result = mvc.get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id)).andReturn()
+
+            val rows = (result.modelAndView?.model?.get("propertyDetails") as PropertyDetailsViewModel).registrationDetails
+            assertTrue(rows.none { it.fieldHeading == "systemOperator.notes.key" })
+        }
+
+        @Test
+        fun `getPropertyDetails returns the landlord view to a system operator acting as the landlord`() {
+            val propertyOwnership = createPropertyOwnership()
+            whenever(userRolesService.getLandlordRolesForSubjectId(LANDLORD_USER_ID)).thenReturn(listOf(ROLE_INDIVIDUAL_LANDLORD))
+            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
+                .thenReturn(propertyOwnership)
+            whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
+                .thenReturn(Pair(emptyList(), emptyList()))
+
+            mvc
+                .get("/$SYSTEM_OPERATOR_PATH_SEGMENT${PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id)}") {
+                    session = createActingSession(SYSTEM_OPERATOR_USER_ID, LANDLORD_USER_ID)
+                }.andExpect {
+                    status { isOk() }
+                    view { name(PropertyDetailsController.PROPERTY_DETAILS_VIEW) }
+                }
         }
 
         @Test
@@ -639,7 +734,7 @@ class PropertyDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getPropertyDetails includes letting agent panel when an agent exists`() {
-            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true)
+            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true, hasOccupancyBeenUpdated = true)
             val lettingAgentAccess = LettingAgentAccess(UUID.randomUUID(), "agent@example.com", propertyOwnership)
 
             whenever(propertyOwnershipService.getLettingAgentAccess(propertyOwnership.id))
@@ -662,7 +757,7 @@ class PropertyDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getPropertyDetails shows delegate panel when no agent assigned`() {
-            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true)
+            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true, hasOccupancyBeenUpdated = true)
 
             whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
                 .thenReturn(propertyOwnership)
@@ -682,7 +777,7 @@ class PropertyDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getPropertyDetails shows the delegate to letting agent link for an occupied property`() {
-            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true)
+            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true, hasOccupancyBeenUpdated = true)
 
             whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
                 .thenReturn(propertyOwnership)
@@ -717,7 +812,7 @@ class PropertyDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getPropertyDetails includes letting agent panel link when property is occupied and not delegated`() {
-            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true)
+            val propertyOwnership = createPropertyOwnership(isOccupied = true, tenancyProvideLater = true, hasOccupancyBeenUpdated = true)
 
             whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
                 .thenReturn(propertyOwnership)
@@ -801,6 +896,28 @@ class PropertyDetailsControllerTests(
             mvc.get(path).andExpect { status { isNotFound() } }
         }
 
+        @Test
+        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+        fun `getPropertyDetails records a landlord view of an inactive property`() {
+            whenever(propertyOwnershipService.getInactivePropertyOwnershipForCurrentLandlord(inactivePropertyOwnership.id))
+                .thenReturn(inactivePropertyOwnership)
+
+            mvc.get(path).andExpect { status { isOk() } }
+
+            verify(pageViewAuditService).recordLandlordView(PageViewRecordType.PROPERTY, inactivePropertyOwnership.id)
+        }
+
+        @Test
+        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+        fun `getPropertyDetails does not record a view of an inactive property the current landlord does not own`() {
+            whenever(propertyOwnershipService.getInactivePropertyOwnershipForCurrentLandlord(inactivePropertyOwnership.id))
+                .thenThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
+
+            mvc.get(path).andExpect { status { isNotFound() } }
+
+            verify(pageViewAuditService, never()).recordLandlordView(any(), any())
+        }
+
         // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
@@ -829,7 +946,7 @@ class PropertyDetailsControllerTests(
                 .get(PropertyDetailsController.getPropertyDetailsPath(activePropertyOwnership.id))
                 .andExpect {
                     status { isOk() }
-                    model { attributeDoesNotExist("isDeactivated") }
+                    model { attribute("isDeactivated", false) }
                     model { attributeExists("deregisterPropertyLink") }
                 }
         }
@@ -875,6 +992,49 @@ class PropertyDetailsControllerTests(
             mvc.get(PropertyDetailsController.getPropertyDetailsForLocalCouncilUserPath(1L)).andExpect {
                 status { status { isOk() } }
             }
+        }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getPropertyDetailsLocalCouncilView records a local council user view of the property`() {
+            val propertyOwnership = createPropertyOwnership()
+            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(1)))
+                .thenReturn(propertyOwnership)
+            whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
+                .thenReturn(Pair(emptyList(), emptyList()))
+
+            mvc.get(PropertyDetailsController.getPropertyDetailsForLocalCouncilUserPath(1L)).andExpect {
+                status { isOk() }
+            }
+
+            verify(pageViewAuditService).recordLocalCouncilUserView(PageViewRecordType.PROPERTY, propertyOwnership.id)
+        }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getPropertyDetailsLocalCouncilView does not record a view when the user is not authorised for the property`() {
+            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(1)))
+                .thenThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
+
+            mvc.get(PropertyDetailsController.getPropertyDetailsForLocalCouncilUserPath(1L)).andExpect {
+                status { isNotFound() }
+            }
+
+            verify(pageViewAuditService, never()).recordLocalCouncilUserView(any(), any())
+        }
+
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getPropertyDetailsLocalCouncilView does not record a view when the property has no compliance record`() {
+            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(1)))
+                .thenReturn(createPropertyOwnership())
+            whenever(propertyComplianceService.getComplianceForPropertyOrNull(any())).thenReturn(null)
+
+            assertThrows<ServletException> {
+                mvc.get(PropertyDetailsController.getPropertyDetailsForLocalCouncilUserPath(1L))
+            }
+
+            verify(pageViewAuditService, never()).recordLocalCouncilUserView(any(), any())
         }
 
         @Test
@@ -1140,6 +1300,21 @@ class PropertyDetailsControllerTests(
             }
         }
 
+        @Test
+        @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
+        fun `getPropertyDetailsLocalCouncilView does not show the system operator notes row to local council users`() {
+            val propertyOwnership = createPropertyOwnership()
+            propertyOwnership.updateSystemOperatorNotes("Some notes")
+            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(1))).thenReturn(propertyOwnership)
+            whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
+                .thenReturn(Pair(emptyList(), emptyList()))
+
+            val result = mvc.get(PropertyDetailsController.getPropertyDetailsForLocalCouncilUserPath(1L)).andReturn()
+
+            val rows = (result.modelAndView?.model?.get("propertyDetails") as PropertyDetailsViewModel).registrationDetails
+            assertTrue(rows.none { it.fieldHeading == "systemOperator.notes.key" })
+        }
+
         // TODO PDJB-2016: delete this class when the ASSOCIATED_PARTIES feature flag is removed
         @Nested
         inner class BeforeAssociatedParties {
@@ -1182,7 +1357,7 @@ class PropertyDetailsControllerTests(
 
         @BeforeEach
         fun setUpPropertyOwnership() {
-            whenever(propertyOwnershipService.getPropertyOwnership(eq(1))).thenReturn(propertyOwnership)
+            whenever(propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(eq(1))).thenReturn(propertyOwnership)
             whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
                 .thenReturn(Pair(emptyList(), emptyList()))
         }
@@ -1222,8 +1397,29 @@ class PropertyDetailsControllerTests(
                 }
             }
 
-            verify(propertyOwnershipService).getPropertyOwnership(1L)
+            verify(propertyOwnershipService).getPropertyOwnershipRegardlessOfActiveStatus(1L)
             verify(propertyOwnershipService, never()).getPropertyOwnershipIfCurrentUserAuthorized(any())
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getPropertyDetailsSystemOperatorView shows the deactivated view of an inactive property`() {
+            val inactivePropertyOwnership = createPropertyOwnership(id = 2, isActive = false)
+            whenever(propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(2))
+                .thenReturn(inactivePropertyOwnership)
+            whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(inactivePropertyOwnership))
+                .thenReturn(Pair(emptyList(), emptyList()))
+
+            mvc.get(PropertyDetailsController.getPropertyDetailsForSystemOperatorPath(2L)).andExpect {
+                status { isOk() }
+                view { name(PropertyDetailsController.PROPERTY_DETAILS_VIEW) }
+                model {
+                    attribute("isDeactivated", true)
+                    attribute("isLandlordView", false)
+                    attributeDoesNotExist("notificationBanner", "reactivatePropertyUrl")
+                }
+                content { string(not(containsString("reactivate-property-panel"))) }
+            }
         }
 
         @Test
@@ -1252,12 +1448,98 @@ class PropertyDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["SYSTEM_OPERATOR"])
         fun `getPropertyDetailsSystemOperatorView returns 404 when the property is not found`() {
-            whenever(propertyOwnershipService.getPropertyOwnership(eq(2)))
+            whenever(propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(eq(2)))
                 .thenThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
 
             mvc.get(PropertyDetailsController.getPropertyDetailsForSystemOperatorPath(2L)).andExpect {
                 status { isNotFound() }
             }
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getPropertyDetailsSystemOperatorView records a system operator view of the property`() {
+            mvc.get(PropertyDetailsController.getPropertyDetailsForSystemOperatorPath(1L)).andExpect {
+                status { isOk() }
+            }
+
+            verify(pageViewAuditService).recordSystemOperatorView(PageViewRecordType.PROPERTY, propertyOwnership.id)
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getPropertyDetailsSystemOperatorView does not record a view when the property is not found`() {
+            whenever(propertyOwnershipService.getPropertyOwnershipRegardlessOfActiveStatus(eq(2)))
+                .thenThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
+
+            mvc.get(PropertyDetailsController.getPropertyDetailsForSystemOperatorPath(2L)).andExpect {
+                status { isNotFound() }
+            }
+
+            verify(pageViewAuditService, never()).recordSystemOperatorView(any(), any())
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getPropertyDetailsSystemOperatorView does not record a view when the property has no compliance record`() {
+            whenever(propertyComplianceService.getComplianceForPropertyOrNull(any())).thenReturn(null)
+
+            assertThrows<ServletException> {
+                mvc.get(PropertyDetailsController.getPropertyDetailsForSystemOperatorPath(1L))
+            }
+
+            verify(pageViewAuditService, never()).recordSystemOperatorView(any(), any())
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getPropertyDetailsSystemOperatorView shows not added in the notes row when the property has no notes`() {
+            val notesRow = getSystemOperatorNotesRow()
+
+            assertIsNotesRowWithChangeLink(notesRow, "systemOperator.notes.notAdded")
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getPropertyDetailsSystemOperatorView shows the notes split into lines when the property has notes`() {
+            propertyOwnership.updateSystemOperatorNotes("Line one\nLine two")
+
+            val notesRow = getSystemOperatorNotesRow()
+
+            assertIsNotesRowWithChangeLink(notesRow, listOf("Line one", "Line two"))
+        }
+
+        @Test
+        @WithMockUser(roles = ["SYSTEM_OPERATOR"])
+        fun `getPropertyDetailsSystemOperatorView shows the notes row with a change link when the property is inactive`() {
+            propertyOwnership.deactivate(LocalDate.of(2026, 1, 1))
+            propertyOwnership.updateSystemOperatorNotes("Some notes")
+
+            val notesRow = getSystemOperatorNotesRow()
+
+            assertIsNotesRowWithChangeLink(notesRow, listOf("Some notes"))
+        }
+
+        private fun getSystemOperatorNotesRow(): SummaryListRowViewModel {
+            val result = mvc.get(PropertyDetailsController.getPropertyDetailsForSystemOperatorPath(1L)).andReturn()
+            return (result.modelAndView?.model?.get("propertyDetails") as PropertyDetailsViewModel).registrationDetails.last()
+        }
+
+        private fun assertIsNotesRowWithChangeLink(
+            notesRow: SummaryListRowViewModel,
+            expectedValue: Any,
+        ) {
+            assertEquals("systemOperator.notes.key", notesRow.fieldHeading)
+            assertEquals(expectedValue, notesRow.fieldValue)
+            assertEquals(
+                listOf(
+                    SummaryListRowActionsViewModel(
+                        "forms.links.change",
+                        UpdateSystemOperatorPropertyNotesController.getUpdateNotesStepPath(propertyOwnership.id),
+                    ),
+                ),
+                notesRow.actions,
+            )
         }
     }
 
@@ -1288,5 +1570,26 @@ class PropertyDetailsControllerTests(
 
             verify(jointLandlordInvitationService).hideExpiredInvitation(eq(1L))
         }
+
+        @Test
+        fun `removeExpiredInvite redirects a system operator acting as a landlord to the acting property details route`() {
+            whenever(userRolesService.getLandlordRolesForSubjectId(LANDLORD_USER_ID)).thenReturn(listOf(ROLE_INDIVIDUAL_LANDLORD))
+
+            mvc
+                .get("/$SYSTEM_OPERATOR_PATH_SEGMENT${PropertyDetailsController.getRemoveExpiredInvitePath(1L, 1L)}") {
+                    session = createActingSession(SYSTEM_OPERATOR_USER_ID, LANDLORD_USER_ID)
+                }.andExpect {
+                    redirectedUrl(
+                        "/$SYSTEM_OPERATOR_PATH_SEGMENT${PropertyDetailsController.getPropertyDetailsPath(1L)}" +
+                            "#$PEOPLE_RESPONSIBLE_FRAGMENT",
+                    )
+                    flash { attribute("inviteRemoved", true) }
+                }
+        }
+    }
+
+    companion object {
+        private const val SYSTEM_OPERATOR_USER_ID = "system-operator-user-id"
+        private const val LANDLORD_USER_ID = "landlord-user-id"
     }
 }

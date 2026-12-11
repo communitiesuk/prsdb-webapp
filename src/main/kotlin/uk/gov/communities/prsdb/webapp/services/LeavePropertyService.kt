@@ -12,6 +12,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper
 import uk.gov.communities.prsdb.webapp.helpers.TransactionHelper
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordYouLeftConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordYouLeftConfirmationAccountDeactivated
 
@@ -60,10 +61,12 @@ class LeavePropertyService(
             NotificationHelper.sendNotificationAndLogFailures(
                 "the leave property confirmation email for property ownership ${propertyOwnership.id}",
             ) {
+                // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+                val email = currentUser.email.orAdsUserSentinel()
                 // TODO PDJB-2149: Remove the feature flag check when ACTIVE_INACTIVE is removed
                 if (landlordWasDeactivated && featureFlagManager.checkFeature(ACTIVE_INACTIVE)) {
                     confirmationAccountDeactivatedEmailSender.sendEmail(
-                        currentUser.email,
+                        email,
                         JointLandlordYouLeftConfirmationAccountDeactivated(
                             recipientName = currentUser.name,
                             propertyAddress = propertyOwnership.address.toMultiLineAddress(),
@@ -72,7 +75,7 @@ class LeavePropertyService(
                     )
                 } else {
                     confirmationEmailSender.sendEmail(
-                        currentUser.email,
+                        email,
                         JointLandlordYouLeftConfirmation(
                             recipientName = currentUser.name,
                             propertyAddress = propertyOwnership.address.toMultiLineAddress(),

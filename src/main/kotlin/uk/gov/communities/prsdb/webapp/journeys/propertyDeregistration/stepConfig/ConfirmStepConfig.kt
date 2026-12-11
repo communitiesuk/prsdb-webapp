@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.journeys.propertyDeregistration.stepConf
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
 import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep.RequestableStep
@@ -69,8 +70,9 @@ class ConfirmStepConfig(
             singleLineAddress,
         )
 
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
         confirmationEmailSender.sendEmail(
-            currentUser.email,
+            currentUser.email.orAdsUserSentinel(),
             PropertyDeregistrationConfirmationEmail(currentUser.name, multiLineAddress),
         )
         // TODO: PDJB-1274: Update emails to account for other users in the org

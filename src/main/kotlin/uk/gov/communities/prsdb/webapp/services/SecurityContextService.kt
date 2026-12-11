@@ -9,12 +9,17 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebServic
 @PrsdbWebService
 class SecurityContextService(
     private val securityContextRepository: SecurityContextRepository,
+    private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
 ) {
     /* Saving a blank security context effectively "logs the user out", only from PRSDB web and not from one-login.
      * On the next request, the service will log the user back in via one-login without any interaction required
      * from the user, creating a fresh security context. The main purpose for this is updating their user roles.
      */
     fun refreshContext() {
+        // While acting, the session's security context belongs to the system operator, and the acting token already
+        // reloads the landlord's roles on every request
+        if (actingAsLandlordSessionService.isActingAsLandlord()) return
+
         val attributes = RequestContextHolder.getRequestAttributes() as ServletRequestAttributes
         val request = attributes.request
         val response = attributes.response!!

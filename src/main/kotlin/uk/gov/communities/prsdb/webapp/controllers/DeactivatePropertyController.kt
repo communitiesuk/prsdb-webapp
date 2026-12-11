@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbControlle
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATE_PROPERTY_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.DeactivatePropertyController.Companion.PROPERTY_DEACTIVATION_ROUTE
 import uk.gov.communities.prsdb.webapp.exceptions.PropertyOwnershipMismatchException
 import uk.gov.communities.prsdb.webapp.journeys.FormData
@@ -26,7 +27,7 @@ import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 
 @AllowIfLandlord
 @PrsdbController
-@RequestMapping(PROPERTY_DEACTIVATION_ROUTE)
+@RequestMapping(PROPERTY_DEACTIVATION_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$PROPERTY_DEACTIVATION_ROUTE")
 class DeactivatePropertyController(
     private val propertyDeactivationJourneyFactory: PropertyDeactivationJourneyFactory,
     private val propertyOwnershipService: PropertyOwnershipService,

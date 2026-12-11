@@ -152,7 +152,7 @@ class OrganisationRegistrationHttpContractTests {
                     answers = mutableMapOf()
                     registeredNumber = null
                     awaitingReauthentication = false
-                    response.body = """<a class="govuk-button" href="$REGISTRATION/privacy-notice">Start now</a>"""
+                    response.redirect("$REGISTRATION/privacy-notice")
                 }
                 path == "$REGISTRATION/privacy-notice" && query == null -> response.redirect("$path?journeyId=reg")
                 path == "$REGISTRATION/verify-identity" -> response.redirect("/id-verification/oauth2/authorize/one-login")
@@ -170,7 +170,7 @@ class OrganisationRegistrationHttpContractTests {
                 path == "/landlord/dashboard" -> response.body = "<h1>Dashboard</h1>"
                 path == "/landlord/landlord-details" ->
                     response.body =
-                        """<dl><div class="govuk-summary-list__row"><dt class="govuk-summary-list__key">Landlord Registration Number</dt>
+                        """<dl><div class="govuk-summary-list__row"><dt class="govuk-summary-list__key">Landlord number</dt>
                         <dd class="govuk-summary-list__value">$registeredNumber</dd></div></dl>""" +
                         (saved.lastOrNull()?.values?.flatten()?.joinToString("") { "<p>$it</p>" } ?: "")
                 path.startsWith("$REGISTRATION/") && query == "journeyId=reg" -> response.body = page(path)
@@ -225,6 +225,9 @@ class OrganisationRegistrationHttpContractTests {
                             "OTHER",
                         ).joinToString("") { """<input type="radio" name="whoToProvide" value="$it">""" }
                     "organisation-main-contact" -> """<input name="name"><input name="emailAddress"><input name="phoneNumber">"""
+                    "organisation-governing-body-member-address/address-in-uk" ->
+                        """<input type="radio" name="addressInUk" value="true">""" +
+                            """<input type="radio" name="addressInUk" value="false">"""
                     "check-answers" -> answers.values.flatten().joinToString("") { "<p>$it</p>" }
                     else ->
                         when {
@@ -310,7 +313,9 @@ class OrganisationRegistrationHttpContractTests {
                                 "members",
                             ) { mutableListOf() }.add(post.first("name")!!)
                         }
-                    "organisation-governing-body-member-dob" -> "organisation-governing-body-member-address/lookup-address"
+                    "organisation-governing-body-member-dob" -> "organisation-governing-body-member-address/address-in-uk"
+                    "organisation-governing-body-member-address/address-in-uk" ->
+                        "organisation-governing-body-member-address/lookup-address".takeIf { post.first("addressInUk") == "true" }
                     "organisation-governing-body-member-list" -> "organisation-main-contact"
                     "organisation-main-contact" ->
                         "check-answers".also {

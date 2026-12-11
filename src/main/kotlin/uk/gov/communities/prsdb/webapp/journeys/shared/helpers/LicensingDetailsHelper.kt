@@ -37,7 +37,7 @@ class LicensingDetailsHelper {
         licensingState: LicensingState,
         licensingTypeValue: Any,
     ) = SummaryListRowViewModel.forCheckYourAnswersPage(
-        "propertyDetails.propertyRecord.licensingInformation.licensingType",
+        "licensing.checkAnswers.licenceType",
         licensingTypeValue,
         Destination.VisitableStep(licensingState.licensingTypeStep, state.getCyaJourneyId(licensingState.licensingTypeStep)),
     )
@@ -54,7 +54,7 @@ class LicensingDetailsHelper {
             else -> null
         }?.let { step ->
             SummaryListRowViewModel.forCheckYourAnswersPage(
-                "propertyDetails.propertyRecord.licensingInformation.licensingNumber",
+                "licensing.checkAnswers.licenceNumber",
                 licensingState.getLicenceNumber(),
                 Destination.VisitableStep(step, state.getCyaJourneyId(step)),
             )

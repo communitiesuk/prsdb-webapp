@@ -187,6 +187,19 @@ abstract class IntegrationTest {
     }
 
     /**
+     * Creates a new browser context with requests to external hosts blocked.
+     * Never call browser.newContext() directly in tests, use this.
+     */
+    fun createBrowserContext(
+        browser: Browser,
+        javaScriptDisabled: Boolean = false,
+    ): BrowserContext {
+        val browserContext = browser.newContext(Browser.NewContextOptions().setJavaScriptEnabled(!javaScriptDisabled))
+        blockRequestsToExternalHosts(browserContext)
+        return browserContext
+    }
+
+    /**
      * Runs [test] in a new browser context with JavaScript disabled, for testing the no-JavaScript version of pages.
      * The context has its own cookies, so the user signs in again (via the mock One Login) on their first request.
      */
@@ -194,8 +207,7 @@ abstract class IntegrationTest {
         browser: Browser,
         test: (page: Page, navigator: Navigator) -> Unit,
     ) {
-        browser.newContext(Browser.NewContextOptions().setJavaScriptEnabled(false)).use { browserContext ->
-            blockRequestsToExternalHosts(browserContext)
+        createBrowserContext(browser, javaScriptDisabled = true).use { browserContext ->
             val (page, navigator) = createPageAndNavigator(browserContext)
             test(page, navigator)
         }

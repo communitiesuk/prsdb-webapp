@@ -1,25 +1,4 @@
-heading: 'Register your rental property: private beta'
 caption: Register as a landlord
-intro:
-  one: Landlords will soon need to use GOV.UK to register their rental properties. This will help local councils understand the rental properties in their area.
-  two: "You’ve been invited to test how registering properties will work. You can share feedback at any point. We’ll use your feedback to improve the service."
-  inset: "Only invited landlords with properties in England can test this service. You’ll also need a contact address in England or Wales."
-registeringAProperty:
-  heading: Registering a property
-  paragraph:
-    one: "We’ll ask for some basic details about yourself and the property."
-    two: "You’ll then get:"
-    three: "When the law changes, you’ll need to include both these numbers on any adverts for properties you’re letting."
-    four: Do not use the numbers from the test service on any real adverts.
-  bullet:
-    one: your Landlord Registration Number
-    two: a Property Registration Number for each property you register
-testTheService:
-  heading: Test the service
-  paragraph:
-    one: "You’ll need a GOV.UK One Login to test this service. You’ll be able to create a GOV.UK One Login if you do not already have one."
-    two: "You'll also need to prove your identity using your GOV.UK One Login. We'll guide you through this based on which device you're using and what photo ID you have."
-    three: Parts of the service may change during the private beta period.
 checkAnswers:
   pageTitle: Check your landlord registration answers
   summaryName: Your details
@@ -29,7 +8,6 @@ checkAnswers:
     dateOfBirth: Date of birth
     email: Email address
     telephoneNumber: Phone number
-    englandOrWalesResident: Resident in England or Wales
     homeAddress: Home address
     localCouncil: Local Council
     landlordType: Landlord type
@@ -37,11 +15,7 @@ orgCheckAnswers:
   heading: Check your answers
   pageTitle: Check your organisation registration answers
   yourDetails:
-    cardTitle: Your details
-    name: Name
-    dateOfBirth: Date of birth
-    email: Email
-    phoneNumber: Phone number
+    heading: Your details
   landlordDetails:
     heading: Landlord details
     landlordType: Landlord type
@@ -55,19 +29,11 @@ orgCheckAnswers:
     charityCommission: Charity commission
     charityNumber: Charity number
   governingBody:
-    heading: Members of the governing body
-    leadTrusteeCardTitle: Lead trustee
-    name: Name
-    dateOfBirth: Date of birth
-    email: Email
-    phoneNumber: Phone number
-    address: Address
-  mainContact:
-    heading: Main contact details
-    cardTitle: Main contact
-    name: Name
-    email: Email
-    phoneNumber: Phone number
+    heading: Members of the organisation’s governing body
+    subheading:
+      one: Lead trustee
+      two: Directors, trustees, partners and other members
+      three: Main contact
   submitButton: Confirm and submit
 confirmation:
   banner:
@@ -87,50 +53,48 @@ confirmation:
         three: update your organisation details
   whatYouNeedToDo:
     heading: What you need to do next
+    subheading: About landlord and rental property numbers
     paragraph:
       one: You now need to register your rental properties.
-      two: In the future you will need to include landlord and rental property numbers when advertising a property.
+      two: In the future, you will need to include landlord and rental property numbers when advertising a property. We’ll publish guidance before this happens.
     deactivation:
       individual: If you do not submit a property registration by {0,,scheduledDeactivationDate} your landlord account will be deactivated.
       organisation: If your organisation does not submit a property registration by {0,,scheduledDeactivationDate} your landlord account will be deactivated.
-  feedback:
-    body: 'Answer a few short questions about <strong>landlord registration</strong>.'
 privacyNotice:
   checkbox:
     error:
       missing: You must confirm you have read the privacy notice to continue
-  heading: Your data privacy
+  heading: How we use your data
   paragraph:
-    one:
-      beforeLink: Read the full
-      linkText: private beta privacy notice (opens in new tab)
+    one: When you register with the service, we’ll use and store your information in line with the landlord privacy notice.
+    two: Your local council may use the information you submit for enforcement. They may contact you about your registration.
+    three:
+      beforeLink: Read the
+      linkText: landlord privacy notice (opens in new tab)
       afterLink: .
-    two: Your account will be automatically deleted after this private beta.
-  providingDetails:
-    heading: Entering data during the private beta
-    paragraph:
-      one: Use your real name, date of birth and contact details.
-      two: Enter real property details if you can. This will help to test the service.
-      three: "You can enter dummy property details if you prefer, but it helps us if these are still realistic. You can ignore any warnings about providing false information \u2014 these do not apply during private beta."
-      four: Councils will see any information you submit, but it will never be used for enforcement.
   checkBox:
-    heading: Confirm you have read the privacy notice
-    label: I confirm I have read the privacy notice for this private beta
-  oneLoginInset: "When you continue, you\u2019ll be asked to prove your identity using your GOV.UK One Login."
+    heading: Confirm you have read the landlord privacy notice
+    label: I confirm I have read the landlord privacy notice
+  oneLoginInset: When you continue, you’ll be asked to prove your identity using your GOV.UK One Login.
 landlordType:
   fieldSetHeading: Are you registering as an individual or an organisation?
   partnership:
-    summary: Registering a partnership
-    paragraph:
-      one: All members of English business partnerships must register as individuals and follow the guidance for joint landlords.
-      two: Limited Liability Partnerships (LLPs) and Scottish partnerships must register as organisations.
+    summary: Help with registering a partnership
+    english:
+      heading: English business partnerships
+      paragraph:
+        one: All partners should register themselves as <strong>individuals</strong>.
+        two: When a partner registers a property, they must add the others as joint landlords.
+    llp:
+      heading: Limited Liability Partnerships (LLPs) and Scottish partnerships
+      paragraph: Register as an <strong>organisation</strong>.
   radios:
     individual:
-      label: An individual
-      hint: You rent out a property as an individual, sole trader or joint landlord
+      label: Individual
+      hint: Individuals, sole traders and joint landlords
     organisation:
-      label: An organisation
-      hint: You rent out a property as a company, charity or trust
+      label: Organisation
+      hint: Companies, charities and trusts
     error:
       missing: Select if you are registering as an individual or an organisation
 orgPhoneNumber:
@@ -205,7 +169,7 @@ orgGovBodyWhoToProvide:
     missing: Select who you are providing details for
 leadTrusteeName:
   fieldSetHeading: What is the lead trustee’s full name?
-  fieldSetHint: All trustees are equally legally responsible, but you must nominate one ‘lead’ trustee to be the main point of contact
+  fieldSetHint: All trustees have shared legal responsibility for registrations, but we need a ‘lead’ trustee to be a main contact
   error:
     missing: Enter the lead trustee’s full name
 orgGovBodyMemberDob:
@@ -215,7 +179,7 @@ orgGovBodyMemberDob:
     invalidAge: The minimum age is 16
 orgIsRegisteredCharity:
   fieldSetHeading: Is your organisation a registered charity?
-  fieldSetHint: This includes Charity of Commission of England and Wales, Charity Commission of Northern Ireland and Scottish Charity Regulator
+  fieldSetHint: This includes the Charity Commission of England and Wales, Charity Commission of Northern Ireland and Scottish Charity Regulator
   radios:
     error:
       missing: Select yes if your organisation is a registered charity

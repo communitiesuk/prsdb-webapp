@@ -36,6 +36,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.JointLandlordInvitation
 import uk.gov.communities.prsdb.webapp.database.repository.JointLandlordInvitationRepository
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationNotifyExistingEmail
@@ -103,6 +104,22 @@ class JointLandlordInvitationServiceTests {
             val result = invitationService.getInUseEmailsForProperty(propertyOwnership)
 
             assertEquals(listOf("one@example.com", "two@example.com"), result.sorted())
+        }
+
+        @Test
+        fun `getInUseEmailsForProperty ignores individual landlords without an email address`() {
+            val propertyOwnership =
+                MockLandlordData.createPropertyOwnership(
+                    landlords =
+                        mutableSetOf(
+                            MockLandlordData.createIndividualLandlord(email = "one@example.com"),
+                            MockLandlordData.createIndividualLandlord(email = null),
+                        ),
+                )
+
+            val result = invitationService.getInUseEmailsForProperty(propertyOwnership)
+
+            assertEquals(listOf("one@example.com"), result)
         }
 
         @Test
@@ -310,7 +327,7 @@ class JointLandlordInvitationServiceTests {
         }
 
         @Test
-        fun `sendInvitationEmails includes correct sender name and property address in email`() {
+        fun `sendInvitationEmails includes correct sender name, property address and single line address in email`() {
             val jointLandlordEmails = listOf("landlord1@example.com")
             val landlord = MockLandlordData.createIndividualLandlord(name = "John Smith")
             val address = MockLandlordData.createAddress(singleLineAddress = "123 Test Street, London, SW1A 1AA")
@@ -332,6 +349,7 @@ class JointLandlordInvitationServiceTests {
 
             assertEquals("John Smith", emailModelCaptor.firstValue.senderName)
             assertEquals("123 Test Street\nLondon\nSW1A 1AA\nEngland", emailModelCaptor.firstValue.propertyAddress)
+            assertEquals("123 Test Street, London, SW1A 1AA", emailModelCaptor.firstValue.singleLineAddress)
             assertEquals(mockUri, emailModelCaptor.firstValue.invitationUri)
         }
 
@@ -807,6 +825,7 @@ class JointLandlordInvitationServiceTests {
                 JointLandlordInvitationEmail(
                     senderName = "John Smith",
                     propertyAddress = "123 Test Street\nLondon\nSW1A 1AA\nEngland",
+                    singleLineAddress = "123 Test Street, London, SW1A 1AA",
                     invitationUri = invitationUri,
                 ),
             )
@@ -846,6 +865,7 @@ class JointLandlordInvitationServiceTests {
                     propertyAddress = "123 Test Street\nLondon\nSW1A 1AA\nEngland",
                     jointLandlordEmails = invitedEmails,
                     propertyRecordUrl = propertyDetailsUri.toString(),
+                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                 ),
             )
             verify(mockNotifyExistingEmailSender).sendEmailToLandlord(
@@ -855,6 +875,7 @@ class JointLandlordInvitationServiceTests {
                     propertyAddress = "123 Test Street\nLondon\nSW1A 1AA\nEngland",
                     jointLandlordEmails = invitedEmails,
                     propertyRecordUrl = propertyDetailsUri.toString(),
+                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
                 ),
             )
             verify(mockNotifyExistingEmailSender, times(1)).sendEmailToLandlord(any(), any())
@@ -1071,7 +1092,7 @@ class JointLandlordInvitationServiceTests {
 
             whenever(mockJointLandlordInvitationRepository.findById(1L))
                 .thenReturn(Optional.of(invitation))
-            whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnership.id))
+            whenever(mockPropertyOwnershipService.isCurrentUserLandlord(propertyOwnership.id))
                 .thenReturn(true)
 
             invitationService.hideExpiredInvitation(1L)
@@ -1094,7 +1115,7 @@ class JointLandlordInvitationServiceTests {
         }
 
         @Test
-        fun `hideExpiredInvitation throws FORBIDDEN when user does not own the property`() {
+        fun `hideExpiredInvitation throws FORBIDDEN when the user is not a landlord of the property`() {
             val propertyOwnership = MockLandlordData.createPropertyOwnership()
             val invitation =
                 MockJointLandlordData.createJointLandlordInvitation(
@@ -1105,7 +1126,7 @@ class JointLandlordInvitationServiceTests {
 
             whenever(mockJointLandlordInvitationRepository.findById(1L))
                 .thenReturn(Optional.of(invitation))
-            whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnership.id))
+            whenever(mockPropertyOwnershipService.isCurrentUserLandlord(propertyOwnership.id))
                 .thenReturn(false)
 
             val exception =
@@ -1128,7 +1149,7 @@ class JointLandlordInvitationServiceTests {
 
             whenever(mockJointLandlordInvitationRepository.findById(1L))
                 .thenReturn(Optional.of(invitation))
-            whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnership.id))
+            whenever(mockPropertyOwnershipService.isCurrentUserLandlord(propertyOwnership.id))
                 .thenReturn(true)
 
             val exception =
@@ -1314,11 +1335,11 @@ class JointLandlordInvitationServiceTests {
     @Nested
     inner class GetPendingInvitationIfAuthorizedLandlord {
         @Test
-        fun `getPendingInvitationIfAuthorizedLandlord returns invitation when landlord is authorized`() {
+        fun `getPendingInvitationIfAuthorizedLandlord returns invitation when the user is a landlord of the property`() {
             val propertyOwnership = MockLandlordData.createPropertyOwnership()
             val invitation = MockJointLandlordData.createJointLandlordInvitation(propertyOwnership = propertyOwnership)
             whenever(mockJointLandlordInvitationRepository.findById(invitation.id)).thenReturn(Optional.of(invitation))
-            whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnership.id)).thenReturn(
+            whenever(mockPropertyOwnershipService.isCurrentUserLandlord(propertyOwnership.id)).thenReturn(
                 true,
             )
 
@@ -1347,11 +1368,11 @@ class JointLandlordInvitationServiceTests {
         }
 
         @Test
-        fun `getPendingInvitationIfAuthorizedLandlord throws 403 when landlord is not authorized`() {
+        fun `getPendingInvitationIfAuthorizedLandlord throws 403 when the user is not a landlord of the property`() {
             val propertyOwnership = MockLandlordData.createPropertyOwnership()
             val invitation = MockJointLandlordData.createJointLandlordInvitation(propertyOwnership = propertyOwnership)
             whenever(mockJointLandlordInvitationRepository.findById(invitation.id)).thenReturn(Optional.of(invitation))
-            whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnership.id)).thenReturn(
+            whenever(mockPropertyOwnershipService.isCurrentUserLandlord(propertyOwnership.id)).thenReturn(
                 false,
             )
 

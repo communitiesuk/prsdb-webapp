@@ -1,20 +1,35 @@
-Hello ((recipient name)),
+Dear ((recipient name))
 
-You have updated a property record.
+You have given a letting agent or property manager access to a property’s registration.
 
-# Property
+# Rental property
 
 ((property address))
 
-# What was updated
+Rental property number: ((prn))
 
-Allowed a letting agent or property manager to provide details
-
-## Letting agent or property manager
+# Property manager or letting agent
 
 ((letting agent email))
 
-[View property record](((property record url)))
+# What they can do
+
+This letting agent or property manager can now provide details about:
+
+* if your property needs a license
+* compliance certificates
+* the current tenancy
+
+They can also keep these details updated for you.
+
+## You remain responsible for this registration
+
+You should always check that your registration is correct. We’ll email you whenever your letting agent or property manager makes an update.
+
+You can remove this letting agent or property manager at any time.
+
+[Go to property](((property record url)))
 
 ---
-This is an automated email – do not reply.
+
+((footer))

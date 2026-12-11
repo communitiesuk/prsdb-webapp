@@ -3,25 +3,20 @@ package uk.gov.communities.prsdb.webapp.services
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
+import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordPropertyUpdateNotificationEmail
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordPropertyUpdateWithLettingAgentRemovedNotification
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LettingAgentPropertyUpdateNotificationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateWithLettingAgentRemovedConfirmation
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdater
 
 @PrsdbWebService
 class PropertyUpdateEmailService(
     private val propertyOwnershipService: PropertyOwnershipService,
     private val userToLandlordService: UserToLandlordService,
     private val absoluteUrlProvider: AbsoluteUrlProvider,
-    private val confirmationEmailService: EmailNotificationService<PropertyUpdateConfirmation>,
-    private val notificationEmailService: EmailNotificationService<JointLandlordPropertyUpdateNotificationEmail>,
+    private val updateEmailService: EmailNotificationService<PropertyUpdateConfirmation>,
     private val lettingAgentRemovedEmailService: EmailNotificationService<PropertyUpdateWithLettingAgentRemovedConfirmation>,
-    private val jointLandlordLettingAgentRemovedEmailService: EmailNotificationService<
-        JointLandlordPropertyUpdateWithLettingAgentRemovedNotification,
-        >,
-    private val lettingAgentUpdateEmailService: EmailNotificationService<LettingAgentPropertyUpdateNotificationEmail>,
     private val currentUserService: CurrentUserService,
 ) {
     fun sendUpdateEmails(
@@ -40,34 +35,38 @@ class PropertyUpdateEmailService(
             )
         }
         val propertyOwnership = propertyOwnershipService.getPropertyOwnership(propertyId)
-        val registrationNumber =
-            RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
+        val currentUser = currentUserService.getRegisteredUserDetails()
 
-        confirmationEmailService.sendEmail(
-            currentUserService.getCurrentEmail(),
-            PropertyUpdateConfirmation(
-                singleLineAddress = propertyOwnership.address.singleLineAddress,
-                registrationNumber = registrationNumber,
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        updateEmailService.sendEmail(
+            currentUser.email.orAdsUserSentinel(),
+            buildUpdateEmail(
+                propertyOwnership = propertyOwnership,
                 updatedBullets = updatedBullets,
-                dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri(),
+                recipientName = currentUser.name,
+                updater = PropertyUpdater.YOU,
             ),
         )
-        // TODO: PDJB-1274: Update emails to account for other users in the org
+        // TODO PDJB-1274: When an organisation member makes the update, also email the organisation's other admins,
+        //  addressing each by their full name and with the updater's name as who made the update
+        // TODO PDJB-1274: When an organisation member makes the update, also email the organisation's editors,
+        //  addressing each by their full name and with the updater's name as who made the update
+        // TODO PDJB-2415: When an organisation member makes the update, also email the organisation's contact email address
 
+        // TODO PDJB-1274: For organisational joint landlords, address each admin by their full name instead of the organisation name
+        // TODO PDJB-1274: For organisational joint landlords, also email the organisation's editors, addressing each by their full name
+        // TODO PDJB-2415: For organisational joint landlords, also email the organisation's contact email address
         val otherLandlords = propertyOwnership.landlords.filter { it.id != actingLandlord.id }
-        if (otherLandlords.isNotEmpty()) {
-            val propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString()
-            otherLandlords.forEach { landlord ->
-                notificationEmailService.sendEmailToLandlord(
-                    landlord,
-                    JointLandlordPropertyUpdateNotificationEmail(
-                        recipientName = landlord.name,
-                        propertyAddress = propertyOwnership.address.toMultiLineAddress(),
-                        updatedBullets = updatedBullets,
-                        propertyRecordUrl = propertyRecordUrl,
-                    ),
-                )
-            }
+        otherLandlords.forEach { landlord ->
+            updateEmailService.sendEmailToLandlord(
+                landlord,
+                buildUpdateEmail(
+                    propertyOwnership = propertyOwnership,
+                    updatedBullets = updatedBullets,
+                    recipientName = landlord.name,
+                    updater = PropertyUpdater.JOINT_LANDLORD,
+                ),
+            )
         }
     }
 
@@ -76,18 +75,18 @@ class PropertyUpdateEmailService(
         updatedBullets: List<String>,
     ) {
         val propertyOwnership = propertyOwnershipService.getPropertyOwnership(propertyId)
-        val registrationNumber =
-            RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
-        val propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString()
+        // TODO PDJB-2422: Also send the letting agent a copy of the update they made
+        // TODO PDJB-1274: For organisational landlords, address each admin by their full name instead of the organisation name
+        // TODO PDJB-1274: For organisational landlords, also email the organisation's editors, addressing each by their full name
+        // TODO PDJB-2415: For organisational landlords, also email the organisation's contact email address
         propertyOwnership.landlords.forEach { landlord ->
-            lettingAgentUpdateEmailService.sendEmailToLandlord(
+            updateEmailService.sendEmailToLandlord(
                 landlord,
-                LettingAgentPropertyUpdateNotificationEmail(
-                    recipientName = landlord.name,
-                    propertyAddress = propertyOwnership.address.toMultiLineAddress(),
-                    registrationNumber = registrationNumber,
+                buildUpdateEmail(
+                    propertyOwnership = propertyOwnership,
                     updatedBullets = updatedBullets,
-                    propertyRecordUrl = propertyRecordUrl,
+                    recipientName = landlord.name,
+                    updater = PropertyUpdater.LETTING_AGENT,
                 ),
             )
         }
@@ -118,32 +117,76 @@ class PropertyUpdateEmailService(
         val propertyOwnership = propertyOwnershipService.getPropertyOwnership(propertyId)
         val actingLandlord = userToLandlordService.getCurrentLandlordForUser()
         val currentUser = currentUserService.getRegisteredUserDetails()
-        val propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString()
+        val updatedBullets = listOf(updatedMessage)
 
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
         lettingAgentRemovedEmailService.sendEmail(
-            currentUser.email,
-            PropertyUpdateWithLettingAgentRemovedConfirmation(
-                name = currentUser.name,
-                propertyAddress = propertyOwnership.address.toMultiLineAddress(),
-                updatedMessage = updatedMessage,
+            currentUser.email.orAdsUserSentinel(),
+            buildLettingAgentRemovedEmail(
+                propertyOwnership = propertyOwnership,
+                updatedBullets = updatedBullets,
                 lettingAgentEmail = lettingAgentEmail,
-                propertyRecordUrl = propertyRecordUrl,
+                recipientName = currentUser.name,
+                updater = PropertyUpdater.YOU,
             ),
         )
-        // TODO: PDJB-1274: Update emails to account for other users in the org
+        // TODO PDJB-1274: When an organisation member makes the update, also email the organisation's other admins,
+        //  addressing each by their full name and with the updater's name as who made the update
+        // TODO PDJB-1274: When an organisation member makes the update, also email the organisation's editors,
+        //  addressing each by their full name and with the updater's name as who made the update
+        // TODO PDJB-2415: When an organisation member makes the update, also email the organisation's contact email address
 
+        // TODO PDJB-1274: For organisational joint landlords, address each admin by their full name instead of the organisation name
+        // TODO PDJB-1274: For organisational joint landlords, also email the organisation's editors, addressing each by their full name
+        // TODO PDJB-2415: For organisational joint landlords, also email the organisation's contact email address
         val otherLandlords = propertyOwnership.landlords.filter { it.id != actingLandlord.id }
         otherLandlords.forEach { landlord ->
-            jointLandlordLettingAgentRemovedEmailService.sendEmailToLandlord(
+            lettingAgentRemovedEmailService.sendEmailToLandlord(
                 landlord,
-                JointLandlordPropertyUpdateWithLettingAgentRemovedNotification(
-                    recipientName = landlord.name,
-                    propertyAddress = propertyOwnership.address.toMultiLineAddress(),
-                    updatedMessage = updatedMessage,
+                buildLettingAgentRemovedEmail(
+                    propertyOwnership = propertyOwnership,
+                    updatedBullets = updatedBullets,
                     lettingAgentEmail = lettingAgentEmail,
-                    propertyRecordUrl = propertyRecordUrl,
+                    recipientName = landlord.name,
+                    updater = PropertyUpdater.JOINT_LANDLORD,
                 ),
             )
         }
     }
+
+    private fun buildUpdateEmail(
+        propertyOwnership: PropertyOwnership,
+        updatedBullets: List<String>,
+        recipientName: String,
+        updater: PropertyUpdater,
+    ) = PropertyUpdateConfirmation(
+        recipientName = recipientName,
+        singleLineAddress = propertyOwnership.address.singleLineAddress,
+        propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+        prn = propertyOwnership.prn(),
+        updater = updater,
+        updatedBullets = updatedBullets,
+        propertyRecordUrl = propertyOwnership.propertyRecordUrl(),
+    )
+
+    private fun buildLettingAgentRemovedEmail(
+        propertyOwnership: PropertyOwnership,
+        updatedBullets: List<String>,
+        lettingAgentEmail: String,
+        recipientName: String,
+        updater: PropertyUpdater,
+    ) = PropertyUpdateWithLettingAgentRemovedConfirmation(
+        recipientName = recipientName,
+        singleLineAddress = propertyOwnership.address.singleLineAddress,
+        propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+        prn = propertyOwnership.prn(),
+        updater = updater,
+        updatedBullets = updatedBullets,
+        lettingAgentEmail = lettingAgentEmail,
+        propertyRecordUrl = propertyOwnership.propertyRecordUrl(),
+    )
+
+    private fun PropertyOwnership.prn() = RegistrationNumberDataModel.fromRegistrationNumber(registrationNumber).toString()
+
+    private fun PropertyOwnership.propertyRecordUrl() = absoluteUrlProvider.buildPropertyDetailsUri(id).toString()
 }

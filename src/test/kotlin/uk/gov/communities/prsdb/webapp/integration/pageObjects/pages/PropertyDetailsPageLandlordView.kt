@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.integration.pageObjects.pages
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.ActingAsLandlordBanner
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Button
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Link
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.NotificationBanner
@@ -46,6 +47,8 @@ class PropertyDetailsPageLandlordView(
 
     val notificationBanner = NotificationBannerPropertyDetailsLandlordView(page)
 
+    val actingAsLandlordBanner = ActingAsLandlordBanner(page)
+
     val freeholderSection: Locator
         get() = page.locator("#freeholder-section")
 
@@ -79,6 +82,12 @@ class PropertyDetailsPageLandlordView(
     val cancelInvitationLink = Link.byText(page, "Cancel invitation")
 
     val resendInvitationLink = Link.byText(page, "Send a new email invitation")
+
+    fun resendPendingInvitationLink(email: String): Link {
+        val invitation =
+            pendingInvitationsDetails.locator(".govuk-details__text > div").filter(Locator.FilterOptions().setHasText(email))
+        return Link.byText(invitation, "Send a new email invitation")
+    }
 
     val expiredInvitationsDetails: Locator
         get() = page.locator("details", Page.LocatorOptions().setHasText("Expired invitations"))

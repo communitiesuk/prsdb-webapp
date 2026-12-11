@@ -16,6 +16,7 @@ class FullNameStepConfig :
     override fun getStepSpecificContent(state: AcceptOrganisationalLandlordUserInvitationJourneyState): Map<String, Any?> =
         mapOf(
             "fieldSetHeading" to "forms.name.fieldSetHeading",
+            "useNameAutocomplete" to true,
             "submitButtonText" to "forms.buttons.saveAndContinue",
         )
 

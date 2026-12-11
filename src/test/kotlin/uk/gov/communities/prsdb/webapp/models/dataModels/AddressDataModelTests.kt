@@ -165,4 +165,46 @@ class AddressDataModelTests {
 
         assertEquals("1 Example Road\nTownville\nEG1 2AB", addressDataModel.toMultiLineAddress())
     }
+
+    @Test
+    fun `toLetterAddressLines ends with the postcode and omits the country for a UK address`() {
+        // Arrange
+        val addressDataModel =
+            AddressDataModel(
+                singleLineAddress = "1 Castle Street, Cardiff, CF10 1AA",
+                buildingNumber = "1",
+                streetName = "Castle Street",
+                townName = "Cardiff",
+                postcode = "CF10 1AA",
+                country = "Wales",
+                isInternational = false,
+            )
+
+        // Act
+        val letterAddressLines = addressDataModel.toLetterAddressLines()
+
+        // Assert
+        assertEquals(listOf("1 Castle Street", "Cardiff", "CF10 1AA"), letterAddressLines)
+    }
+
+    @Test
+    fun `toLetterAddressLines ends with the postcode then the country for an international address`() {
+        // Arrange
+        val addressDataModel =
+            AddressDataModel(
+                singleLineAddress = "1 Rue Example, Paris, 75001",
+                buildingNumber = "1",
+                streetName = "Rue Example",
+                townName = "Paris",
+                postcode = "75001",
+                country = "France",
+                isInternational = true,
+            )
+
+        // Act
+        val letterAddressLines = addressDataModel.toLetterAddressLines()
+
+        // Assert
+        assertEquals(listOf("1 Rue Example", "Paris", "75001", "France"), letterAddressLines)
+    }
 }

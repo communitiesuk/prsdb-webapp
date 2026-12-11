@@ -15,6 +15,7 @@ class EmailAddressPage(
     val heading = Heading(page.locator("h1"))
     val backLink = BackLink.default(page)
     val form = PostForm(page)
+    val hint = page.locator(".govuk-hint")
     val emailInput = TextInput.emailByFieldName(page.locator("html"), "emailAddress")
 
     fun submitEmail(email: String) {

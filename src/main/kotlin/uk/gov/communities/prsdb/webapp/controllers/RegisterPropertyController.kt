@@ -23,15 +23,16 @@ import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.CONTEXT_ID_URL_PARAMETER
-import uk.gov.communities.prsdb.webapp.constants.INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL
+import uk.gov.communities.prsdb.webapp.constants.JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.ORG_PROPERTY_REGISTRATION_SURVEY_URL
 import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.REGISTER_PROPERTY_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.RESUME_PAGE_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.TASK_LIST_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
+import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController.Companion.ACTING_AS_LANDLORD_PROPERTY_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController.Companion.PROPERTY_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyCompliance
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
@@ -39,16 +40,14 @@ import uk.gov.communities.prsdb.webapp.helpers.CertificateFilenameHelper
 import uk.gov.communities.prsdb.webapp.helpers.CertificateUploadHelper
 import uk.gov.communities.prsdb.webapp.helpers.CompleteByDateHelper
 import uk.gov.communities.prsdb.webapp.journeys.FormData
-import uk.gov.communities.prsdb.webapp.journeys.JourneyIdProvider
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStepDispatcher
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.PropertyRegistrationJourneyFactory
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
-import uk.gov.communities.prsdb.webapp.models.viewModels.ProvideMissingDetailsViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PaymentSummaryViewModel
-import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService.Companion.FILE_UPLOAD_COOKIE_NAME
+import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationService
 import uk.gov.communities.prsdb.webapp.services.PaymentService
 import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
@@ -60,7 +59,7 @@ import java.util.Locale
 
 @AllowIfLandlord
 @PrsdbController
-@RequestMapping(PROPERTY_REGISTRATION_ROUTE)
+@RequestMapping(PROPERTY_REGISTRATION_ROUTE, ACTING_AS_LANDLORD_PROPERTY_REGISTRATION_ROUTE)
 class RegisterPropertyController(
     private val propertyRegistrationJourneyFactory: PropertyRegistrationJourneyFactory,
     private val propertyOwnershipService: PropertyOwnershipService,
@@ -70,6 +69,7 @@ class RegisterPropertyController(
     private val userToLandlordService: UserToLandlordService,
     private val featureFlagManager: FeatureFlagManager,
     private val paymentService: PaymentService,
+    private val jointLandlordInvitationService: JointLandlordInvitationService,
 ) {
     @GetMapping
     fun index(): String = "redirect:$PROPERTY_REGISTRATION_ROUTE/$TASK_LIST_PATH_SEGMENT"
@@ -129,15 +129,17 @@ class RegisterPropertyController(
         val delegatedToLettingAgent = propertyOwnershipService.hasLettingAgent(propertyOwnership.id)
         model.addAttribute("delegatedToLettingAgent", delegatedToLettingAgent)
 
-        val provideMissingDetailsViewModel =
-            ProvideMissingDetailsViewModel.from(
-                isOccupied = isOccupied,
-                propertyOwnership = propertyOwnership,
-                propertyCompliance = propertyCompliance,
-                provideMissingDetails = provideMissingDetails,
-                delegatedToLettingAgent = delegatedToLettingAgent,
-            )
-        model.addAttribute("provideMissingDetailsViewModel", provideMissingDetailsViewModel)
+        val hasPendingJointLandlords = jointLandlordInvitationService.getPendingInvitations(propertyOwnership).isNotEmpty()
+        model.addAttribute("hasPendingJointLandlords", hasPendingJointLandlords)
+
+        val hasProvideMissingDetailsStep = provideMissingDetails && !delegatedToLettingAgent
+        val hasEarlierStep = hasProvideMissingDetailsStep || delegatedToLettingAgent
+        model.addAttribute("hasProvideMissingDetailsStep", hasProvideMissingDetailsStep)
+        model.addAttribute("provideMissingDetailsStepNumber", 1)
+        model.addAttribute("lettingAgentStepNumber", 1)
+        model.addAttribute("jointLandlordsStepNumber", if (hasEarlierStep) 2 else 1)
+        model.addAttribute("hasStepsLeft", hasEarlierStep || hasPendingJointLandlords)
+        model.addAttribute("jointLandlordInvitationLifetimeInDays", JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS)
         model.addAttribute("actionRequiredForCompliance", actionRequiredForCompliance)
 
         if (delegatedToLettingAgent || actionRequiredForCompliance || provideMissingDetails) {
@@ -157,14 +159,9 @@ class RegisterPropertyController(
             )
         }
         val isOrganisationLandlord = landlord.landlordType == LandlordType.ORGANISATION
-        val surveyUrl =
-            if (isOrganisationLandlord) {
-                ORG_PROPERTY_REGISTRATION_SURVEY_URL
-            } else {
-                INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL
-            }
-        model.addAttribute("propertyRegistrationSurveyUrl", surveyUrl)
         model.addAttribute("landlordDashboardUrl", LANDLORD_DASHBOARD_URL)
+        model.addAttribute("registerPropertyUrl", PROPERTY_REGISTRATION_ROUTE)
+        model.addAttribute("propertyDetailsUrl", PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
 
         // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
         val showLandlordReactivated =
@@ -213,17 +210,11 @@ class RegisterPropertyController(
         @PathVariable stepPath: String,
         @RequestParam formData: FormData,
         principal: Principal,
-    ): ModelAndView {
-        val annotatedFormData = CertificateUploadHelper.annotateFormDataForMetadataOnlyFileUpload(formData)
-
-        return dispatchJourneyStep(stepPath, principal) { postStepModelAndView(annotatedFormData) }
-    }
+    ): ModelAndView = dispatchJourneyStep(stepPath, principal) { postStepModelAndView(formData) }
 
     @PostMapping("/{*stepPath}", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun postFileUploadJourneyData(
         @PathVariable stepPath: String,
-        @RequestParam(JourneyIdProvider.PARAMETER_NAME) journeyId: String,
-        @RequestParam(CollectionKeyParameterService.PARAMETER_NAME) memberId: String?,
         @RequestAttribute(MultipartFormDataFilter.ITERATOR_ATTRIBUTE) fileInputIterator: FileItemInputIterator,
         @CookieValue(name = FILE_UPLOAD_COOKIE_NAME) token: String,
         principal: Principal,
@@ -232,7 +223,7 @@ class RegisterPropertyController(
         val stepName = stepPath.trimStart('/')
         val formData =
             certificateUploadHelper.uploadFileAndReturnFormModel(
-                CertificateFilenameHelper.getCertFilename(journeyId, stepName, memberId),
+                CertificateFilenameHelper.getCertFilename(stepName),
                 fileInputIterator,
                 token,
                 request,
@@ -255,6 +246,7 @@ class RegisterPropertyController(
 
     companion object {
         const val PROPERTY_REGISTRATION_ROUTE = "/$LANDLORD_PATH_SEGMENT/$REGISTER_PROPERTY_JOURNEY_URL"
+        const val ACTING_AS_LANDLORD_PROPERTY_REGISTRATION_ROUTE = "/$SYSTEM_OPERATOR_PATH_SEGMENT$PROPERTY_REGISTRATION_ROUTE"
         const val RESUME_PROPERTY_REGISTRATION_JOURNEY_ROUTE =
             "$PROPERTY_REGISTRATION_ROUTE/$RESUME_PAGE_PATH_SEGMENT" +
                 "?$CONTEXT_ID_URL_PARAMETER={contextId}"

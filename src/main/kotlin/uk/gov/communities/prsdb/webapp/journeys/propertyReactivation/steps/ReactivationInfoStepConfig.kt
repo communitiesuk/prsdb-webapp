@@ -15,11 +15,14 @@ class ReactivationInfoStepConfig(
 ) : AbstractRequestableStepConfig<ReactivationInfoMode, NoInputFormModel, PropertyReactivationJourneyState>() {
     override val formModelClass = NoInputFormModel::class
 
+    override val changesAnswers = false
+
     override fun getStepSpecificContent(state: PropertyReactivationJourneyState): Map<String, Any?> {
         val address = propertyOwnershipService.getInactivePropertyOwnershipForCurrentLandlord(state.propertyOwnershipId).address
         return mapOf(
             "addressLines" to address.toMultiLineAddress().split("\n"),
-            // With no details to provide, this page's button completes the reactivation (unless the address is taken)
+            // With no details to provide, this page's button submits the reactivation, or continues to payment when a fee is
+            // due (unless the address is taken)
             "isTransaction" to (state.requiredTaskTypes.isEmpty() && !isAddressOwned(address.uprn)),
         )
     }

@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbControlle
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.DELEGATE_TO_LETTING_AGENT_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.DelegateToLettingAgentController.Companion.DELEGATE_TO_LETTING_AGENT_ROUTE
 import uk.gov.communities.prsdb.webapp.exceptions.PropertyOwnershipMismatchException
 import uk.gov.communities.prsdb.webapp.journeys.FormData
@@ -27,7 +28,7 @@ import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 
 @AllowIfLandlord
 @PrsdbController
-@RequestMapping(DELEGATE_TO_LETTING_AGENT_ROUTE)
+@RequestMapping(DELEGATE_TO_LETTING_AGENT_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$DELEGATE_TO_LETTING_AGENT_ROUTE")
 class DelegateToLettingAgentController(
     private val delegateToLettingAgentJourneyFactory: DelegateToLettingAgentJourneyFactory,
     private val propertyOwnershipService: PropertyOwnershipService,
@@ -38,7 +39,7 @@ class DelegateToLettingAgentController(
         @PathVariable stepPath: String,
         @PathVariable("propertyOwnershipId") propertyOwnershipId: Long,
     ): ModelAndView {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
         return dispatchJourneyStep(stepPath, propertyOwnershipId) { getStepModelAndView() }
     }
 
@@ -48,7 +49,7 @@ class DelegateToLettingAgentController(
         @PathVariable("propertyOwnershipId") propertyOwnershipId: Long,
         @RequestParam formData: FormData,
     ): ModelAndView {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
         return dispatchJourneyStep(stepPath, propertyOwnershipId) { postStepModelAndView(formData) }
     }
 
@@ -70,7 +71,7 @@ class DelegateToLettingAgentController(
         model: Model,
         @PathVariable("propertyOwnershipId") propertyOwnershipId: Long,
     ): String {
-        propertyOwnershipService.throwIfCurrentUserNotAuthorizedToEdit(propertyOwnershipId)
+        propertyOwnershipService.throwIfCurrentUserIsNotLandlord(propertyOwnershipId)
 
         val invitedEmailAddress =
             lettingAgentSessionService.getDelegatedPropertyOwnershipEmailsFromSession()[propertyOwnershipId]

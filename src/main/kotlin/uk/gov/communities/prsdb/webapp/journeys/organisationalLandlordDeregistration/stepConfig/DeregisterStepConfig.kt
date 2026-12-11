@@ -1,6 +1,7 @@
 package uk.gov.communities.prsdb.webapp.journeys.organisationalLandlordDeregistration.stepConfig
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.journeys.AbstractInternalStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
@@ -14,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.services.SecurityContextService
 import uk.gov.communities.prsdb.webapp.services.SwapToIndividualNudgeEmailService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 
+// TODO PDJB-2149: Remove this file when the ACTIVE_INACTIVE flag is removed
 @JourneyFrameworkComponent("organisationalLandlordDeregistrationDeregisterStepConfig")
 class DeregisterStepConfig(
     private val landlordDeregistrationService: LandlordDeregistrationService,
@@ -40,8 +42,9 @@ class DeregisterStepConfig(
         // Stored only once the deletion has succeeded, as this doubles as the "deregistered in this session" flag
         landlordDeregistrationService.addDeregisteredOrganisationNameToSession(organisationName)
 
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
         deregistrationEmailSender.sendEmail(
-            currentUser.email,
+            currentUser.email.orAdsUserSentinel(),
             OrganisationalLandlordDeregistrationConfirmationEmail(
                 registrantName = currentUser.name,
                 organisationName = organisationName,

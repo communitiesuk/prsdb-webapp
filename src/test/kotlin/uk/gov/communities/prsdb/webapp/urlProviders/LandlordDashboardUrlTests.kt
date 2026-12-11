@@ -15,7 +15,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.controllers.ControllerTest
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
@@ -25,14 +24,12 @@ import uk.gov.communities.prsdb.webapp.database.entity.PrsdbUser
 import uk.gov.communities.prsdb.webapp.helpers.CertificateUploadHelper
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.LandlordRegistrationJourneyFactory
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.PropertyRegistrationJourneyFactory
-import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordRegistrationConfirmationEmail
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyRegistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.services.AbsoluteUrlProvider
-import uk.gov.communities.prsdb.webapp.services.CurrentUserService
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
+import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationService
 import uk.gov.communities.prsdb.webapp.services.LandlordRegistrationService
 import uk.gov.communities.prsdb.webapp.services.LandlordService
 import uk.gov.communities.prsdb.webapp.services.OneLoginIdentityService
@@ -40,14 +37,11 @@ import uk.gov.communities.prsdb.webapp.services.PaymentService
 import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.PropertyRegistrationConfirmationService
-import uk.gov.communities.prsdb.webapp.services.PropertyRegistrationService
 import uk.gov.communities.prsdb.webapp.services.PrsdbUserService
 import uk.gov.communities.prsdb.webapp.services.UploadService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 import uk.gov.communities.prsdb.webapp.services.UsersIncompletePropertyService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createIndividualLandlord
-import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPropertyOwnership
-import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyRegistrationData
 import java.time.LocalDate
 import kotlin.test.Test
 
@@ -111,6 +105,9 @@ class LandlordDashboardUrlTests(
     @MockitoBean
     private lateinit var mockPaymentService: PaymentService
 
+    @MockitoBean
+    private lateinit var mockJointLandlordInvitationService: JointLandlordInvitationService
+
     @Autowired
     private lateinit var absoluteUrlProvider: AbsoluteUrlProvider
 
@@ -131,6 +128,7 @@ class LandlordDashboardUrlTests(
                 absoluteUrlProvider,
                 mock(),
                 featureFlagManager,
+                mock(),
             )
 
         whenever(prsdbUserService.findOrCreatePrsdbUser(any()))
@@ -161,106 +159,6 @@ class LandlordDashboardUrlTests(
         // Assert
         mvc
             .get(confirmationCaptor.firstValue.prsdURL)
-            .andExpect { status { is3xxRedirection() } }
-            .andExpect { redirectedUrl(LANDLORD_DASHBOARD_URL) }
-    }
-
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `The sign in url generated when a property is registered is routed to the landlord dashboard`() {
-        // Arrange
-        val landlord = createIndividualLandlord()
-        val propertyOwnership = createPropertyOwnership(landlords = mutableSetOf(landlord))
-        val mockUserToLandlordService = mock<UserToLandlordService>()
-        val mockCurrentUserService = mock<CurrentUserService>()
-        val propertyRegistrationService =
-            PropertyRegistrationService(
-                addressService = mock(),
-                licenseService = mock(),
-                propertyOwnershipService = mockPropertyOwnershipService,
-                propertyManagerService = mock(),
-                userToLandlordService = mockUserToLandlordService,
-                absoluteUrlProvider = absoluteUrlProvider,
-                confirmationEmailSender = mockEmailNotificationService,
-                propertyOwnershipRepository = mock(),
-                confirmationService = mock(),
-                jointLandlordInvitationService = mock(),
-                associatedPartyNotificationService = mock(),
-                propertyComplianceService = mock(),
-                lettingAgentAccessService = mock(),
-                delegateToLettingAgentEmailService = mock(),
-                featureFlagManager = mock(),
-                currentUserService = mockCurrentUserService,
-                paymentRepository = mock(),
-                activationService = mock(),
-            )
-
-        whenever(mockCurrentUserService.getCurrentEmail()).thenReturn(landlord.email)
-        whenever(mockUserToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-        whenever(
-            mockPropertyOwnershipService.createPropertyOwnership(
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                anyOrNull(),
-                correspondenceEmail = anyOrNull(),
-                correspondenceAddressModel = anyOrNull(),
-                renewalDate = any(),
-                paidForUntil = any(),
-                freeholders = anyOrNull(),
-                superiorLandlords = any(),
-                propertyManager = anyOrNull(),
-            ),
-        ).thenReturn(propertyOwnership)
-
-        val confirmationCaptor = argumentCaptor<PropertyRegistrationConfirmationEmail>()
-        Mockito
-            .doNothing()
-            .whenever(mockEmailNotificationService)
-            .sendEmail(any(), confirmationCaptor.capture())
-
-        // Act
-        propertyRegistrationService.registerProperty(
-            MockPropertyRegistrationData.createPropertyRegistrationDataModel(
-                addressModel = AddressDataModel.fromAddress(propertyOwnership.address),
-                propertyType = propertyOwnership.propertyBuildType,
-                customPropertyType = propertyOwnership.customPropertyType,
-                licenseType = propertyOwnership.license?.licenseType ?: LicensingType.NO_LICENSING,
-                licenceNumber = propertyOwnership.license?.licenseNumber ?: "",
-                ownershipType = propertyOwnership.ownershipType,
-                isOccupied = propertyOwnership.isOccupied,
-                numberOfHouseholds = propertyOwnership.currentNumHouseholds,
-                numberOfPeople = propertyOwnership.currentNumTenants,
-                numBedrooms = propertyOwnership.numBedrooms,
-                billsIncludedList = propertyOwnership.billsIncludedList,
-                customBillsIncluded = propertyOwnership.customBillsIncluded,
-                furnishedStatus = propertyOwnership.furnishedStatus,
-                rentFrequency = propertyOwnership.rentFrequency,
-                customRentFrequency = propertyOwnership.customRentFrequency,
-                rentAmount = propertyOwnership.rentAmount,
-            ),
-        )
-
-        // Assert
-        mvc
-            .get(confirmationCaptor.firstValue.prsdUrl)
             .andExpect { status { is3xxRedirection() } }
             .andExpect { redirectedUrl(LANDLORD_DASHBOARD_URL) }
     }

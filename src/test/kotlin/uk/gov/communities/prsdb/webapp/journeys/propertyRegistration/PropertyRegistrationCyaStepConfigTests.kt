@@ -487,7 +487,7 @@ class PropertyRegistrationCyaStepConfigTests {
 
             val jointLandlordsRows = content["jointLandlordsRows"] as List<SummaryListRowViewModel>
             assertEquals(
-                listOf("forms.checkPropertyAnswers.jointLandlordsDetails.invitations"),
+                listOf("forms.checkPropertyAnswers.jointLandlordsDetails.invitedJointLandlords"),
                 jointLandlordsRows.map(SummaryListRowViewModel::fieldHeading),
             )
             assertEquals(listOf("joint.landlord@example.com"), jointLandlordsRows.single().fieldValue)

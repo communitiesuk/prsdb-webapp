@@ -14,6 +14,7 @@ data class ChangeOrgTeamMemberAccessLevelEmail(
     private val organisationNameKey = "organisation name"
     private val isAdminKey = "isAdmin"
     private val dashboardUrlKey = "dashboard url"
+    private val footerKey = "footer"
 
     override val template = EmailTemplate.CHANGE_ORG_TEAM_MEMBER_ACCESS_LEVEL
 
@@ -24,5 +25,6 @@ data class ChangeOrgTeamMemberAccessLevelEmail(
             organisationNameKey to organisationName,
             isAdminKey to isAdmin.toNotifyYesNo(),
             dashboardUrlKey to dashboardUrl.toASCIIString(),
+            footerKey to GET_HELP_EMAIL_FOOTER,
         )
 }

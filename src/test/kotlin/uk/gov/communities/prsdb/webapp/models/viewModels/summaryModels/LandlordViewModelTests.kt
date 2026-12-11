@@ -12,8 +12,10 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
 import uk.gov.communities.prsdb.webapp.constants.enums.RegistrationNumberType
+import uk.gov.communities.prsdb.webapp.controllers.UpdateLandlordAddressController
 import uk.gov.communities.prsdb.webapp.database.entity.Address
 import uk.gov.communities.prsdb.webapp.database.entity.RegistrationNumber
+import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AddressInUkStep
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
@@ -52,7 +54,6 @@ class LandlordViewModelTests {
                 "landlordDetails.personalDetails.landlordType",
                 "landlordDetails.personalDetails.name",
                 "landlordDetails.personalDetails.dateOfBirth",
-                "landlordDetails.personalDetails.oneLoginVerified",
                 "landlordDetails.personalDetails.emailAddress",
                 "landlordDetails.personalDetails.telephoneNumber",
                 "landlordDetails.personalDetails.homeAddress",
@@ -83,7 +84,6 @@ class LandlordViewModelTests {
                 "landlordDetails.personalDetails.landlordType",
                 "landlordDetails.personalDetails.name",
                 "landlordDetails.personalDetails.dateOfBirth",
-                "landlordDetails.personalDetails.oneLoginVerified",
                 "landlordDetails.personalDetails.emailAddress",
                 "landlordDetails.personalDetails.telephoneNumber",
                 "landlordDetails.personalDetails.country",
@@ -193,6 +193,18 @@ class LandlordViewModelTests {
     }
 
     @Test
+    fun `Landlord personal details shows email not provided when email is missing`() {
+        val testLandlord = MockLandlordData.createIndividualLandlord(email = null)
+
+        val emailRow =
+            LandlordViewModel(testLandlord).personalDetails.single {
+                it.fieldHeading == "landlordDetails.personalDetails.emailAddress"
+            }
+
+        assertEquals("commonText.notProvided", emailRow.fieldValue)
+    }
+
+    @Test
     fun `Landlord personal details shows the correct telephone number`() {
         // Arrange
         val landlordPhoneNumber = "a phone number"
@@ -224,6 +236,22 @@ class LandlordViewModelTests {
                 .single { it.fieldHeading == "landlordDetails.personalDetails.homeAddress" }
                 .fieldValue
         assertEquals(listOf("1 Test Street", "Testville", "TE1 1ST", "England"), addressLines)
+    }
+
+    @Test
+    fun `The home address change link goes to the address in UK step of the update address journey`() {
+        // Arrange
+        val testLandlord = MockLandlordData.createIndividualLandlord()
+
+        // Act
+        val viewModel = LandlordViewModel(testLandlord)
+
+        // Assert
+        val addressRow = viewModel.personalDetails.single { it.fieldHeading == "landlordDetails.personalDetails.homeAddress" }
+        assertEquals(
+            "${UpdateLandlordAddressController.UPDATE_ADDRESS_ROUTE}/${AddressInUkStep.ROUTE_SEGMENT}",
+            addressRow.actions.single().url,
+        )
     }
 
     @Test

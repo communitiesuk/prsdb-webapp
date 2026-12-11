@@ -1,42 +1,36 @@
 confirmation:
   banner:
-    heading: Property registered
-  prn:
-    label: 'Your <strong>rental property number</strong> is:'
-  keepNumber: We’ve sent you a confirmation email including this number.
+    heading: Rental property registered
+  prn: Rental property number
+  youHaveRegistered: 'You have registered:'
+  keepNumber: We’ve sent you a confirmation email which includes the rental property number.
   paymentSummary:
-    heading: Payment summary
-    payment: Payment
+    heading: Payment details
+    amount: Amount
     paymentDate: Payment date
     renewalDate: Renewal date
-  whatHappensNext:
-    heading: What happens next
+  stepsLeft:
+    heading: Steps left for this property
+    provideMissingDetails:
+      heading: "{0}. Provide any missing details"
+      paragraph:
+        beforeLink: Provide anything you marked as <strong>Provide this later</strong> before <strong>{0}</strong>. Add these details by going to the
+        link: property registration
+        afterLink: .
     lettingAgent:
-      subHeading: Your letting agent or property manager needs to provide the remaining required details
-      emailedParagraph: "We’ve now emailed your letting agent or property manager and asked them to provide:"
-      licensingDetails: licensing details
-      gasSafetyCertificate: gas safety certificate
-      electricalSafetyCertificate: electrical safety certificate
-      epc: energy performance certificate (EPC)
-      tenancyDetails: tenancy details
-      completeByParagraph: To keep the property registered, they must provide these details before {0}. We’ll notify you when they’ve provided this information.
-  provideMissingDetails:
-    heading: Providing missing details
-    paragraph:
-        one: 'You still need to provide the:'
-        two: To keep the property registered, provide these details before {0}.
-    licensingDetails: licensing details
-    gasSafetyCertificate: gas safety certificate
-    electricalSafetyCertificate: electrical safety certificate
-    epc: energy performance certificate (EPC)
-    tenancyDetails: tenancy details
+      heading: "{0}. Your letting agent or property manager must provide any missing details"
+      paragraph:
+        one: They must provide these details by <strong>{0}</strong>.
+        two: We’ve sent an email asking them to provide these details. We’ll send you an email when they provide any information.
+    jointLandlords:
+      heading: "{0}. Joint landlords must add themselves to this registration"
+      paragraph: They need to use the join link we’ve sent them within {0} days.
   goToDashboard: Go to dashboard
+  registerAnotherProperty: Register another property
   landlordAccount:
     heading: Your landlord account
     individual: Your landlord account is now active.
     organisation: Your organisation’s landlord account is now active.
-  feedback:
-    body: 'Answer a few short questions about <strong>property registration</strong>.'
 taskList:
   heading: Register a rental property
   subtitle: Your answers are saved as you go. You can return and finish this later.
@@ -77,7 +71,6 @@ deleteIncompleteProperties:
       two: 'If you want to register the property, you will need to add any details about the property again.'
     button:
       text: Return to incomplete properties
-submitRegistration: Submit registration
 confirmMissingCompliance:
   areYouSure:
     heading: Are you sure you want to submit this registration?
@@ -264,12 +257,17 @@ freeholders:
       error:
         missing: Select which contact information you can provide
   address:
+    inUk:
+      fieldSetHeading: Does {0} have a contact address in the UK?
+      radios:
+        error:
+          missing: Select if their contact address is in the UK
     lookup:
-      fieldSetHeading: What is {0}’s address?
+      fieldSetHeading: What is {0}’s contact address?
     select:
-      fieldSetHeading: Select {0}’s address
+      fieldSetHeading: Select {0}’s contact address
     manual:
-      fieldSetHeading: What is {0}’s address?
+      fieldSetHeading: What is {0}’s contact address?
   list:
     heading:
       joint: '{0,choice,1#You’ve added 1 joint freeholder|1<You’ve added {0} joint freeholders}'
@@ -332,12 +330,17 @@ superiorLandlords:
       invalidFormat: Enter an email address in the correct format, like name@example.com
       duplicate: You’ve already used this email address for another person in the ownership chain - enter a different email address
   address:
+    inUk:
+      fieldSetHeading: Does {0} have a contact address in the UK?
+      radios:
+        error:
+          missing: Select if their contact address is in the UK
     lookup:
-      fieldSetHeading: What is {0}’s address?
+      fieldSetHeading: What is {0}’s contact address?
     select:
-      fieldSetHeading: Select {0}’s address
+      fieldSetHeading: Select {0}’s contact address
     manual:
-      fieldSetHeading: What is {0}’s address?
+      fieldSetHeading: What is {0}’s contact address?
   list:
     heading: '{0,choice,1#You’ve added 1 person in the ownership chain|1<You’ve added {0} people in the ownership chain}'
     insetText: After you submit and pay, we’ll contact these people to say they’re listed on your registration. They will not be able to change any of the registration’s details.

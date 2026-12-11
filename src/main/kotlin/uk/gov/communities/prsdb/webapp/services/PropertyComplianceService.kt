@@ -25,6 +25,7 @@ import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepo
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import uk.gov.communities.prsdb.webapp.exceptions.UpdateConflictException
 import uk.gov.communities.prsdb.webapp.helpers.CertificateExpiryHelper
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.ComplianceStatusDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.ElectricalSafetyDetailsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.EpcDetailsDataModel
@@ -164,7 +165,7 @@ class PropertyComplianceService(
         eicrExpiryDate: LocalDate? = null,
         electricalCertType: CertificateType? = null,
         electricalSafetyCertProvideLater: Boolean? = null,
-        epcCertificateUrl: String? = null,
+        epcCertificateNumber: String? = null,
         epcExpiryDate: LocalDate? = null,
         epcEnergyRating: String? = null,
         tenancyStartedBeforeEpcExpiry: Boolean? = null,
@@ -200,7 +201,7 @@ class PropertyComplianceService(
                 )
                 populateEpcFields(
                     record = this,
-                    epcCertificateUrl = epcCertificateUrl,
+                    epcCertificateNumber = epcCertificateNumber,
                     epcExpiryDate = epcExpiryDate,
                     epcEnergyRating = epcEnergyRating,
                     tenancyStartedBeforeEpcExpiry = tenancyStartedBeforeEpcExpiry,
@@ -271,7 +272,7 @@ class PropertyComplianceService(
         epc: EpcDetailsDataModel,
     ) = populateEpcFields(
         record = record,
-        epcCertificateUrl = epc.certificateUrl,
+        epcCertificateNumber = epc.certificateNumber,
         epcExpiryDate = epc.expiryDate,
         epcEnergyRating = epc.energyRating,
         tenancyStartedBeforeEpcExpiry = epc.tenancyStartedBeforeExpiry,
@@ -360,7 +361,7 @@ class PropertyComplianceService(
 
     private fun populateEpcFields(
         record: PropertyCompliance,
-        epcCertificateUrl: String?,
+        epcCertificateNumber: String?,
         epcExpiryDate: LocalDate?,
         epcEnergyRating: String?,
         tenancyStartedBeforeEpcExpiry: Boolean?,
@@ -368,7 +369,7 @@ class PropertyComplianceService(
         epcMeesExemptionReason: MeesExemptionReason?,
         epcProvideLater: Boolean? = null,
     ) {
-        record.epcUrl = epcCertificateUrl
+        record.epcNumber = epcCertificateNumber
         record.epcExpiryDate = epcExpiryDate
         record.epcEnergyRating = epcEnergyRating
         record.tenancyStartedBeforeEpcExpiry = tenancyStartedBeforeEpcExpiry
@@ -517,7 +518,7 @@ class PropertyComplianceService(
 
         propertyComplianceRepository.save(propertyCompliance)
 
-        if (epc.certificateUrl != null) {
+        if (epc.certificateNumber != null) {
             sendCertificateUpdateEmail(
                 propertyCompliance,
                 isExpired = propertyCompliance.isEpcExpired == true,
@@ -601,8 +602,9 @@ class PropertyComplianceService(
             )
 
         val currentUser = currentUserService.getRegisteredUserDetails()
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
         complianceUpdateConfirmationSender.sendEmail(
-            currentUser.email,
+            currentUser.email.orAdsUserSentinel(),
             buildComplianceUpdateConfirmationEmail(
                 recipientName = currentUser.name,
                 propertyOwnership = propertyOwnership,

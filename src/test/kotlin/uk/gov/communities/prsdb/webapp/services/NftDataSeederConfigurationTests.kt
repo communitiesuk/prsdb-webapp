@@ -16,7 +16,6 @@ class NftDataSeederConfigurationTests {
         ) = NftDataSeeder(
             sessionFactory = mock(),
             localCouncilRepository = mock(),
-            epcCertificateBaseUrl = "http://localhost",
             numOfSystemOperators = 0,
             numOfLcUsers = 0,
             numOfLandlords = 0,

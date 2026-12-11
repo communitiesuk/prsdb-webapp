@@ -22,7 +22,7 @@
     </p>
     <details id="details" th:replace="~{fragments/details :: details(#{payment.failed.getHelp}, ~{::#details/content()})}">
         <div class="govuk-details__text">
-            <p th:replace="~{fragments/contactDetails :: contactDetails}"></p>
+            <th:block th:replace="~{fragments/contactDetails :: contactDetails}"></th:block>
         </div>
     </details>
 </th:block>

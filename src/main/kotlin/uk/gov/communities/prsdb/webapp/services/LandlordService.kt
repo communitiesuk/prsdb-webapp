@@ -4,6 +4,8 @@ import jakarta.transaction.Transactional
 import org.springframework.dao.QueryTimeoutException
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageRequest
+import org.springframework.http.HttpStatus
+import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_LANDLORDS_SEARCH_PAGE
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
@@ -16,8 +18,11 @@ import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRep
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationLandlordRepository
 import uk.gov.communities.prsdb.webapp.exceptions.RepositoryQueryTimeoutException
+import uk.gov.communities.prsdb.webapp.exceptions.UpdateConflictException
 import uk.gov.communities.prsdb.webapp.helpers.extensions.StringExtensions.Companion.toNormalizedEmail
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.EntityLastModifiedBy
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.updateModels.IndividualLandlordUpdateModel
@@ -25,6 +30,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.updateModels.Organisati
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.IndividualLandlordUpdateConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.OrganisationalLandlordUpdateConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.searchResultModels.LandlordSearchResultViewModel
+import java.time.Instant
 import java.time.LocalDate
 import java.time.MonthDay
 import kotlin.String
@@ -46,16 +52,49 @@ class LandlordService(
     private val absoluteUrlProvider: AbsoluteUrlProvider,
     private val organisationGoverningBodyMemberService: OrganisationGoverningBodyMemberService,
     private val currentUserService: CurrentUserService,
+    private val systemOperatorService: SystemOperatorService,
 ) {
     fun retrieveLandlordById(id: Long): Landlord? = landlordRepository.findById(id).orElse(null)
 
     fun getAnniversary(landlordId: Long): MonthDay? = retrieveLandlordById(landlordId)?.anniversary
 
+    fun getLastModifiedBy(landlord: IndividualLandlord): EntityLastModifiedBy {
+        val lastModifiedBy = landlordRepository.findLastModifiedBySubjectIdentifier(landlord.id)
+        // Checked before isSystemOperator because a system operator who is also this landlord changes their own record as the landlord
+        if (lastModifiedBy == null || lastModifiedBy == landlord.baseUser.id) {
+            return EntityLastModifiedBy.Landlord(landlord.name)
+        }
+        if (systemOperatorService.isSystemOperator(lastModifiedBy)) {
+            return EntityLastModifiedBy.SystemOperator
+        }
+        // Another landlord can change this record, e.g. reactivating a jointly owned property reactivates every landlord on it
+        val otherLandlord = userToLandlordService.getLandlordForBaseUserIdOrNull(lastModifiedBy)
+        return EntityLastModifiedBy.Landlord(otherLandlord?.name ?: landlord.name)
+    }
+
+    @Transactional
+    fun updateSystemOperatorNotes(
+        landlordId: Long,
+        notes: String,
+        initialLastModifiedDate: Instant,
+    ) {
+        val landlord =
+            retrieveLandlordById(landlordId)
+                ?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "Landlord $landlordId not found")
+
+        if (landlord.getMostRecentlyUpdated() != initialLastModifiedDate) {
+            throw UpdateConflictException("The landlord record has been updated since this update session started.")
+        }
+
+        landlord.updateSystemOperatorNotes(notes.ifBlank { null })
+        landlordRepository.save(landlord)
+    }
+
     @Transactional
     fun createIndividualLandlord(
         baseUser: PrsdbUser,
         name: String,
-        email: String,
+        email: String?,
         phoneNumber: String,
         addressDataModel: AddressDataModel,
         countryOfResidence: String,
@@ -212,7 +251,7 @@ class LandlordService(
     }
 
     @Transactional
-    fun updateOrganisationLandlordForUser(orgLandlordUpdate: OrganisationLandlordUpdateModel): Landlord {
+    fun updateOrganisationLandlordForUser(orgLandlordUpdate: OrganisationLandlordUpdateModel): OrganisationalLandlord {
         val landlordEntity = userToLandlordService.getCurrentOrganisationLandlordForUser()
 
         orgLandlordUpdate.name?.let { landlordEntity.name = it }
@@ -258,18 +297,20 @@ class LandlordService(
 
     @Transactional
     fun updateOrganisationLandlordName(orgName: String) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(name = orgName),
-        )
-        sendOrgUpdateConfirmationEmail("organisation name")
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(name = orgName),
+            )
+        sendOrgUpdateConfirmationEmail(landlord, "organisation name")
     }
 
     @Transactional
     fun updateOrganisationLandlordEmail(email: String) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(email = email),
-        )
-        sendOrgUpdateConfirmationEmail("organisation email address")
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(email = email),
+            )
+        sendOrgUpdateConfirmationEmail(landlord, "organisation email address")
     }
 
     @Transactional
@@ -277,7 +318,7 @@ class LandlordService(
         val landlordEntity = userToLandlordService.getCurrentOrganisationLandlordForUser()
         landlordEntity.companyNumber = companyNumber
         organisationGoverningBodyMemberService.clearGoverningBodyMembers(landlordEntity)
-        sendOrgUpdateConfirmationEmail("company registration information")
+        sendOrgUpdateConfirmationEmail(landlordEntity, "company registration information")
     }
 
     @Transactional
@@ -286,7 +327,7 @@ class LandlordService(
         landlordEntity.companyNumber = null
         organisationGoverningBodyMemberService.clearGoverningBodyMembers(landlordEntity)
         organisationGoverningBodyMemberService.createGoverningBodyMembers(landlordEntity, governingBodyMembers)
-        sendOrgUpdateConfirmationEmail("company registration information and governing body details")
+        sendOrgUpdateConfirmationEmail(landlordEntity, "company registration information and governing body details")
     }
 
     @Transactional
@@ -295,24 +336,26 @@ class LandlordService(
         email: String,
         phone: String,
     ) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(
-                mainContactName = name,
-                mainContactEmail = email,
-                mainContactPhone = phone,
-            ),
-        )
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(
+                    mainContactName = name,
+                    mainContactEmail = email,
+                    mainContactPhone = phone,
+                ),
+            )
 
-        sendOrgUpdateConfirmationEmail("main contact")
+        sendOrgUpdateConfirmationEmail(landlord, "main contact")
     }
 
     @Transactional
     fun updateOrganisationLandlordPhoneNumber(phoneNumber: String) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(phoneNumber = phoneNumber),
-        )
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(phoneNumber = phoneNumber),
+            )
 
-        sendOrgUpdateConfirmationEmail("organisation phone number")
+        sendOrgUpdateConfirmationEmail(landlord, "organisation phone number")
     }
 
     @Transactional
@@ -321,15 +364,16 @@ class LandlordService(
         isCharity: Boolean,
         isTrust: Boolean,
     ) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(
-                isCompany = isCompany,
-                isCharity = isCharity,
-                isTrust = isTrust,
-            ),
-        )
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(
+                    isCompany = isCompany,
+                    isCharity = isCharity,
+                    isTrust = isTrust,
+                ),
+            )
 
-        sendOrgUpdateConfirmationEmail("organisation type")
+        sendOrgUpdateConfirmationEmail(landlord, "organisation type")
     }
 
     @Transactional
@@ -343,20 +387,21 @@ class LandlordService(
         leadTrusteePhone: String? = null,
         leadTrusteeAddress: AddressDataModel? = null,
     ) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(
-                isCompany = isCompany,
-                isCharity = isCharity,
-                isTrust = isTrust,
-                leadTrusteeName = leadTrusteeName,
-                leadTrusteeDateOfBirth = leadTrusteeDateOfBirth,
-                leadTrusteeEmail = leadTrusteeEmail,
-                leadTrusteePhone = leadTrusteePhone,
-                leadTrusteeAddress = leadTrusteeAddress,
-            ),
-        )
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(
+                    isCompany = isCompany,
+                    isCharity = isCharity,
+                    isTrust = isTrust,
+                    leadTrusteeName = leadTrusteeName,
+                    leadTrusteeDateOfBirth = leadTrusteeDateOfBirth,
+                    leadTrusteeEmail = leadTrusteeEmail,
+                    leadTrusteePhone = leadTrusteePhone,
+                    leadTrusteeAddress = leadTrusteeAddress,
+                ),
+            )
 
-        sendOrgUpdateConfirmationEmail("organisation type and lead trustee details")
+        sendOrgUpdateConfirmationEmail(landlord, "organisation type and lead trustee details")
     }
 
     @Transactional
@@ -376,15 +421,16 @@ class LandlordService(
         charityRegisteredWith: CharityRegulator?,
         charityNumber: String?,
     ) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(
-                isRegisteredCharity = charityRegisteredWith != null,
-                charityRegisteredWith = charityRegisteredWith,
-                charityNumber = charityNumber,
-            ),
-        )
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(
+                    isRegisteredCharity = charityRegisteredWith != null,
+                    charityRegisteredWith = charityRegisteredWith,
+                    charityNumber = charityNumber,
+                ),
+            )
 
-        sendOrgUpdateConfirmationEmail("charity registration details")
+        sendOrgUpdateConfirmationEmail(landlord, "charity registration details")
     }
 
     @Transactional
@@ -395,25 +441,27 @@ class LandlordService(
         phone: String,
         addressDataModel: AddressDataModel,
     ) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(
-                leadTrusteeName = name,
-                leadTrusteeDateOfBirth = dateOfBirth,
-                leadTrusteeEmail = email,
-                leadTrusteePhone = phone,
-                leadTrusteeAddress = addressDataModel,
-            ),
-        )
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(
+                    leadTrusteeName = name,
+                    leadTrusteeDateOfBirth = dateOfBirth,
+                    leadTrusteeEmail = email,
+                    leadTrusteePhone = phone,
+                    leadTrusteeAddress = addressDataModel,
+                ),
+            )
 
-        sendOrgUpdateConfirmationEmail("lead trustee details")
+        sendOrgUpdateConfirmationEmail(landlord, "lead trustee details")
     }
 
     @Transactional
     fun updateOrganisationLandlordAddress(address: AddressDataModel) {
-        updateOrganisationLandlordForUser(
-            OrganisationLandlordUpdateModel(address = address),
-        )
-        sendOrgUpdateConfirmationEmail("organisation address")
+        val landlord =
+            updateOrganisationLandlordForUser(
+                OrganisationLandlordUpdateModel(address = address),
+            )
+        sendOrgUpdateConfirmationEmail(landlord, "organisation address")
     }
 
     fun searchForLandlords(
@@ -422,6 +470,7 @@ class LandlordService(
         restrictToLocalCouncil: Boolean = false,
         requestedPageIndex: Int = 0,
         pageSize: Int = MAX_ENTRIES_IN_LANDLORDS_SEARCH_PAGE,
+        isSystemOperatorView: Boolean = false,
     ): Page<LandlordSearchResultViewModel> {
         val lrn = RegistrationNumberDataModel.parseTypeOrNull(searchTerm, RegistrationNumberType.LANDLORD)
         val pageRequest = PageRequest.of(requestedPageIndex, pageSize)
@@ -451,6 +500,7 @@ class LandlordService(
             LandlordSearchResultViewModel.fromDataModel(
                 it,
                 backLinkService.storeCurrentUrlReturningKey(),
+                isSystemOperatorView,
             )
         }
     }
@@ -458,7 +508,7 @@ class LandlordService(
     private fun sendUpdateConfirmationEmail(
         landlordUpdate: IndividualLandlordUpdateModel,
         landlord: IndividualLandlord,
-        oldEmail: String,
+        oldEmail: String?,
     ) {
         val updatedDetail =
             when {
@@ -470,13 +520,15 @@ class LandlordService(
                 else -> null
             }
 
-        val emails = listOf(landlord.email, oldEmail).distinctBy { it.toNormalizedEmail() }
+        val emails = listOfNotNull(landlord.email.orAdsUserSentinel(), oldEmail).distinctBy { it.toNormalizedEmail() }
 
         updatedDetail?.let { detail ->
+            // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
             emails.forEach { email ->
                 individualUpdateConfirmationSender.sendEmail(
                     email,
                     IndividualLandlordUpdateConfirmation(
+                        landlordName = landlord.name,
                         registrationNumber =
                             RegistrationNumberDataModel
                                 .fromRegistrationNumber(landlord.registrationNumber)
@@ -494,15 +546,26 @@ class LandlordService(
         val landlord = userToLandlordService.getCurrentOrganisationLandlordForUser()
         organisationGoverningBodyMemberService.clearGoverningBodyMembers(landlord)
         organisationGoverningBodyMemberService.createGoverningBodyMembers(landlord, members)
-        sendOrgUpdateConfirmationEmail("governing body members")
+        sendOrgUpdateConfirmationEmail(landlord, "governing body members")
     }
 
-    private fun sendOrgUpdateConfirmationEmail(updatedDetail: String) {
+    private fun sendOrgUpdateConfirmationEmail(
+        landlord: OrganisationalLandlord,
+        updatedDetail: String,
+    ) {
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        val currentUser = currentUserService.getRegisteredUserDetails()
         orgUpdateConfirmationSender.sendEmail(
-            currentUserService.getCurrentEmail(),
+            currentUser.email.orAdsUserSentinel(),
             OrganisationalLandlordUpdateConfirmation(
+                recipientName = currentUser.name,
+                organisationName = landlord.name,
+                registrationNumber =
+                    RegistrationNumberDataModel
+                        .fromRegistrationNumber(landlord.registrationNumber)
+                        .toString(),
                 dashboardUrl = absoluteUrlProvider.buildLandlordDashboardUri(),
-                updatedDetail = "The $updatedDetail.",
+                updatedDetail = updatedDetail,
             ),
         )
         // TODO: PDJB-1274: Update emails to account for other users in the org

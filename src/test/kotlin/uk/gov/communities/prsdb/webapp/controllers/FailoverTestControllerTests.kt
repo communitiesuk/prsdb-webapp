@@ -13,6 +13,7 @@ class FailoverTestControllerTests : FeatureFlagTestCallingEndpoints() {
         featureFlagManager.disableFeature(FAILOVER_TEST_ENDPOINTS)
         val urlRoutes =
             listOf(
+                FailoverTestController.ERROR_500_URL_ROUTE,
                 FailoverTestController.ERROR_501_URL_ROUTE,
                 FailoverTestController.ERROR_502_URL_ROUTE,
                 FailoverTestController.ERROR_503_URL_ROUTE,
@@ -30,9 +31,10 @@ class FailoverTestControllerTests : FeatureFlagTestCallingEndpoints() {
     @Test
     fun `failover endpoints return the correct status codes if their feature flag is enabled`() {
         featureFlagManager.enableFeature(FAILOVER_TEST_ENDPOINTS)
-        val statusCodes = listOf(501, 502, 503, 504)
+        val statusCodes = listOf(500, 501, 502, 503, 504)
         val urlRoutes =
             listOf(
+                FailoverTestController.ERROR_500_URL_ROUTE,
                 FailoverTestController.ERROR_501_URL_ROUTE,
                 FailoverTestController.ERROR_502_URL_ROUTE,
                 FailoverTestController.ERROR_503_URL_ROUTE,

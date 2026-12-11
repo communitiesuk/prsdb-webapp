@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.services
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertNull
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
@@ -22,6 +23,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUse
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 
 @ExtendWith(MockitoExtension::class)
@@ -69,6 +71,21 @@ class CurrentUserServiceTests {
         verify(organisationalLandlordUserRepository, times(2)).findByBaseUser_Id(baseUserId)
     }
 
+    @Test
+    fun `getCurrentEmail returns null when individual landlord email is missing`() {
+        val baseUserId = "individual-user-without-email"
+        val landlord =
+            MockLandlordData.createIndividualLandlord(
+                baseUser = MockLandlordData.createPrsdbUser(baseUserId),
+                email = null,
+            )
+        setMockPrincipal(baseUserId)
+        whenever(individualLandlordRepository.findByBaseUser_Id(baseUserId)).thenReturn(landlord)
+        whenever(organisationalLandlordUserRepository.findByBaseUser_Id(baseUserId)).thenReturn(emptyList())
+
+        assertNull(service.getCurrentEmail())
+    }
+
     @ParameterizedTest
     @EnumSource(OrganisationalLandlordUserRole::class)
     fun `getCurrentEmail and getCurrentName return the authenticated organisational user details`(role: OrganisationalLandlordUserRole) {
@@ -91,6 +108,48 @@ class CurrentUserServiceTests {
         // Act, Assert
         assertEquals("organisation-user@example.com", service.getCurrentEmail())
         assertEquals("Organisation User", service.getCurrentName())
+    }
+
+    @Test
+    fun `getRegisteredUserDetails returns the individual landlord's address`() {
+        // Arrange
+        val baseUserId = "individual-user"
+        val address = MockLandlordData.createAddress("1 Example Road, EG1 2AB")
+        val landlord =
+            MockLandlordData.createIndividualLandlord(
+                baseUser = MockLandlordData.createPrsdbUser(baseUserId),
+                address = address,
+            )
+        setMockPrincipal(baseUserId)
+        whenever(individualLandlordRepository.findByBaseUser_Id(baseUserId)).thenReturn(landlord)
+        whenever(organisationalLandlordUserRepository.findByBaseUser_Id(baseUserId)).thenReturn(emptyList())
+
+        // Act
+        val details = service.getRegisteredUserDetails()
+
+        // Assert
+        assertEquals(AddressDataModel.fromAddress(address), details.address)
+    }
+
+    @Test
+    fun `getRegisteredUserDetails returns no address for an organisational landlord user`() {
+        // Arrange
+        val baseUserId = "organisation-user"
+        val organisationalUser =
+            MockLandlordData.createOrganisationalLandlordUser(
+                organisationalLandlord = MockLandlordData.createOrgLandlord(),
+                baseUser = MockLandlordData.createPrsdbUser(baseUserId),
+            )
+        setMockPrincipal(baseUserId)
+        whenever(individualLandlordRepository.findByBaseUser_Id(baseUserId)).thenReturn(null)
+        whenever(organisationalLandlordUserRepository.findByBaseUser_Id(baseUserId))
+            .thenReturn(listOf(organisationalUser))
+
+        // Act
+        val details = service.getRegisteredUserDetails()
+
+        // Assert
+        assertNull(details.address)
     }
 
     @Test

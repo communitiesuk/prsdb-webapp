@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.journeys.landlordDeregistration.stepConf
 
 import org.springframework.security.core.context.SecurityContextHolder
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.journeys.AbstractInternalStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
@@ -17,6 +18,7 @@ import uk.gov.communities.prsdb.webapp.services.SecurityContextService
 import uk.gov.communities.prsdb.webapp.services.SwapToIndividualNudgeEmailService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 
+// TODO PDJB-2149: Remove this file when the ACTIVE_INACTIVE flag is removed
 @JourneyFrameworkComponent
 class DeregisterStepConfig(
     private val landlordDeregistrationService: LandlordDeregistrationService,
@@ -42,15 +44,17 @@ class DeregisterStepConfig(
         landlordDeregistrationService.deregisterIndividualLandlord(baseUserId)
         landlordDeregistrationService.addLandlordHadActivePropertiesToSession(landlordHadActiveSoloProperties)
 
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        val email = currentUser.email.orAdsUserSentinel()
         if (landlordHadActiveSoloProperties) {
             val propertySectionList = PropertyDetailsEmailSectionList.fromPropertyOwnerships(soleLandlordProperties)
             confirmationWithPropertiesEmailSender.sendEmail(
-                currentUser.email,
+                email,
                 LandlordWithPropertiesDeregistrationConfirmationEmail(currentUser.name, propertySectionList),
             )
         } else {
             confirmationWithNoPropertiesEmailSender.sendEmail(
-                currentUser.email,
+                email,
                 LandlordNoPropertiesDeregistrationConfirmationEmail(currentUser.name),
             )
         }

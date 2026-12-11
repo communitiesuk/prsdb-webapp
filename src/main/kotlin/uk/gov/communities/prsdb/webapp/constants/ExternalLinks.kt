@@ -59,7 +59,16 @@ const val GOVERNMENT_APPROVED_DEPOSIT_PROTECTION_SCHEME_URL = "https://www.gov.u
 
 const val HOW_TO_RENT_GUIDE_URL = "https://www.gov.uk/government/publications/how-to-rent"
 
+const val LANDLORD_PRIVACY_NOTICE_URL =
+    "https://www.gov.uk/government/publications/register-your-rental-property-landlord-privacy-notice"
+
+const val ASSOCIATED_PARTY_PRIVACY_NOTICE_URL =
+    "https://www.gov.uk/government/publications/register-your-rental-property-associated-party-privacy-notice"
+
 const val LANDLORD_RESPONSIBILITIES_URL = "https://www.gov.uk/renting-out-a-property"
+
+const val LETTING_AGENT_PRIVACY_NOTICE_URL =
+    "https://www.gov.uk/government/publications/register-your-rental-property-letting-agent-privacy-notice"
 
 const val PROPERTY_FEE_GUIDANCE_URL =
     "https://www.gov.uk/guidance/register-your-rental-property-service-guidance-for-landlords#fee-for-the-service"
@@ -69,7 +78,15 @@ const val ONE_LOGIN_INFO_URL = "https://www.gov.uk/using-your-gov-uk-one-login"
 const val ONE_LOGIN_INFO_URL_POVING_YOUR_IDENTITY =
     "https://www.gov.uk/using-your-gov-uk-one-login/proving-your-identity"
 
-const val ACCESSIBILITY_STATEMENT_URL = "https://www.gov.uk/help/accessibility-statement"
+const val GOV_UK_HOMEPAGE_URL = "https://www.gov.uk/"
+
+const val ABILITY_NET_URL = "https://mcmw.abilitynet.org.uk/"
+
+const val EQUALITY_ADVISORY_SUPPORT_SERVICE_URL = "https://www.equalityadvisoryservice.com/"
+
+const val WCAG_2_2_URL = "https://www.w3.org/TR/WCAG22/"
+
+const val DIGITAL_ACCESSIBILITY_CENTRE_URL = "https://digitalaccessibilitycentre.org/"
 
 const val TENANCY_TYPES_GUIDE_URL = "https://www.gov.uk/private-renting-tenancy-agreements/tenancy-types"
 
@@ -79,10 +96,6 @@ const val COMPLAINTS_PROCEDURE_URL =
     "https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government/about/complaints-procedure"
 
 const val INFORMATION_COMMISSIONERS_OFFICE_URL = "https://ico.org.uk/"
-
-const val INFORMATION_COMMISSIONERS_OFFICE_URL_FOR_THE_PUBLIC = "https://ico.org.uk/for-the-public/?"
-
-const val RENTING_OUT_AN_HMO_URL = "https://www.gov.uk/renting-out-a-property/houses-in-multiple-occupation-hmo"
 
 const val GOV_LICENCE_URL = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
 
@@ -98,17 +111,11 @@ const val SECURITY_TXT_REDIRECT = "https://vdp.cabinetoffice.gov.uk/.well-known/
 
 const val GOV_LEGAL_ADVICE_URL = "https://www.gov.uk/find-legal-advice"
 
-const val INDIVIDUAL_LANDLORD_REGISTRATION_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_6QNhSp7yMyX02Ka"
-
-const val INDIVIDUAL_PROPERTY_REGISTRATION_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_8AhryqCNgBWDitg"
-
-const val ORG_LANDLORD_REGISTRATION_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_8DnofanOaK7OK1g"
-
-const val ORG_PROPERTY_REGISTRATION_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_bPC6nNwOlDgb9iu"
-
 const val LOCAL_COUNCIL_REGISTRATION_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_7UkQfXziI6qUQbc"
 
 const val LOCAL_COUNCIL_DASHBOARD_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_eaItOU1N1mExcgu"
+
+const val BETA_FEEDBACK_SURVEY_URL = "https://qualtricsxmzfj3gmx5r.qualtrics.com/jfe/form/SV_blQNPUFwaoB1zCK"
 
 const val ENGLAND_AND_WALES_CHARITY_REGISTER_URL = "https://register-of-charities.charitycommission.gov.uk/charity-search"
 

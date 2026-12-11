@@ -7,6 +7,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.JointLandlordInvitation
 import uk.gov.communities.prsdb.webapp.database.repository.JointLandlordInvitationRepository
 import uk.gov.communities.prsdb.webapp.exceptions.PersistentEmailSendException
 import uk.gov.communities.prsdb.webapp.exceptions.TransientEmailSentException
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordInvitationExpiryEmail
 
 data class JointLandlordInvitationExpiryEmailResult(
@@ -52,6 +53,7 @@ class JointLandlordInvitationExpiryEmailService(
         val propertyOwnership = invitation.registeredOwnership
         val propertyAddress = propertyOwnership.address.toMultiLineAddress()
         val propertyRecordUri = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id)
+        val prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
 
         propertyOwnership.landlords.forEach { recipient ->
             expiryEmailNotificationService.sendEmailToLandlord(
@@ -62,6 +64,7 @@ class JointLandlordInvitationExpiryEmailService(
                     propertyAddress = propertyAddress,
                     propertyRecordUri = propertyRecordUri,
                     expiryDays = JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS,
+                    prn = prn,
                 ),
             )
         }

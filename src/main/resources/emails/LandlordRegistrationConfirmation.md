@@ -1,17 +1,19 @@
-# You have registered as a landlord
+Dear ((landlord name))
 
-## Your Landlord Registration Number is:
+You have registered as a landlord.
+
+# Your landlord number
 
 ^ ((LRN))
 
-Keep this number safe.
+# What you need to do next
 
-[Sign in to your account](((PRSD URL))) to:
-
-- register a rental property
-- view and update your landlord information
+You must now register your rental properties.
 
 If you do not submit a property registration by ((deactivation date)) your landlord account will be deactivated.
 
+[Register a property](((PRSD URL)))
+
 ---
-This is an automated email - do not reply.
+
+((footer))

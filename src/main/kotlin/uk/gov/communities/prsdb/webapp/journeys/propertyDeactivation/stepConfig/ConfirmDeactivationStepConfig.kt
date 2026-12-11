@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.journeys.propertyDeactivation.stepConfig
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
 import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController
 import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep.RequestableStep
@@ -50,8 +51,9 @@ class ConfirmDeactivationStepConfig(
         NotificationHelper.sendNotificationAndLogFailures(
             "the property deactivation confirmation email for property ownership ${propertyOwnership.id}",
         ) {
+            // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
             confirmationEmailSender.sendEmail(
-                currentUser.email,
+                currentUser.email.orAdsUserSentinel(),
                 PropertyDeactivationConfirmationEmail(
                     recipientName = currentUser.name,
                     multiLineAddress = propertyOwnership.address.toMultiLineAddress(),

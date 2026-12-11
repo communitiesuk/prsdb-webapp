@@ -46,6 +46,7 @@ class OrgCompaniesHouseDetailsHelper {
     fun getGovBodyMemberCards(
         state: CheckYourAnswersJourneyState,
         membersTask: OrgGovBodyMembersState,
+        useMemberNameAsTitle: Boolean = false,
     ): List<SummaryCardViewModel> {
         val members = membersTask.governingBodyMembersMap ?: emptyMap()
         return members
@@ -53,20 +54,24 @@ class OrgCompaniesHouseDetailsHelper {
             .sortedBy { it.first }
             .mapIndexed { displayIndex, (_, member) ->
                 SummaryCardViewModel(
-                    title = memberCardTitleKey(member.type),
+                    title = if (useMemberNameAsTitle) member.name else memberCardTitleKey(member.type),
                     cardNumber = (displayIndex + 1).toString(),
                     summaryList =
-                        listOf(
+                        listOfNotNull(
                             SummaryListRowViewModel.forCheckYourAnswersPage(
                                 "landlordDetails.org.governingBody.role",
                                 member.type,
                                 Destination.Nowhere(),
                             ),
-                            SummaryListRowViewModel.forCheckYourAnswersPage(
-                                "landlordDetails.org.governingBody.memberName",
-                                member.name,
-                                Destination.Nowhere(),
-                            ),
+                            if (useMemberNameAsTitle) {
+                                null
+                            } else {
+                                SummaryListRowViewModel.forCheckYourAnswersPage(
+                                    "landlordDetails.org.governingBody.memberName",
+                                    member.name,
+                                    Destination.Nowhere(),
+                                )
+                            },
                             SummaryListRowViewModel.forCheckYourAnswersPage(
                                 "landlordDetails.org.governingBody.memberDateOfBirth",
                                 member.dateOfBirth,

@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.exceptions.TrackEmailSentException
 import uk.gov.communities.prsdb.webapp.exceptions.TransientEmailSentException
 import uk.gov.communities.prsdb.webapp.helpers.CompleteByDateHelper
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.helpers.extensions.savedJourneyStateExtensions.SavedJourneyStateExtensions.Companion.getPropertyRegistrationSingleLineAddress
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.IncompletePropertyReminderEmail
 import uk.gov.communities.prsdb.webapp.services.AbsoluteUrlProvider
@@ -70,8 +71,7 @@ class IncompletePropertiesReminderTaskLogic(
             val emailsByUserId =
                 landlordUserEmailService.getEmailsByBaseUserId(incompleteProperties.map { it.user.id }.distinct())
             incompleteProperties.forEach { property ->
-                val recipientEmail = emailsByUserId[property.user.id]
-                if (recipientEmail == null) {
+                if (!emailsByUserId.containsKey(property.user.id)) {
                     println(
                         "No email address found for the user who started incomplete property with savedJourneyStateId: " +
                             property.savedJourneyState.id,
@@ -79,6 +79,8 @@ class IncompletePropertiesReminderTaskLogic(
                     failureCount++
                     return@forEach
                 }
+                // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+                val recipientEmail = emailsByUserId[property.user.id].orAdsUserSentinel()
                 try {
                     emailSender.sendEmail(
                         recipientEmail,
@@ -101,20 +103,22 @@ class IncompletePropertiesReminderTaskLogic(
                 } catch (ex: PersistentEmailSendException) {
                     printMessagesForFailedTask(
                         ex,
-                        "Failed to send reminder email for incomplete property with savedJourneyStateId: ${property.savedJourneyState.id}",
+                        "Failed to send reminder email for incomplete property with savedJourneyStateId: " +
+                            "${property.savedJourneyState.id}",
                     )
                     failureCount++
                 } catch (ex: TransientEmailSentException) {
                     printMessagesForFailedTask(
                         ex,
-                        "Failed to send reminder email for incomplete property with savedJourneyStateId: ${property.savedJourneyState.id}",
+                        "Failed to send reminder email for incomplete property with savedJourneyStateId: " +
+                            "${property.savedJourneyState.id}",
                     )
                     failureCount++
                 } catch (ex: TrackEmailSentException) {
                     printMessagesForFailedTask(
                         ex,
                         "Failed to record reminder email sent for incomplete property with savedJourneyStateId: " +
-                            property.savedJourneyState.id,
+                            "${property.savedJourneyState.id}",
                     )
                     failureCount++
                 }

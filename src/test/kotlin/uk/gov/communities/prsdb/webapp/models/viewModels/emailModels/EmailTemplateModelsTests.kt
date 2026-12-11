@@ -40,6 +40,28 @@ class EmailTemplateModelsTests {
     }
 
     companion object {
+        private fun createPropertyRegistrationConfirmationEmail(
+            isOccupied: Boolean = true,
+            jointLandlordEmails: List<String>? = null,
+            isDelegatedToLettingAgent: Boolean = false,
+            licenseProvideLater: Boolean = false,
+            landlordReactivated: Boolean = false,
+            paymentDetails: PropertyRegistrationConfirmationEmail.PaymentDetails? = null,
+        ) = PropertyRegistrationConfirmationEmail(
+            recipientName = "Alice Smith",
+            singleLineAddress = "1 Street Name, AB1 2CD",
+            multiLineAddress = "1 Street Name\nAB1 2CD",
+            prn = "P-XXX-YYY",
+            propertyUrl = "https://example.com/landlord/property-details/1",
+            isOccupied = isOccupied,
+            provideLaterDeadline = LocalDate.of(2027, 1, 2),
+            jointLandlordEmails = jointLandlordEmails,
+            isDelegatedToLettingAgent = isDelegatedToLettingAgent,
+            licenseProvideLater = licenseProvideLater,
+            landlordReactivated = landlordReactivated,
+            paymentDetails = paymentDetails,
+        )
+
         @JvmStatic
         private fun templateList() =
             listOf(
@@ -60,11 +82,17 @@ class EmailTemplateModelsTests {
                 ),
                 // TODO PDJB-2149: Remove this entry when the ACTIVE_INACTIVE flag is removed
                 EmailTemplateTestData(
-                    LandlordRegistrationConfirmationEmail("L-CCCC_CCCC", "prsdUrl"),
+                    LandlordRegistrationConfirmationEmail("Jane Smith", "L-CCCC_CCCC", "prsdUrl"),
                     "/emails/LandlordRegistrationConfirmationBefore844.md",
+                    allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
-                    LandlordRegistrationConfirmationEmail("L-CCCC_CCCC", "prsdUrl", scheduledDeactivationDate = LocalDate.of(2027, 2, 17)),
+                    LandlordRegistrationConfirmationEmail(
+                        "Jane Smith",
+                        "L-CCCC_CCCC",
+                        "prsdUrl",
+                        scheduledDeactivationDate = LocalDate.of(2027, 2, 17),
+                    ),
                     "/emails/LandlordRegistrationConfirmation.md",
                 ),
                 // TODO PDJB-2149: Remove this entry when the ACTIVE_INACTIVE flag is removed
@@ -102,6 +130,7 @@ class EmailTemplateModelsTests {
                 ),
                 EmailTemplateTestData(
                     OrganisationalLandlordInvitationEmail(
+                        inviterName = "Alex Admin",
                         organisationName = "Example Housing Association",
                         invitationUri = URI("https://example.com/landlord/accept-invitation?token=abc123"),
                     ),
@@ -116,6 +145,7 @@ class EmailTemplateModelsTests {
                         dashboardUrl = URI("dashboardUrl"),
                     ),
                     "/emails/OrganisationalLandlordInvitationAccepted.md",
+                    allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
                     OrganisationalLandlordInvitationAcceptedEmail(
@@ -126,25 +156,18 @@ class EmailTemplateModelsTests {
                         dashboardUrl = URI("dashboardUrl"),
                     ),
                     "/emails/OrganisationalLandlordInvitationAccepted.md",
+                    allowExtraKeys = true,
                 ),
                 // TODO PDJB-1734: Remove this entry when the PAYMENTS flag is removed
                 EmailTemplateTestData(
-                    PropertyRegistrationConfirmationEmail(
-                        "P-XXX-YYY",
-                        "1 Street Name\nAB1 2CD",
-                        "prsdUrl",
-                        isOccupied = true,
+                    createPropertyRegistrationConfirmationEmail(
                         jointLandlordEmails = listOf("joint1@example.com", "joint2@example.com"),
                     ),
                     "/emails/PropertyRegistrationConfirmation.md",
                     allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
-                    PropertyRegistrationConfirmationEmail(
-                        "P-XXX-YYY",
-                        "1 Street Name\nAB1 2CD",
-                        "prsdUrl",
-                        isOccupied = true,
+                    createPropertyRegistrationConfirmationEmail(
                         paymentDetails =
                             PropertyRegistrationConfirmationEmail.PaymentDetails(
                                 amountInPence = 1000,
@@ -201,27 +224,38 @@ class EmailTemplateModelsTests {
                 ),
                 EmailTemplateTestData(
                     VirusScanUnsuccessfulEmail(
+                        recipientName = "Jane Smith",
                         certificateType = "Gas safety certificate",
-                        propertyAddress = "1 Street Name, Town, Country, AB1 2CD",
+                        propertyAddress = "1 Street Name\nTown\nAB1 2CD",
+                        dashboardUrl = "https://example.com/dashboard",
                     ),
                     "/emails/VirusScanUnsuccessful.md",
                 ),
                 EmailTemplateTestData(
                     PropertyUpdateConfirmation(
-                        "1 Street Name, Town, AB1 2CD",
-                        "P-XXXX-XXXX",
-                        listOf("Thing you changed"),
-                        URI("dashboardUrl"),
+                        recipientName = "Lois",
+                        singleLineAddress = "Flat 1, 11 Elm Street, London, NW1 1AA",
+                        propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
+                        prn = "P-XXXX-YYYY",
+                        updater = PropertyUpdater.JOINT_LANDLORD,
+                        updatedBullets = listOf("The ownership type"),
+                        propertyRecordUrl = "https://example.com/property/1",
                     ),
                     "/emails/PropertyUpdateConfirmation.md",
                 ),
                 EmailTemplateTestData(
-                    IndividualLandlordUpdateConfirmation("L-XXXX-XXXX", URI("dashboardUrl"), "Thing you changed"),
+                    IndividualLandlordUpdateConfirmation("Jane Smith", "L-XXXX-XXXX", URI("dashboardUrl"), "thing you changed"),
                     "/emails/IndividualLandlordUpdateConfirmation.md",
                 ),
                 EmailTemplateTestData(
-                    BetaFeedbackEmail("feedback", "email@test.com", "referrer"),
-                    "/emails/BetaFeedbackEmail.md",
+                    OrganisationalLandlordUpdateConfirmation(
+                        "Jane Smith",
+                        "Organisation name",
+                        "L-XXXX-XXXX",
+                        URI("dashboardUrl"),
+                        "thing you changed",
+                    ),
+                    "/emails/OrganisationalLandlordUpdateConfirmation.md",
                 ),
                 EmailTemplateTestData(
                     ComplianceUpdateConfirmationEmail(
@@ -339,7 +373,12 @@ class EmailTemplateModelsTests {
                     "/emails/IncompletePropertyReminder.md",
                 ),
                 EmailTemplateTestData(
-                    JointLandlordInvitationEmail("John Smith", "1 Fake Street, London", URI("invitationUrl")),
+                    JointLandlordInvitationEmail(
+                        senderName = "John Smith",
+                        propertyAddress = "1 Fake Street\nLondon",
+                        singleLineAddress = "1 Fake Street, London",
+                        invitationUri = URI("invitationUrl"),
+                    ),
                     "/emails/JointLandlordInvitation.md",
                 ),
                 EmailTemplateTestData(
@@ -349,12 +388,14 @@ class EmailTemplateModelsTests {
                         propertyAddress = "1 Fake Street\nLondon\nSW1A 1AA",
                         propertyRecordUri = URI("propertyRecordUrl"),
                         expiryDays = 28,
+                        prn = "P-XXXX-XXXX",
                     ),
                     "/emails/JointLandlordInvitationExpiry.md",
                 ),
                 EmailTemplateTestData(
                     JointLandlordInvitationCancellationInviteeEmail(
                         propertyAddress = "1 Fake Street, London",
+                        prn = "P-XXXX-XXXX",
                     ),
                     "/emails/JointLandlordInvitationCancellationInvitee.md",
                 ),
@@ -364,6 +405,7 @@ class EmailTemplateModelsTests {
                         invitedEmail = "invitee@example.com",
                         propertyAddress = "1 Fake Street, London",
                         propertyRecordUrl = "https://example.com/property",
+                        prn = "P-XXXX-XXXX",
                     ),
                     "/emails/JointLandlordInvitationCancellationCanceller.md",
                 ),
@@ -373,6 +415,7 @@ class EmailTemplateModelsTests {
                         invitedEmail = "invitee@example.com",
                         propertyAddress = "1 Fake Street, London",
                         propertyRecordUrl = "https://example.com/property",
+                        prn = "P-XXXX-XXXX",
                     ),
                     "/emails/JointLandlordInvitationCancellationOtherLandlord.md",
                 ),
@@ -382,6 +425,7 @@ class EmailTemplateModelsTests {
                         inviteeEmail = "invitee@example.com",
                         propertyAddress = "Flat 1\n11 Elm Drive\nLondon\nNW8 2DK",
                         propertyRecordUrl = "https://example.com/property/42",
+                        prn = "P-XXXX-XXXX",
                     ),
                     "/emails/JointLandlordInvitationRejection.md",
                 ),
@@ -402,22 +446,15 @@ class EmailTemplateModelsTests {
                         inviteeName = "Noel James",
                         propertyAddress = "Flat 1\n11 Elm Drive\nLondon\nNW8 2DK",
                         propertyRecordUrl = "https://example.com/property",
+                        prn = "P-XXXX-XXXX",
                     ),
                     "/emails/JointLandlordInvitationAcceptedOtherLandlord.md",
-                ),
-                EmailTemplateTestData(
-                    JointLandlordPropertyUpdateNotificationEmail(
-                        recipientName = "Lois",
-                        propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
-                        updatedBullets = listOf("The ownership type"),
-                        propertyRecordUrl = "https://example.com/property",
-                    ),
-                    "/emails/JointLandlordPropertyUpdateNotification.md",
                 ),
                 EmailTemplateTestData(
                     SwitchToIndividualConfirmationEmail(
                         landlordName = "John Smith",
                         propertyAddress = "1 Fake Street, London",
+                        prn = "P-XXXX-XXXX",
                     ),
                     "/emails/SwitchToIndividualConfirmation.md",
                 ),
@@ -443,6 +480,7 @@ class EmailTemplateModelsTests {
                         notifiedLandlord = "Bob",
                         address = "Flat 1\n11 Elm Drive\nLondon\nNW8 2DK",
                         propertyRecordUrl = "https://example.com/property",
+                        prn = "P-XXXX-XXXX",
                     ),
                     "/emails/JointLandlordOtherLandlordLeftNotification.md",
                 ),
@@ -462,9 +500,11 @@ class EmailTemplateModelsTests {
                         notifiedLandlord = "Bob",
                         address = "Flat 1\n11 Elm Drive\nLondon\nNW8 2DK",
                         propertyRecordUrl = "https://example.com/property",
+                        prn = "P-XXXX-XXXX",
                         useBeforePdjb844Template = true,
                     ),
                     "/emails/JointLandlordOtherLandlordLeftNotificationBeforePdjb844.md",
+                    allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
                     PropertyDeactivationConfirmationEmail(
@@ -531,6 +571,7 @@ class EmailTemplateModelsTests {
                     CancelDelegationLandlordConfirmationEmail(
                         landlordName = "Alice",
                         propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
+                        prn = "P-XXXX-XXXX",
                         lettingAgentEmail = "agent@example.com",
                         propertyRecordUrl = "https://example.com/property",
                     ),
@@ -542,6 +583,7 @@ class EmailTemplateModelsTests {
                         propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
                         lettingAgentEmail = "agent@example.com",
                         propertyRecordUrl = "https://example.com/property",
+                        prn = "P-XXXX-XXXX",
                     ),
                     "/emails/CancelDelegationJointLandlordNotification.md",
                 ),
@@ -556,6 +598,7 @@ class EmailTemplateModelsTests {
                     DelegateToLettingAgentConfirmationEmail(
                         recipientName = "James",
                         propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
+                        prn = "P-XXXX-XXXX",
                         lettingAgentEmail = "agent-1@example.com",
                         propertyRecordUrl = "https://example.com/property/1",
                     ),
@@ -567,33 +610,27 @@ class EmailTemplateModelsTests {
                         propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
                         lettingAgentEmail = "agent-1@example.com",
                         propertyRecordUrl = "https://example.com/property/1",
+                        prn = "P-XXXX-XXXX",
                     ),
                     "/emails/JointLandlordDelegateToLettingAgentNotification.md",
                 ),
                 EmailTemplateTestData(
                     PropertyUpdateWithLettingAgentRemovedConfirmation(
-                        name = "James",
+                        recipientName = "James",
+                        singleLineAddress = "Flat 1, 11 Elm Street, London, NW1 1AA",
                         propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
-                        updatedMessage = "The property was made unoccupied",
+                        prn = "P-XXXX-YYYY",
+                        updater = PropertyUpdater.YOU,
+                        updatedBullets = listOf("The property was made unoccupied"),
                         lettingAgentEmail = "agent@example.com",
                         propertyRecordUrl = "https://example.com/property/1",
                     ),
                     "/emails/PropertyUpdateWithLettingAgentRemovedConfirmation.md",
                 ),
                 EmailTemplateTestData(
-                    JointLandlordPropertyUpdateWithLettingAgentRemovedNotification(
-                        recipientName = "James",
-                        propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
-                        updatedMessage = "The property was made unoccupied",
-                        lettingAgentEmail = "agent@example.com",
-                        propertyRecordUrl = "https://example.com/property/1",
-                    ),
-                    "/emails/JointLandlordPropertyUpdateWithLettingAgentRemovedNotification.md",
-                ),
-                EmailTemplateTestData(
                     DelegateToLettingAgentInvitationEmail(
-                        landlordName = "Wallis Smith",
                         propertyAddress = "11 Street\nTown\nPostcode",
+                        registrationNumber = "P-CCCC-CCCC",
                         invitationLink = "https://example.com/start/abc123",
                         singleLineAddress = "11 Street, Town, Postcode",
                     ),
@@ -601,23 +638,13 @@ class EmailTemplateModelsTests {
                 ),
                 EmailTemplateTestData(
                     DelegateToLettingAgentInvitationWithDeadlineEmail(
-                        landlordName = "Wallis Smith",
                         propertyAddress = "11 Street\nTown\nPostcode",
+                        registrationNumber = "P-CCCC-CCCC",
                         invitationLink = "https://example.com/start/abc123",
                         deadlineDate = "13 June 2026",
                         singleLineAddress = "11 Street, Town, Postcode",
                     ),
                     "/emails/DelegateToLettingAgentInvitationWithDeadline.md",
-                ),
-                EmailTemplateTestData(
-                    LettingAgentPropertyUpdateNotificationEmail(
-                        recipientName = "James Smithson",
-                        propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
-                        registrationNumber = "P-XXXX-YYYY",
-                        updatedBullets = listOf("The licensing information"),
-                        propertyRecordUrl = "https://example.com/property/1",
-                    ),
-                    "/emails/LettingAgentPropertyUpdateNotification.md",
                 ),
                 EmailTemplateTestData(
                     LettingAgentComplianceUpdateNotificationEmail(
@@ -637,6 +664,13 @@ class EmailTemplateModelsTests {
                         singleLineAddress = "Flat 1, 11 Elm Street, London, NW1 1AA",
                     ),
                     "/emails/LettingAgentPropertyDeactivatedNotification.md",
+                ),
+                EmailTemplateTestData(
+                    LettingAgentVirusScanUnsuccessfulEmail(
+                        certificateType = "Gas safety certificate",
+                        propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
+                    ),
+                    "/emails/LettingAgentVirusScanUnsuccessful.md",
                 ),
                 EmailTemplateTestData(
                     PropertyDeactivationInviteeCancellationEmail(
@@ -774,6 +808,32 @@ class EmailTemplateModelsTests {
     }
 
     @ParameterizedTest
+    @CsvSource("YOU,no", "JOINT_LANDLORD,no", "LETTING_AGENT,yes")
+    fun `property update email says whether the updater is a letting agent`(
+        updater: PropertyUpdater,
+        expectedPersonalisation: String,
+    ) {
+        // Arrange
+        val email =
+            PropertyUpdateConfirmation(
+                recipientName = "Lois",
+                singleLineAddress = "Flat 1, 11 Elm Street, London, NW1 1AA",
+                propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
+                prn = "P-XXXX-YYYY",
+                updater = updater,
+                updatedBullets = listOf("The ownership type"),
+                propertyRecordUrl = "https://example.com/property/1",
+            )
+
+        // Act
+        val hashMap = email.toHashMap()
+
+        // Assert
+        Assertions.assertEquals(updater.text, hashMap["updater"])
+        Assertions.assertEquals(expectedPersonalisation, hashMap["updater is letting agent"])
+    }
+
+    @ParameterizedTest
     @CsvSource(
         "true, false, true, yes",
         "false, false, true, no",
@@ -788,10 +848,7 @@ class EmailTemplateModelsTests {
     ) {
         // Arrange
         val email =
-            PropertyRegistrationConfirmationEmail(
-                prn = "P-XXX-YYY",
-                multiLineAddress = "1 Street Name\nAB1 2CD",
-                prsdUrl = "prsdUrl",
+            createPropertyRegistrationConfirmationEmail(
                 isOccupied = isOccupied,
                 isDelegatedToLettingAgent = isDelegatedToLettingAgent,
                 licenseProvideLater = licenseProvideLater,
@@ -817,11 +874,7 @@ class EmailTemplateModelsTests {
     ) {
         // Arrange
         val email =
-            PropertyRegistrationConfirmationEmail(
-                prn = "P-XXX-YYY",
-                multiLineAddress = "1 Street Name\nAB1 2CD",
-                prsdUrl = "prsdUrl",
-                isOccupied = true,
+            createPropertyRegistrationConfirmationEmail(
                 landlordReactivated = landlordReactivated,
             )
 
@@ -830,6 +883,75 @@ class EmailTemplateModelsTests {
 
         // Assert
         Assertions.assertEquals(expectedPersonalisation, hashMap["landlordReactivated"])
+    }
+
+    @Test
+    fun `property registration email maps the recipient, address, registration number, property url and footer`() {
+        val hashMap = createPropertyRegistrationConfirmationEmail().toHashMap()
+
+        Assertions.assertEquals("Alice Smith", hashMap["recipient name"])
+        Assertions.assertEquals("1 Street Name, AB1 2CD", hashMap["single line address"])
+        Assertions.assertEquals("1 Street Name\nAB1 2CD", hashMap["property address"])
+        Assertions.assertEquals("P-XXX-YYY", hashMap["prn"])
+        Assertions.assertEquals("https://example.com/landlord/property-details/1", hashMap["property url"])
+        Assertions.assertEquals(GET_HELP_EMAIL_FOOTER, hashMap["footer"])
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "false, false, false, no",
+        "true, false, false, yes",
+        "false, true, false, yes",
+        "false, false, true, yes",
+    )
+    fun `property registration email has remaining actions when any steps left section is shown`(
+        licenseProvideLater: Boolean,
+        isDelegatedToLettingAgent: Boolean,
+        hasJointLandlords: Boolean,
+        expectedHasRemainingActions: String,
+    ) {
+        val email =
+            createPropertyRegistrationConfirmationEmail(
+                licenseProvideLater = licenseProvideLater,
+                isDelegatedToLettingAgent = isDelegatedToLettingAgent,
+                jointLandlordEmails = if (hasJointLandlords) listOf("joint@example.com") else null,
+            )
+
+        Assertions.assertEquals(expectedHasRemainingActions, email.toHashMap()["hasRemainingActions"])
+    }
+
+    @Test
+    fun `property registration email includes the missing details deadline text only when missing details are shown`() {
+        val withMissingDetails = createPropertyRegistrationConfirmationEmail(licenseProvideLater = true).toHashMap()
+        val withoutMissingDetails = createPropertyRegistrationConfirmationEmail().toHashMap()
+
+        Assertions.assertEquals("^ Add these details before 2 January 2027.", withMissingDetails["missingDetailsDeadlineText"])
+        Assertions.assertEquals("", withoutMissingDetails["missingDetailsDeadlineText"])
+    }
+
+    @Test
+    fun `property registration email includes the letting agent deadline text only when delegated to a letting agent`() {
+        val delegated = createPropertyRegistrationConfirmationEmail(isDelegatedToLettingAgent = true).toHashMap()
+        val notDelegated = createPropertyRegistrationConfirmationEmail().toHashMap()
+
+        Assertions.assertEquals(
+            "^ These details must be provided by 2 January 2027. We’ll notify you by email when any of this information is added.",
+            delegated["lettingAgentDeadlineText"],
+        )
+        Assertions.assertEquals("", notDelegated["lettingAgentDeadlineText"])
+    }
+
+    @Test
+    fun `property registration email hides the letting agent section when an unoccupied property is delegated`() {
+        val hashMap =
+            createPropertyRegistrationConfirmationEmail(isOccupied = false, isDelegatedToLettingAgent = true)
+                .copy(provideLaterDeadline = null)
+                .toHashMap()
+
+        Assertions.assertEquals("no", hashMap["hasRemainingActions"])
+        Assertions.assertEquals("no", hashMap["hasDelegatedToLettingAgent"])
+        Assertions.assertEquals("", hashMap["lettingAgentProvideList"])
+        Assertions.assertEquals("", hashMap["lettingAgentDeadlineText"])
     }
 
     @ParameterizedTest
@@ -854,6 +976,7 @@ class EmailTemplateModelsTests {
                 "LRN" to "L-CCCC-CCCC",
                 "PRSD URL" to "prsdUrl",
                 "isMultiUserOrganisationsEnabled" to expectedPersonalisation,
+                "footer" to GET_HELP_EMAIL_FOOTER,
             ),
             email.toHashMap(),
         )
@@ -862,11 +985,7 @@ class EmailTemplateModelsTests {
     @Test
     fun `property registration email uses the template with payment information and formats the payment details when they are given`() {
         val email =
-            PropertyRegistrationConfirmationEmail(
-                prn = "P-XXX-YYY",
-                multiLineAddress = "1 Street Name\nAB1 2CD",
-                prsdUrl = "prsdUrl",
-                isOccupied = true,
+            createPropertyRegistrationConfirmationEmail(
                 paymentDetails =
                     PropertyRegistrationConfirmationEmail.PaymentDetails(
                         amountInPence = 2550,
@@ -886,13 +1005,7 @@ class EmailTemplateModelsTests {
     // TODO PDJB-1734: Remove this test when the PAYMENTS flag is removed
     @Test
     fun `property registration email uses the template without payment information when payments is disabled`() {
-        val email =
-            PropertyRegistrationConfirmationEmail(
-                prn = "P-XXX-YYY",
-                multiLineAddress = "1 Street Name\nAB1 2CD",
-                prsdUrl = "prsdUrl",
-                isOccupied = true,
-            )
+        val email = createPropertyRegistrationConfirmationEmail()
 
         val hashMap = email.toHashMap()
 
@@ -954,7 +1067,13 @@ class EmailTemplateModelsTests {
 
     @Test
     fun `landlord registration email uses the template with the scheduled deactivation date and formats it when it is given`() {
-        val email = LandlordRegistrationConfirmationEmail("L-CCCC-CCCC", "prsdUrl", scheduledDeactivationDate = LocalDate.of(2027, 2, 7))
+        val email =
+            LandlordRegistrationConfirmationEmail(
+                "Jane Smith",
+                "L-CCCC-CCCC",
+                "prsdUrl",
+                scheduledDeactivationDate = LocalDate.of(2027, 2, 7),
+            )
 
         Assertions.assertEquals(EmailTemplate.LANDLORD_REGISTRATION_CONFIRMATION_EMAIL, email.template)
         Assertions.assertEquals("7 February 2027", email.toHashMap()["deactivation date"])
@@ -963,7 +1082,7 @@ class EmailTemplateModelsTests {
     // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
     @Test
     fun `landlord registration email uses the template without the scheduled deactivation date when it is not given`() {
-        val email = LandlordRegistrationConfirmationEmail("L-CCCC-CCCC", "prsdUrl")
+        val email = LandlordRegistrationConfirmationEmail("Jane Smith", "L-CCCC-CCCC", "prsdUrl")
 
         Assertions.assertEquals(EmailTemplate.LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844, email.template)
         Assertions.assertFalse(email.toHashMap().containsKey("deactivation date"))
@@ -997,6 +1116,27 @@ class EmailTemplateModelsTests {
 
         Assertions.assertEquals(EmailTemplate.ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844, email.template)
         Assertions.assertFalse(email.toHashMap().containsKey("deactivation date"))
+    }
+
+    @Test
+    fun `individual landlord update email shows the updated detail as a single item bullet list`() {
+        val email = IndividualLandlordUpdateConfirmation("Jane Smith", "L-XXXX-XXXX", URI("dashboardUrl"), "email address")
+
+        Assertions.assertEquals("* email address", email.toHashMap()["updated detail"])
+    }
+
+    @Test
+    fun `organisational landlord update email shows the updated detail as a single item bullet list`() {
+        val email =
+            OrganisationalLandlordUpdateConfirmation(
+                "Jane Smith",
+                "Organisation name",
+                "L-XXXX-XXXX",
+                URI("dashboardUrl"),
+                "organisation name",
+            )
+
+        Assertions.assertEquals("* organisation name", email.toHashMap()["updated detail"])
     }
 
     private fun createPropertyReactivationConfirmationEmail(
