@@ -91,9 +91,15 @@ export async function preflightDatabase(runId, overrides = {}) {
   requireCondition(resizeStatusIsEligible(instance.DBInstanceStatus) &&
     Object.keys(instance.PendingModifiedValues ?? {}).length === 0,
   'NFT database has pending modifications or is unavailable');
-  if (resizeEnabled) requireCondition(instance.DBInstanceClass === baseline, 'Unexpected NFT database baseline');
+  validateStorage(instance);
+  if (resizeEnabled) {
+    requireCondition([baseline, performance].includes(instance.DBInstanceClass), 'Unexpected NFT database baseline');
+    requireCondition(state.resizePreflightClass === undefined ||
+      state.resizePreflightClass === instance.DBInstanceClass, 'NFT database baseline changed during preflight');
+    state.resizePreflightClass = instance.DBInstanceClass;
+    await persist();
+  }
   else {
-    // Temporary until after go-live: NFT stays on its live class and the run must never resize it.
     requireCondition(typeof instance.DBInstanceClass === 'string' && instance.DBInstanceClass.startsWith('db.'),
       'Unexpected NFT database class');
     requireCondition(state.unresizedDatabaseClass === undefined ||
@@ -101,7 +107,6 @@ export async function preflightDatabase(runId, overrides = {}) {
     state.unresizedDatabaseClass = instance.DBInstanceClass;
     await persist();
   }
-  validateStorage(instance);
 }
 
 export async function verifyDatabaseClassUnchanged(runId, overrides = {}) {
@@ -131,10 +136,32 @@ export async function resizeDatabase(runId, direction, overrides = {}) {
   let instance = await describe(aws);
   if (direction === 'up') validateStorage(instance);
   const target = direction === 'up' ? performance : state.database?.originalClass;
-  requireCondition(direction === 'up' || target === baseline, 'NFT database baseline recovery state is missing');
+  requireCondition([baseline, performance].includes(state.resizePreflightClass) &&
+    (direction === 'up' || target === state.resizePreflightClass),
+  'NFT database baseline recovery state is missing');
   const progress = state.database ?? {};
   const attempted = direction === 'up' ? 'upAttempted' : 'downAttempted';
   const complete = direction === 'up' ? 'upComplete' : 'downComplete';
+
+  if (state.resizePreflightClass === performance) {
+    requireCondition(resizeStatusIsEligible(instance.DBInstanceStatus) &&
+      Object.keys(instance.PendingModifiedValues ?? {}).length === 0 &&
+      instance.DBInstanceClass === performance, 'NFT database has changed, has pending modifications or is unavailable');
+    requireCondition(direction === 'up'
+      ? progress.originalClass === performance || (!progress.upAttempted && progress.originalClass === undefined)
+      : progress.originalClass === performance && progress.upComplete === true,
+    'Unexpected NFT database baseline recovery state');
+    progress.originalClass = performance;
+    progress[attempted] = true;
+    state.database = progress;
+    await persist();
+    await checkpoint();
+    deps.signal?.throwIfAborted();
+    progress[complete] = true;
+    await persist();
+    await checkpoint();
+    return;
+  }
 
   if (!progress[attempted]) {
     requireCondition(resizeStatusIsEligible(instance.DBInstanceStatus) &&

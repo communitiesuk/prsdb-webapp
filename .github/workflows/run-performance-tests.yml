@@ -19,9 +19,9 @@ on:
         type: boolean
         default: false
       resize-database:
-        description: Resize RDS up for the run and back down in recovery (disabled until after go-live)
+        description: Resize RDS if needed and restore its original class in recovery
         type: boolean
-        default: false
+        default: true
       restore-task-definition:
         description: Optional exact active restore worker revision (otherwise discover the active managed revision)
         type: string

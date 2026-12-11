@@ -173,16 +173,17 @@ Unverified restoration of modified environment settings requires operator interv
 Before changing the environment, the workflow checks for active NFT infrastructure
 apply and deploy workflows. The checks are not atomic, so simultaneous starts can
 still overlap. Local Terraform applies and direct AWS changes are not covered;
-coordinate them with the test and deployment owners. The temporary `resize-database` dispatch input
-defaults to `false` and must remain disabled until after go-live: database sizing is managed manually.
-The run records the live instance class, skips both resize steps, and verifies the class is unchanged
-with no pending modifications after the QA reset, before restarting services. Existing RDS health
-and storage preflight checks still apply.
-When explicitly enabled, after stopping writers the workflow
-checks for pending RDS modifications and changes `nft-database` from
-`db.t4g.small` to `db.m8g.2xlarge`. It checkpoints the original class and resize
-intent before modifying RDS. After the QA reset it returns the database to the
-original class before starting the app or async worker.
+coordinate them with the test and deployment owners. The `resize-database` dispatch input defaults
+to `true`. Preflight requires no pending RDS modifications and records either `db.t4g.small` or
+`db.m8g.2xlarge`; any other class or an unexpected class change fails closed. After stopping
+writers, the workflow changes a small database to `db.m8g.2xlarge`, checkpointing intent before
+modifying RDS. An already large database is left unchanged. After the QA reset, it restores the
+recorded original class before starting the app or async worker.
+
+Set `resize-database` to `false` to skip resizing. The run records the live instance class and
+verifies it is unchanged with no pending modifications after the QA reset. RDS health and storage
+preflight checks still apply in both modes. Resolve any pending Terraform modification and verify the
+database is stable before starting a run; the workflow will not cancel or override it.
 
 The workflow records RDS storage optimisation status immediately before and after the
 Gatling workload in the run summary. These observations are advisory: unavailable or

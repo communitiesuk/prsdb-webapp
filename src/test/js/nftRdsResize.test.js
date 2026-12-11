@@ -11,7 +11,7 @@ import {formatSafeError} from '../../../scripts/performance-tests/nft-shared.mjs
 
 function fixture() {
   const calls = [];
-  const state = {runId: '123-1', writersStopped: true};
+  const state = {runId: '123-1', writersStopped: true, resizePreflightClass: 'db.t4g.small'};
   let instance = {
     DBInstanceIdentifier: 'nft-database', DBInstanceStatus: 'available',
     DBInstanceClass: 'db.t4g.small', PendingModifiedValues: {},
@@ -43,6 +43,17 @@ test('preflight validates the live RDS baseline and storage without requiring st
   assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
 });
 
+test('enabled preflight records the class and rejects a subsequent change', async () => {
+  const deps = fixture();
+  delete deps.state.resizePreflightClass;
+  await preflightDatabase('123-1', deps);
+  assert.equal(deps.state.resizePreflightClass, 'db.t4g.small');
+  assert.equal(deps.calls.at(-1)[0], 'persist');
+  deps.setInstance({DBInstanceClass: 'db.m8g.2xlarge'});
+  await assert.rejects(preflightDatabase('123-1', deps), /baseline changed/i);
+  assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
+});
+
 for (const [description, storage] of [
   ['a non-gp3 storage type', {StorageType: 'gp2'}],
   ['an allocation below the minimum', {AllocatedStorage: 99}],
@@ -68,6 +79,69 @@ test('resize checkpoints intent before modification and returns to the original 
   assert.equal(deps.state.database.downComplete, true);
   assert.deepEqual(deps.calls.filter(call => call[1] === 'modify-db-instance').map(call => call[2].DBInstanceClass),
     ['db.m8g.2xlarge', 'db.t4g.small']);
+});
+
+test('an already large database stays large throughout preparation, recovery and retries', async () => {
+  const deps = fixture();
+  deps.setInstance({DBInstanceClass: 'db.m8g.2xlarge'});
+  delete deps.state.resizePreflightClass;
+  await preflightDatabase('123-1', deps);
+  await resizeDatabase('123-1', 'up', deps);
+  await resizeDatabase('123-1', 'up', deps);
+  assert.equal(deps.state.database.originalClass, 'db.m8g.2xlarge');
+  assert.equal(deps.state.database.upComplete, true);
+  await resizeDatabase('123-1', 'down', deps);
+  await resizeDatabase('123-1', 'down', deps);
+  assert.equal(deps.state.database.downComplete, true);
+  assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
+  assert.ok(deps.calls.some(call => call[0] === 'checkpoint' && call[1].database?.originalClass === 'db.m8g.2xlarge'));
+});
+
+for (const [description, change] of [
+  ['a changed class', deps => deps.setInstance({DBInstanceClass: 'db.t4g.small'})],
+  ['a pending downsize', deps => deps.setInstance({PendingModifiedValues: {DBInstanceClass: 'db.t4g.small'}})],
+  ['an unavailable database', deps => deps.setInstance({DBInstanceStatus: 'modifying'})],
+  ['an incomplete preparation', deps => { delete deps.state.database.upComplete; }],
+]) {
+  test(`large database recovery rejects ${description} without modifying RDS`, async () => {
+    const deps = fixture();
+    deps.setInstance({DBInstanceClass: 'db.m8g.2xlarge'});
+    delete deps.state.resizePreflightClass;
+    await preflightDatabase('123-1', deps);
+    await resizeDatabase('123-1', 'up', deps);
+    change(deps);
+    await assert.rejects(resizeDatabase('123-1', 'down', deps));
+    assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
+  });
+}
+
+test('enabled preflight rejects unexpected classes and a pending downsize from large', async () => {
+  const deps = fixture();
+  deps.setInstance({DBInstanceClass: 'db.r7g.large'});
+  await assert.rejects(preflightDatabase('123-1', deps), /baseline/i);
+  deps.setInstance({DBInstanceClass: 'db.m8g.2xlarge', PendingModifiedValues: {DBInstanceClass: 'db.t4g.small'}});
+  await assert.rejects(preflightDatabase('123-1', deps), /pending modifications/i);
+  await assert.rejects(resizeDatabase('123-1', 'up', deps), /pending modifications/i);
+  assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
+});
+
+test('resize refuses a class changed since preflight', async () => {
+  const deps = fixture();
+  await preflightDatabase('123-1', deps);
+  deps.setInstance({DBInstanceClass: 'db.m8g.2xlarge'});
+  await assert.rejects(resizeDatabase('123-1', 'up', deps), /baseline/i);
+  assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
+});
+
+test('large preparation refuses missing preflight or a corrupt prior attempt', async () => {
+  const deps = fixture();
+  deps.setInstance({DBInstanceClass: 'db.m8g.2xlarge'});
+  delete deps.state.resizePreflightClass;
+  await assert.rejects(resizeDatabase('123-1', 'up', deps), /baseline recovery state/i);
+  await preflightDatabase('123-1', deps);
+  deps.state.database = {upAttempted: true};
+  await assert.rejects(resizeDatabase('123-1', 'up', deps), /baseline recovery state/i);
+  assert.equal(deps.calls.some(call => call[1] === 'modify-db-instance'), false);
 });
 
 test('preflight and both resizes complete during storage optimisation', async () => {
@@ -378,9 +452,9 @@ for (const [description, change] of [
   });
 }
 
-test('workflow resize steps are disabled by default and recovery verifies the class instead', async () => {
+test('workflow resize steps are enabled by default with an opt-out that verifies the class instead', async () => {
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
-  assert.match(workflow, /\n {6}resize-database:\n(?: {8}.*\n)*? {8}type: boolean\n {8}default: false\n/);
+  assert.match(workflow, /\n {6}resize-database:\n(?: {8}.*\n)*? {8}type: boolean\n {8}default: true\n/);
   const step = command => {
     const index = workflow.indexOf(`nft-vpc-restore.mjs ${command}`);
     assert.ok(index >= 0, command);
