@@ -11,6 +11,7 @@ import uk.gov.communities.prsdb.webapp.constants.TASK_LIST_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.WhoProvidesRentalDetails
 import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController.Companion.PROPERTY_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.journeys.AbstractJourneyState
 import uk.gov.communities.prsdb.webapp.journeys.AndParents
 import uk.gov.communities.prsdb.webapp.journeys.Destination
@@ -135,7 +136,7 @@ class PropertyRegistrationJourneyFactory(
 
         if (!state.isStateInitialized) {
             // TODO PDJB-1952: Handle the case where the user is assisted, so has no email.
-            state.loggedInLandlordEmailAtStartOfJourney = currentUserService.getCurrentEmail()!!
+            state.loggedInLandlordEmailAtStartOfJourney = currentUserService.getCurrentEmail().orAdsUserSentinel()
             state.isStateInitialized = true
         }
 
