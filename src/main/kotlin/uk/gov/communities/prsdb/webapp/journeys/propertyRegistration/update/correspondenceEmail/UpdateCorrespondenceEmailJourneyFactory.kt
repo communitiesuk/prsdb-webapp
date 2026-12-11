@@ -6,6 +6,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFramewo
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.journeys.AbstractPropertyOwnershipUpdateJourneyState
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService
@@ -34,7 +35,7 @@ class UpdateCorrespondenceEmailJourneyFactory(
             state.propertyId = propertyId
             state.lastModifiedDate = propertyOwnershipService.getLastModifiedDate(propertyId).toString()
             // TODO PDJB-1952: Handle the case where the user is assisted, so has no email.
-            state.loggedInLandlordEmailAtStartOfJourney = currentUserService.getCurrentEmail()!!
+            state.loggedInLandlordEmailAtStartOfJourney = currentUserService.getCurrentEmail().orAdsUserSentinel()
             state.isStateInitialized = true
         }
 
