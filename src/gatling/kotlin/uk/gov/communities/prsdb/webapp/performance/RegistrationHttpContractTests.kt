@@ -8,6 +8,7 @@ import io.gatling.javaapi.http.HttpDsl.http
 import org.junit.jupiter.api.DynamicTest.dynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
+import uk.gov.communities.prsdb.webapp.config.YamlMessageSource
 import java.net.InetSocketAddress
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
@@ -15,6 +16,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.test.assertEquals
@@ -136,6 +138,19 @@ class RegistrationHttpContractTests {
         }
     }
 
+    @TestFactory
+    fun `paid registration rejects missing duplicate or changed payment dates and amounts`() =
+        listOf("confirmation-payment-date", "confirmation-renewal-date", "confirmation-duplicate-amount").map { defect ->
+            dynamicTest(defect) {
+                RegistrationServer(defect).use { server ->
+                    val result = run(server)
+                    assertEquals(2, result.exitCode, result.output)
+                    assertEquals(1, server.cardVisits)
+                    assertEquals(0, server.persistedReads)
+                }
+            }
+        }
+
     @Test
     fun `legacy ownership route completes a paid basic registration`() {
         RegistrationServer(ownershipPath = OwnershipPath.LEGACY).use { server ->
@@ -176,8 +191,8 @@ class RegistrationHttpContractTests {
     }
 
     @Test
-    fun `successful statuses cannot hide an unsaved property or missing compliance`() {
-        for (defect in listOf("property", "compliance", "confirmation-title")) {
+    fun `successful statuses cannot hide an unsaved property or incorrect details`() {
+        for (defect in listOf("property", "licensing", "compliance", "confirmation-title")) {
             RegistrationServer(defect).use { server ->
                 val result = run(server)
                 assertEquals(2, result.exitCode, "$defect: ${result.output}")
@@ -465,8 +480,12 @@ class RegistrationHttpContractTests {
                 "HMO_MANDATORY_LICENCE" -> "HMO mandatory licence"
                 "HMO_ADDITIONAL_LICENCE" -> "HMO additional licence"
                 "PROVIDE_LATER" -> "Provide this later"
-                else -> "None"
+                else -> "This property does not need a licence"
             }
+
+        private val messages = YamlMessageSource("classpath:messages")
+
+        private fun message(key: String): String = messages.getMessage(key, null, Locale.UK)
 
         private fun complianceCards(): String {
             val gas =
@@ -583,12 +602,27 @@ class RegistrationHttpContractTests {
                 } else if (current == "task-list") {
                     body = tasks.joinToString("") { """<a class="govuk-task-list__link" href="${location(it)}">$it</a>""" }
                 } else if (current == "confirmation" && registered) {
-                    val heading = if (defect == "confirmation-title") "Registration complete" else "Property registered"
+                    val heading =
+                        if (defect == "confirmation-title") {
+                            "Registration complete"
+                        } else {
+                            message("registerProperty.confirmation.banner.heading")
+                        }
                     body =
                         """<main><div class="govuk-panel"><h1 class="govuk-panel__title">$heading</h1>$address</div>""" +
-                        """<strong>P-1234-5678</strong><dl><dt>Amount</dt>""" +
+                        """<strong>P-1234-5678</strong><dl><dt>${message("registerProperty.confirmation.paymentSummary.amount")}</dt>""" +
                         """<dd>${if (defect == "confirmation-payment") "£30" else quotedPayment}</dd>""" +
-                        """<dt>Payment date</dt><dd>21 November 2026</dd><dt>Renewal date</dt><dd>21 November 2027</dd></dl></main>"""
+                        """<dt>${message("registerProperty.confirmation.paymentSummary.paymentDate")}</dt>""" +
+                        """<dd>${if (defect == "confirmation-payment-date") "" else "21 November 2026"}</dd>""" +
+                        """<dt>${message("registerProperty.confirmation.paymentSummary.renewalDate")}</dt>""" +
+                        """<dd>${if (defect == "confirmation-renewal-date") "22 November 2027" else "21 November 2027"}</dd>""" +
+                        (
+                            if (defect == "confirmation-duplicate-amount") {
+                                """<dt>${message("registerProperty.confirmation.paymentSummary.amount")}</dt><dd>$quotedPayment</dd>"""
+                            } else {
+                                ""
+                            }
+                        ) + "</dl></main>"
                 } else if (path == "/landlord/landlord-details") {
                     body =
                         if (registered && defect != "property") {
@@ -598,9 +632,10 @@ class RegistrationHttpContractTests {
                         }
                 } else if (path == "/landlord/property-details/100") {
                     persistedReads++
+                    val licensing = if (defect == "licensing") "Selective licence" else licensingLabel()
                     body = """<h1>$address</h1>""" +
                         """<div class="govuk-summary-list__row">Number of bedrooms 3</div>""" +
-                        """<div class="govuk-summary-list__row">Licensing type ${licensingLabel()}</div>""" +
+                        """<div class="govuk-summary-list__row">Licensing type $licensing</div>""" +
                         """<div class="govuk-summary-list__row">Contact address NFT correspondence 901</div>""" +
                         """<div class="govuk-summary-list__row">Is this property occupied by tenants? """ +
                         """${if (variant.occupied) "Yes" else "No"}</div>""" +
@@ -661,8 +696,9 @@ class RegistrationHttpContractTests {
                         formInputs + "</form>" +
                         (
                             if (current == "payment-summary") {
-                                """<dl><dt>Amount</dt><dd>$quotedPayment</dd><dt>Payment date</dt><dd>21 November 2026</dd>""" +
-                                    """<dt>Renewal date</dt><dd>21 November 2027</dd></dl>"""
+                                """<dl><dt>${message("payment.summary.summaryList.amount")}</dt><dd>$quotedPayment</dd>""" +
+                                    """<dt>${message("payment.summary.summaryList.paymentDate")}</dt><dd>21 November 2026</dd>""" +
+                                    """<dt>${message("payment.summary.summaryList.renewalDate")}</dt><dd>21 November 2027</dd></dl>"""
                             } else {
                                 ""
                             }

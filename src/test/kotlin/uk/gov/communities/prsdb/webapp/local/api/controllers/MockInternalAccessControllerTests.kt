@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.util.UriComponentsBuilder
+import uk.gov.communities.prsdb.webapp.local.api.InMemoryMockServiceStateStore
 import java.net.InetSocketAddress
 import java.time.Clock
 import java.time.Duration
@@ -142,6 +143,7 @@ class MockInternalAccessControllerTests {
     }
 
     private val clock = MutableClock()
+    private val stateStore = InMemoryMockServiceStateStore(clock)
 
     private fun controller(vararg profiles: String) =
         MockInternalAccessController(
@@ -149,6 +151,7 @@ class MockInternalAccessControllerTests {
             MockEnvironment().also { it.setActiveProfiles(*profiles) },
             origin,
             secret,
+            stateStore,
         ).also {
             it.basePathComponent = ""
             it.clock = clock
@@ -280,6 +283,57 @@ class MockInternalAccessControllerTests {
     }
 
     @Test
+    fun `a login can move between app tasks that share the state store`() {
+        val browserTask = performanceMvc()
+        val formTask = performanceMvc()
+        val appTask = performanceMvc()
+
+        val page = authorize(browserTask, "nonce-a").response.contentAsString
+        val code = codeFrom(submit(formTask, page, "subject-a"))
+        val token = exchange(appTask, code)
+
+        assertEquals(200, token.response.status)
+        val claims = idToken(token).jwtClaimsSet
+        assertEquals("subject-a", claims.subject)
+        assertEquals("nonce-a", claims.getStringClaim("nonce"))
+        assertEquals(400, exchange(browserTask, code).response.status)
+    }
+
+    @Test
+    fun `an authorization can only be submitted once`() {
+        val mvc = performanceMvc()
+        val page = authorize(mvc, "n").response.contentAsString
+
+        assertEquals(302, submit(mvc, page, "subject-a").response.status)
+        assertEquals(400, submit(performanceMvc(), page, "subject-b").response.status)
+    }
+
+    @Test
+    fun `pending logins use cluster safe keys that expire`() {
+        val mvc = performanceMvc()
+        val code = codeFrom(submit(mvc, authorize(mvc, "n").response.contentAsString, "subject-a"))
+        val authorizationKey = "prsdb:performance-test:internal-access:{$code}:authorization"
+        assertEquals(setOf(authorizationKey), stateStore.keys)
+        assertEquals(Duration.ofMinutes(5), stateStore.ttl(authorizationKey))
+
+        val token = exchange(mvc, code).response.contentAsString
+        val accessToken = Regex(""""access_token"\s*:\s*"([^"]+)"""").find(token)!!.groupValues[1]
+        val accessGrantKey = "prsdb:performance-test:internal-access:{$accessToken}:access-grant"
+        assertEquals(setOf(accessGrantKey), stateStore.keys)
+        assertEquals(Duration.ofMinutes(5), stateStore.ttl(accessGrantKey))
+
+        clock.now = clock.now.plus(Duration.ofMinutes(5))
+        assertEquals(emptySet(), stateStore.keys)
+    }
+
+    @Test
+    fun `codes that are not cluster safe key parts are rejected`() {
+        val mvc = performanceMvc()
+        assertEquals(400, exchange(mvc, "a}b").response.status)
+        assertEquals(emptySet(), stateStore.keys)
+    }
+
+    @Test
     fun `wrong client or secret is rejected at authorize and token`() {
         val mvc = performanceMvc()
         assertEquals(400, authorize(mvc, "n", client = "other-client").response.status)
@@ -358,6 +412,7 @@ class MockInternalAccessControllerTests {
         ).forEach { (profiles, enabled) ->
             AnnotationConfigApplicationContext().use { context ->
                 context.environment.setActiveProfiles(*profiles)
+                context.beanFactory.registerSingleton("mockServiceStateStore", InMemoryMockServiceStateStore())
                 context.register(MockInternalAccessController::class.java)
                 context.refresh()
                 assertEquals(

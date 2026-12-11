@@ -26,6 +26,19 @@ test('unsupported CLI modes fail rather than starting a restore', () => {
   }
 });
 
+test('database command diagnostics categorize failures without echoing private stderr', () => {
+  for (const [error, expected] of [
+    [{code: 2, stderr: 'canceling statement due to statement timeout password=secret'}, /statement timeout/],
+    [{code: 2, stderr: 'server closed the connection unexpectedly password=secret'}, /connection lost/],
+    [{code: 'ETIMEDOUT', killed: true, signal: 'SIGTERM', stderr: 'secret host'}, /timeout/],
+    [{code: 'secret-code', stderr: 'password=secret host=user@example.com'}, /unknown/],
+  ]) {
+    const message = loader.commandFailure('docker', error).message;
+    assert.match(message, expected);
+    assert.doesNotMatch(message, /secret|example\.com/);
+  }
+});
+
 test('journey export CLI rejects an unsupported or missing family without restoring', () => {
   const script = new URL('../../../scripts/performance-tests/nft-load-dump.mjs', import.meta.url);
   for (const args of [['--export-journey-fixtures'], ['--export-journey-fixtures', '../agent', 'output.json']]) {
@@ -272,19 +285,29 @@ for (const [description, fixtures] of [
   });
 }
 
-test('seed verification uses actual unallocated capacity and the shared read-only allocation audit', async () => {
+test('seed verification analyzes first and uses the unchanged read-only allocation audit', async () => {
   const commands = [];
   const counts = await verifyDatabase({}, requirements, async (...args) => {
     commands.push(args);
     return {stdout: validSeedCounts};
   });
   assert.equal(counts.freeAddresses, 277777);
-  const sql = commands[0][1].at(-1);
+  assert.equal(commands[0][1].at(-1), 'ANALYZE;');
+  const sql = commands[1][1].at(-1);
   assert.match(sql, /cachedAddresses/);
   assert.match(sql, /subject_identifier/);
   assert.doesNotMatch(sql, /\b(INSERT|UPDATE|DELETE|TRUNCATE|ALTER|DROP)\b/i);
-  assert.equal(commands[0][2].env.PGOPTIONS, '-c default_transaction_read_only=on');
-  assert.equal(commands[1][1].at(-1), 'ANALYZE;');
+  assert.equal(commands[1][2].env.PGOPTIONS, '-c default_transaction_read_only=on');
+});
+
+test('seed verification stops when analyze fails', async () => {
+  const commands = [];
+  await assert.rejects(verifyDatabase({}, requirements, async (...args) => {
+    commands.push(args);
+    throw new Error('analyze failed');
+  }), /analyze failed/);
+  assert.equal(commands.length, 1);
+  assert.equal(commands[0][1].at(-1), 'ANALYZE;');
 });
 
 for (const [description, index, value] of [
@@ -296,7 +319,7 @@ for (const [description, index, value] of [
   ['missing search indexes', 10, '1'],
   ['insufficient actual reserve', 4, '0'],
 ]) {
-  test(`seed verification rejects ${description} before analyze`, async () => {
+  test(`seed verification rejects ${description} after analyze`, async () => {
     const counts = validSeedCounts.split('|');
     counts[index] = value;
     let queries = 0;
@@ -304,7 +327,7 @@ for (const [description, index, value] of [
       queries++;
       return {stdout: counts.join('|')};
     }), /Restored dataset/);
-    assert.equal(queries, 1);
+    assert.equal(queries, 2);
   });
 }
 
@@ -366,6 +389,48 @@ test('verification-only mode migrates and checks counts without downloading or r
     migrate: deps.migrateDatabase, verify: deps.verifyDatabase,
   });
   assert.deepEqual(deps.calls.map(([kind]) => kind), ['aws', 'migrate', 'verify']);
+});
+
+test('migration completion is recorded only after successful migration and before seed verification', async () => {
+  const deps = dependencies();
+  await assert.rejects(migrateAndVerifySeededDataset({
+    aws: deps.aws, env: deps.env, log: deps.log, migrate: deps.migrateDatabase,
+    afterMigrate: async () => deps.calls.push(['checkpoint']),
+    verify: async () => { throw new Error('verify failed'); },
+  }), /verify failed/);
+  assert.deepEqual(deps.calls.map(([kind]) => kind), ['aws', 'migrate', 'checkpoint']);
+  deps.calls.length = 0;
+  await assert.rejects(migrateAndVerifySeededDataset({
+    aws: deps.aws, env: deps.env, log: deps.log,
+    migrate: async () => { throw new Error('migration failed'); },
+    afterMigrate: async () => assert.fail('checkpoint must not be written'),
+  }), /migration failed/);
+});
+
+test('seed verification failure injection runs only after migration, receipt and successful checks', async () => {
+  for (const flag of [undefined, 'false', 'true']) {
+    const deps = dependencies();
+    const run = () => migrateAndVerifySeededDataset({
+      aws: deps.aws, env: {...deps.env, NFT_FAIL_SEED_VERIFICATION: flag}, log: deps.log,
+      migrate: deps.migrateDatabase,
+      afterMigrate: async () => deps.calls.push(['checkpoint']),
+      verify: deps.verifyDatabase,
+    });
+    if (flag === 'true') await assert.rejects(run(), /deliberate seed verification failure/i);
+    else await run();
+    assert.deepEqual(deps.calls.map(([kind]) => kind), ['aws', 'migrate', 'checkpoint', 'verify']);
+  }
+  const deps = dependencies();
+  await assert.rejects(migrateAndVerifySeededDataset({
+    aws: deps.aws, env: {...deps.env, NFT_FAIL_SEED_VERIFICATION: 'true'}, log: deps.log,
+    migrate: deps.migrateDatabase, afterMigrate: async () => deps.calls.push(['checkpoint']),
+    verify: async () => { throw new Error('real verification failed'); },
+  }), /real verification failed/);
+  const invalid = dependencies();
+  await assert.rejects(migrateAndVerifySeededDataset({
+    aws: invalid.aws, env: {...invalid.env, NFT_FAIL_SEED_VERIFICATION: 'unexpected'}, log: invalid.log,
+  }), /Invalid seed verification failure setting/);
+  assert.deepEqual(invalid.calls, []);
 });
 
 test('verification-only mode keeps the localhost tunnel and account guards', async () => {
@@ -583,7 +648,7 @@ test('downloads the selected immutable dump version, verifies it, restores and m
     'Inspect PostgreSQL archive: started',
     'Restore database (4 workers): started',
     'Apply Flyway migrations: started',
-    'Verify dataset and analyze: started',
+    'Verify dataset: started',
   ]);
   assert.equal(logs.filter(message => /: completed in \d+\.\ds$/.test(message)).length, 5);
 });

@@ -62,6 +62,14 @@ class OrganisationOperationsHttpContractTests {
     }
 
     @Test
+    fun `invitation acceptance rejects an incorrect confirmation message`() {
+        MembershipServer(wrongConfirmation = true).use { server ->
+            val result = runSimulation(server.baseUrl, "accept")
+            assertEquals(2, result.exitCode, result.output)
+        }
+    }
+
+    @Test
     fun `organisation administrators promote their first editor to administrator`() {
         MembershipServer().use { server ->
             val result = runSimulation(server.baseUrl, "change-access-level")
@@ -272,6 +280,7 @@ class OrganisationOperationsHttpContractTests {
 
     private class MembershipServer(
         private val save: Boolean = true,
+        private val wrongConfirmation: Boolean = false,
     ) : ContractServer() {
         private val team = "/landlord/team-members"
         private val accept = "/landlord/accept-invitation"
@@ -326,7 +335,7 @@ class OrganisationOperationsHttpContractTests {
                         response.redirect(signIn)
                     } else {
                         response.body = """<p id="joined-organisation">You have joined Fixture organisation.</p>
-                            <p id="confirmation-email">We have sent a confirmation email to ${answers["emailAddress"]}</p>"""
+                            <p id="confirmation-email">${if (wrongConfirmation) "Email not sent." else "We’ve sent you a confirmation email."}</p>"""
                     }
                 path == "/landlord/landlord-details" ->
                     if (authenticated && member) {

@@ -40,7 +40,7 @@ class CouncilReadHttpContractTests {
                     "/local-council/search/property",
                     "/local-council/property-details/100",
                 ),
-                server.paths.drop(4),
+                server.paths.drop(5),
             )
             assertEquals(
                 listOf(
@@ -225,7 +225,8 @@ class CouncilReadHttpContractTests {
 
                     "/local-council/dashboard" -> {
                         if (!isAuthenticated(exchange)) {
-                            code = 401
+                            code = 302
+                            exchange.responseHeaders.add("Location", "/oauth2/authorization/internal-access")
                         } else {
                             body = """<main><h1>Fixture Council User</h1>
                                 <a href="/local-council/search/landlord">Search landlords</a>

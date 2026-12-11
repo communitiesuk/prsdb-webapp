@@ -26,7 +26,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import tools.jackson.databind.ObjectMapper
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.database.repository.PaymentRepository
+import uk.gov.communities.prsdb.webapp.local.api.InMemoryMockServiceStateStore
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPaymentData.Companion.createPayment
+import java.time.Duration
 import java.time.Instant
 import java.util.Optional
 import kotlin.test.assertEquals
@@ -35,6 +37,7 @@ class MockGovUkPayControllerTests {
     private lateinit var mvc: MockMvc
     private val objectMapper = ObjectMapper()
     private val mockPaymentRepository: PaymentRepository = mock()
+    private val stateStore = InMemoryMockServiceStateStore()
 
     @BeforeEach
     fun setup() {
@@ -57,6 +60,7 @@ class MockGovUkPayControllerTests {
                 motoApiKey,
                 objectMapper,
                 mockPaymentRepository,
+                stateStore,
             ),
         ).build()
 
@@ -164,9 +168,11 @@ class MockGovUkPayControllerTests {
                 environment.setProperty("gov-uk-pay.mock-failing-calls-from-capture", "0")
                 environment.setProperty("gov-uk-pay.mock-failing-capture-takes-payment", "true")
                 environment.setProperty("gov-uk-pay.mock-base-url", "http://localhost:8080/local/gov-uk-pay")
+                environment.setProperty("gov-uk-pay.moto-api-key", MOTO_API_KEY)
                 context.setEnvironment(environment)
                 context.beanFactory.registerSingleton("objectMapper", objectMapper)
                 context.beanFactory.registerSingleton("paymentRepository", mockPaymentRepository)
+                context.beanFactory.registerSingleton("mockServiceStateStore", stateStore)
                 context.register(MockGovUkPayController::class.java)
                 context.refresh()
                 assertEquals(enabled, context.getBeansOfType(MockGovUkPayController::class.java).isNotEmpty())
@@ -195,6 +201,57 @@ class MockGovUkPayControllerTests {
             environment.setActiveProfiles(*profiles)
             assertEquals(enabled, environment.acceptsProfiles(activation), "Unexpected payment configuration activation")
         }
+    }
+
+    @Test
+    fun `a payment can move between app tasks that share the state store`() {
+        val creatingTask = mvc
+        val cardPageTask = createMvc()
+        val serviceTask = createMvc()
+        val paymentId = createPaymentAndGetId(delayedCapture = true)
+
+        cardPageTask.perform(get("/local/gov-uk-pay/mock-card-page/$paymentId")).andExpect(status().isFound)
+        serviceTask
+            .perform(get("/local/gov-uk-pay/v1/payments/$paymentId"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.state.status").value("capturable"))
+        serviceTask.perform(post("/local/gov-uk-pay/v1/payments/$paymentId/capture")).andExpect(status().isNoContent)
+        creatingTask
+            .perform(get("/local/gov-uk-pay/v1/payments/$paymentId"))
+            .andExpect(jsonPath("$.state.status").value("success"))
+    }
+
+    @Test
+    fun `a moto_api payment can be authorised on another app task and its token used only once`() {
+        val (paymentId, oneTimeToken) = createMotoPaymentAndGetIdAndToken()
+        val otherTask = createMvc()
+
+        otherTask
+            .perform(post("/local/gov-uk-pay/v1/auth").contentType(MediaType.APPLICATION_JSON).content(authBody(oneTimeToken)))
+            .andExpect(status().isNoContent)
+        authorise(authBody(oneTimeToken))
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.code").value("P1212"))
+        mvc
+            .perform(get("/local/gov-uk-pay/v1/payments/$paymentId"))
+            .andExpect(jsonPath("$.state.status").value("capturable"))
+    }
+
+    @Test
+    fun `payments are stored under cluster safe keys that expire`() {
+        val (paymentId, oneTimeToken) = createMotoPaymentAndGetIdAndToken()
+
+        val paymentKey = "prsdb:mock-gov-uk-pay:payment:{$paymentId}"
+        val chargeTokenKey = "prsdb:mock-gov-uk-pay:charge-token:{$oneTimeToken}"
+        assertEquals(setOf(paymentKey, chargeTokenKey), stateStore.keys)
+        assertEquals(Duration.ofHours(24), stateStore.ttl(paymentKey))
+        assertEquals(Duration.ofHours(24), stateStore.ttl(chargeTokenKey))
+    }
+
+    @Test
+    fun `payment ids that are not cluster safe key parts are not found`() {
+        mvc.perform(get("/local/gov-uk-pay/v1/payments/a}b")).andExpect(status().isNotFound)
+        assertEquals(emptySet(), stateStore.keys)
     }
 
     @Test
@@ -675,6 +732,18 @@ class MockGovUkPayControllerTests {
     }
 
     @Test
+    fun `another app task sees a change to a payment created before the mock started rather than its database status`() {
+        whenever(mockPaymentRepository.findById(SAVED_PAYMENT_ID))
+            .thenReturn(Optional.of(createSavedPayment(PaymentStatus.CAPTURABLE)))
+
+        mvc.perform(post("/local/gov-uk-pay/v1/payments/$SAVED_PAYMENT_ID/cancel")).andExpect(status().isNoContent)
+
+        createMvc()
+            .perform(get("/local/gov-uk-pay/v1/payments/$SAVED_PAYMENT_ID"))
+            .andExpect(jsonPath("$.state.status").value("cancelled"))
+    }
+
+    @Test
     fun `capturing a capturable payment created before the mock started moves it to success`() {
         whenever(mockPaymentRepository.findById(SAVED_PAYMENT_ID))
             .thenReturn(Optional.of(createSavedPayment(PaymentStatus.CAPTURABLE)))
@@ -771,6 +840,37 @@ class MockGovUkPayControllerTests {
             .andExpect(jsonPath("$.total").value(0))
 
         verify(mockPaymentRepository, never()).findAll()
+    }
+
+    @Test
+    fun `search sees shared payment updates but only indexes payments known to this controller`() {
+        val paymentId = createPaymentAndGetId()
+        val otherMvc = createMvc()
+
+        otherMvc
+            .perform(get("/local/gov-uk-pay/v1/payments"))
+            .andExpect(jsonPath("$.total").value(0))
+        otherMvc.perform(get("/local/gov-uk-pay/mock-card-page/$paymentId")).andExpect(status().isFound)
+        otherMvc.perform(post("/local/gov-uk-pay/v1/payments/$paymentId/capture")).andExpect(status().isNoContent)
+
+        mvc
+            .perform(get("/local/gov-uk-pay/v1/payments").param("state", "success"))
+            .andExpect(jsonPath("$.total").value(1))
+            .andExpect(jsonPath("$.results[0].payment_id").value(paymentId))
+        otherMvc
+            .perform(get("/local/gov-uk-pay/v1/payments").param("state", "success"))
+            .andExpect(jsonPath("$.total").value(1))
+    }
+
+    @Test
+    fun `search omits expired shared payments without restoring them from the database`() {
+        val paymentId = createPaymentAndGetId()
+        stateStore.take("prsdb:mock-gov-uk-pay:payment:{$paymentId}")
+
+        mvc
+            .perform(get("/local/gov-uk-pay/v1/payments"))
+            .andExpect(jsonPath("$.total").value(0))
+        verify(mockPaymentRepository, never()).findById(paymentId)
     }
 
     private fun createSavedPayment(status: PaymentStatus) =
