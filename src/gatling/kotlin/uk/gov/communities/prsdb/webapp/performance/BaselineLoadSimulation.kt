@@ -20,6 +20,11 @@ internal enum class BaselineSimulationStage {
     RECOVERY,
 }
 
+internal fun spikeProfileForStage(
+    stage: BaselineSimulationStage,
+    properties: Map<String, String>,
+): SpikeProfile = if (stage == BaselineSimulationStage.BASELINE) SpikeProfile.SHORT else SpikeProfile.from(properties)
+
 open class BaselineLoadSimulation internal constructor(private val simulationStage: BaselineSimulationStage) : Simulation() {
     constructor() : this(BaselineSimulationStage.BASELINE)
 
@@ -30,7 +35,7 @@ open class BaselineLoadSimulation internal constructor(private val simulationSta
             requireNotNull(properties["gatling.basic.registrationSubject"]?.takeIf { it.isNotBlank() }) {
                 "gatling.basic.registrationSubject must be provided for the registration journey"
             }
-        val spikeProfile = SpikeProfile.from(properties)
+        val spikeProfile = spikeProfileForStage(simulationStage, properties)
         val spikeSchedules =
             if (simulationStage == BaselineSimulationStage.BASELINE) emptyMap() else SpikeLoadProfile.schedules(spikeProfile)
         val spikeCounts = spikeSchedules.mapValues { (_, schedule) -> SpikeLoadProfile.spikePhases.sumOf { schedule.arrivals(it).size } }

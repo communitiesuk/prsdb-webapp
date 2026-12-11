@@ -10,6 +10,7 @@ const workflowPath = new URL('../../../.github/workflows/run-performance-tests.y
 const helperPath = fileURLToPath(new URL('../../../scripts/performance-tests/nft-gatling.mjs', import.meta.url));
 const marker = 'PRIVATE_GATLING_CANARY';
 const stages = [
+  'spikePreparationPreflight',
   'basicJourneys',
   'savedRegistrationJourneys',
   'completedPropertyUpdates',
@@ -63,8 +64,8 @@ if (reportMode !== 'missing') {
   mkdirSync(join(report, 'assets'), {recursive: true});
   writeFileSync(join(report, 'index.html'), '${marker}_REPORT_' + stage);
   writeFileSync(join(report, 'assets', 'chart.js'), '${marker}_CHART_' + stage);
-  writeFileSync(join(report, 'simulation.log'), '${marker}_EVENTS_' + stage);
   if (process.env.FAKE_SPIKE_LOG) copyFileSync(process.env.FAKE_SPIKE_LOG, join(report, 'simulation.log'));
+  else writeFileSync(join(report, 'simulation.log'), '${marker}_EVENTS_' + stage);
   if (reportMode === 'symlink') symlinkSync(process.env.FAKE_SYMLINK_TARGET, join(report, 'assets', 'outside'));
 }
 if (process.env.FAKE_GRADLE_READY) writeFileSync(process.env.FAKE_GRADLE_READY, 'ready', {mode: 0o600});
@@ -178,9 +179,11 @@ test('all workflow Gatling launches use the fixed-stage output gate', async () =
 
 test('spike and recovery stages use distinct private report gates', async t => {
   const state = await setup(t);
+  const log = join(state.directory, 'simulation.log');
+  await writeFile(log, spikeLog());
 
   for (const stage of ['spikeLoad', 'spikeRecovery']) {
-    const result = runHelper(state, stage);
+    const result = runHelper(state, stage, [], {...state.env, FAKE_SPIKE_LOG: log});
     assert.equal(result.status, 0);
     assert.match(result.stdout, new RegExp(`NFT_GATLING stage=${stage} status=complete`));
   }
@@ -265,6 +268,18 @@ test('successful launch keeps canaries private and publishes only fixed progress
   assert.match(raw, /PRIVATE_GATLING_CANARY_STDERR/);
   assert.match(raw, /private-token/);
   for (const path of objects) assert.equal((await stat(path)).mode & 0o777, 0o600);
+});
+
+test('normal Gatling stages do not publish spike-only rate or start outputs', async t => {
+  const state = await setup(t);
+  const output = join(state.directory, 'github-output');
+  const result = runHelper(state, 'basicJourneys', [], {
+    ...state.env, GITHUB_OUTPUT: output, NFT_SPIKE_FIXTURE_MODE: 'false', NFT_SPIKE_PROFILE: 'long',
+  });
+
+  assert.equal(result.status, 0);
+  assert.equal(await readFile(output, 'utf8').catch(error => error.code), 'ENOENT');
+  assert.doesNotMatch(result.stdout, /NFT_SPIKE_(?:RATE|STARTED)/);
 });
 
 test('Gradle failure propagates its exact exit code without exposing diagnostics', async t => {
@@ -428,10 +443,12 @@ test('truncated Gatling logs fail closed even when Gradle reports success', asyn
 
 test('long spike rejects an unparseable request-start report without exposing its contents', async t => {
   const state = await setup(t);
-  const result = runHelper(state, 'spikeLoad', [], {...state.env, NFT_SPIKE_PROFILE: 'long'});
+  const output = join(state.directory, 'github-output');
+  const result = runHelper(state, 'spikeLoad', [], {...state.env, NFT_SPIKE_PROFILE: 'long', GITHUB_OUTPUT: output});
 
   assert.equal(result.status, 1);
   assert.match(result.stdout, /NFT_SPIKE_RATE status=indeterminate/);
+  assert.match(await readFile(output, 'utf8'), /spike_runtime=success\nspike_rate=indeterminate/);
   assert.doesNotMatch(result.stdout + result.stderr, /PRIVATE_GATLING_CANARY|private-token|private-body|private-cookie|private\.test/);
 });
 
@@ -458,6 +475,118 @@ test('long spike accepts the complete scenario inventory and rejects incomplete 
     assert.equal(result.status, 1);
     assert.match(result.stdout, new RegExp(`NFT_SPIKE_RATE status=${expected}`));
   }
+});
+
+function spikeLog({startsPerMinute = 0, warmupOnly = false, anchorOnly = false, unknownRequest = false} = {}) {
+  const int = n => { const b = Buffer.alloc(4); b.writeInt32BE(n); return b; };
+  const str = text => text ? Buffer.concat([int(text.length), Buffer.from(text, 'latin1'), Buffer.from([0])]) : int(0);
+  const scenarios = ['Baseline paid and council warmup', 'Spike phase anchor',
+    ...Array.from({length: 7140}, (_, i) => `scenario ${i}`)];
+  const header = Buffer.concat([Buffer.from([0]), str('3.16.0'),
+    str('uk.gov.communities.prsdb.webapp.performance.SpikeLoadSimulation'), Buffer.alloc(8), str(''),
+    int(scenarios.length), ...scenarios.map(str), int(0)]);
+  const user = (index, start, time) => Buffer.concat([Buffer.from([2]), int(index), Buffer.from([start ? 1 : 0]), int(time)]);
+  if (warmupOnly || anchorOnly) {
+    const events = [header, user(0, true, 0), user(0, false, 10)];
+    if (anchorOnly) events.push(user(1, true, 10), user(1, false, 11));
+    return Buffer.concat(events);
+  }
+  const events = [header, user(0, true, 0), user(0, false, 10), user(1, true, 10), user(1, false, 11)];
+  for (let i = 2; i < scenarios.length; i++) events.push(user(i, true, 11));
+  if (unknownRequest) events.push(Buffer.concat([Buffer.from([1]), int(0), int(1), str('Unrecognized request'),
+    int(360_010), int(360_011), Buffer.from([1]), int(2), str('')]));
+  let first = true;
+  for (let minute = 0; minute < 15; minute++) {
+    const time = 360_010 + 60_000 * minute;
+    for (let i = 0; i < startsPerMinute; i++) {
+      const nameIndex = unknownRequest ? 3 : 1;
+      const messageIndex = nameIndex + 1;
+      events.push(Buffer.concat([Buffer.from([1]), int(0), int(first ? nameIndex : -nameIndex),
+        ...(first ? [str('Registration: email form')] : []), int(time), int(time + 1),
+        Buffer.from([1]), int(first ? messageIndex : -messageIndex), ...(first ? [str('')] : [])]));
+      first = false;
+    }
+  }
+  for (let i = 2; i < scenarios.length; i++) events.push(user(i, false, 1_300_000));
+  return Buffer.concat(events);
+}
+
+test('long spike publishes the computed rate separately from runtime', async t => {
+  const state = await setup(t);
+  const output = join(state.directory, 'github-output');
+  const log = join(state.directory, 'simulation.log');
+  await writeFile(log, spikeLog({startsPerMinute: 12_000}));
+  const result = runHelper(state, 'spikeLoad', [],
+    {...state.env, NFT_SPIKE_PROFILE: 'long', GITHUB_OUTPUT: output, FAKE_SPIKE_LOG: log});
+  assert.equal(result.status, 0);
+  assert.match(await readFile(output, 'utf8'), /spike_started=true\nspike_runtime=success\nspike_rate=met/);
+});
+
+test('a completed warmup without the spike phase is not a spike start', async t => {
+  const state = await setup(t);
+  const output = join(state.directory, 'github-output');
+  const log = join(state.directory, 'simulation.log');
+  await writeFile(log, spikeLog({warmupOnly: true}));
+  const result = runHelper(state, 'spikeLoad', [],
+    {...state.env, NFT_SPIKE_PROFILE: 'long', GITHUB_OUTPUT: output, FAKE_SPIKE_LOG: log});
+  assert.equal(result.status, 1);
+  assert.match(await readFile(output, 'utf8'), /spike_started=false\nspike_runtime=success\nspike_rate=indeterminate/);
+});
+
+test('a phase anchor proves phase start but not eligible request load', async t => {
+  const state = await setup(t);
+  const output = join(state.directory, 'github-output');
+  const log = join(state.directory, 'simulation.log');
+  await writeFile(log, spikeLog({anchorOnly: true}));
+  const result = runHelper(state, 'spikeLoad', [],
+    {...state.env, NFT_SPIKE_PROFILE: 'long', GITHUB_OUTPUT: output, FAKE_SPIKE_LOG: log});
+  assert.equal(result.status, 1);
+  assert.match(await readFile(output, 'utf8'), /spike_started=true\nspike_runtime=success\nspike_rate=indeterminate/);
+});
+
+test('a failed warmup without a phase event leaves spike start unknown', async t => {
+  const state = await setup(t, {gradleExitCode: 1});
+  const output = join(state.directory, 'github-output');
+  const log = join(state.directory, 'simulation.log');
+  await writeFile(log, spikeLog({warmupOnly: true}));
+  const result = runHelper(state, 'spikeLoad', [],
+    {...state.env, NFT_SPIKE_PROFILE: 'long', GITHUB_OUTPUT: output, FAKE_SPIKE_LOG: log});
+  assert.equal(result.status, 1);
+  assert.match(await readFile(output, 'utf8'), /spike_started=unknown\nspike_runtime=failure\nspike_rate=indeterminate/);
+});
+
+test('insufficient offered load and runtime failure are independently reported', async t => {
+  const state = await setup(t, {gradleExitCode: 1});
+  const output = join(state.directory, 'github-output');
+  const log = join(state.directory, 'simulation.log');
+  await writeFile(log, spikeLog());
+  const result = runHelper(state, 'spikeLoad', [],
+    {...state.env, NFT_SPIKE_PROFILE: 'long', GITHUB_OUTPUT: output, FAKE_SPIKE_LOG: log});
+  assert.equal(result.status, 1);
+  assert.match(await readFile(output, 'utf8'), /spike_started=true\nspike_runtime=failure\nspike_rate=below/);
+});
+
+test('a proven below-target minute is retained even when another minute is indeterminate', async t => {
+  const state = await setup(t);
+  const output = join(state.directory, 'github-output');
+  const log = join(state.directory, 'simulation.log');
+  await writeFile(log, spikeLog({unknownRequest: true}));
+  const result = runHelper(state, 'spikeLoad', [],
+    {...state.env, NFT_SPIKE_PROFILE: 'long', GITHUB_OUTPUT: output, FAKE_SPIKE_LOG: log});
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /minute=1 .*unknown=1 status=indeterminate/);
+  assert.match(await readFile(output, 'utf8'), /spike_runtime=success\nspike_rate=below/);
+});
+
+test('short spike publishes runtime and makes its rate target explicitly not applicable', async t => {
+  const state = await setup(t);
+  const output = join(state.directory, 'github-output');
+  const log = join(state.directory, 'simulation.log');
+  await writeFile(log, spikeLog({warmupOnly: true}));
+  const result = runHelper(state, 'spikeLoad', [],
+    {...state.env, NFT_SPIKE_PROFILE: 'short', GITHUB_OUTPUT: output, FAKE_SPIKE_LOG: log});
+  assert.equal(result.status, 1);
+  assert.match(await readFile(output, 'utf8'), /spike_started=false\nspike_runtime=success\nspike_rate=not_applicable/);
 });
 
 test('report capture rejects symlinked report content without copying it', async t => {

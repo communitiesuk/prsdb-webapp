@@ -108,10 +108,10 @@ export function parseSpikeLog(buffer) {
       const name = cached();
       const start = int();
       const end = int();
-      boolean();
+      const success = boolean();
       cached();
       if (start < 0 || end < start) throw new Error('Invalid Gatling request timestamps');
-      requests.push({name, start, end});
+      requests.push({name, start, end, success});
     } else if (kind === 2) {
       const index = int();
       const start = boolean();
@@ -172,17 +172,24 @@ export function assessSpikeRate(data, {scenarioCount, peakMinutes}) {
     let lower = 0;
     let upper = 0;
     let unknown = 0;
+    let eligibleOkLower = 0;
+    let eligibleKoLower = 0;
     for (const request of data.requests) {
       if (request.start < first || request.start >= last + 60_000) continue;
       const category = classify(request.name);
       if (category === 'unknown') unknown++;
       if (category !== 'excluded') upper++;
-      if (category === 'eligible' && request.start >= last && request.start < first + 60_000) lower++;
+      if (category === 'eligible' && request.start >= last && request.start < first + 60_000) {
+        if (typeof request.success !== 'boolean') throw new Error('Invalid Gatling request outcome');
+        lower++;
+        if (request.success) eligibleOkLower++;
+        else eligibleKoLower++;
+      }
     }
     let status = 'indeterminate';
     if (!unknown && lower >= 12_000) status = 'met';
     else if (!unknown && upper < 12_000) status = 'below';
-    return {minute: minute + 1, lower, upper, unknown, status};
+    return {minute: minute + 1, lower, upper, eligibleOkLower, eligibleKoLower, unknown, status};
   });
   return {boundaryUncertaintyMs: latest - earliest, minutes};
 }

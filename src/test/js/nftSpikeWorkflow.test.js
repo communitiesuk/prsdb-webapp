@@ -86,6 +86,39 @@ test('spike workload records a no-request anchor alongside the measured populati
     assert.match(simulation, /warmup\.andThen\(\*measuredWithAnchor\.toTypedArray\(\)\)/);
 });
 
+test('spike checks protected team access before bulk preparation and stops on preparation failure', () => {
+    const preflight = workflow.indexOf('id: spikePreparationPreflight');
+    const bulk = workflow.indexOf('id: prepareRampTeam');
+    assert.ok(preflight > 0 && preflight < bulk);
+    assert.match(workflow, /spikePreparationPreflight -- .*SpikePreparationPreflightSimulation/s);
+    for (const id of ['exportRampTeamPreparation', 'prepareRampTeam', 'exportRampTeam', 'exportRampAgents',
+        'prepareRampAgents', 'exportRampAgentAccess', 'exportRampJoint', 'prepareRampJoint', 'exportRampJointAcceptance']) {
+        assert.match(workflow, new RegExp(`id: ${id}\\n        continue-on-error: \\$\\{\\{ env\\.NFT_SPIKE_FIXTURE_MODE != 'true' \\}\\}`));
+    }
+});
+
+test('long spike checks the approved release validity before restore and immediately before load', () => {
+    assert.match(workflow, /NFT_SPIKE_RESTORE_CONTRACT: \$\{\{ vars\.NFT_SPIKE_RESTORE_CONTRACT \}\}/);
+    assert.ok(workflow.indexOf('id: resolve_restore') < workflow.indexOf('pause-maintenance'));
+    assert.ok(workflow.indexOf('id: validateSpikeWindow') < workflow.indexOf('id: spikePhases'));
+    assert.match(workflow, /check-spike-window/);
+});
+
+test('spike result remains visible when compilation, restore or recovery fails', () => {
+    assert.match(workflow, /spike-run-result:[\s\S]*?needs: \[changes, compile-gatling, restore-dataset, performance-tests, maintenance-recovery-required, stop-writers-for-reset, reset-database, restore-app-after-database-reset, restore-async-after-database-reset, restore-maintenance-schedules\]/);
+    assert.match(workflow, /spike-run-result:[\s\S]*?if: always\(\) && needs\.changes\.outputs\.spike == 'true'/);
+    assert.match(workflow, /Preparation: \$preparation; spike started: \$started/);
+    assert.match(workflow, /Compile: \$COMPILE; restore: \$RESTORE; performance: \$PERFORMANCE; recovery: \$RECOVERY/);
+    assert.match(workflow, /APP: \$\{\{ needs\.restore-app-after-database-reset\.result \}\}/);
+    assert.match(workflow, /WORKER: \$\{\{ needs\.restore-async-after-database-reset\.result \}\}/);
+    assert.match(workflow, /QA: \$\{\{ needs\.restore-app-after-database-reset\.outputs\.qa \}\}/);
+    assert.match(workflow, /nft-spike-result\.mjs/);
+    assert.match(workflow, /performance-tests:[\s\S]*?timeout-minutes: 180/);
+    assert.match(workflow, /spike-rate: \$\{\{ steps\.spikePhases\.outputs\.spike_rate \}\}/);
+    assert.match(workflow, /RECOVERY_RUNTIME_EXIT: \$\{\{ needs\.performance-tests\.outputs\.spike-recovery-exit \}\}/);
+    assert.match(workflow, /NFT_PREPARATION_RECEIPT/);
+});
+
 test('spike summary describes the selected peak and full-shape paid mix', () => {
     assert.match(workflow, /if \[\[ "\$NFT_SPIKE_PROFILE" == "long" \]\]; then[\s\S]*?15 minutes at 6x[\s\S]*?2,038 new and 874 returning[\s\S]*?else[\s\S]*?five minutes at 6x[\s\S]*?946 new and 406 returning/);
 });

@@ -294,6 +294,19 @@ test('discovers and checkpoints the newest active managed restore task and immut
   assert.equal(deps.state.runId, config.runId);
 });
 
+test('normal restore selection ignores the long-spike contract and keeps the normal task family', async () => {
+  const deps = freshDependencies();
+  await resolveRestoreTaskDefinition({
+    runId: config.runId, taskDefinition: workerArn, spikeProfile: 'short',
+    spikeRestoreContract: {task_definition_arn: 'untrusted-invalid-contract'},
+  }, deps);
+
+  assert.equal(deps.state.taskDefinition, workerArn);
+  assert.equal(deps.state.spikeRestoreContract, undefined);
+  assert.equal(deps.calls.some(([operation, input]) =>
+    operation === 'describe-task-definition' && input.taskDefinition.includes('spike-15m')), false);
+});
+
 test('long spike restores only the approved task and immutable seed pins', async () => {
   const taskDefinition = `${prefix}task-definition/prsdb-nft-vpc-restore-spike-15m:2`;
   const digest = '68c3b3e557183b82f2b1cb62fb138f1237eb385ee2b183036ec627c8a6d859af';
@@ -306,6 +319,13 @@ test('long spike restores only the approved task and immutable seed pins', async
     NFT_CERTIFICATE_KEY: 'seeding/certificate_template.png', NFT_CERTIFICATE_VERSION: certVersion,
     NFT_CERTIFICATE_DUMP_VERSION: version, NFT_CERTIFICATE_DUMP_BYTES: '1640429632',
     NFT_CERTIFICATE_DUMP_SHA256: digest,
+  };
+  const spikeRestoreContract = {
+    task_definition_arn: taskDefinition,
+    dump: {bucket: metadata.NFT_DUMP_BUCKET, key: metadata.NFT_DUMP_KEY, version, bytes: '1640429632', sha256: digest},
+    certificate: {key: metadata.NFT_CERTIFICATE_KEY, version: certVersion, dump_version: version,
+      dump_bytes: '1640429632', dump_sha256: digest},
+    validity: {not_before: '2026-12-10T00:00:00Z', expires_at: '2026-12-11T00:00:00Z'},
   };
   const definition = values => ({
     ...managedRestoreDefinition(2, values), taskDefinitionArn: taskDefinition,
@@ -323,12 +343,46 @@ test('long spike restores only the approved task and immutable seed pins', async
     return deps;
   };
 
-  await resolveRestoreTaskDefinition({runId: config.runId, taskDefinition, spikeProfile: 'long'}, dependencies(metadata));
+  await resolveRestoreTaskDefinition({runId: config.runId, taskDefinition, spikeProfile: 'long', spikeRestoreContract}, dependencies(metadata));
+  const nextTask = taskDefinition.replace(':2', ':3');
+  const nextContract = {...spikeRestoreContract, task_definition_arn: nextTask};
+  const next = dependencies(metadata);
+  const originalAws = next.aws;
+  next.aws = async (service, operation, input) => operation === 'describe-task-definition'
+    ? {taskDefinition: {...definition(metadata), taskDefinitionArn: nextTask}}
+    : originalAws(service, operation, input);
+  assert.equal(await resolveRestoreTaskDefinition(
+    {runId: config.runId, taskDefinition: nextTask, spikeProfile: 'long', spikeRestoreContract: nextContract}, next,
+  ), nextTask);
+  const fromContract = dependencies(metadata);
+  fromContract.aws = next.aws;
+  assert.equal(await resolveRestoreTaskDefinition(
+    {runId: config.runId, spikeProfile: 'long', spikeRestoreContract: nextContract}, fromContract,
+  ), nextTask);
+  const mismatch = dependencies(metadata);
+  await assert.rejects(resolveRestoreTaskDefinition(
+    {runId: config.runId, taskDefinition, spikeProfile: 'long', spikeRestoreContract: nextContract}, mismatch,
+  ), /contract|approved/i);
+  assert.equal(mismatch.state.taskDefinition, undefined);
+  const mismatchedState = dependencies(metadata);
+  mismatchedState.aws = next.aws;
+  mismatchedState.state.taskDefinition = taskDefinition;
+  await assert.rejects(resolveRestoreTaskDefinition(
+    {runId: config.runId, taskDefinition: nextTask, spikeProfile: 'long', spikeRestoreContract: nextContract}, mismatchedState,
+  ), /another restore task revision/i);
+  for (const badContract of [null, {...spikeRestoreContract, task_definition_arn: `${taskDefinition}0`}]) {
+    const deps = dependencies(metadata);
+    await assert.rejects(resolveRestoreTaskDefinition(
+      {runId: config.runId, taskDefinition, spikeProfile: 'long', spikeRestoreContract: badContract}, deps,
+    ), /contract/i);
+    assert.equal(deps.state.taskDefinition, undefined);
+  }
   await assert.rejects(resolveRestoreTaskDefinition({runId: config.runId, taskDefinition}, dependencies(metadata)), /restore/i);
   const oldTask = `${prefix}task-definition/prsdb-nft-vpc-restore-spike-15m:1`;
   await assert.rejects(
-    resolveRestoreTaskDefinition({runId: config.runId, taskDefinition: oldTask, spikeProfile: 'long'}, dependencies(metadata)),
-    /exact approved restore task/i,
+    resolveRestoreTaskDefinition({runId: config.runId, taskDefinition: oldTask, spikeProfile: 'long',
+      spikeRestoreContract: {...spikeRestoreContract, task_definition_arn: oldTask}}, dependencies(metadata)),
+    /contract/i,
   );
   for (const change of [
     {NFT_DUMP_BUCKET: 'other'}, {NFT_DUMP_KEY: 'seed-data.dump'}, {NFT_DUMP_VERSION: 'other'},
@@ -338,14 +392,61 @@ test('long spike restores only the approved task and immutable seed pins', async
     {NFT_CERTIFICATE_VERSION: 'other'}, {NFT_CERTIFICATE_DUMP_VERSION: 'other'},
   ]) {
     await assert.rejects(
-      resolveRestoreTaskDefinition({runId: config.runId, taskDefinition, spikeProfile: 'long'},
+      resolveRestoreTaskDefinition({runId: config.runId, taskDefinition, spikeProfile: 'long', spikeRestoreContract},
         dependencies({...metadata, ...change})),
       /identity|binding/i,
     );
   }
   const expired = dependencies(metadata);
   expired.now = () => Date.parse('2026-12-11T00:00:00Z');
-  await assert.rejects(resolveRestoreTaskDefinition({runId: config.runId, taskDefinition, spikeProfile: 'long'}, expired), /date/i);
+  await assert.rejects(resolveRestoreTaskDefinition(
+    {runId: config.runId, taskDefinition, spikeProfile: 'long', spikeRestoreContract}, expired,
+  ), /validity/i);
+  const insufficientWindow = dependencies(metadata);
+  insufficientWindow.now = () => Date.parse('2026-12-10T23:00:00Z');
+  await assert.rejects(resolveRestoreTaskDefinition(
+    {runId: config.runId, taskDefinition, spikeProfile: 'long', spikeRestoreContract}, insufficientWindow,
+  ), /validity/i);
+
+  const cleanupState = {
+    maintenancePaused: true,
+    runId: config.runId,
+    taskDefinition,
+    resetSha: config.resetSha,
+    restoreDefinition: {
+      taskDefinitionArn: taskDefinition, dumpVersion: version, dumpBytes: 1640429632, dumpSha256: digest,
+      certificateKey: metadata.NFT_CERTIFICATE_KEY, certificateVersion: certVersion,
+    },
+    spikeRestoreContract,
+    originalApp: {taskDefinition: appArn, desiredCount: 1},
+    originalAsync: {taskDefinition: asyncArn, desiredCount: 1},
+    appScaling: appScaling(),
+    scalingSuspended: true,
+  };
+  const beforeStop = freshDependencies();
+  beforeStop.state = {...cleanupState};
+  delete beforeStop.state.originalApp;
+  delete beforeStop.state.originalAsync;
+  beforeStop.now = () => Date.parse('2026-12-10T23:00:00Z');
+  const beforeStopAws = beforeStop.aws;
+  beforeStop.aws = async (service, operation, input) => operation === 'describe-task-definition' &&
+    input.taskDefinition === taskDefinition
+    ? {taskDefinition: definition(metadata)}
+    : beforeStopAws(service, operation, input);
+  await assert.rejects(stopNftWriters({...config, taskDefinition}, beforeStop), /validity/i);
+  assert.equal(beforeStop.state.stopAttempted, undefined);
+
+  const cleanup = freshDependencies();
+  cleanup.state = cleanupState;
+  cleanup.scaling = appScaling(0, 4, suspended);
+  cleanup.now = () => Date.parse('2026-12-10T23:00:00Z');
+  const cleanupAws = cleanup.aws;
+  cleanup.aws = async (service, operation, input) => operation === 'describe-task-definition' &&
+    input.taskDefinition === taskDefinition
+    ? {taskDefinition: definition(metadata)}
+    : cleanupAws(service, operation, input);
+  await stopNftWriters({...config, taskDefinition}, cleanup);
+  assert.equal(cleanupState.writersStopped, true);
 });
 
 test('certificate preflight rejects invalid or mismatched bindings before NFT mutations', async t => {

@@ -186,6 +186,7 @@ jobs:
     env:
       NFT_RESTORE_TASK_DEFINITION: ${{ inputs.restore-task-definition }}
       NFT_SPIKE_PROFILE: ${{ inputs.spike-profile }}
+      NFT_SPIKE_RESTORE_CONTRACT: ${{ vars.NFT_SPIKE_RESTORE_CONTRACT }}
       EXPECTED_NFT_SHA: ${{ inputs.expected-app-sha || needs.changes.outputs.sha }}
       NFT_RESET_COMPATIBLE_ASYNC_TASK_DEFINITION: ${{ vars.NFT_RESET_COMPATIBLE_ASYNC_TASK_DEFINITION || secrets.NFT_RESET_COMPATIBLE_ASYNC_TASK_DEFINITION }}
       NFT_RESET_COMPATIBLE_APP_SHA: ${{ vars.NFT_RESET_COMPATIBLE_APP_SHA }}
@@ -307,6 +308,12 @@ jobs:
     timeout-minutes: 180
     outputs:
       preparation-outcome: ${{ steps.prepare.outcome }}
+      spike-preparation: ${{ steps.spikeResult.outputs.preparation }}
+      spike-started: ${{ steps.spikeResult.outputs.spike_started }}
+      spike-rate: ${{ steps.spikePhases.outputs.spike_rate }}
+      spike-runtime: ${{ steps.spikePhases.outputs.spike_runtime }}
+      spike-recovery-exit: ${{ steps.spikePhases.outputs.recovery_exit_code }}
+      spike-correctness: ${{ steps.spikeResult.outputs.correctness }}
     permissions:
       contents: read
       id-token: write
@@ -314,6 +321,7 @@ jobs:
       NFT_RESTORE_TASK_DEFINITION: ${{ needs.restore-dataset.outputs.restore-task-definition }}
       NFT_SPIKE_FIXTURE_MODE: ${{ needs.changes.outputs.spike == 'true' && 'true' || 'false' }}
       NFT_SPIKE_PROFILE: ${{ inputs.spike-profile }}
+      NFT_SPIKE_RESTORE_CONTRACT: ${{ vars.NFT_SPIKE_RESTORE_CONTRACT }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -384,9 +392,29 @@ jobs:
           NFT_SEED_PROPERTIES: ${{ vars.NFT_SEED_PROPERTIES }}
           NFT_SEED_INCOMPLETE_PROPERTIES: ${{ vars.NFT_SEED_INCOMPLETE_PROPERTIES }}
           NFT_LOAD_MINIMUM_FREE_ADDRESSES: ${{ vars.NFT_LOAD_MINIMUM_FREE_ADDRESSES }}
+      - name: Export a spike preparation preflight actor
+        id: exportSpikePreflight
+        if: env.NFT_SPIKE_FIXTURE_MODE == 'true'
+        uses: ./.github/actions/verify-nft-database
+        with:
+          mode: organisation-team-ramp-preparation-fixtures
+      - name: Check spike authentication and protected team access
+        id: spikePreparationPreflight
+        if: env.NFT_SPIKE_FIXTURE_MODE == 'true'
+        run: |
+          node scripts/performance-tests/nft-gatling.mjs spikePreparationPreflight -- ./gradlew gatlingRun --no-daemon --non-interactive \
+            -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
+            --simulation uk.gov.communities.prsdb.webapp.performance.SpikePreparationPreflightSimulation \
+            -Dgatling.target=nft -Dgatling.basic.mode=baseline \
+            -Dgatling.spike.profile="$NFT_SPIKE_PROFILE" \
+            -Dgatling.spike.expectedConcurrent=${{ env.NFT_SPIKE_PROFILE == 'long' && 112 || 52 }} \
+            -Dgatling.baseUrl=https://nft.register-home-to-rent.test.communities.gov.uk \
+            -Dgatling.simulatorUrl=https://nft.lb.register-home-to-rent.test.communities.gov.uk \
+            -Dgatling.basic.landlordSubject=urn:fdc:gov.uk:2022:mGHDySEVfCsvfvc6lVWf6Qt9Dv0ZxPQWKoEzcjnBlUo \
+            -Dgatling.organisation.operationsFixturePath="$RUNNER_TEMP/nft-organisation-team-ramp-preparation-fixtures.json"
       - name: Export distinct owners and saved registrations through read-only SSM tunnel
         id: exportOwners
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         uses: ./.github/actions/verify-nft-database
         with:
           mode: fixtures
@@ -396,7 +424,7 @@ jobs:
         run: node scripts/performance-tests/nft-rds-resize.mjs observe
       - name: Run basic Gatling journeys
         id: basicJourneys
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         env:
           FAIL_GATLING: ${{ inputs.fail-gatling == true }}
         run: |
@@ -415,7 +443,7 @@ jobs:
             -Dgatling.basic.registrationSubject="urn:fdc:gov.uk:2026:PERF-${GITHUB_RUN_ID}"
       - name: Run owned saved-registration resume and selective deletion journeys
         id: savedRegistrationJourneys
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         run: |
           node scripts/performance-tests/nft-gatling.mjs savedRegistrationJourneys -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
@@ -428,13 +456,13 @@ jobs:
             -Dgatling.saved.fixturePath="$RUNNER_TEMP/nft-saved-registration-fixtures.json"
       - name: Export sole-owner completed property fixtures through read-only SSM tunnel
         id: exportPropertyFixtures
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         uses: ./.github/actions/verify-nft-database
         with:
           mode: property-fixtures
       - name: Run owned completed-property updates
         id: completedPropertyUpdates
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         run: |
           node scripts/performance-tests/nft-gatling.mjs completedPropertyUpdates -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
@@ -447,13 +475,13 @@ jobs:
             -Dgatling.property.fixturePath="$RUNNER_TEMP/nft-completed-property-fixtures.json"
       - name: Export organisation administrator fixtures through read-only SSM tunnel
         id: exportOrganisationFixtures
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         uses: ./.github/actions/verify-nft-database
         with:
           mode: organisation-fixtures
       - name: Run organisation profile updates
         id: organisationProfileUpdates
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         run: |
           node scripts/performance-tests/nft-gatling.mjs organisationProfileUpdates -- ./gradlew gatlingRun --no-daemon --non-interactive \
             -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
@@ -466,7 +494,7 @@ jobs:
             -Dgatling.organisation.fixturePath="$RUNNER_TEMP/nft-organisation-fixtures.json"
       - name: Run owned completed-property certificate uploads
         id: certificateUploads
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         run: |
           node scripts/performance-tests/local-registration-certificate.mjs "$RUNNER_TEMP/performance-certificate.pdf"
           node scripts/performance-tests/nft-gatling.mjs certificateUploads -- ./gradlew gatlingRun --no-daemon --non-interactive \
@@ -490,13 +518,13 @@ jobs:
           role-duration-seconds: 3600
       - name: Export concurrent organisation team administrators
         id: exportRampTeamPreparation
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         uses: ./.github/actions/verify-nft-database
         with:
           mode: organisation-team-ramp-preparation-fixtures
       - name: Prepare concurrent organisation team invitations
         id: prepareRampTeam
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         if: steps.exportRampTeamPreparation.outcome == 'success'
         run: |
           node scripts/performance-tests/nft-gatling.mjs prepareRampTeam -- ./gradlew gatlingRun --no-daemon --non-interactive \
@@ -513,20 +541,20 @@ jobs:
             -Dgatling.organisation.operationsFixturePath="$RUNNER_TEMP/nft-organisation-team-ramp-preparation-fixtures.json"
       - name: Export concurrent organisation team tokens
         id: exportRampTeam
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         if: steps.prepareRampTeam.outcome == 'success'
         uses: ./.github/actions/verify-nft-database
         with:
           mode: organisation-team-ramp-fixtures
       - name: Export concurrent agent property fixtures
         id: exportRampAgents
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         uses: ./.github/actions/verify-nft-database
         with:
           mode: agent-fixtures
       - name: Prepare concurrent agent invitations
         id: prepareRampAgents
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         if: steps.exportRampAgents.outcome == 'success'
         run: |
           node scripts/performance-tests/nft-gatling.mjs prepareRampAgents -- ./gradlew gatlingRun --no-daemon --non-interactive \
@@ -542,7 +570,7 @@ jobs:
             -Dgatling.agent.fixturePath="$RUNNER_TEMP/nft-agent-fixtures.json"
       - name: Export concurrent agent tokens
         id: exportRampAgentAccess
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         if: steps.prepareRampAgents.outcome == 'success'
         uses: ./.github/actions/verify-nft-database
         with:
@@ -556,13 +584,13 @@ jobs:
           role-duration-seconds: 3600
       - name: Export concurrent joint-landlord fixtures
         id: exportRampJoint
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         uses: ./.github/actions/verify-nft-database
         with:
           mode: joint-fixtures
       - name: Prepare concurrent joint invitations
         id: prepareRampJoint
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         if: steps.exportRampJoint.outcome == 'success'
         run: |
           node scripts/performance-tests/nft-gatling.mjs prepareRampJoint -- ./gradlew gatlingRun --no-daemon --non-interactive \
@@ -577,26 +605,26 @@ jobs:
             -Dgatling.joint.fixturePath="$RUNNER_TEMP/nft-joint-fixtures.json"
       - name: Export concurrent joint tokens
         id: exportRampJointAcceptance
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         if: steps.prepareRampJoint.outcome == 'success'
         uses: ./.github/actions/verify-nft-database
         with:
           mode: joint-accept-fixtures
       - name: Export operator fixtures
         id: exportOperatorFixtures
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         uses: ./.github/actions/verify-nft-database
         with:
           mode: operator-fixtures
       - name: Export paid registration fixtures
         id: exportPaidRegistrationFixtures
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         uses: ./.github/actions/verify-nft-database
         with:
           mode: paid-registration-fixtures
       - name: Export basic council read fixtures
         id: exportCouncilReadFixtures
-        continue-on-error: true
+        continue-on-error: ${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}
         uses: ./.github/actions/verify-nft-database
         with:
           mode: council-read-fixtures
@@ -691,11 +719,16 @@ jobs:
             -Dgatling.ramp.paidRegistrationsPerMinute=26 \
             -Dgatling.ramp.councilReadsPerMinute=1 \
             -Dgatling.ramp.fixtureOffset=22
+      - name: Check the approved seed remains valid for the long spike
+        id: validateSpikeWindow
+        if: env.NFT_SPIKE_FIXTURE_MODE == 'true' && env.NFT_SPIKE_PROFILE == 'long'
+        run: node scripts/performance-tests/nft-vpc-restore.mjs check-spike-window
       - name: Run the PDJB-554 spike and recovery phases
         id: spikePhases
         continue-on-error: true
         if: >-
           env.NFT_SPIKE_FIXTURE_MODE == 'true' &&
+          (env.NFT_SPIKE_PROFILE != 'long' || steps.validateSpikeWindow.outcome == 'success') &&
           steps.prepare.outcome == 'success' &&
           steps.exportOwners.outcome == 'success' &&
           steps.exportPropertyFixtures.outcome == 'success' &&
@@ -719,27 +752,21 @@ jobs:
           const dir = process.env.RUNNER_TEMP;
           const read = name => JSON.parse(readFileSync(join(dir, `nft-${name}-fixtures.json`), 'utf8'));
           const write = (name, value) => writeFileSync(join(dir, `nft-ramp-${name}.json`), JSON.stringify(value) + '\n', {mode: 0o600});
-          const match = (prepared, current, fields, count, extra = () => true) => {
-            const key = row => JSON.stringify(fields.map(field => row[field]));
-            const byKey = new Map(current.map(row => [key(row), row]));
-            const selected = prepared.slice(0, count).map(row => byKey.get(key(row)));
-            if (selected.length !== count || selected.some(row => !row || !extra(row))) {
-              throw new Error('Concurrent invitation tokens do not match this run');
-            }
-            return selected;
-          };
+          import {assertUniqueFixtures, selectMatchedFixtures} from './scripts/performance-tests/nft-spike-fixtures.mjs';
           const runId = `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
           const concurrentCount = process.env.NFT_SPIKE_PROFILE === 'long' ? 112 : 52;
           const preparationCount = concurrentCount + 28;
-          write('team', match(read('organisation-team-ramp-preparation'), read('organisation-team-ramp'),
-            ['subject', 'organisationId'], concurrentCount,
+          write('team', selectMatchedFixtures(read('organisation-team-ramp-preparation'), read('organisation-team-ramp'),
+            ['subject', 'organisationId'], concurrentCount, ['subject', 'organisationId', 'invitationToken'],
             row => row.invitedEmail === `org-team-${runId}-${row.organisationId}-kept@example.com`));
-          const agents = match(read('agent'), read('agent-access'), ['ownerSubject', 'propertyOwnershipId'], preparationCount,
+          const agents = selectMatchedFixtures(read('agent'), read('agent-access'), ['ownerSubject', 'propertyOwnershipId'],
+            preparationCount, ['ownerSubject', 'propertyOwnershipId', 'token'],
             row => row.invitedEmail === `agent-access-${row.propertyOwnershipId}@example.test`);
           write('agent', agents.slice(0, concurrentCount));
           write('agent-correctness', agents.slice(concurrentCount));
-          const joint = match(read('joint'), read('joint-accept'),
-            ['ownerSubject', 'propertyOwnershipId', 'inviteeSubject', 'invitedEmail'], preparationCount);
+          const joint = selectMatchedFixtures(read('joint'), read('joint-accept'),
+            ['ownerSubject', 'propertyOwnershipId', 'inviteeSubject', 'invitedEmail'], preparationCount,
+            ['ownerSubject', 'propertyOwnershipId', 'inviteeSubject', 'invitedEmail', 'invitationId', 'token']);
           write('joint', joint.slice(0, concurrentCount));
           write('joint-correctness', joint.slice(concurrentCount));
           NODE
@@ -777,6 +804,7 @@ jobs:
             -Dgatling.ramp.operatorFixtureOffset=11 \
             -Dgatling.ramp.fixtureOffset=22
           )
+          echo 'preparation_ready=true' >> "$GITHUB_OUTPUT"
           spike_status=0
           recovery_status=0
           node scripts/performance-tests/nft-gatling.mjs spikeLoad -- ./gradlew gatlingRun --simulation uk.gov.communities.prsdb.webapp.performance.SpikeLoadSimulation "${gatling_args[@]}" || spike_status=$?
@@ -1219,6 +1247,95 @@ jobs:
             echo "::error::One or more journey stages failed; see the per-stage outcomes above."
             exit 1
           fi
+      - name: Report spike preparation and start
+        id: spikeResult
+        if: always() && env.NFT_SPIKE_FIXTURE_MODE == 'true'
+        env:
+          PREFLIGHT_EXPORT: ${{ steps.exportSpikePreflight.outcome }}
+          PREFLIGHT: ${{ steps.spikePreparationPreflight.outcome }}
+          TEAM: ${{ steps.prepareRampTeam.outcome }}
+          TEAM_TOKENS: ${{ steps.exportRampTeam.outcome }}
+          AGENTS: ${{ steps.prepareRampAgents.outcome }}
+          AGENT_TOKENS: ${{ steps.exportRampAgentAccess.outcome }}
+          JOINT: ${{ steps.prepareRampJoint.outcome }}
+          JOINT_TOKENS: ${{ steps.exportRampJointAcceptance.outcome }}
+          WINDOW: ${{ steps.validateSpikeWindow.outcome }}
+          LOAD: ${{ steps.spikePhases.outcome }}
+          PREPARATION_READY: ${{ steps.spikePhases.outputs.preparation_ready }}
+          STARTED: ${{ steps.spikePhases.outputs.spike_started }}
+          PREPARE_ENVIRONMENT: ${{ steps.prepare.outcome }}
+          EXPORT_OWNERS: ${{ steps.exportOwners.outcome }}
+          BASIC: ${{ steps.basicJourneys.outcome }}
+          SAVED: ${{ steps.savedRegistrationJourneys.outcome }}
+          EXPORT_PROPERTY: ${{ steps.exportPropertyFixtures.outcome }}
+          PROPERTY: ${{ steps.completedPropertyUpdates.outcome }}
+          EXPORT_ORGANISATION: ${{ steps.exportOrganisationFixtures.outcome }}
+          ORGANISATION: ${{ steps.organisationProfileUpdates.outcome }}
+          CERTIFICATES: ${{ steps.certificateUploads.outcome }}
+          EXPORT_TEAM_PREPARATION: ${{ steps.exportRampTeamPreparation.outcome }}
+          EXPORT_AGENT_PREPARATION: ${{ steps.exportRampAgents.outcome }}
+          EXPORT_JOINT_PREPARATION: ${{ steps.exportRampJoint.outcome }}
+          EXPORT_OFFBOARDING: ${{ steps.exportRampOffboarding.outcome }}
+          EXPORT_OPERATOR: ${{ steps.exportOperatorFixtures.outcome }}
+          EXPORT_PAID: ${{ steps.exportPaidRegistrationFixtures.outcome }}
+          EXPORT_COUNCIL: ${{ steps.exportCouncilReadFixtures.outcome }}
+          CORRECTNESS_ORGANISATION: ${{ steps.organisationRegistrations.outcome }}
+          CORRECTNESS_TEAM: ${{ steps.acceptOrganisationInvitations.outcome }}
+          CORRECTNESS_ACCESS: ${{ steps.organisationAccessChanges.outcome }}
+          CORRECTNESS_OPERATOR: ${{ steps.operatorJourneys.outcome }}
+          CORRECTNESS_AGENT: ${{ steps.agentAccessJourneys.outcome }}
+          CORRECTNESS_JOINT: ${{ steps.jointAcceptanceJourneys.outcome }}
+          CORRECTNESS_OFFBOARDING: ${{ steps.offboardingJourneys.outcome }}
+        run: |
+          if [[ "$LOAD" == "skipped" || "$PREPARATION_READY" != true ]]; then
+            started=false
+          else
+            started="${STARTED:-unknown}"
+          fi
+          preparation=failed
+          if [[ "$PREFLIGHT_EXPORT" == success && "$PREFLIGHT" == success &&
+                "$TEAM" == success && "$TEAM_TOKENS" == success && "$AGENTS" == success &&
+                "$AGENT_TOKENS" == success && "$JOINT" == success && "$JOINT_TOKENS" == success &&
+                ("$NFT_SPIKE_PROFILE" != long || "$WINDOW" == success) && "$PREPARATION_READY" == true ]]; then
+            preparation=complete
+          fi
+          correctness=success
+          for outcome in "$CORRECTNESS_ORGANISATION" "$CORRECTNESS_TEAM" "$CORRECTNESS_ACCESS" \
+              "$CORRECTNESS_OPERATOR" "$CORRECTNESS_AGENT" "$CORRECTNESS_JOINT" "$CORRECTNESS_OFFBOARDING"; do
+            if [[ "$outcome" == failure || "$outcome" == cancelled ]]; then
+              correctness=failure
+              break
+            elif [[ "$outcome" != success ]]; then
+              correctness=unknown
+            fi
+          done
+          printf 'preparation=%s\nspike_started=%s\ncorrectness=%s\n' "$preparation" "$started" "$correctness" >> "$GITHUB_OUTPUT"
+          node --input-type=module <<'NODE'
+          import {createHash} from 'node:crypto';
+          const contractId = process.env.NFT_SPIKE_RESTORE_CONTRACT
+            ? createHash('sha256').update(process.env.NFT_SPIKE_RESTORE_CONTRACT).digest('hex') : null;
+          const names = ['PREPARE_ENVIRONMENT', 'PREFLIGHT_EXPORT', 'PREFLIGHT', 'EXPORT_OWNERS', 'BASIC', 'SAVED', 'EXPORT_PROPERTY',
+            'PROPERTY', 'EXPORT_ORGANISATION', 'ORGANISATION', 'CERTIFICATES', 'EXPORT_TEAM_PREPARATION',
+            'TEAM', 'TEAM_TOKENS', 'EXPORT_AGENT_PREPARATION', 'AGENTS', 'AGENT_TOKENS',
+            'EXPORT_JOINT_PREPARATION', 'JOINT', 'JOINT_TOKENS',
+            'EXPORT_OFFBOARDING', 'EXPORT_OPERATOR', 'EXPORT_PAID', 'EXPORT_COUNCIL', 'WINDOW'];
+          for (const stage of names) {
+            console.log('NFT_PREPARATION_RECEIPT ' + JSON.stringify({
+              contract_id: contractId, run_id: `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`,
+              stage, source: 'workflow_step',
+              outcome: process.env[stage] || 'unknown', expected: null, completed: null,
+              started_at: null, ended_at: null, origin: null, path: null, http_status: null, correlation_id: null,
+              load_started: false, recovery_required: 'unknown',
+            }));
+          }
+          NODE
+          {
+            echo '### Spike preparation result'
+            echo "Preparation: $preparation."
+            echo "Preflight fixture export: $PREFLIGHT_EXPORT; authentication and protected team access: $PREFLIGHT."
+            echo "Invitation preparation: team=$TEAM; agents=$AGENTS; joint=$JOINT."
+            echo "Spike started: $started; spike and recovery stage: $LOAD."
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Refresh credentials for private recovery checkpoint
         if: always()
         uses: aws-actions/configure-aws-credentials@v6
@@ -1409,6 +1526,8 @@ jobs:
     environment: nft
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      qa: ${{ steps.verify_recovered_qa.outcome }}
     permissions:
       contents: read
       id-token: write
@@ -1582,6 +1701,52 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo '::error::NFT maintenance or writer recovery is incomplete; operator action is required.'
           exit 1
+
+  spike-run-result:
+    name: Report spike and recovery outcomes
+    needs: [changes, compile-gatling, restore-dataset, performance-tests, maintenance-recovery-required, stop-writers-for-reset, reset-database, restore-app-after-database-reset, restore-async-after-database-reset, restore-maintenance-schedules]
+    if: always() && needs.changes.outputs.spike == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Summarise independent outcomes
+        env:
+          COMPILE: ${{ needs.compile-gatling.result }}
+          RESTORE: ${{ needs.restore-dataset.result }}
+          PERFORMANCE: ${{ needs.performance-tests.result }}
+          RECOVERY: ${{ needs.maintenance-recovery-required.result }}
+          RESET: ${{ needs.reset-database.result }}
+          APP: ${{ needs.restore-app-after-database-reset.result }}
+          QA: ${{ needs.restore-app-after-database-reset.outputs.qa }}
+          WORKER: ${{ needs.restore-async-after-database-reset.result }}
+          SCHEDULES: ${{ needs.restore-maintenance-schedules.result }}
+          PREPARATION: ${{ needs.performance-tests.outputs.spike-preparation }}
+          STARTED: ${{ needs.performance-tests.outputs.spike-started }}
+          RATE: ${{ needs.performance-tests.outputs.spike-rate }}
+          RUNTIME: ${{ needs.performance-tests.outputs.spike-runtime }}
+          CORRECTNESS: ${{ needs.performance-tests.outputs.spike-correctness }}
+          RECOVERY_RUNTIME_EXIT: ${{ needs.performance-tests.outputs.spike-recovery-exit }}
+          RECOVERY_ALERT: ${{ needs.maintenance-recovery-required.result }}
+          RECOVERY_REQUIRED: ${{ needs.stop-writers-for-reset.outputs.recovery-required || needs.restore-dataset.outputs.recovery-required || 'unknown' }}
+        run: |
+          preparation="${PREPARATION:-failed}"
+          if [[ -n "$STARTED" ]]; then
+            started="$STARTED"
+          elif [[ "$PERFORMANCE" == skipped ]]; then
+            started=false
+          else
+            started=unknown
+          fi
+          {
+            echo '### Spike run outcome'
+            echo "Preparation: $preparation; spike started: $started."
+            echo "Compile: $COMPILE; restore: $RESTORE; performance: $PERFORMANCE; recovery: $RECOVERY."
+            echo "Database reset: $RESET; app restoration: $APP; QA verification: ${QA:-unknown}; worker restoration: $WORKER; maintenance schedule restoration: $SCHEDULES."
+            echo 'A skipped recovery alert is not proof of recovery; inspect the reset and restoration outcomes and private checkpoints.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          export PREPARATION="$preparation" STARTED="$started"
+          node scripts/performance-tests/nft-spike-result.mjs
 
   marker:
     name: Record successful NFT head

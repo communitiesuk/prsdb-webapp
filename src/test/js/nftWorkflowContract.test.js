@@ -135,6 +135,7 @@ test('concurrent preparation precedes ramp and correctness journeys use fresh ex
 
 test('workflow token matchers select current prepared invitations and reject mismatches', async () => {
   const {runInNewContext} = await import('node:vm');
+  const {assertUniqueFixtures, selectMatchedFixtures} = await import('../../../scripts/performance-tests/nft-spike-fixtures.mjs');
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
   const steps = workflow.split('\n      - name: ').map(step => ({
     id: step.match(/^\s+id: (\w+)$/m)?.[1],
@@ -177,6 +178,8 @@ test('workflow token matchers select current prepared invitations and reject mis
       readFileSync: path => JSON.stringify(files[path]),
       writeFileSync: (path, data, options) => { assert.equal(options.mode, 0o600); writes[path] = JSON.parse(data); },
       join: (...parts) => parts.join('/'),
+      assertUniqueFixtures,
+      selectMatchedFixtures,
     });
     return writes;
   };

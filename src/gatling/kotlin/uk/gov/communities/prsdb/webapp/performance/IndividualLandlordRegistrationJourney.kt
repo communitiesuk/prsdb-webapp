@@ -231,6 +231,7 @@ object IndividualLandlordRegistrationJourney {
                         iterationData.registrationSubject,
                         POST_REGISTRATION_AUTHENTICATION_PREFIX,
                         requestLabelPrefix = requestNamePrefix,
+                        expectedDestinationKey = "registrationNextUrl",
                     ),
                 )
 

@@ -139,6 +139,12 @@ class RampScheduleTests {
             },
         )
         val longInventory = SpikeFixtureManifest.requirements(SpikeProfile.LONG)
+        assertFailsWith<IllegalArgumentException> {
+            SpikeFixtureManifest.validateScheduledRequirements(
+                SpikeProfile.LONG,
+                longInventory + (SpikeFixturePool.AGENT_OWNER_PROPERTY to SpikeFixtureRequirement(111, 28)),
+            )
+        }
         assertEquals(2_913, longInventory.getValue(SpikeFixturePool.PAID_REGISTRATION_ROWS).required)
         assertEquals(470, longInventory.getValue(SpikeFixturePool.SAVED_OWNERS).required)
         assertEquals(940, longInventory.getValue(SpikeFixturePool.SAVED_STATES).required)

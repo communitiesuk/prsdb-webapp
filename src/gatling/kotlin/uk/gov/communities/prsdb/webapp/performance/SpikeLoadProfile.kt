@@ -305,11 +305,58 @@ internal object SpikeFixtureManifest {
         available: Map<SpikeFixturePool, Int>,
         profile: SpikeProfile = SpikeProfile.SHORT,
     ) {
-        requirements(profile).forEach { (pool, requirement) ->
+        val requirements = requirements(profile)
+        validateScheduledRequirements(profile, requirements)
+        requirements.forEach { (pool, requirement) ->
             val count = available[pool] ?: 0
             require(count >= requirement.required) {
                 "$pool requires ${requirement.required} isolated fixtures; found $count"
             }
+        }
+    }
+
+    fun validateScheduledRequirements(
+        profile: SpikeProfile,
+        requirements: Map<SpikeFixturePool, SpikeFixtureRequirement>,
+    ) {
+        val schedules = SpikeLoadProfile.schedules(profile)
+        val pools =
+            mapOf(
+                SpikeFixturePool.PAID_REGISTRATION_ROWS to SpikeFamily.PAID_REGISTRATION,
+                SpikeFixturePool.PAID_FREE_ADDRESSES to SpikeFamily.PAID_REGISTRATION,
+                SpikeFixturePool.PAID_FREE_UPRNS to SpikeFamily.PAID_REGISTRATION,
+                SpikeFixturePool.STANDALONE_LANDLORD_SUBJECTS to SpikeFamily.LANDLORD,
+                SpikeFixturePool.SAVED_OWNERS to SpikeFamily.SAVED,
+                SpikeFixturePool.ORGANISATION_PROFILE_ADMINS to SpikeFamily.ORGANISATION_PROFILE,
+                SpikeFixturePool.ORGANISATION_PROFILE_ORGANISATIONS to SpikeFamily.ORGANISATION_PROFILE,
+                SpikeFixturePool.ORGANISATION_REGISTRATION_SUBJECTS to SpikeFamily.ORGANISATION_TEAM,
+                SpikeFixturePool.ORGANISATION_TEAM_ADMINS to SpikeFamily.ORGANISATION_TEAM,
+                SpikeFixturePool.ORGANISATION_TEAM_ORGANISATIONS to SpikeFamily.ORGANISATION_TEAM,
+                SpikeFixturePool.ORGANISATION_TEAM_ACCEPT_SUBJECTS to SpikeFamily.ORGANISATION_TEAM,
+                SpikeFixturePool.ORGANISATION_TEAM_ACCEPT_TOKENS to SpikeFamily.ORGANISATION_TEAM,
+                SpikeFixturePool.ORGANISATION_TEAM_LOAD_INVITATIONS to SpikeFamily.ORGANISATION_TEAM,
+                SpikeFixturePool.AGENT_OWNER_PROPERTY to SpikeFamily.AGENT,
+                SpikeFixturePool.AGENT_ACCESS_TOKENS to SpikeFamily.AGENT,
+                SpikeFixturePool.JOINT_OWNER_PROPERTY to SpikeFamily.JOINT,
+                SpikeFixturePool.JOINT_INVITEE_SUBJECTS to SpikeFamily.JOINT,
+                SpikeFixturePool.JOINT_ACCEPT_TOKENS to SpikeFamily.JOINT,
+                SpikeFixturePool.OFFBOARDING_OWNER_PROPERTY to SpikeFamily.OFFBOARDING,
+                SpikeFixturePool.OPERATOR_TARGET_PAIRS to SpikeFamily.OPERATOR,
+                SpikeFixturePool.COUNCIL_READ_ACTOR_TARGETS to SpikeFamily.COUNCIL_READ,
+            )
+        pools.forEach { (pool, family) ->
+            require(requirements.getValue(pool).measuredAndRecovery == schedules.getValue(family).totalArrivals) {
+                "$pool does not match the $family spike and recovery schedule"
+            }
+        }
+        val propertyDemand =
+            schedules.getValue(SpikeFamily.PROPERTY).totalArrivals + schedules.getValue(SpikeFamily.COMPLIANCE).totalArrivals
+        require(requirements.getValue(SpikeFixturePool.PROPERTY_OWNERS).measuredAndRecovery == propertyDemand) {
+            "Property fixture demand does not match the spike and recovery schedule"
+        }
+        val linkedDemand = SpikeLoadProfile.paidRegistrationMix(profile).sumOf { it.newRegistrations }
+        require(requirements.getValue(SpikeFixturePool.LINKED_NEW_SUBJECTS).measuredAndRecovery == linkedDemand) {
+            "Linked registration fixture demand does not match the spike and recovery schedule"
         }
     }
 }

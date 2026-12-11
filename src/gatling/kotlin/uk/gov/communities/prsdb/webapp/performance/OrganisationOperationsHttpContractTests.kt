@@ -293,6 +293,7 @@ class OrganisationOperationsHttpContractTests {
         private var subject: String? = null
         private var authenticated = false
         private var member = false
+        private var signInDestination = "/"
         private var banner = ""
         private val answers = mutableMapOf<String, String>()
 
@@ -317,8 +318,10 @@ class OrganisationOperationsHttpContractTests {
                     if (token == null) response.code = 404 else response.redirect("$accept/validate-token?journeyId=org-journey")
                 }
                 path == "$accept/validate-token" -> response.redirect("$accept/check-if-user-is-landlord?journeyId=org-journey")
-                path == "$accept/check-if-user-is-landlord" ->
+                path == "$accept/check-if-user-is-landlord" -> {
+                    if (!authenticated) signInDestination = exchange.requestURI.toString()
                     response.redirect(if (authenticated) "$accept/join-your-organisation?journeyId=org-journey" else signIn)
+                }
                 path == "/oauth2/authorization/one-login" -> response.redirect("$baseUrl/authorize-login")
                 path == "/authorize-login" ->
                     response.body =
@@ -329,9 +332,10 @@ class OrganisationOperationsHttpContractTests {
                             <input type="hidden" name="phoneNumber" value="07700900000"><input type="hidden" name="maxLoCAchieved" value="P0">
                             <textarea name="authRequestClaims">{}</textarea>""",
                         )
-                path == "/login/oauth2/code/one-login" -> response.redirect("/")
+                path == "/login/oauth2/code/one-login" -> response.redirect(signInDestination)
                 path == "$accept/confirmation" ->
                     if (!authenticated) {
+                        signInDestination = exchange.requestURI.toString()
                         response.redirect(signIn)
                     } else {
                         response.body = """<p id="joined-organisation">You have joined Fixture organisation.</p>

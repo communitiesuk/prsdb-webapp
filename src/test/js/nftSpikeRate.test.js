@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {assessSpikeRate, parseSpikeLog} from '../../../scripts/performance-tests/nft-spike-rate.mjs';
 
-const request = (name, start) => ({name, start, end: start + 1});
+const request = (name, start, success = true) => ({name, start, end: start + 1, success});
 const eligible = 'Registration: email form';
 const marker = [
   {scenario: 'Baseline paid and council warmup', start: true, time: 0},
@@ -60,6 +60,18 @@ test('counts known application forms and excludes their verification probes', ()
   const minute = assess(data(requests)).minutes[0];
   assert.equal(minute.lower, 3);
   assert.equal(minute.upper, 3);
+});
+
+test('reports successful and failed eligible starts without excluding failures from the rate', () => {
+  const minute = assess(data([
+    request(eligible, 360_010),
+    request(eligible, 360_011, false),
+    request('Unrecognized request', 360_012, false),
+  ])).minutes[0];
+  assert.equal(minute.lower, 2);
+  assert.equal(minute.eligibleOkLower, 1);
+  assert.equal(minute.eligibleKoLower, 1);
+  assert.equal(minute.unknown, 1);
 });
 
 test('unknown requests and uncertain threshold-crossing boundaries are indeterminate', () => {

@@ -6,7 +6,6 @@ import io.gatling.javaapi.core.CoreDsl.global
 import io.gatling.javaapi.core.CoreDsl.scenario
 import io.gatling.javaapi.core.Simulation
 import io.gatling.javaapi.http.HttpDsl.http
-import io.gatling.javaapi.http.HttpDsl.status
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.net.InetSocketAddress
@@ -15,6 +14,8 @@ import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 
 class AuthenticationCacheHttpContractTests {
     @TempDir
@@ -22,6 +23,16 @@ class AuthenticationCacheHttpContractTests {
 
     @Test
     fun `simultaneous actors do not reuse cached One Login authorization responses`() {
+        assertAuthentication("valid")
+    }
+
+    @Test
+    fun `failed callback and missing session cannot pass authentication`() {
+        assertAuthentication("failed-redirect")
+        assertAuthentication("missing-session")
+    }
+
+    private fun assertAuthentication(mode: String) {
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val origin = "http://127.0.0.1:${server.address.port}"
         val authorizationResponses = ConcurrentHashMap<String, String>()
@@ -68,13 +79,15 @@ class AuthenticationCacheHttpContractTests {
                 "/callback" -> {
                     val fields = exchange.requestURI.rawQuery.split('&').associate { it.substringBefore('=') to it.substringAfter('=') }
                     if (usedCodes.add(fields.getValue("code"))) {
-                        exchange.responseHeaders.add("Set-Cookie", "AUTH=${fields.getValue("subject")}; Path=/; HttpOnly")
-                        redirect("/protected")
+                        if (mode != "missing-session") {
+                            exchange.responseHeaders.add("Set-Cookie", "AUTH=${fields.getValue("subject")}; Path=/; HttpOnly")
+                        }
+                        redirect(if (mode == "failed-redirect") "/login?error=do-not-log-this" else "/")
                     } else {
                         redirect("/login?error")
                     }
                 }
-                "/protected" -> {
+                "/landlord/team-members" -> {
                     val subject = exchange.requestHeaders.getFirst("Cookie")?.substringAfter("AUTH=")
                     if (subject == null) {
                         redirect("/login")
@@ -103,13 +116,14 @@ class AuthenticationCacheHttpContractTests {
                         "gatling.basic.landlordSubject" to "synthetic",
                     ),
                 )
-            assertEquals(
-                0,
-                result.exitCode,
-                "Authorizations: $authorizationResponses; used: $usedCodes; identities: $authenticatedSubjects\n${result.output}",
-            )
-            assertEquals(4, authorizationResponses.size)
-            assertEquals((1..4).map { "actor-$it" }.toSet(), authenticatedSubjects)
+            if (mode == "valid") {
+                assertEquals(0, result.exitCode, result.output)
+                assertEquals(4, authorizationResponses.size)
+                assertEquals((1..4).map { "actor-$it" }.toSet(), authenticatedSubjects)
+            } else {
+                assertNotEquals(0, result.exitCode, "Authentication unexpectedly succeeded for $mode")
+                assertFalse(result.output.contains("do-not-log-this"))
+            }
         } finally {
             server.stop(0)
         }
@@ -123,7 +137,7 @@ class AuthenticationCacheContractSimulation : Simulation() {
             (1..4).map {
                 scenario("Actor $it")
                     .exec(OneLoginAuthentication.loginChain(config, "actor-$it"))
-                    .exec(http("Authenticated identity").get("/protected").disableFollowRedirect().check(status().`is`(200)))
+                    .exec(OrganisationOperationsJourney.checkTeamAccess(config))
                     .injectOpen(atOnceUsers(1))
             }
         setUp(actors).protocols(http.baseUrl(config.baseUrl))
