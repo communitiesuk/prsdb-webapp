@@ -80,4 +80,7 @@ interface PaymentRepository : JpaRepository<Payment, String> {
 
     @Query("SELECT p.isMoto FROM Payment p WHERE p.paymentId = :paymentId")
     fun findIsMotoByPaymentId(paymentId: String): Boolean?
+
+    @Query("SELECT nextval('payment_reference_seq')", nativeQuery = true)
+    fun nextReferenceNumber(): Long
 }
