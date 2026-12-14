@@ -1,6 +1,8 @@
 package uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.epc
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
+import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
+import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_PHASE_THREE
 import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep.RequestableStep
@@ -12,12 +14,18 @@ import uk.gov.communities.prsdb.webapp.services.EpcCertificateUrlProvider
 @JourneyFrameworkComponent
 class UpdateCheckEpcAnswersStepConfig(
     private val epcCertificateUrlProvider: EpcCertificateUrlProvider,
+    private val featureFlagManager: FeatureFlagManager,
 ) : AbstractRequestableStepConfig<Complete, NoInputFormModel, UpdateEpcJourneyState>() {
     override val formModelClass = NoInputFormModel::class
 
     override fun getStepSpecificContent(state: UpdateEpcJourneyState): Map<String, Any?> {
         val factory =
-            EpcRegistrationCyaSummaryRowsFactory(epcCertificateUrlProvider, state.epcDetailsTask) { step ->
+            EpcRegistrationCyaSummaryRowsFactory(
+                epcCertificateUrlProvider,
+                state.epcDetailsTask,
+                // TODO PDJB-2006: Remove this argument when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
+                featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE),
+            ) { step ->
                 Destination.VisitableStep(step, state.getCyaJourneyId(step))
             }
         return mapOf(

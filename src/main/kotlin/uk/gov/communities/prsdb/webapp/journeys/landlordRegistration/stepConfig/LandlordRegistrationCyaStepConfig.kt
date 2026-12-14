@@ -3,7 +3,9 @@ package uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig
 import org.springframework.context.MessageSource
 import org.springframework.security.core.context.SecurityContextHolder
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
+import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.DEPRECATED
+import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_PHASE_THREE
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.OrgType
 import uk.gov.communities.prsdb.webapp.exceptions.NotNullFormModelValueIsNullException.Companion.notNullValue
@@ -44,6 +46,7 @@ class LandlordRegistrationCyaStepConfig(
     private val messageSource: MessageSource,
     private val orgCompaniesHouseDetailsHelper: OrgCompaniesHouseDetailsHelper,
     private val userRolesService: UserRolesService,
+    private val featureFlagManager: FeatureFlagManager,
 ) : AbstractCheckYourAnswersStepConfig<LandlordRegistrationState>() {
     override fun chooseTemplate(state: LandlordRegistrationState) =
         if (isOrgLandlord(state)) {
@@ -268,7 +271,14 @@ class LandlordRegistrationCyaStepConfig(
         listOf(
             SummaryListRowViewModel.forCheckYourAnswersPage(
                 "registerAsALandlord.checkAnswers.rowHeading.homeAddress",
-                state.individualLandlordAddressTask.getAddress().singleLineAddress,
+                state.individualLandlordAddressTask.getAddress().let { address ->
+                    // TODO PDJB-2006: Always use the multi-line address when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
+                    if (featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)) {
+                        address.toMultiLineAddress().split("\n")
+                    } else {
+                        address.singleLineAddress
+                    }
+                },
                 Destination.VisitableStep(
                     state.individualLandlordAddressTask.addressInUkStep,
                     state.getCyaJourneyId(state.individualLandlordAddressTask.addressInUkStep),

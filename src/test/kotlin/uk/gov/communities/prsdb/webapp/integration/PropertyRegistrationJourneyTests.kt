@@ -2245,6 +2245,9 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
         // Check details of superseded and latest epc - render page
         assertThat(epcSupersededPage.sectionHeader).containsText(epcSectionHeader)
+        val expectedAddressLines = arrayOf("123 Test Street", "Flat 1", "Test Town", "TT1 1TT")
+        assertThat(epcSupersededPage.supersededEpcSummaryList.addressRow.valueLines).hasText(expectedAddressLines)
+        assertThat(epcSupersededPage.latestEpcSummaryList.addressRow.valueLines).hasText(expectedAddressLines)
         epcSupersededPage.submitContinueWithLatest()
         val checkEpcAnswersPage = assertPageIs(page, CheckEpcAnswersFormPagePropertyRegistration::class)
 

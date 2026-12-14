@@ -1,6 +1,8 @@
 package uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
+import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
+import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_PHASE_THREE
 import uk.gov.communities.prsdb.webapp.exceptions.NotNullFormModelValueIsNullException
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.EpcDetailState
@@ -14,6 +16,7 @@ import uk.gov.communities.prsdb.webapp.services.EpcCertificateUrlProvider
 @JourneyFrameworkComponent
 class ConfirmEpcDetailsRetrievedByCertificateNumberStepConfig(
     private val epcCertificateUrlProvider: EpcCertificateUrlProvider,
+    private val featureFlagManager: FeatureFlagManager,
 ) : AbstractConfirmEpcDetailsStepConfig<ConfirmEpcDetailsFromCertificateNumberFormModel>() {
     override val formModelClass = ConfirmEpcDetailsFromCertificateNumberFormModel::class
 
@@ -34,7 +37,13 @@ class ConfirmEpcDetailsRetrievedByCertificateNumberStepConfig(
                     listOf(
                         SummaryListRowViewModel(
                             fieldHeading = "propertyCompliance.epcTask.confirmEpcDetailsFromCertificateNumber.summaryCard.address",
-                            fieldValue = epcDetails.singleLineAddress,
+                            // TODO PDJB-2006: Always split the address into lines when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
+                            fieldValue =
+                                if (featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)) {
+                                    epcDetails.singleLineAddress.split(", ")
+                                } else {
+                                    epcDetails.singleLineAddress
+                                },
                         ),
                         SummaryListRowViewModel(
                             fieldHeading =

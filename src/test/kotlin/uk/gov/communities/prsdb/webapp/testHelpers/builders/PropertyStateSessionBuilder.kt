@@ -520,10 +520,10 @@ class PropertyStateSessionBuilder(
                 .withHasMeesExemption(false)
                 .withOccupancyStatus(propertyIsOccupied)
 
-        fun beforePropertyRegistrationCheckEpcAnswersCompliantEpc() =
+        fun beforePropertyRegistrationCheckEpcAnswersCompliantEpc(epcDataModel: EpcDataModel = MockEpcData.createEpcDataModel()) =
             beforePropertyRegistrationHasElectricalCert()
                 .withElectricalSafetyCertificateMissing()
-                .withAcceptedEpcFoundByUprn()
+                .withAcceptedEpcFoundByUprn(epcDataModel)
                 .withOccupancyStatus(true)
 
         fun beforePropertyRegistrationCheckEpcAnswersLowRatingWithExemption(

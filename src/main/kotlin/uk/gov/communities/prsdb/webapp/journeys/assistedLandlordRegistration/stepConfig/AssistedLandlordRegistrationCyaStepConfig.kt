@@ -1,7 +1,9 @@
 package uk.gov.communities.prsdb.webapp.journeys.assistedLandlordRegistration.stepConfig
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
+import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.DEPRECATED
+import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_PHASE_THREE
 import uk.gov.communities.prsdb.webapp.exceptions.NotNullFormModelValueIsNullException.Companion.notNullValue
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.assistedLandlordRegistration.states.AssistedLandlordRegistrationState
@@ -19,6 +21,7 @@ import uk.gov.communities.prsdb.webapp.services.LandlordRegistrationService
 @JourneyFrameworkComponent
 class AssistedLandlordRegistrationCyaStepConfig(
     private val landlordRegistrationService: LandlordRegistrationService,
+    private val featureFlagManager: FeatureFlagManager,
 ) : AbstractCheckYourAnswersStepConfig<AssistedLandlordRegistrationState>() {
     override fun getStepSpecificContent(state: AssistedLandlordRegistrationState): Map<String, Any?> =
         mapOf(
@@ -84,7 +87,14 @@ class AssistedLandlordRegistrationCyaStepConfig(
         listOf(
             SummaryListRowViewModel.forCheckYourAnswersPage(
                 "registerAsALandlord.checkAnswers.rowHeading.homeAddress",
-                state.addressTask.getAddress().singleLineAddress,
+                state.addressTask.getAddress().let { address ->
+                    // TODO PDJB-2006: Always use the multi-line address when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
+                    if (featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)) {
+                        address.toMultiLineAddress().split("\n")
+                    } else {
+                        address.singleLineAddress
+                    }
+                },
                 Destination.VisitableStep(
                     state.addressTask.addressInUkStep,
                     state.getCyaJourneyId(state.addressTask.addressInUkStep),

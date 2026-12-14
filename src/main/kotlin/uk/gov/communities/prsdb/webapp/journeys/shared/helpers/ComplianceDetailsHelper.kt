@@ -1,6 +1,8 @@
 package uk.gov.communities.prsdb.webapp.journeys.shared.helpers
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
+import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
+import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_PHASE_THREE
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.ElectricalSafetyRegistrationCyaSummaryRowsFactory
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.EpcRegistrationCyaSummaryRowsFactory
@@ -16,6 +18,7 @@ import uk.gov.communities.prsdb.webapp.services.UploadService
 class ComplianceDetailsHelper(
     private val epcCertificateUrlProvider: EpcCertificateUrlProvider,
     private val uploadService: UploadService,
+    private val featureFlagManager: FeatureFlagManager,
 ) {
     fun getGasSafetyCyaContent(
         cyaState: CheckYourAnswersJourneyState,
@@ -54,6 +57,8 @@ class ComplianceDetailsHelper(
             EpcRegistrationCyaSummaryRowsFactory(
                 epcCertificateUrlProvider,
                 epcState.epcDetailsTask,
+                // TODO PDJB-2006: Remove this argument when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
+                featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE),
             ) { step ->
                 Destination.VisitableStep(step, cyaState.getCyaJourneyId(step))
             }

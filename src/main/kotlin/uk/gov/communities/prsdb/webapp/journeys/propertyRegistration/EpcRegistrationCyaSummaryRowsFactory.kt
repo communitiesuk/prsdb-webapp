@@ -16,6 +16,8 @@ import uk.gov.communities.prsdb.webapp.services.EpcCertificateUrlProvider
 class EpcRegistrationCyaSummaryRowsFactory(
     private val epcCertificateUrlProvider: EpcCertificateUrlProvider,
     private val state: EpcDetailState,
+    // TODO PDJB-2006: Remove when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed and always use the multi-line address
+    private val showMultiLineAddress: Boolean,
     private val destinationProvider: (JourneyStep.RequestableStep<*, *, *>) -> Destination = { Destination(it) },
 ) {
     private val scenario: EpcScenario = determineScenario(state)
@@ -125,7 +127,7 @@ class EpcRegistrationCyaSummaryRowsFactory(
         return listOf(
             SummaryListRowViewModel.forCheckYourAnswersPage(
                 "propertyCompliance.epcTask.checkEpcAnswers.epc.address",
-                epc.singleLineAddress,
+                if (showMultiLineAddress) epc.singleLineAddress.split(", ") else epc.singleLineAddress,
                 null,
             ),
             SummaryListRowViewModel.forCheckYourAnswersPage(

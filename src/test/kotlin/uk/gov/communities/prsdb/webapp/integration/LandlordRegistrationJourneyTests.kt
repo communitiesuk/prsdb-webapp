@@ -222,11 +222,15 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
         val manualAddressPage = assertPageIs(page, ManualAddressFormPageLandlordRegistration::class)
         manualAddressPage.submitAddress(
             addressLineOne = "1 Example Road",
+            addressLineTwo = "Example Estate",
             townOrCity = "Townville",
+            county = "Exampleshire",
             postcode = "EG1 2AA",
         )
 
         val checkAnswersPage = assertPageIs(page, CheckAnswersPageLandlordRegistration::class)
+        assertThat(checkAnswersPage.summaryList.homeAddressRow.valueLines)
+            .hasText(arrayOf("1 Example Road", "Example Estate", "Townville", "Exampleshire", "EG1 2AA", "England"))
         checkAnswersPage.confirmAndSubmit()
 
         val createdLandlord = assertNotNull(userToLandlordService.getLandlordForBaseUserId("urn:fdc:gov.uk:2022:UVWXY"))
