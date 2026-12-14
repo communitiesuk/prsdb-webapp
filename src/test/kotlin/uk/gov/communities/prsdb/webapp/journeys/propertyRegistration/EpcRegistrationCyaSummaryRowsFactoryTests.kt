@@ -37,6 +37,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+// TODO PDJB-2006: Remove showMultiLineAddress arguments when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
 class EpcRegistrationCyaSummaryRowsFactoryTests {
     private val mockEpcCertificateUrlProvider: EpcCertificateUrlProvider = mock()
 
