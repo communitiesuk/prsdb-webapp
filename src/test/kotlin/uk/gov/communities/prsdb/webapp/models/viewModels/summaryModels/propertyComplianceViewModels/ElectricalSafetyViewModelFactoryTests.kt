@@ -65,7 +65,8 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
         val propertyCompliance = eicWithIssueDate(issueDate)
 
         // Act
-        val rows = electricalSafetyViewModelFactory.fromEntity(propertyCompliance, complianceStatusWithEicIssueDate(propertyCompliance))
+        val rows =
+            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, statusDerivingService.getComplianceStatus(propertyCompliance))
 
         // Assert
         assertEquals(
@@ -92,7 +93,8 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
         val propertyCompliance = eicWithIssueDate(issueDate)
 
         // Act
-        val rows = electricalSafetyViewModelFactory.fromEntity(propertyCompliance, complianceStatusWithEicIssueDate(propertyCompliance))
+        val rows =
+            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, statusDerivingService.getComplianceStatus(propertyCompliance))
 
         // Assert
         assertEquals(
@@ -110,24 +112,6 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                 dateHeading = "propertyDetails.complianceInformation.issueDate",
             ),
             rows,
-        )
-    }
-
-    // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-    @Test
-    fun `fromEntity shows the EIC expiry date when the compliance status has no EIC issue date`() {
-        // Arrange
-        val issueDate = LocalDate.now(DateTimeHelper.UK_ZONE).minusYears(1)
-        val propertyCompliance = eicWithIssueDate(issueDate)
-
-        // Act
-        val rows =
-            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, statusDerivingService.getComplianceStatus(propertyCompliance))
-
-        // Assert
-        assertEquals(
-            SummaryListRowViewModel("propertyDetails.complianceInformation.expiryDate", issueDate.plusYears(5)),
-            rows[2],
         )
     }
 
@@ -227,10 +211,6 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
             .withElectricalSafety(certType = CertificateType.Eic)
             .withEicIssueDate(issueDate)
             .build()
-
-    // statusDerivingService has EIC_ISSUE_DATE off, so add the issue date the service sets when the flag is on
-    private fun complianceStatusWithEicIssueDate(propertyCompliance: PropertyCompliance) =
-        statusDerivingService.getComplianceStatus(propertyCompliance).copy(eicIssueDate = propertyCompliance.eicIssueDate)
 
     companion object {
         private val mockMessageSource: MessageSource = mock()
@@ -395,7 +375,8 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                                     url = DOWNLOAD_URL,
                                 ),
                             ),
-                        certificateDate = compliantEicIssueDate.plusYears(5),
+                        certificateDate = compliantEicIssueDate,
+                        dateHeading = "propertyDetails.complianceInformation.issueDate",
                     ),
                 ),
                 arguments(
