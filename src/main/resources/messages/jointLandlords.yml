@@ -38,7 +38,7 @@ checkJointLandlords:
     addAnother: Add another landlord
 removeJointLandlord:
   fieldSetHeading: 'Are you sure you want to remove {0,,email}?'
-  fieldSetHint: We will not send them an invite when you submit this property
+  fieldSetHint: They will be removed as a joint landlord
   radios:
     error:
       missing: Select if you want to remove this joint landlord
