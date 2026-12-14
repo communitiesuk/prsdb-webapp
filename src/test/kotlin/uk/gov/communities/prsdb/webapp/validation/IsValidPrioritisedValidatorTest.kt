@@ -384,7 +384,7 @@ class IsValidPrioritisedValidatorTest {
 
             assertEquals(1, violations.size)
             val violation = violations.first()
-            assertEquals("forms.errors.stringTooLong", violation.messageTemplate)
+            assertEquals("forms.error.stringTooLong", violation.messageTemplate)
             assertEquals("value", violation.propertyPath.toString())
         }
 
@@ -410,7 +410,7 @@ class IsValidPrioritisedValidatorTest {
 
             assertEquals(1, violations.size)
             val violation = violations.first()
-            assertEquals("forms.errors.stringTooLong", violation.messageTemplate)
+            assertEquals("forms.error.stringTooLong", violation.messageTemplate)
             assertEquals("value", violation.propertyPath.toString())
         }
 
@@ -494,7 +494,7 @@ class IsValidPrioritisedValidatorTest {
 
             assertEquals(1, violations.size)
             val violation = violations.first()
-            assertEquals("forms.errors.stringTooLong", violation.messageTemplate)
+            assertEquals("forms.error.stringTooLong", violation.messageTemplate)
             assertEquals("value", violation.propertyPath.toString())
         }
     }

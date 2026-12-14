@@ -25,7 +25,7 @@ sealed interface DefaultConstraintRule {
                 arrayOf(DEFAULT_MINIMUM_TEXT_INPUT_LENGTH, DEFAULT_MAXIMUM_TEXT_INPUT_LENGTH),
             )
 
-        private const val MESSAGE_KEY = "forms.errors.stringTooLong"
+        private const val MESSAGE_KEY = "forms.error.stringTooLong"
         private const val DEFAULT_MAXIMUM_TEXT_INPUT_LENGTH = "255"
         private const val DEFAULT_MINIMUM_TEXT_INPUT_LENGTH = "0"
     }

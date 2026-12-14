@@ -39,8 +39,8 @@ radios:
       label: 'Yes'
     'no':
       label: 'No'
-errors:
-  stringTooLong: 'That string is too long'
+error:
+  stringTooLong: The value you submitted is too long
 contactDetails:
   email: Email
   phoneNumber: Phone number
