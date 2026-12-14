@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!--/* Only used locally and in tests. Deployed environments serve the maintenance page from S3 via CloudFront, using
+     terraform/modules/frontdoor/maintenance_page/index.html in communitiesuk/prsdb-infra - mirror content changes there. */-->
 <html lang="en" class="govuk-template govuk-template--rebranded">
 <head>
     <meta charset="utf-8">
@@ -78,6 +80,12 @@
         <hr class="govuk-footer__section-break">
         <div class="govuk-footer__meta">
             <div class="govuk-footer__meta-item govuk-footer__meta-item--grow">
+                <h2 class="govuk-visually-hidden" th:text="#{footer.supportLinks}">footer.supportLinks</h2>
+                <ul class="govuk-footer__inline-list">
+                    <li class="govuk-footer__inline-list-item">
+                        <a class="govuk-footer__link" th:href="${privacyUrl}" th:text="#{footer.privacyNotice.link}">footer.privacyNotice.link</a>
+                    </li>
+                </ul>
                 <div class="govuk-footer__meta-custom">
                     <span>Built by</span>
                     <a class="govuk-footer__link" href="https://www.gov.uk/government/organisations/ministry-of-housing-communities-local-government">Ministry of Housing, Communities, and Local Government (MHCLG)</a>
