@@ -19,7 +19,8 @@ class CheckEpcAnswersStepConfig(
     override val formModelClass = NoInputFormModel::class
 
     override fun getStepSpecificContent(state: EpcState): Map<String, Any?> {
-        val factory = EpcRegistrationCyaSummaryRowsFactory(
+        val factory =
+            EpcRegistrationCyaSummaryRowsFactory(
                 epcCertificateUrlProvider,
                 state.epcDetailsTask,
                 // TODO PDJB-2006: Remove this argument when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
