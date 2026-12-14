@@ -7,10 +7,8 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.servlet.ModelAndView
-import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.constants.CANCEL_INVITATION_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.CancelOrganisationalLandlordInvitationController.Companion.CANCEL_ORGANISATIONAL_LANDLORD_INVITATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.TeamMembersController.Companion.TEAM_MEMBERS_ROUTE
@@ -29,16 +27,12 @@ import uk.gov.communities.prsdb.webapp.journeys.cancelOrganisationalLandlordInvi
 class CancelOrganisationalLandlordInvitationController(
     private val journeyFactory: CancelOrganisationalLandlordInvitationJourneyFactory,
 ) {
-    // TODO PDJB-1828: Remove this annotation when the MULTI_USER_ORGANISATIONS flag is removed
-    @AvailableWhenFeatureEnabled(MULTI_USER_ORGANISATIONS)
     @GetMapping("/{invitationId}/{*stepPath}")
     fun getJourneyStep(
         @PathVariable invitationId: Long,
         @PathVariable stepPath: String,
     ): ModelAndView = dispatchJourneyStep(stepPath, invitationId) { getStepModelAndView() }
 
-    // TODO PDJB-1828: Remove this annotation when the MULTI_USER_ORGANISATIONS flag is removed
-    @AvailableWhenFeatureEnabled(MULTI_USER_ORGANISATIONS)
     @PostMapping("/{invitationId}/{*stepPath}")
     fun postJourneyData(
         @PathVariable invitationId: Long,
