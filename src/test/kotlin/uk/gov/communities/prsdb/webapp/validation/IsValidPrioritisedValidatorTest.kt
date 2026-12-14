@@ -16,7 +16,11 @@ import org.junit.jupiter.api.assertThrows
 @Retention(AnnotationRetention.RUNTIME)
 @ValidatedBy(
     constraints = [
-        ConstraintDescriptor(validatorType = LengthConstraintValidator::class, validatorArgs = ["0", "7"], messageKey = "toolong"),
+        ConstraintDescriptor(
+            validatorType = LengthConstraintValidator::class,
+            validatorArgs = ["0", "7"],
+            messageKey = "toolong",
+        ),
     ],
 )
 annotation class SharedMaxLengthValidation
@@ -353,6 +357,145 @@ class IsValidPrioritisedValidatorTest {
                     " must return Boolean and take no parameters",
                 exception.cause?.message,
             )
+        }
+    }
+
+    @Nested
+    inner class DefaultStringLengthConstraintTests {
+        @IsValidPrioritised
+        inner class StringPropertyWithNoExplicitConstraints(
+            val value: String,
+        )
+
+        @Test
+        fun `no violations for a string property with no explicit constraints within the default maximum length`() {
+            val instance = StringPropertyWithNoExplicitConstraints("a".repeat(255))
+
+            val violations = validator.validate(instance)
+
+            assertTrue(violations.isEmpty())
+        }
+
+        @Test
+        fun `violation with the default message for a string property with no explicit constraints exceeding the default maximum length`() {
+            val instance = StringPropertyWithNoExplicitConstraints("a".repeat(256))
+
+            val violations = validator.validate(instance)
+
+            assertEquals(1, violations.size)
+            val violation = violations.first()
+            assertEquals("forms.errors.stringTooLong", violation.messageTemplate)
+            assertEquals("value", violation.propertyPath.toString())
+        }
+
+        @IsValidPrioritised
+        inner class NullableStringPropertyWithNoExplicitConstraints(
+            val value: String?,
+        )
+
+        @Test
+        fun `no violations for a null nullable string property with no explicit constraints`() {
+            val instance = NullableStringPropertyWithNoExplicitConstraints(null)
+
+            val violations = validator.validate(instance)
+
+            assertTrue(violations.isEmpty())
+        }
+
+        @Test
+        fun `violation with the default message for a nullable string property exceeding the default maximum length`() {
+            val instance = NullableStringPropertyWithNoExplicitConstraints("a".repeat(256))
+
+            val violations = validator.validate(instance)
+
+            assertEquals(1, violations.size)
+            val violation = violations.first()
+            assertEquals("forms.errors.stringTooLong", violation.messageTemplate)
+            assertEquals("value", violation.propertyPath.toString())
+        }
+
+        @IsValidPrioritised
+        inner class StringPropertyWithExplicitLengthConstraint(
+            @ValidatedBy(
+                constraints = [
+                    ConstraintDescriptor(
+                        validatorType = LengthConstraintValidator::class,
+                        validatorArgs = ["0", "300"],
+                        messageKey = "customlength",
+                    ),
+                ],
+            )
+            val value: String,
+        )
+
+        @Test
+        fun `default constraint is not applied when an explicit length constraint is present`() {
+            // Longer than the default maximum length, but within the explicit constraint's wider bound
+            val instance = StringPropertyWithExplicitLengthConstraint("a".repeat(260))
+
+            val violations = validator.validate(instance)
+
+            assertTrue(violations.isEmpty())
+        }
+
+        @Test
+        fun `explicit length constraint message is given, not the default message, when it is violated`() {
+            val instance = StringPropertyWithExplicitLengthConstraint("a".repeat(301))
+
+            val violations = validator.validate(instance)
+
+            assertEquals(1, violations.size)
+            val violation = violations.first()
+            assertEquals("customlength", violation.messageTemplate)
+            assertEquals("value", violation.propertyPath.toString())
+        }
+
+        @IsValidPrioritised
+        inner class IntPropertyWithNoExplicitConstraints(
+            val value: Int,
+        )
+
+        @Test
+        fun `no violations for a non-string property regardless of its value`() {
+            val instance = IntPropertyWithNoExplicitConstraints(123456789)
+
+            val violations = validator.validate(instance)
+
+            assertTrue(violations.isEmpty())
+        }
+
+        @IsValidPrioritised
+        inner class StringPropertyWithExplicitNonLengthConstraint(
+            @ValidatedBy(
+                constraints = [
+                    ConstraintDescriptor(validatorType = NotBlankConstraintValidator::class, messageKey = "notblank"),
+                ],
+            )
+            val value: String,
+        )
+
+        @Test
+        fun `explicit non-length constraint is checked before the default constraint`() {
+            val instance = StringPropertyWithExplicitNonLengthConstraint("")
+
+            val violations = validator.validate(instance)
+
+            assertEquals(1, violations.size)
+            val violation = violations.first()
+            assertEquals("notblank", violation.messageTemplate)
+            assertEquals("value", violation.propertyPath.toString())
+        }
+
+        @Test
+        fun `default constraint still applies when an explicit non-length constraint is satisfied`() {
+            val instance = StringPropertyWithExplicitNonLengthConstraint("a".repeat(256))
+
+            val violations = validator.validate(instance)
+
+            assertEquals(1, violations.size)
+            val violation = violations.first()
+            assertEquals("forms.errors.stringTooLong", violation.messageTemplate)
+            assertEquals("value", violation.propertyPath.toString())
         }
     }
 }
