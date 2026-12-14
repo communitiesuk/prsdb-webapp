@@ -1234,7 +1234,8 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
             validExpiryDate
                 .toJavaLocalDate()
                 .format(DateTimeFormatter.ofPattern("d MMMM yyyy"))
-        assertThat(confirmEpcDetailsPage.summaryCard.summaryList.addressRow.value).containsText(MockEpcData.defaultSingleLineAddress)
+        assertThat(confirmEpcDetailsPage.summaryCard.summaryList.addressRow.valueLines)
+            .hasText(arrayOf("123 Test Street", "Flat 1", "Test Town", "TT1 1TT"))
         assertThat(confirmEpcDetailsPage.summaryCard.summaryList.energyEfficiencyRatingRow.value).containsText("C")
         assertThat(confirmEpcDetailsPage.summaryCard.summaryList.expiryDateRow.value).containsText(
             expectedExpiryDate,
@@ -2073,7 +2074,8 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
             expiredExpiryDate
                 .toJavaLocalDate()
                 .format(DateTimeFormatter.ofPattern("d MMMM yyyy"))
-        assertThat(confirmEpcDetailsPage.summaryCard.summaryList.addressRow.value).containsText(MockEpcData.defaultSingleLineAddress)
+        assertThat(confirmEpcDetailsPage.summaryCard.summaryList.addressRow.valueLines)
+            .hasText(arrayOf("123 Test Street", "Flat 1", "Test Town", "TT1 1TT"))
         assertThat(confirmEpcDetailsPage.summaryCard.summaryList.energyEfficiencyRatingRow.value).containsText("C")
         assertThat(confirmEpcDetailsPage.summaryCard.summaryList.expiryDateRow.value).containsText(
             expectedExpiryDate,
