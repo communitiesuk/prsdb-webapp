@@ -12,7 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
-import uk.gov.communities.prsdb.webapp.constants.MANUAL_ADDRESS_CHOSEN
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
@@ -22,7 +21,6 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.ConfirmationPageAssistedLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.DateOfBirthFormPageAssistedLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.LookupAddressFormPageAssistedLandlordRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.ManualAddressFormPageAssistedLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.NameFormPageAssistedLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.PhoneNumberFormPageAssistedLandlordRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.PrivacyNoticePageAssistedLandlordRegistration
@@ -75,19 +73,15 @@ class AssistedLandlordRegistrationJourneyTests : IntegrationTestWithMutableData(
             houseNameOrNumberInput.fill("1")
             submit()
         }
-        assertPageIs(page, SelectAddressFormPageAssistedLandlordRegistration::class).selectAddressAndSubmit(MANUAL_ADDRESS_CHOSEN)
-        assertPageIs(page, ManualAddressFormPageAssistedLandlordRegistration::class).submitAddress(
-            addressLineOne = "1 Example Road",
-            addressLineTwo = "Example Estate",
-            townOrCity = "Townville",
-            county = "Exampleshire",
-            postcode = "EG1 2AA",
-        )
+        assertPageIs(page, SelectAddressFormPageAssistedLandlordRegistration::class).form.apply {
+            addressRadios.selectValue("1 PRSDB Square, EG1 2AA")
+            submit()
+        }
 
         // CYA
         var cya = assertPageIs(page, CheckAnswersPageAssistedLandlordRegistration::class)
         assertThat(cya.summaryList.homeAddressRow.valueLines)
-            .hasText(arrayOf("1 Example Road", "Example Estate", "Townville", "Exampleshire", "EG1 2AA", "England"))
+            .hasText(arrayOf("1 PRSDB Square", "EG1 2AA", "England"))
 
         // Steps that are not part of the assisted journey should not be present in the summary list
         assertThat(cya.summaryList.landlordTypeRow).hasCount(0)
