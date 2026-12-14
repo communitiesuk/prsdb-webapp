@@ -17,7 +17,7 @@ class HasJointLandlordsConfig :
     override fun getStepSpecificContent(state: JourneyState) =
         mapOf(
             "fieldSetHeading" to "jointLandlords.hasJointLandlords.heading",
-            "label" to "jointLandlords.hasJointLandlords.subHeading.two",
+            "label" to "jointLandlords.hasJointLandlords.radios.heading",
             "radioOptions" to
                 listOf(
                     RadiosButtonViewModel(
