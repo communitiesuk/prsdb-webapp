@@ -985,7 +985,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val inviteJointLandlordPage = assertPageIs(page, InviteJointLandlordFormPagePropertyRegistration::class)
 
         // Invite joint landlord - render page
-        assertThat(inviteJointLandlordPage.heading).containsText("Invite a joint landlord to this property")
+        assertThat(inviteJointLandlordPage.heading).containsText("Add a joint landlord")
         assertThat(inviteJointLandlordPage.form.sectionHeader).containsText(peopleResponsibleSectionHeader)
 
         // fill in and submit

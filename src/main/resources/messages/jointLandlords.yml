@@ -22,7 +22,7 @@ hasJointLandlords:
   error:
     missing: Select if there are any other landlords for this property
 inviteJointLandlord:
-  fieldSetHeading: Invite a joint landlord to this property
+  fieldSetHeading: Add a joint landlord
   email:
     label: Enter their email address
   error:
