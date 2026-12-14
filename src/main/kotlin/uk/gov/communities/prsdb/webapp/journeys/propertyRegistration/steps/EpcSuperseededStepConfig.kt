@@ -32,7 +32,7 @@ class EpcSuperseededStepConfig(
                 listOf(
                     SummaryListRowViewModel(
                         fieldHeading = "$messageKeyPrefix.supersededEpc.address",
-                        fieldValue = supersededEpc?.singleLineAddress?.let { if (showMultiLineAddress) it.split(", ") else it },
+                        fieldValue = supersededEpc?.let { if (showMultiLineAddress) it.addressLines else it.singleLineAddress },
                     ),
                     SummaryListRowViewModel(
                         fieldHeading = "$messageKeyPrefix.supersededEpc.energyRating",
@@ -51,7 +51,7 @@ class EpcSuperseededStepConfig(
                 listOf(
                     SummaryListRowViewModel(
                         fieldHeading = "$messageKeyPrefix.latestEpc.address",
-                        fieldValue = latestEpc?.singleLineAddress?.let { if (showMultiLineAddress) it.split(", ") else it },
+                        fieldValue = latestEpc?.let { if (showMultiLineAddress) it.addressLines else it.singleLineAddress },
                     ),
                     SummaryListRowViewModel(
                         fieldHeading = "$messageKeyPrefix.latestEpc.energyRating",

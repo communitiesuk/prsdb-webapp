@@ -40,7 +40,7 @@ class ConfirmEpcDetailsRetrievedByCertificateNumberStepConfig(
                             // TODO PDJB-2006: Always split the address into lines when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
                             fieldValue =
                                 if (featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)) {
-                                    epcDetails.singleLineAddress.split(", ")
+                                    epcDetails.addressLines
                                 } else {
                                     epcDetails.singleLineAddress
                                 },

@@ -127,7 +127,7 @@ class EpcRegistrationCyaSummaryRowsFactory(
         return listOf(
             SummaryListRowViewModel.forCheckYourAnswersPage(
                 "propertyCompliance.epcTask.checkEpcAnswers.epc.address",
-                if (showMultiLineAddress) epc.singleLineAddress.split(", ") else epc.singleLineAddress,
+                if (showMultiLineAddress) epc.addressLines else epc.singleLineAddress,
                 null,
             ),
             SummaryListRowViewModel.forCheckYourAnswersPage(

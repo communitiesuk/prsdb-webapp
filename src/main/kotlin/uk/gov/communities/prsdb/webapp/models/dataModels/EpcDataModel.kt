@@ -22,6 +22,9 @@ data class EpcDataModel(
     val expiryDateAsJavaLocalDate: java.time.LocalDate
         get() = expiryDate.toJavaLocalDate()
 
+    val addressLines: List<String>
+        get() = singleLineAddress.split(", ")
+
     fun isLatestCertificateForThisProperty() =
         certificateNumber == latestCertificateNumberForThisProperty ||
             latestCertificateNumberForThisProperty == null
