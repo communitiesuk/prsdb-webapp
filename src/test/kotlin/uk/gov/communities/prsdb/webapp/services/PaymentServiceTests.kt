@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
@@ -19,6 +18,7 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -47,11 +47,13 @@ import uk.gov.communities.prsdb.webapp.config.YamlMessageSource
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentFailureType
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentManualInterventionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
+import uk.gov.communities.prsdb.webapp.constants.enums.RegistrationNumberType
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.LandlordIncompleteProperty
 import uk.gov.communities.prsdb.webapp.database.entity.Payment
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.database.entity.PrsdbUser
+import uk.gov.communities.prsdb.webapp.database.entity.RegistrationNumber
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordIncompletePropertiesRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PaymentRepository
 import uk.gov.communities.prsdb.webapp.database.repository.SavedJourneyStateRepository
@@ -91,7 +93,6 @@ import java.time.LocalDate
 import java.time.Month
 import java.time.MonthDay
 import java.util.Optional
-import java.util.UUID
 import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 
@@ -158,6 +159,7 @@ class PaymentServiceTests {
     @BeforeEach
     fun setUp() {
         paymentService = createPaymentService()
+        lenient().`when`(mockUserToLandlordService.getCurrentLandlordForUser()).thenReturn(MockLandlordData.createIndividualLandlord())
     }
 
     @AfterEach
@@ -804,6 +806,7 @@ class PaymentServiceTests {
             val anniversary = MonthDay.of(Month.MARCH, 1)
             setUpIncompletePropertyAndLandlord(anniversary)
             stubGovUkPayCreatePayment()
+            whenever(mockPaymentRepository.nextReferenceNumber()).thenReturn(REFERENCE_NUMBER)
             val expectedAmount = paymentService.calculateProRatedFeeInPence(RenewalDateHelper.getRenewalDate(anniversary))
 
             // Act
@@ -823,7 +826,7 @@ class PaymentServiceTests {
             assertEquals("Register your rental property", request.description)
             assertEquals(email, request.email)
             assertEquals(GovUkPayPrefilledCardholderDetails.from(payerName, payerAddress), request.prefilledCardholderDetails)
-            assertDoesNotThrow { UUID.fromString(request.reference) }
+            assertEquals(EXPECTED_REFERENCE, request.reference)
         }
 
         @Test
@@ -860,7 +863,6 @@ class PaymentServiceTests {
             assertEquals(expectedRenewalDate, paymentCaptor.firstValue.forPeriodEnding)
             assertEquals(quote.amountInPence, paymentCaptor.firstValue.amountInPence)
             assertEquals(quote.quoteDate, paymentCaptor.firstValue.quoteDate)
-            verifyNoInteractions(mockUserToLandlordService)
             verify(mockAbsoluteUrlProvider).buildPropertyRegistrationPaymentReturnUri(journeyId, requestCaptor.firstValue.reference)
             assertEquals(returnUrl, requestCaptor.firstValue.returnUrl)
         }
@@ -1107,6 +1109,7 @@ class PaymentServiceTests {
             stubGovUkPayCreateMotoPayment()
             stubMotoPaymentReturnUrl()
             stubEncodedPayNowOrder()
+            whenever(mockPaymentRepository.nextReferenceNumber()).thenReturn(REFERENCE_NUMBER)
 
             // Act
             paymentService.createPropertyRegistrationMotoPayment(journeyId, email, motoQuote, cardholderName)
@@ -1118,7 +1121,7 @@ class PaymentServiceTests {
             assertEquals(motoQuote.amountInPence, request.amount)
             assertEquals("Register your rental property", request.description)
             assertEquals(email, request.email)
-            assertDoesNotThrow { UUID.fromString(request.reference) }
+            assertEquals(EXPECTED_REFERENCE, request.reference)
         }
 
         @Test
@@ -1405,10 +1408,15 @@ class PaymentServiceTests {
             // Arrange
             setUpInactivePropertyForCurrentLandlord()
             stubPayingUser()
+            // The property's landlords all have registration number 0, so the paying landlord's must differ
+            val payingLandlordRegistrationNumber = RegistrationNumber(RegistrationNumberType.LANDLORD, 1L)
+            whenever(mockUserToLandlordService.getCurrentLandlordForUser())
+                .thenReturn(MockLandlordData.createIndividualLandlord(registrationNumber = payingLandlordRegistrationNumber))
             stubGovUkPayCreateMotoPayment()
             whenever(mockPropertyOwnershipService.isPropertyOwnershipInactive(PROPERTY_ID)).thenReturn(true)
             stubReactivationMotoPaymentReturnUrl()
             stubEncodedPayNowOrder()
+            whenever(mockPaymentRepository.nextReferenceNumber()).thenReturn(REFERENCE_NUMBER)
 
             // Act
             paymentService.createPropertyReactivationMotoPayment(PROPERTY_ID, journeyId, email, reactivationQuote, cardholderName)
@@ -1420,7 +1428,7 @@ class PaymentServiceTests {
             assertEquals(reactivationQuote.amountInPence, request.amount)
             assertEquals("Reactivate your rental property", request.description)
             assertEquals(email, request.email)
-            assertDoesNotThrow { UUID.fromString(request.reference) }
+            assertEquals("L-CCCC-CCCD-$REFERENCE_NUMBER", request.reference)
             verify(mockGovUkPayClient, never()).createPayment(any())
         }
 
@@ -2467,6 +2475,10 @@ class PaymentServiceTests {
         private const val PROPERTY_ID = 1L
         private const val ONE_TIME_TOKEN = "one-time-token"
         private const val PAY_NOW_URL = "https://paynow.example.test/order-id"
+        private const val REFERENCE_NUMBER = 1041L
+
+        // MockLandlordData landlords have registration number 0, which formats as L-CCCC-CCCC
+        private const val EXPECTED_REFERENCE = "L-CCCC-CCCC-1041"
 
         @JvmStatic
         fun provideWorkedExamples() =

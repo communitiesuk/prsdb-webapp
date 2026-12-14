@@ -46,6 +46,7 @@ import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyRegistrationDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayPaymentStatus
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PaymentRequiresManualInterventionEmail
@@ -626,6 +627,29 @@ class PaymentServicePersistenceTests : IntegrationTestWithMutableData("data-loca
     }
 
     @Test
+    fun `createPropertyRegistrationPayment sets the reference to the landlord's registration number and the next sequence number`() {
+        // Arrange
+        JourneyTestHelper.setMockUser(USER_ID)
+        val quote = paymentService.getPropertyRegistrationPaymentQuote()
+        whenever(mockGovUkPayClient.createPayment(any())).thenAnswer { invocation ->
+            createGovUkPayCreatedPayment(
+                paymentId = NEW_PAYMENT_ID,
+                reference = invocation.getArgument<GovUkPayCreatePaymentRequest>(0).reference,
+                nextUrl = "$NEXT_URL_PREFIX$NEW_PAYMENT_ID",
+            )
+        }
+        val registrationNumber =
+            RegistrationNumberDataModel.fromRegistrationNumber(landlordRepository.findById(LANDLORD_ID).get().registrationNumber)
+        val previousReferenceNumber = paymentRepository.nextReferenceNumber()
+
+        // Act
+        paymentService.createPropertyRegistrationPayment(JOURNEY_ID, "user@example.test", quote)
+
+        // Assert
+        assertEquals("$registrationNumber-${previousReferenceNumber + 1}", paymentRepository.findById(NEW_PAYMENT_ID).get().reference)
+    }
+
+    @Test
     fun `finalisePayment deletes the journey without deleting the finalised payment`() {
         // Arrange
         whenever(mockPropertyRegistrationService.registerProperty(any())).thenAnswer { getProperty() }
@@ -814,6 +838,7 @@ class PaymentServicePersistenceTests : IntegrationTestWithMutableData("data-loca
         private const val FAILED_PAYMENT_ID = "failed-payment"
         private const val CANCELLED_PAYMENT_ID = "cancelled-payment"
         private const val NEXT_URL_PREFIX = "https://pay.example.test/"
+        private const val NEW_PAYMENT_ID = "new-payment"
         private const val NEWER_SUCCEEDED_PAYMENT_ID = "newer-succeeded-payment"
         private const val NEWEST_FAILED_PAYMENT_ID = "newest-failed-payment"
         private const val LANDLORD_ID = 1L
