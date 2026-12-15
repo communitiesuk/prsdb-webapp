@@ -20,17 +20,19 @@ class PropertyUpdateEmailService(
     private val userToLandlordService: UserToLandlordService,
     private val absoluteUrlProvider: AbsoluteUrlProvider,
     private val updateEmailService: EmailNotificationService<PropertyUpdateConfirmation>,
-    // TODO PDJB-2465: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
+    // TODO PDJB-2468: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
     private val updateEmailServiceBefore2465: EmailNotificationService<PropertyUpdateConfirmationBefore2465>,
     private val lettingAgentRemovedEmailService: EmailNotificationService<PropertyUpdateWithLettingAgentRemovedConfirmation>,
     private val currentUserService: CurrentUserService,
     private val userToOrgLandlordUserService: UserToOrgLandlordUserService,
+    // TODO PDJB-2468: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
     private val featureFlagManager: FeatureFlagManager,
 ) {
     fun sendUpdateEmails(
         propertyId: Long,
         updatedBullets: List<String>,
     ) {
+        // TODO PDJB-2468: Remove this check when the EMAILS_INTERNAL_AUDIT flag is removed
         if (!featureFlagManager.checkFeature(EMAILS_INTERNAL_AUDIT)) {
             sendUpdateEmailsBefore2465(propertyId, updatedBullets)
             return
@@ -77,6 +79,7 @@ class PropertyUpdateEmailService(
         propertyId: Long,
         updatedBullets: List<String>,
     ) {
+        // TODO PDJB-2468: Remove this check when the EMAILS_INTERNAL_AUDIT flag is removed
         if (!featureFlagManager.checkFeature(EMAILS_INTERNAL_AUDIT)) {
             sendLettingAgentUpdateEmailsBefore2465(propertyId, updatedBullets)
             return
@@ -111,7 +114,7 @@ class PropertyUpdateEmailService(
             }
     }
 
-    // TODO PDJB-2465: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
+    // TODO PDJB-2468: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
     private fun sendUpdateEmailsBefore2465(
         propertyId: Long,
         updatedBullets: List<String>,
@@ -163,7 +166,7 @@ class PropertyUpdateEmailService(
         }
     }
 
-    // TODO PDJB-2465: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
+    // TODO PDJB-2468: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
     private fun sendLettingAgentUpdateEmailsBefore2465(
         propertyId: Long,
         updatedBullets: List<String>,
@@ -265,7 +268,7 @@ class PropertyUpdateEmailService(
         propertyRecordUrl = propertyOwnership.propertyRecordUrl(),
     )
 
-    // TODO PDJB-2465: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
+    // TODO PDJB-2468: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
     private fun buildUpdateEmailBefore2465(
         propertyOwnership: PropertyOwnership,
         updatedBullets: List<String>,

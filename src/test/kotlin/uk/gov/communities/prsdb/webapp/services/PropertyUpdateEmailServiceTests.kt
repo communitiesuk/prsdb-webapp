@@ -44,6 +44,7 @@ class PropertyUpdateEmailServiceTests {
     @Mock
     private lateinit var mockUpdateEmailService: EmailNotificationService<PropertyUpdateConfirmation>
 
+    // TODO PDJB-2468: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
     @Mock
     private lateinit var mockUpdateEmailServiceBefore2465: EmailNotificationService<PropertyUpdateConfirmationBefore2465>
 
@@ -57,6 +58,7 @@ class PropertyUpdateEmailServiceTests {
     @Mock
     private lateinit var mockUserToOrgLandlordUserService: UserToOrgLandlordUserService
 
+    // TODO PDJB-2468: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
     @Mock
     private lateinit var mockFeatureFlagManager: FeatureFlagManager
 
@@ -80,6 +82,7 @@ class PropertyUpdateEmailServiceTests {
                 mockUserToOrgLandlordUserService,
                 mockFeatureFlagManager,
             )
+        // TODO PDJB-2468: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
         lenient().`when`(mockFeatureFlagManager.checkFeature(EMAILS_INTERNAL_AUDIT)).thenReturn(true)
     }
 
@@ -347,7 +350,7 @@ class PropertyUpdateEmailServiceTests {
         verify(mockLettingAgentRemovedEmailService, never()).sendEmailToLandlord(eq(actor), any())
     }
 
-    // TODO PDJB-2465: Remove these tests when the EMAILS_INTERNAL_AUDIT flag is removed
+    // TODO PDJB-2468: Remove these tests when the EMAILS_INTERNAL_AUDIT flag is removed
     @Nested
     inner class WhenEmailsInternalAuditIsDisabled {
         @BeforeEach

@@ -231,6 +231,7 @@ class EmailTemplateModelsTests {
                     ),
                     "/emails/VirusScanUnsuccessful.md",
                 ),
+                // TODO PDJB-2468: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
                 EmailTemplateTestData(
                     PropertyUpdateConfirmationBefore2465(
                         recipientName = "Lois",
@@ -833,6 +834,7 @@ class EmailTemplateModelsTests {
         Assertions.assertEquals(expectedPersonalisation, hashMap["landlordReactivated"])
     }
 
+    // TODO PDJB-2468: Remove this test when the EMAILS_INTERNAL_AUDIT flag is removed
     @ParameterizedTest
     @CsvSource("YOU,no", "JOINT_LANDLORD,no", "LETTING_AGENT,yes")
     fun `property update email says whether the updater is a letting agent`(

@@ -37,7 +37,7 @@ enum class EmailTemplate {
     PROPERTY_UPDATE_CONFIRMATION,
     PROPERTY_UPDATE_CONFIRMATION_NO_RECIPIENT_NAME,
 
-    // TODO PDJB-2465: Remove this (and its emailTemplates.json entry and .md file) when the EMAILS_INTERNAL_AUDIT flag is removed
+    // TODO PDJB-2468: Remove this (and its emailTemplates.json entry and .md file) when the EMAILS_INTERNAL_AUDIT flag is removed
     PROPERTY_UPDATE_CONFIRMATION_BEFORE_2465,
     INDIVIDUAL_LANDLORD_UPDATE_CONFIRMATION,
     COMPLIANCE_UPDATED_CONFIRMATION_EMAIL,

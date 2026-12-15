@@ -1,6 +1,6 @@
 package uk.gov.communities.prsdb.webapp.models.viewModels.emailModels
 
-// TODO PDJB-2465: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
+// TODO PDJB-2468: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
 data class PropertyUpdateConfirmationBefore2465(
     val recipientName: String,
     val singleLineAddress: String,
