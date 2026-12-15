@@ -8,6 +8,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebServic
 import uk.gov.communities.prsdb.webapp.models.dataModels.UploadedFileLocator
 import java.io.InputStream
 import java.time.Duration
+import java.util.concurrent.TimeUnit
 
 @PrsdbWebService
 class AwsS3FileUploader(
@@ -15,6 +16,7 @@ class AwsS3FileUploader(
     @Value("\${aws.s3.quarantineBucket}")
     private val bucketName: String,
     private val subscribeTimeout: Duration = Duration.ofSeconds(10),
+    private val completionTimeout: Duration = Duration.ofSeconds(60),
 ) : FileUploader {
     override fun uploadFile(
         objectKey: String,
@@ -36,7 +38,11 @@ class AwsS3FileUploader(
 
                     requestBody.writeInputStream(input)
 
-                    upload.completionFuture().join().response()
+                    upload
+                        .completionFuture()
+                        .orTimeout(completionTimeout.toMillis(), TimeUnit.MILLISECONDS)
+                        .join()
+                        .response()
                 } catch (exception: Throwable) {
                     // An uncancelled upload keeps a CRT event loop reading a body that will never receive data
                     requestBody.cancel()

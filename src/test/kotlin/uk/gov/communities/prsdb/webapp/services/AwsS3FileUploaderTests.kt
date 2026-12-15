@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -27,6 +28,8 @@ import java.nio.ByteBuffer
 import java.time.Duration
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionException
+import java.util.concurrent.TimeoutException
 import java.util.function.Consumer
 
 class AwsS3FileUploaderTests {
@@ -95,6 +98,24 @@ class AwsS3FileUploaderTests {
         assertInstanceOf(IOException::class.java, thrown.cause)
         assertTrue(completionFuture.isCancelled)
         assertInstanceOf(IOException::class.java, crtSubscriber.error.getNow(null))
+    }
+
+    @Test
+    @Timeout(5)
+    fun `uploadFile cancels the upload when S3 does not finish in time`() {
+        // Arrange
+        stubUpload(subscribeImmediately = true)
+        val uploader = AwsS3FileUploader(transferManager, "quarantine-bucket", completionTimeout = Duration.ofMillis(100))
+
+        // Act
+        val thrown =
+            assertThrows<CompletionException> {
+                uploader.uploadFile("object-key", "file contents".byteInputStream(), "file.pdf")
+            }
+
+        // Assert
+        assertInstanceOf(TimeoutException::class.java, thrown.cause)
+        assertTrue(completionFuture.isCompletedExceptionally)
     }
 
     private fun stubUpload(subscribeImmediately: Boolean) {
