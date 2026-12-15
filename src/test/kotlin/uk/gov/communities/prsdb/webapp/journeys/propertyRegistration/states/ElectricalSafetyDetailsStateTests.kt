@@ -302,8 +302,6 @@ class ElectricalSafetyDetailsStateTests {
             override val isOccupied: Boolean = true
             override val propertyOwnershipId: Long? = null
 
-            // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-            override val isEicIssueDateEnabled: Boolean = true
             override var eicrUploadMap: Map<Int, CertificateUpload> = mapOf()
             override var highestAssignedEicrMemberId: Int? = null
             override var eicUploadMap: Map<Int, CertificateUpload> = mapOf()

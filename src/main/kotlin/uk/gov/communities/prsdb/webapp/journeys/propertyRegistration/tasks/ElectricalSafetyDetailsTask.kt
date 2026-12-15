@@ -1,8 +1,6 @@
 package uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.EIC_ISSUE_DATE
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService
 import uk.gov.communities.prsdb.webapp.journeys.OrParents
@@ -52,17 +50,11 @@ class ElectricalSafetyDetailsTask(
     override val eicrExpiredStep: EicrExpiredStep,
     override val electricalCertMissingStep: ElectricalCertMissingStep,
     override val provideElectricalCertLaterStep: ProvideElectricalCertLaterStep,
-    // TODO PDJB-1679: Remove featureFlagManager
-    private val featureFlagManager: FeatureFlagManager,
     journeyStateService: JourneyStateService,
 ) : Task<ElectricalSafetyDetailState, ElectricalSafetyDependencies>(journeyStateService),
     ElectricalSafetyDetailState {
     override val taskState: ElectricalSafetyDetailState
         get() = this
-
-    // TODO PDJB-1679: Remove this
-    override val isEicIssueDateEnabled: Boolean
-        get() = featureFlagManager.checkFeature(EIC_ISSUE_DATE)
 
     override val isOccupied: Boolean
         get() = dependencies.isOccupied
@@ -82,23 +74,17 @@ class ElectricalSafetyDetailsTask(
                 routeSegment(HasElectricalCertStep.ROUTE_SEGMENT)
                 nextStep { mode ->
                     when (mode) {
-                        HasElectricalCertMode.HAS_EIC ->
-                            // TODO PDJB-1679: Always go to eicIssueDateStep when the EIC_ISSUE_DATE flag is removed
-                            if (journey.isEicIssueDateEnabled) journey.eicIssueDateStep else journey.eicExpiryDateStep
+                        HasElectricalCertMode.HAS_EIC -> journey.eicIssueDateStep
                         HasElectricalCertMode.HAS_EICR -> journey.eicrExpiryDateStep
                         HasElectricalCertMode.NO_CERTIFICATE -> journey.electricalCertMissingStep
                         HasElectricalCertMode.PROVIDE_THIS_LATER -> journey.provideElectricalCertLaterStep
                     }
                 }
             }
-            // TODO PDJB-1679: Remove eicExpiryDateStep when the EIC_ISSUE_DATE flag is removed
+            // TODO PDJB-1679: Remove the unreachable legacy EIC expiry-date step.
             step(journey.eicExpiryDateStep) {
                 routeSegment(EicExpiryDateStep.ROUTE_SEGMENT)
-                parents {
-                    SingleParent(journey.hasElectricalCertStep) {
-                        journey.hasElectricalCertStep.outcome == HasElectricalCertMode.HAS_EIC && !journey.isEicIssueDateEnabled
-                    }
-                }
+                parents { SingleParent(journey.hasElectricalCertStep) { false } }
                 nextStep { mode ->
                     when (mode) {
                         ElectricalCertExpiryStatus.ELECTRICAL_SAFETY_CERTIFICATE_OUTDATED -> journey.eicExpiredStep
@@ -109,12 +95,7 @@ class ElectricalSafetyDetailsTask(
             }
             step(journey.eicIssueDateStep) {
                 routeSegment(EicIssueDateStep.ROUTE_SEGMENT)
-                // TODO PDJB-1679: Use hasElectricalCertStep.hasOutcome(HAS_EIC) when the EIC_ISSUE_DATE flag is removed
-                parents {
-                    SingleParent(journey.hasElectricalCertStep) {
-                        journey.hasElectricalCertStep.outcome == HasElectricalCertMode.HAS_EIC && journey.isEicIssueDateEnabled
-                    }
-                }
+                parents { journey.hasElectricalCertStep.hasOutcome(HasElectricalCertMode.HAS_EIC) }
                 nextStep { mode ->
                     when (mode) {
                         ElectricalCertExpiryStatus.ELECTRICAL_SAFETY_CERTIFICATE_OUTDATED -> journey.eicExpiredStep
@@ -148,8 +129,7 @@ class ElectricalSafetyDetailsTask(
                     if (cyaState?.checkingAnswersFor == CheckEicUploadsStep.ROUTE_SEGMENT) {
                         cyaState.returnToCyaPageDestination
                     } else {
-                        // TODO PDJB-1679: Always use the EIC issue date step when the EIC_ISSUE_DATE flag is removed
-                        Destination(if (journey.isEicIssueDateEnabled) journey.eicIssueDateStep else journey.eicExpiryDateStep)
+                        Destination(journey.eicIssueDateStep)
                     }
                 }
                 savable()

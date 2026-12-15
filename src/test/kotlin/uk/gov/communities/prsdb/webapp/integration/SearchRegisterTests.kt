@@ -252,6 +252,7 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
             assertThat(resultTable.getCell(0, LANDLORD_COL_INDEX)).containsText("Alexander Smith\nL-CKSQ-3SX9")
         }
 
+        // TODO PDJB-1280: Update this test once the LC search includes org LLs
         @Test
         fun `searching by an organisation landlord LRN returns no results`() {
             val searchLandlordRegisterPage = navigator.goToLandlordSearchPage()
@@ -260,6 +261,7 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
             assertTrue(searchLandlordRegisterPage.noResultErrorMessage.isVisible)
         }
 
+        // TODO PDJB-1280: Update this test once the LC search includes org LLs
         @Test
         fun `organisation landlords do not appear in fuzzy search results`() {
             val searchLandlordRegisterPage = navigator.goToLandlordSearchPage()
@@ -593,6 +595,26 @@ class SearchRegisterTests : IntegrationTestWithImmutableData("data-search.sql") 
             searchPage.backLink.clickAndWait()
 
             assertPageIs(page, SystemOperatorDashboardPage::class)
+        }
+
+        @Test
+        fun `system operator fuzzy search includes matching organisation landlords`() {
+            val searchPage = navigator.goToSystemOperatorLandlordSearchPage()
+            searchPage.searchBar.search("Test Org Landlord Corp")
+
+            val resultTable = searchPage.resultTable
+            assertThat(resultTable.getCell(0, LANDLORD_COL_INDEX)).containsText("Test Org Landlord Corp\nL-DGHK-QSQT")
+            assertThat(resultTable.getCell(0, ADDRESS_COL_INDEX)).containsText("99 Org Street, EG1 9ZZ")
+            assertThat(resultTable.getCell(0, CONTACT_INFO_COL_INDEX)).containsText("org@example.com")
+        }
+
+        @Test
+        fun `system operator LRN search finds an organisation landlord`(page: Page) {
+            val searchPage = navigator.goToSystemOperatorLandlordSearchPage()
+            searchPage.searchBar.search("L-DGHK-QSQT")
+            searchPage.getLandlordLink(rowIndex = 0).clickAndWait()
+
+            assertPageIs(page, SystemOperatorViewLandlordDetailsPage::class, mapOf("id" to "34"))
         }
     }
 }

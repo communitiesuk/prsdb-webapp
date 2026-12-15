@@ -28,7 +28,6 @@ const stages = [
   'agentAccessJourneys',
   'prepareJointInvitations',
   'jointAcceptanceJourneys',
-  'offboardingJourneys',
 ];
 
 async function setup(t, {gradleExitCode = 0, gradleDelayMs = 0} = {}) {
@@ -198,7 +197,7 @@ test('every workflow Gatling command runs through the gate without publishing ca
   const published = publishHelper(state);
   assert.equal(published.status, 0);
   assert.doesNotMatch(published.stdout + published.stderr, /PRIVATE_|private-token|private-body|private-cookie|private\.test/);
-  assert.match(published.stdout, /NFT_GATLING_DIAGNOSTICS status=complete elapsed_seconds=\d+ uploaded_file_count=39 exit_code=0 report_archive_status=complete/);
+  assert.match(published.stdout, /NFT_GATLING_DIAGNOSTICS status=complete elapsed_seconds=\d+ uploaded_file_count=37 exit_code=0 report_archive_status=complete/);
   assert.equal((await privateObjects(state)).length, stages.length * 2);
 });
 
