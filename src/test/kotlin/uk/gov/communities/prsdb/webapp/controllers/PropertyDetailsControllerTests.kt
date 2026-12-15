@@ -20,8 +20,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
@@ -97,14 +95,8 @@ class PropertyDetailsControllerTests(
     @MockitoBean
     private lateinit var pageViewAuditService: PageViewAuditService
 
-    // TODO PDJB-2016 and PDJB-2149: remove this mock when the ASSOCIATED_PARTIES and ACTIVE_INACTIVE flags are removed
-    @MockitoBean
-    private lateinit var featureFlagManager: FeatureFlagManager
-
     @BeforeEach
     fun setUp() {
-        // TODO PDJB-2016: remove this stubbing when the ASSOCIATED_PARTIES feature flag is removed
-        whenever(featureFlagManager.checkFeature(ASSOCIATED_PARTIES)).thenReturn(true)
         val propertyCompliance = PropertyComplianceBuilder.createWithInDateCerts()
         val complianceStatus = statusDerivingService.getComplianceStatus(propertyCompliance)
         whenever(propertyComplianceService.getComplianceForPropertyOrNull(any()))
@@ -612,32 +604,6 @@ class PropertyDetailsControllerTests(
                     status { isOk() }
                     model { attributeDoesNotExist("propertyManagerSummaryCard") }
                 }
-        }
-
-        // TODO PDJB-2016: delete this class when the ASSOCIATED_PARTIES feature flag is removed
-        @Nested
-        inner class BeforeAssociatedParties {
-            @BeforeEach
-            fun disableAssociatedParties() {
-                whenever(featureFlagManager.checkFeature(ASSOCIATED_PARTIES)).thenReturn(false)
-            }
-
-            @Test
-            @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-            fun `getPropertyDetails does not add a property manager card`() {
-                val propertyOwnership = createPropertyOwnership().apply { propertyManager = createPropertyManager() }
-                whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
-                    .thenReturn(propertyOwnership)
-                whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
-                    .thenReturn(Pair(emptyList(), emptyList()))
-
-                mvc
-                    .get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
-                    .andExpect {
-                        status { isOk() }
-                        model { attributeDoesNotExist("propertyManagerSummaryCard") }
-                    }
-            }
         }
 
         @Test
@@ -1269,41 +1235,6 @@ class PropertyDetailsControllerTests(
 
             val rows = (result.modelAndView?.model?.get("propertyDetails") as PropertyDetailsViewModel).registrationDetails
             assertTrue(rows.none { it.fieldHeading == "systemOperator.notes.key" })
-        }
-
-        // TODO PDJB-2016: delete this class when the ASSOCIATED_PARTIES feature flag is removed
-        @Nested
-        inner class BeforeAssociatedParties {
-            @BeforeEach
-            fun disableAssociatedParties() {
-                whenever(featureFlagManager.checkFeature(ASSOCIATED_PARTIES)).thenReturn(false)
-            }
-
-            @Test
-            @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
-            fun `getPropertyDetailsLocalCouncilView does not add associated party cards`() {
-                // Arrange
-                val propertyOwnership =
-                    createPropertyOwnership(ownershipType = OwnershipType.LEASEHOLD_ONLY).apply {
-                        propertyManager = createPropertyManager()
-                    }
-                propertyOwnership.freeholders.add(createFreeholder(propertyOwnership))
-                propertyOwnership.superiorLandlords.add(createSuperiorLandlord(propertyOwnership))
-                whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
-                    .thenReturn(propertyOwnership)
-                whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
-                    .thenReturn(Pair(emptyList(), emptyList()))
-
-                // Act & Assert
-                mvc
-                    .get(PropertyDetailsController.getPropertyDetailsForLocalCouncilUserPath(propertyOwnership.id))
-                    .andExpect {
-                        status { isOk() }
-                        model { attributeDoesNotExist("freeholderSummaryCards") }
-                        model { attributeDoesNotExist("superiorLandlordSummaryCards") }
-                        model { attributeDoesNotExist("propertyManagerSummaryCard") }
-                    }
-            }
         }
     }
 

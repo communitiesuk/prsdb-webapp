@@ -356,8 +356,14 @@ class LandlordServiceTests {
             val systemOperatorBaseUserId = "systemOperatorBaseUserId"
             val pageRequest = PageRequest.of(0, 25)
             val matchingLandlords = listOf(createLandlordSearchResultDataModel())
-            whenever(mockIndividualLandlordRepository.searchMatching(searchTerm, systemOperatorBaseUserId, pageable = pageRequest))
-                .thenReturn(PageImpl(matchingLandlords))
+            whenever(
+                mockLandlordRepository.searchMatching(
+                    searchTerm,
+                    systemOperatorBaseUserId,
+                    pageable = pageRequest,
+                    includeOrganisationLandlords = true,
+                ),
+            ).thenReturn(PageImpl(matchingLandlords))
             val currentUrlKey = 77
             whenever(mockBackUrlStorageService.storeCurrentUrlReturningKey()).thenReturn(currentUrlKey)
 
@@ -392,7 +398,7 @@ class LandlordServiceTests {
                     createLandlordSearchResultDataModel(),
                     createLandlordSearchResultDataModel(),
                 )
-            whenever(mockIndividualLandlordRepository.searchMatching(searchTerm, lcUserBaseId, pageable = pageRequest))
+            whenever(mockLandlordRepository.searchMatching(searchTerm, lcUserBaseId, pageable = pageRequest))
                 .thenReturn(PageImpl(matchingLandlords))
 
             val currentUrlKey = 77
@@ -431,7 +437,7 @@ class LandlordServiceTests {
 
             val matchingLandlord = listOf(createLandlordSearchResultDataModel())
             whenever(
-                mockIndividualLandlordRepository.searchMatchingLRN(
+                mockLandlordRepository.searchMatchingLRN(
                     searchLRN,
                     lcUserBaseId,
                     pageable = pageRequest,
@@ -470,7 +476,7 @@ class LandlordServiceTests {
             val pageSize = 25
             val pageRequest = PageRequest.of(requestedPageNumber, pageSize)
 
-            whenever(mockIndividualLandlordRepository.searchMatching(searchTerm, lcUserBaseId, pageable = pageRequest))
+            whenever(mockLandlordRepository.searchMatching(searchTerm, lcUserBaseId, pageable = pageRequest))
                 .thenReturn(Page.empty())
 
             // Act
@@ -485,7 +491,7 @@ class LandlordServiceTests {
             // Assert
             val expectedSearchResults = emptyList<LandlordSearchResultViewModel>()
             assertEquals(expectedSearchResults, searchResults.content)
-            verify(mockIndividualLandlordRepository, never()).searchMatchingLRN(any(), any(), any(), any())
+            verify(mockLandlordRepository, never()).searchMatchingLRN(any(), any(), any(), any(), any())
         }
 
         @Test
@@ -497,7 +503,7 @@ class LandlordServiceTests {
             val pageSize = 25
             val pageRequest = PageRequest.of(requestedPageNumber, pageSize)
 
-            whenever(mockIndividualLandlordRepository.searchMatching(searchTerm, lcUserBaseId, pageable = pageRequest))
+            whenever(mockLandlordRepository.searchMatching(searchTerm, lcUserBaseId, pageable = pageRequest))
                 .thenReturn(Page.empty())
 
             // Act
@@ -512,7 +518,7 @@ class LandlordServiceTests {
             // Assert
             val expectedSearchResults = emptyList<LandlordSearchResultViewModel>()
             assertEquals(expectedSearchResults, searchResults.content)
-            verify(mockIndividualLandlordRepository, never()).searchMatchingLRN(any(), any(), any(), any())
+            verify(mockLandlordRepository, never()).searchMatchingLRN(any(), any(), any(), any(), any())
         }
 
         @Test
@@ -532,13 +538,13 @@ class LandlordServiceTests {
             val pageNumber1 = 0
             val pageRequest1 = PageRequest.of(pageNumber1, pageSize)
             val matchingLandlordsPage1 = matchingLandlords.subList(0, pageSize)
-            whenever(mockIndividualLandlordRepository.searchMatching(searchTerm, lcUserBaseId, pageable = pageRequest1))
+            whenever(mockLandlordRepository.searchMatching(searchTerm, lcUserBaseId, pageable = pageRequest1))
                 .thenReturn(PageImpl(matchingLandlordsPage1))
 
             val pageNumber2 = 1
             val pageRequest2 = PageRequest.of(pageNumber2, pageSize)
             val matchingLandlordsPage2 = matchingLandlords.subList(pageSize, matchingLandlords.size)
-            whenever(mockIndividualLandlordRepository.searchMatching(searchTerm, lcUserBaseId, pageable = pageRequest2))
+            whenever(mockLandlordRepository.searchMatching(searchTerm, lcUserBaseId, pageable = pageRequest2))
                 .thenReturn(PageImpl(matchingLandlordsPage2))
 
             val currentUrlKey = 77
@@ -586,7 +592,7 @@ class LandlordServiceTests {
             val pageSize = 25
             val pageRequest = PageRequest.of(requestedPageNumber, pageSize)
 
-            whenever(mockIndividualLandlordRepository.searchMatching(searchTerm, lcUserBaseId, pageable = pageRequest))
+            whenever(mockLandlordRepository.searchMatching(searchTerm, lcUserBaseId, pageable = pageRequest))
                 .thenThrow(QueryTimeoutException("Query timed out"))
 
             // Act & Assert
@@ -598,6 +604,62 @@ class LandlordServiceTests {
                     pageSize = pageSize,
                 )
             }
+        }
+
+        @Test
+        fun `searchForLandlords includes organisation landlords in an LRN search for the system operator view`() {
+            // Arrange
+            val searchTerm = "L-CCCC-CCCC"
+            val searchLRN =
+                RegistrationNumberDataModel.parseTypeOrNull(searchTerm, RegistrationNumberType.LANDLORD)!!.number
+            val systemOperatorBaseUserId = "systemOperatorBaseUserId"
+            val pageRequest = PageRequest.of(0, 25)
+            whenever(mockLandlordRepository.searchMatchingLRN(any(), any(), any(), any(), any()))
+                .thenReturn(PageImpl(listOf(createLandlordSearchResultDataModel())))
+
+            // Act
+            landlordService.searchForLandlords(
+                searchTerm,
+                systemOperatorBaseUserId,
+                requestedPageIndex = 0,
+                pageSize = 25,
+                isSystemOperatorView = true,
+            )
+
+            // Assert
+            verify(mockLandlordRepository).searchMatchingLRN(
+                searchLRN,
+                systemOperatorBaseUserId,
+                pageable = pageRequest,
+                includeOrganisationLandlords = true,
+            )
+        }
+
+        // TODO PDJB-1280: Update this test once the LC search includes org LLs
+        @Test
+        fun `searchForLandlords excludes organisation landlords for the local council view`() {
+            // Arrange
+            val searchTerm = "searchTerm"
+            val lcUserBaseId = "lcUserBaseId"
+            val pageRequest = PageRequest.of(0, 25)
+            whenever(mockLandlordRepository.searchMatching(any(), any(), any(), any(), any()))
+                .thenReturn(PageImpl(emptyList()))
+
+            // Act
+            landlordService.searchForLandlords(
+                searchTerm,
+                lcUserBaseId,
+                requestedPageIndex = 0,
+                pageSize = 25,
+            )
+
+            // Assert
+            verify(mockLandlordRepository).searchMatching(
+                searchTerm,
+                lcUserBaseId,
+                pageable = pageRequest,
+                includeOrganisationLandlords = false,
+            )
         }
     }
 

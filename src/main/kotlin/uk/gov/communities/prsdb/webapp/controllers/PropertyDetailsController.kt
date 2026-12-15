@@ -13,9 +13,7 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfLandlor
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.config.interceptors.BackLinkInterceptor.Companion.overrideBackLinkForUrl
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.COMPLIANCE_INFO_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
@@ -83,8 +81,6 @@ class PropertyDetailsController(
     private val userToLandlordService: UserToLandlordService,
     private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
     private val pageViewAuditService: PageViewAuditService,
-    // TODO PDJB-2016 and PDJB-2149: remove this once the ASSOCIATED_PARTIES and ACTIVE_INACTIVE flags are removed
-    private val featureFlagManager: FeatureFlagManager,
 ) {
     @AllowIfLandlord
     @GetMapping(LANDLORD_PROPERTY_DETAILS_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_PROPERTY_DETAILS_ROUTE")
@@ -184,7 +180,6 @@ class PropertyDetailsController(
                 propertyOwnership = propertyOwnership,
                 viewType = viewType,
                 messageSource = messageSource,
-                associatedPartiesEnabled = featureFlagManager.checkFeature(ASSOCIATED_PARTIES),
             )
 
         val propertyComplianceDetails =
@@ -301,7 +296,6 @@ class PropertyDetailsController(
                 propertyOwnership = propertyOwnership,
                 viewType = PropertyDetailsViewType.LOCAL_COUNCIL,
                 messageSource = messageSource,
-                associatedPartiesEnabled = featureFlagManager.checkFeature(ASSOCIATED_PARTIES),
                 withSystemOperatorNotes = viewType.showsSystemOperatorNotes,
             )
 
@@ -376,11 +370,8 @@ class PropertyDetailsController(
                     ),
                 )
             }
-            // TODO PDJB-2016: Remove the showPropertyManagerSection guard when the ASSOCIATED_PARTIES flag is removed
-            if (propertyDetails.showPropertyManagerSection) {
-                propertyOwnership.propertyManager?.let {
-                    put("propertyManagerSummaryCard", propertyManagerSummaryCardHelper.getSummaryCard(it))
-                }
+            propertyOwnership.propertyManager?.let {
+                put("propertyManagerSummaryCard", propertyManagerSummaryCardHelper.getSummaryCard(it))
             }
         }
 
