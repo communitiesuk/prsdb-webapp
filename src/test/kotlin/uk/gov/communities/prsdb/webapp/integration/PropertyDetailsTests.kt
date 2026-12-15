@@ -2,11 +2,9 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.COMPLIANCE_INFO_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipController
@@ -611,15 +609,6 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             assertThat(detailsPage.peopleResponsibleChangeLinks).hasCount(0)
         }
 
-        // TODO PDJB-2016: delete this test with the flag, once the legacy ownership row is gone
-        @Test
-        fun `the property record tab does not show the ownership section`() {
-            val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(1)
-
-            assertThat(detailsPage.sectionHeading("Ownership")).isHidden()
-            assertThat(detailsPage.propertyDetailsSummaryList.ownershipTypeRow).isHidden()
-        }
-
         @Test
         fun `the property details page loads with the property details tab selected by default`() {
             val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(1)
@@ -903,38 +892,6 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
         }
     }
 
-    // TODO PDJB-2016: delete this class when the ASSOCIATED_PARTIES feature flag is removed
-    @Nested
-    inner class BeforeAssociatedParties {
-        @BeforeEach
-        fun disableAssociatedParties() {
-            featureFlagManager.disableFeature(ASSOCIATED_PARTIES)
-        }
-
-        @Test
-        fun `the landlord view does not show the property manager section`() {
-            val detailsPage = navigator.goToPropertyDetailsLandlordView(PROPERTY_WITH_PROPERTY_MANAGER_ID)
-
-            assertThat(detailsPage.propertyManagerSection).hasCount(0)
-        }
-    }
-
-    @Nested
-    // TODO PDJB-2016: delete this class along with the ASSOCIATED_PARTIES flag.
-    inner class OwnershipBeforePdjb955 {
-        @BeforeEach
-        fun disableAssociatedParties() {
-            featureFlagManager.disableFeature(ASSOCIATED_PARTIES)
-        }
-
-        @Test
-        fun `local council view keeps the ownership row on the property record`() {
-            val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(1)
-
-            assertThat(detailsPage.propertyDetailsSummaryList.ownershipTypeRow.value).isVisible()
-        }
-    }
-
     @Nested
     inner class PropertyDetailsTab {
         @Test
@@ -946,10 +903,6 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             assertThat(detailsPage.sectionHeading("Occupied by tenants")).isVisible()
             assertThat(detailsPage.sectionHeading("Property licensing")).isVisible()
             assertThat(detailsPage.propertyDetailsSummaryList.occupancyRow.value).isVisible()
-            // The ownership section is shown on the people responsible tab instead
-            // TODO PDJB-2016: remove these two assertions with the flag, once the legacy row is gone
-            assertThat(detailsPage.sectionHeading("Ownership")).isHidden()
-            assertThat(detailsPage.propertyDetailsSummaryList.ownershipTypeRow).isHidden()
         }
 
         @Test
