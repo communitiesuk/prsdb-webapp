@@ -45,7 +45,7 @@ class ManualAddressFormModel : FormModel {
             ConstraintDescriptor(
                 messageKey = "addressForms.manualAddress.townOrCity.error.tooLong",
                 validatorType = LengthConstraintValidator::class,
-                validatorArgs = arrayOf("0", "60"),
+                validatorArgs = arrayOf("0", "100"),
             ),
         ],
     )
@@ -53,11 +53,11 @@ class ManualAddressFormModel : FormModel {
 
     @ValidatedBy(
         constraints = [
-            // Bangsamoro Autonomous Region in Muslim Mindanao - 47 Characters
+            // Provincia de Tierra del Fuego, Antártida e Islas del Atlántico Sur - 66 Characters
             ConstraintDescriptor(
                 messageKey = "addressForms.manualAddress.county.error.tooLong",
                 validatorType = LengthConstraintValidator::class,
-                validatorArgs = arrayOf("0", "50"),
+                validatorArgs = arrayOf("0", "100"),
             ),
         ],
     )
@@ -73,7 +73,7 @@ class ManualAddressFormModel : FormModel {
             ConstraintDescriptor(
                 messageKey = "addressForms.manualAddress.postcode.error.tooLong",
                 validatorType = LengthConstraintValidator::class,
-                validatorArgs = arrayOf("0", "10"),
+                validatorArgs = arrayOf("0", "15"),
             ),
         ],
     )
@@ -93,7 +93,7 @@ class ManualAddressFormModel : FormModel {
             ConstraintDescriptor(
                 messageKey = "addressForms.manualAddress.country.error.tooLong",
                 validatorType = LengthConstraintValidator::class,
-                validatorArgs = arrayOf("0", "60"),
+                validatorArgs = arrayOf("0", "100"),
             ),
         ],
     )
