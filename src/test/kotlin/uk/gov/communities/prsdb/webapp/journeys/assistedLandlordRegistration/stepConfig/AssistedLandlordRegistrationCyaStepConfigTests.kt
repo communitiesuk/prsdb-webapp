@@ -1,15 +1,11 @@
 package uk.gov.communities.prsdb.webapp.journeys.assistedLandlordRegistration.stepConfig
 
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.DEPRECATED
-import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_PHASE_THREE
 import uk.gov.communities.prsdb.webapp.journeys.assistedLandlordRegistration.states.AssistedLandlordRegistrationState
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.DateOfBirthStep
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig.PhoneNumberStep
@@ -28,8 +24,7 @@ import kotlin.test.assertEquals
 
 class AssistedLandlordRegistrationCyaStepConfigTests {
     private val registrationService: LandlordRegistrationService = mock()
-    private val featureFlagManager: FeatureFlagManager = mock()
-    private val config = AssistedLandlordRegistrationCyaStepConfig(registrationService, featureFlagManager)
+    private val config = AssistedLandlordRegistrationCyaStepConfig(registrationService)
     private val state: AssistedLandlordRegistrationState = mock()
     private val addressTask: LandlordAddressTask = mock()
     private val address = AddressDataModel("1 Test Street")
@@ -60,33 +55,11 @@ class AssistedLandlordRegistrationCyaStepConfigTests {
 
     @Test
     fun `getStepSpecificContent shows the home address on multiple lines`() {
-        // Arrange
-        // TODO PDJB-2006: Remove this stub when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-        whenever(featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)).thenReturn(true)
-
         // Act
         val homeAddressRow = getHomeAddressRow()
 
         // Assert
         assertEquals(listOf("1 Test Street", "Test Town", "TT1 1TT", "England"), homeAddressRow.fieldValue)
-    }
-
-    // TODO PDJB-2006: Delete this nested class when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    @Nested
-    inner class PropertyRegistrationPhaseThreeDisabled {
-        @BeforeEach
-        fun setUp() {
-            whenever(featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)).thenReturn(false)
-        }
-
-        @Test
-        fun `getStepSpecificContent shows the home address on one line`() {
-            // Arrange & Act
-            val homeAddressRow = getHomeAddressRow()
-
-            // Assert
-            assertEquals("1 Test Street, Test Town, TT1 1TT", homeAddressRow.fieldValue)
-        }
     }
 
     @Suppress("UNCHECKED_CAST")

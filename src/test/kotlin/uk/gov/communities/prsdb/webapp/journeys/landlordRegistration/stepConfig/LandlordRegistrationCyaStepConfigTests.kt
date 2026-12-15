@@ -1,8 +1,6 @@
 package uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.stepConfig
 
 import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
@@ -13,8 +11,6 @@ import org.mockito.kotlin.whenever
 import org.springframework.context.MessageSource
 import org.springframework.security.authentication.TestingAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_PHASE_THREE
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.LandlordRegistrationState
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.tasks.IdentityTask
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.OrgCompaniesHouseDetailsHelper
@@ -52,9 +48,6 @@ class LandlordRegistrationCyaStepConfigTests {
     @Mock
     lateinit var mockState: LandlordRegistrationState
 
-    @Mock
-    lateinit var mockFeatureFlagManager: FeatureFlagManager
-
     @AfterEach
     fun tearDown() {
         SecurityContextHolder.clearContext()
@@ -78,33 +71,11 @@ class LandlordRegistrationCyaStepConfigTests {
 
     @Test
     fun `getStepSpecificContent shows an individual landlord's home address on multiple lines`() {
-        // Arrange
-        // TODO PDJB-2006: Remove this stub when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-        whenever(mockFeatureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)).thenReturn(true)
-
         // Act
         val homeAddressRow = getHomeAddressRow()
 
         // Assert
         assertEquals(listOf("1 Test Street", "Test Town", "TT1 1TT", "England"), homeAddressRow.fieldValue)
-    }
-
-    // TODO PDJB-2006: Delete this nested class when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    @Nested
-    inner class PropertyRegistrationPhaseThreeDisabled {
-        @BeforeEach
-        fun setUp() {
-            whenever(mockFeatureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)).thenReturn(false)
-        }
-
-        @Test
-        fun `getStepSpecificContent shows an individual landlord's home address on one line`() {
-            // Act
-            val homeAddressRow = getHomeAddressRow()
-
-            // Assert
-            assertEquals("1 Test Street, Test Town, TT1 1TT", homeAddressRow.fieldValue)
-        }
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -149,7 +120,6 @@ class LandlordRegistrationCyaStepConfigTests {
             mockMessageSource,
             mockOrgCompaniesHouseDetailsHelper,
             mockUserRolesService,
-            mockFeatureFlagManager,
         )
 
     companion object {

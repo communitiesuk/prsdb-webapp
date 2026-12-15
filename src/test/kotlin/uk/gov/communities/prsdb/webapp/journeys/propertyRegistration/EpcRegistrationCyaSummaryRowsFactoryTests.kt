@@ -1,7 +1,6 @@
 package uk.gov.communities.prsdb.webapp.journeys.propertyRegistration
 
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.whenever
@@ -37,7 +36,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-// TODO PDJB-2006: Remove showMultiLineAddress arguments when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
 class EpcRegistrationCyaSummaryRowsFactoryTests {
     private val mockEpcCertificateUrlProvider: EpcCertificateUrlProvider = mock()
 
@@ -202,12 +200,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.VALID_EPC)
 
         // Act
-        val title =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createEpcCardTitle()
+        val title = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createEpcCardTitle()
 
         // Assert
         assertEquals("propertyCompliance.epcTask.checkEpcAnswers.epc.yourEpc", title)
@@ -219,12 +212,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.SKIPPED_OCCUPIED)
 
         // Act
-        val title =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createEpcCardTitle()
+        val title = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createEpcCardTitle()
 
         // Assert
         assertNull(title)
@@ -261,12 +249,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
             )
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createEpcCardRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createEpcCardRows()
 
         // Assert
         assertEquals(expectedRows, rows)
@@ -278,12 +261,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.SKIPPED_OCCUPIED)
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createEpcCardRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createEpcCardRows()
 
         // Assert
         assertNull(rows)
@@ -296,12 +274,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         whenever(mockEpcCertificateUrlProvider.getEpcCertificateUrl(validEpc.certificateNumber)).thenReturn(epcUrl)
 
         // Act
-        val actions =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createEpcCardActions()
+        val actions = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createEpcCardActions()
 
         // Assert
         assertEquals("propertyCompliance.epcTask.checkEpcAnswers.epc.viewFullEpc", actions?.first()?.text)
@@ -315,12 +288,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.SKIPPED_OCCUPIED)
 
         // Act
-        val actions =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createEpcCardActions()
+        val actions = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createEpcCardActions()
 
         // Assert
         assertNull(actions)
@@ -332,12 +300,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.EPC_EXPIRED_IN_DATE_OCCUPIED)
 
         // Act
-        val result =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).getEpcExpiredTextKey()
+        val result = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).getEpcExpiredTextKey()
 
         // Assert
         assertEquals("propertyCompliance.epcTask.checkEpcAnswers.epc.expired", result)
@@ -349,12 +312,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.LOW_ENERGY_EPC_EXPIRED_IN_DATE_MEES_EXEMPTION_OCCUPIED)
 
         // Act
-        val result =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).getEpcExpiredTextKey()
+        val result = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).getEpcExpiredTextKey()
 
         // Assert
         assertEquals("propertyCompliance.epcTask.checkEpcAnswers.epc.expired", result)
@@ -366,12 +324,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.VALID_EPC)
 
         // Act
-        val result =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).getEpcExpiredTextKey()
+        val result = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).getEpcExpiredTextKey()
 
         // Assert
         assertNull(result)
@@ -394,12 +347,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
             )
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createTenancyCheckRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createTenancyCheckRows()
 
         // Assert
         assertEquals(expectedRows, rows)
@@ -411,12 +359,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.VALID_EPC)
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createTenancyCheckRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createTenancyCheckRows()
 
         // Assert
         assertEquals(emptyList(), rows)
@@ -428,12 +371,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.LOW_ENERGY_EPC_NO_EXEMPTION_OCCUPIED)
 
         // Act
-        val result =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).getLowRatingTextKey()
+        val result = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).getLowRatingTextKey()
 
         // Assert
         assertEquals("propertyCompliance.epcTask.checkEpcAnswers.epc.lowRating", result)
@@ -445,12 +383,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.VALID_EPC)
 
         // Act
-        val result =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).getLowRatingTextKey()
+        val result = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).getLowRatingTextKey()
 
         // Assert
         assertNull(result)
@@ -462,12 +395,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.VALID_EPC)
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createExemptionReasonRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createExemptionReasonRows()
 
         // Assert
         assertEquals(emptyList(), rows)
@@ -491,12 +419,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
             )
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createExemptionReasonRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createExemptionReasonRows()
 
         // Assert
         assertEquals(expectedRows, rows)
@@ -529,12 +452,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
             )
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createExemptionReasonRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createExemptionReasonRows()
 
         // Assert
         assertEquals(expectedRows, rows)
@@ -546,12 +464,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.VALID_EPC)
 
         // Act
-        val result =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).getInsetTextKey()
+        val result = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).getInsetTextKey()
 
         // Assert
         assertEquals("propertyCompliance.epcTask.checkEpcAnswers.epc.meetsRequirements", result)
@@ -563,12 +476,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.LOW_ENERGY_EPC_NO_EXEMPTION_OCCUPIED)
 
         // Act
-        val result =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).getInsetTextKey()
+        val result = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).getInsetTextKey()
 
         // Assert
         assertEquals("propertyCompliance.epcTask.checkEpcAnswers.epc.lowRatingOccupiedInset", result)
@@ -580,12 +488,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.EPC_EXPIRED_NOT_IN_DATE_OCCUPIED)
 
         // Act
-        val result =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).getInsetTextKey()
+        val result = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).getInsetTextKey()
 
         // Assert
         assertEquals("propertyCompliance.epcTask.checkEpcAnswers.epc.lowRatingOccupiedInset", result)
@@ -597,12 +500,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.LOW_ENERGY_EPC_EXPIRED_IN_DATE_NO_EXEMPTION_OCCUPIED)
 
         // Act
-        val result =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).getInsetTextKey()
+        val result = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).getInsetTextKey()
 
         // Assert
         assertEquals("propertyCompliance.epcTask.checkEpcAnswers.epc.lowRatingOccupiedInset", result)
@@ -614,12 +512,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.NO_EPC_NO_EXEMPTION_OCCUPIED)
 
         // Act
-        val result =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).getInsetTextKey()
+        val result = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).getInsetTextKey()
 
         // Assert
         assertEquals("propertyCompliance.epcTask.checkEpcAnswers.occupiedNoEpcInset", result)
@@ -631,12 +524,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.SKIPPED_OCCUPIED)
 
         // Act
-        val result =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).getInsetTextKey()
+        val result = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).getInsetTextKey()
 
         // Assert
         assertNull(result)
@@ -656,12 +544,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
             )
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createNonEpcRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createNonEpcRows()
 
         // Assert
         assertEquals(expectedRows, rows)
@@ -681,12 +564,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
             )
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createNonEpcRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createNonEpcRows()
 
         // Assert
         assertEquals(expectedRows, rows)
@@ -718,12 +596,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
             )
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createNonEpcRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createNonEpcRows()
 
         // Assert
         assertEquals(expectedRows, rows)
@@ -752,12 +625,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
             )
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createNonEpcRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createNonEpcRows()
 
         // Assert
         assertEquals(expectedRows, rows)
@@ -795,12 +663,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
             )
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createNonEpcRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createNonEpcRows()
 
         // Assert
         assertEquals(expectedRows, rows)
@@ -812,12 +675,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         setupStateForScenario(EpcScenario.VALID_EPC)
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createNonEpcRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createNonEpcRows()
 
         // Assert
         assertEquals(emptyList(), rows)
@@ -831,12 +689,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         whenever(mockState.isOccupied).thenReturn(true)
 
         // Act
-        val insetTextKey =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).getInsetTextKey()
+        val insetTextKey = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).getInsetTextKey()
 
         // Assert
         assertEquals("propertyCompliance.epcTask.checkEpcAnswers.occupiedNoEpcInset", insetTextKey)
@@ -850,12 +703,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         whenever(mockEpcExemptionStep.outcome).thenReturn(Complete.COMPLETE)
 
         // Act
-        val nonEpcRows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createNonEpcRows()
+        val nonEpcRows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createNonEpcRows()
 
         // Assert - should show non-EPC rows (hasEpc row only, since isEpcRequired and exemption need form models)
         assertTrue(nonEpcRows.isNotEmpty())
@@ -870,12 +718,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
         whenever(mockState.isOccupied).thenReturn(true)
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createEpcCardRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createEpcCardRows()
 
         // Assert
         assertNull(rows)
@@ -906,33 +749,9 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
             )
 
         // Act
-        val rows =
-            EpcRegistrationCyaSummaryRowsFactory(
-                mockEpcCertificateUrlProvider,
-                mockState,
-                showMultiLineAddress = true,
-            ).createNonEpcRows()
+        val rows = EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState).createNonEpcRows()
 
         // Assert
         assertEquals(expectedRows, rows)
-    }
-
-    // TODO PDJB-2006: Delete this nested class when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    @Nested
-    inner class PropertyRegistrationPhaseThreeDisabled {
-        @Test
-        fun `createEpcCardRows shows the EPC address on one line`() {
-            // Arrange
-            setupStateForScenario(EpcScenario.VALID_EPC)
-            whenever(mockEpcCertificateUrlProvider.getEpcCertificateUrl(validEpc.certificateNumber)).thenReturn(epcUrl)
-
-            // Act
-            val rows =
-                EpcRegistrationCyaSummaryRowsFactory(mockEpcCertificateUrlProvider, mockState, showMultiLineAddress = false)
-                    .createEpcCardRows()
-
-            // Assert
-            assertEquals("1 Example Street, Example Estate, Example Town, EX1 1EX", rows!!.first().fieldValue)
-        }
     }
 }

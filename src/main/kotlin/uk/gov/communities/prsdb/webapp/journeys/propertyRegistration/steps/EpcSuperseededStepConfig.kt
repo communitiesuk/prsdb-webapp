@@ -1,8 +1,6 @@
 package uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_PHASE_THREE
 import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStep.RequestableStep
@@ -16,7 +14,6 @@ import uk.gov.communities.prsdb.webapp.services.EpcCertificateUrlProvider
 @JourneyFrameworkComponent
 class EpcSuperseededStepConfig(
     private val epcCertificateUrlProvider: EpcCertificateUrlProvider,
-    private val featureFlagManager: FeatureFlagManager,
 ) : AbstractRequestableStepConfig<Complete, NoInputFormModel, EpcDetailState>() {
     override val formModelClass = NoInputFormModel::class
 
@@ -24,15 +21,13 @@ class EpcSuperseededStepConfig(
         val supersededEpc = state.epcRetrievedByCertificateNumber
         val latestEpc = state.updatedEpcRetrievedByCertificateNumber
         val messageKeyPrefix = "propertyCompliance.epcTask.epcSuperseded"
-        // TODO PDJB-2006: Always split the addresses into lines when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-        val showMultiLineAddress = featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)
 
         return mapOf(
             "supersededEpcSummaryListRows" to
                 listOf(
                     SummaryListRowViewModel(
                         fieldHeading = "$messageKeyPrefix.supersededEpc.address",
-                        fieldValue = supersededEpc?.let { if (showMultiLineAddress) it.addressLines else it.singleLineAddress },
+                        fieldValue = supersededEpc?.addressLines,
                     ),
                     SummaryListRowViewModel(
                         fieldHeading = "$messageKeyPrefix.supersededEpc.energyRating",
@@ -51,7 +46,7 @@ class EpcSuperseededStepConfig(
                 listOf(
                     SummaryListRowViewModel(
                         fieldHeading = "$messageKeyPrefix.latestEpc.address",
-                        fieldValue = latestEpc?.let { if (showMultiLineAddress) it.addressLines else it.singleLineAddress },
+                        fieldValue = latestEpc?.addressLines,
                     ),
                     SummaryListRowViewModel(
                         fieldHeading = "$messageKeyPrefix.latestEpc.energyRating",
