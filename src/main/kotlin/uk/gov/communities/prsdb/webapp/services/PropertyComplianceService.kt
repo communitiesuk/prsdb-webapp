@@ -72,6 +72,7 @@ class PropertyComplianceService(
     fun getComplianceForPropertyOrNull(propertyOwnershipId: Long): PropertyCompliance? =
         propertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId)
 
+    // TODO PDJB-1679: Remove the four public EIC date getters and setters below with legacy expiry-date support.
     fun getEicIssueDate(propertyCompliance: PropertyCompliance): LocalDate? =
         eicDateService.issueDateFrom(
             requireEic(propertyCompliance),
@@ -94,7 +95,6 @@ class PropertyComplianceService(
         propertyComplianceRepository.save(propertyCompliance)
     }
 
-    // TODO PDJB-1679: Remove this setter with legacy expiry-date support.
     @Transactional
     fun setEicExpiryDate(
         propertyOwnershipId: Long,
