@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.integration.IntegrationTestWithImmutableData.NestedIntegrationTestWithImmutableData
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
@@ -102,12 +101,6 @@ class OrgLandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql"
 
     @Nested
     inner class OrgAdmin : NestedIntegrationTestWithImmutableData("data-mockuser-org-landlord-trust.sql") {
-        // TODO PDJB-1828: Remove this setup when the MULTI_USER_ORGANISATIONS feature flag is removed
-        @BeforeEach
-        fun enableMultiUserOrganisations() {
-            featureFlagManager.enableFeature(MULTI_USER_ORGANISATIONS)
-        }
-
         @Test
         fun `an org admin sees the organisation details change links`() {
             val detailsPage = navigator.goToOrgLandlordDetails()
@@ -138,12 +131,6 @@ class OrgLandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql"
         NestedIntegrationTestWithImmutableData(
             listOf("data-mockuser-org-landlord-trust.sql", "data-org-landlord-user-is-editor.sql"),
         ) {
-        // TODO PDJB-1828: Remove this setup when the MULTI_USER_ORGANISATIONS feature flag is removed
-        @BeforeEach
-        fun enableMultiUserOrganisations() {
-            featureFlagManager.enableFeature(MULTI_USER_ORGANISATIONS)
-        }
-
         @Test
         fun `an org editor does not see the organisation details change links`() {
             val detailsPage = navigator.goToOrgLandlordDetails()
@@ -201,11 +188,9 @@ class OrgLandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql"
         NestedIntegrationTestWithImmutableData(
             listOf("data-mockuser-org-landlord-trust.sql", "data-overlay-org-landlord-is-inactive.sql"),
         ) {
-        // TODO PDJB-1828: Remove the MULTI_USER_ORGANISATIONS setup when the flag is removed
         // TODO PDJB-2149: Remove the ACTIVE_INACTIVE setup when the flag is removed
         @BeforeEach
         fun enableFeatures() {
-            featureFlagManager.enableFeature(MULTI_USER_ORGANISATIONS)
             featureFlagManager.enableFeature(ACTIVE_INACTIVE)
         }
 
@@ -233,32 +218,6 @@ class OrgLandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql"
             assertThat(detailsPage.mainContactCard.getAction("Change")).isHidden()
             assertThat(detailsPage.leadTrusteeCard.getAction("Change")).isHidden()
             assertThat(detailsPage.governingBodyMembersLink).isHidden()
-        }
-    }
-
-    // TODO PDJB-1828: Remove this nested class when the MULTI_USER_ORGANISATIONS feature flag is removed
-    // With the flag off no editors can exist in practice (invitations are flag-gated and the role column
-    // defaults to ADMIN), so this only asserts that the flag-off path is a no-op for the view.
-    @Nested
-    inner class BeforePdjb1210MultiUserOrganisations :
-        NestedIntegrationTestWithImmutableData(
-            listOf("data-mockuser-org-landlord-trust.sql", "data-org-landlord-user-is-editor.sql"),
-        ) {
-        @BeforeEach
-        fun disableMultiUserOrganisationsForBeforePdjb1210Tests() {
-            featureFlagManager.disableFeature(MULTI_USER_ORGANISATIONS)
-        }
-
-        @Test
-        fun `an org editor sees all actions`() {
-            val detailsPage = navigator.goToOrgLandlordDetails()
-
-            assertThat(detailsPage.organisationNameChangeLink).isVisible()
-
-            detailsPage.tabs.goToOrganisationContacts()
-
-            assertThat(detailsPage.mainContactCard.getAction("Change")).isVisible()
-            assertThat(detailsPage.governingBodyMembersLink).isVisible()
         }
     }
 

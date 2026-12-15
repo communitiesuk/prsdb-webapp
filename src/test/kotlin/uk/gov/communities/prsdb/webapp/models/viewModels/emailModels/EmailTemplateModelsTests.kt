@@ -102,8 +102,6 @@ class EmailTemplateModelsTests {
                         organisationName = "Test Organisation Name",
                         lrn = "L-CCCC-CCCC",
                         prsdURL = "prsdUrl",
-                        // TODO: PDJB-1828: Remove when the MULTI_USER_ORGANISATIONS flag is removed
-                        isMultiUserOrganisationsEnabled = true,
                     ),
                     "/emails/OrganisationalLandlordRegistrationConfirmationBefore844.md",
                     allowExtraKeys = true,
@@ -114,8 +112,6 @@ class EmailTemplateModelsTests {
                         organisationName = "Test Organisation Name",
                         lrn = "L-CCCC-CCCC",
                         prsdURL = "prsdUrl",
-                        // TODO: PDJB-1828: Remove when the MULTI_USER_ORGANISATIONS flag is removed
-                        isMultiUserOrganisationsEnabled = true,
                         scheduledDeactivationDate = LocalDate.of(2027, 2, 17),
                     ),
                     "/emails/OrganisationalLandlordRegistrationConfirmation.md",
@@ -954,19 +950,15 @@ class EmailTemplateModelsTests {
         Assertions.assertEquals("", hashMap["lettingAgentDeadlineText"])
     }
 
-    @ParameterizedTest
-    @CsvSource("true,yes", "false,no")
-    fun `organisation registration email includes the feature flag as yes or no personalisation`(
-        isMultiUserOrganisationsEnabled: Boolean,
-        expectedPersonalisation: String,
-    ) {
+    // TODO PDJB-1828: Remove once the Notify templates no longer use the isMultiUserOrganisationsEnabled conditional
+    @Test
+    fun `organisation registration email always sets isMultiUserOrganisationsEnabled personalisation to yes`() {
         val email =
             OrganisationalLandlordRegistrationConfirmationEmail(
                 registrantName = "Jill Jones",
                 organisationName = "Test Organisation Name",
                 lrn = "L-CCCC-CCCC",
                 prsdURL = "prsdUrl",
-                isMultiUserOrganisationsEnabled = isMultiUserOrganisationsEnabled,
             )
 
         Assertions.assertEquals(
@@ -975,7 +967,7 @@ class EmailTemplateModelsTests {
                 "organisation name" to "Test Organisation Name",
                 "LRN" to "L-CCCC-CCCC",
                 "PRSD URL" to "prsdUrl",
-                "isMultiUserOrganisationsEnabled" to expectedPersonalisation,
+                "isMultiUserOrganisationsEnabled" to "yes",
                 "footer" to GET_HELP_EMAIL_FOOTER,
             ),
             email.toHashMap(),
