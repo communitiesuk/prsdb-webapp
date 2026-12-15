@@ -75,23 +75,22 @@ class ConfirmEpcRetrievedByUprnStepConfigTests {
         verify(mockState, never()).clearStepData(routeSegment)
     }
 
+    @Suppress("UNCHECKED_CAST")
     @Test
     fun `getStepSpecificContent shows the EPC address on multiple lines`() {
-        // Act
-        val addressRow = getAddressRow()
-
-        // Assert
-        assertEquals(listOf("1 Example Street", "Example Town", "EX1 1EX"), addressRow.fieldValue)
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun getAddressRow(): SummaryListRowViewModel {
+        // Arrange
         whenever(mockEpcCertificateUrlProvider.getEpcCertificateUrl(epc.certificateNumber)).thenReturn("epc-url")
         val stepConfig = setupStepConfig()
         stepConfig.usingEpc { epc }
+
+        // Act
         val content = stepConfig.getStepSpecificContent(mockState)!!
-        return (content["summaryListRows"] as List<SummaryListRowViewModel>).single {
-            it.fieldHeading == "propertyCompliance.epcTask.confirmEpcDetailsFromUprn.summaryList.address.heading"
-        }
+
+        // Assert
+        val addressRow =
+            (content["summaryListRows"] as List<SummaryListRowViewModel>).single {
+                it.fieldHeading == "propertyCompliance.epcTask.confirmEpcDetailsFromUprn.summaryList.address.heading"
+            }
+        assertEquals(listOf("1 Example Street", "Example Town", "EX1 1EX"), addressRow.fieldValue)
     }
 }

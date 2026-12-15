@@ -53,23 +53,23 @@ class AssistedLandlordRegistrationCyaStepConfigTests {
         )
     }
 
+    @Suppress("UNCHECKED_CAST")
     @Test
     fun `getStepSpecificContent shows the home address on multiple lines`() {
-        // Act
-        val homeAddressRow = getHomeAddressRow()
-
-        // Assert
-        assertEquals(listOf("1 Test Street", "Test Town", "TT1 1TT", "England"), homeAddressRow.fieldValue)
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun getHomeAddressRow(): SummaryListRowViewModel {
+        // Arrange
         stubLandlordDetails(AddressDataModel("1 Test Street, Test Town, TT1 1TT"))
         whenever(addressTask.addressInUkStep).thenReturn(mock())
         whenever(state.getCyaJourneyId(any())).thenReturn("cya-journey-id")
 
-        val summaryList = config.getStepSpecificContent(state)["summaryListData"] as List<SummaryListRowViewModel>
-        return summaryList.single { it.fieldHeading == "registerAsALandlord.checkAnswers.rowHeading.homeAddress" }
+        // Act
+        val content = config.getStepSpecificContent(state)
+
+        // Assert
+        val homeAddressRow =
+            (content["summaryListData"] as List<SummaryListRowViewModel>).single {
+                it.fieldHeading == "registerAsALandlord.checkAnswers.rowHeading.homeAddress"
+            }
+        assertEquals(listOf("1 Test Street", "Test Town", "TT1 1TT", "England"), homeAddressRow.fieldValue)
     }
 
     private fun stubLandlordDetails(landlordAddress: AddressDataModel) {

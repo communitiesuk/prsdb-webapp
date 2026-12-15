@@ -69,17 +69,10 @@ class LandlordRegistrationCyaStepConfigTests {
         assertFalse(setupStepConfig().beforeAttemptingToReachStep(mockState))
     }
 
+    @Suppress("UNCHECKED_CAST")
     @Test
     fun `getStepSpecificContent shows an individual landlord's home address on multiple lines`() {
-        // Act
-        val homeAddressRow = getHomeAddressRow()
-
-        // Assert
-        assertEquals(listOf("1 Test Street", "Test Town", "TT1 1TT", "England"), homeAddressRow.fieldValue)
-    }
-
-    @Suppress("UNCHECKED_CAST")
-    private fun getHomeAddressRow(): SummaryListRowViewModel {
+        // Arrange
         val landlordTypeStep: LandlordTypeStep = mock()
         whenever(landlordTypeStep.outcome).thenReturn(LandlordTypeMode.INDIVIDUAL)
         whenever(mockState.landlordTypeStep).thenReturn(landlordTypeStep)
@@ -105,8 +98,15 @@ class LandlordRegistrationCyaStepConfigTests {
 
         whenever(mockState.getCyaJourneyId(any())).thenReturn("cya-journey-id")
 
-        val summaryList = setupStepConfig().getStepSpecificContent(mockState)["summaryListData"] as List<SummaryListRowViewModel>
-        return summaryList.single { it.fieldHeading == "registerAsALandlord.checkAnswers.rowHeading.homeAddress" }
+        // Act
+        val content = setupStepConfig().getStepSpecificContent(mockState)
+
+        // Assert
+        val homeAddressRow =
+            (content["summaryListData"] as List<SummaryListRowViewModel>).single {
+                it.fieldHeading == "registerAsALandlord.checkAnswers.rowHeading.homeAddress"
+            }
+        assertEquals(listOf("1 Test Street", "Test Town", "TT1 1TT", "England"), homeAddressRow.fieldValue)
     }
 
     private fun setAuthenticatedUser() {
