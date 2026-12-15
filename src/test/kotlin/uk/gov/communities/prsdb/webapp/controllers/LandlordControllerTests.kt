@@ -29,7 +29,6 @@ import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.
 import uk.gov.communities.prsdb.webapp.models.dataModels.ComplianceStatusDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.OutstandingActionsDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.InactiveLandlordNotificationBannerViewModel
-import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.LandlordDashboardNotificationBannerViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.OutstandingActionViewModelBuilder
 import uk.gov.communities.prsdb.webapp.services.LocalCouncilService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
@@ -186,11 +185,7 @@ class LandlordControllerTests(
                 .andReturn()
 
         // Assert
-        val bannerViewModel =
-            result.modelAndView
-                ?.model
-                ?.get("landlordDashboardNotificationBannerViewModel") as LandlordDashboardNotificationBannerViewModel
-        assertEquals(3, bannerViewModel.numberOfOutstandingActions)
+        assertEquals(3, result.modelAndView?.model?.get("numberOfOutstandingActions"))
     }
 
     @Test
