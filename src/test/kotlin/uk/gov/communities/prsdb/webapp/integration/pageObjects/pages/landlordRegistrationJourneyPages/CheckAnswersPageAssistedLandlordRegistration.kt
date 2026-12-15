@@ -22,5 +22,6 @@ class CheckAnswersPageAssistedLandlordRegistration(
         val nameRow = getRow("Name")
         val emailRow = getRow("Email address")
         val landlordTypeRow = getRow("Landlord type")
+        val homeAddressRow = getRow("Home address")
     }
 }
