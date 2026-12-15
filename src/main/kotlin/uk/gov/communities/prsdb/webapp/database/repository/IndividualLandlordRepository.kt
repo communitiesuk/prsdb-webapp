@@ -6,9 +6,7 @@ import java.time.Instant
 
 // The underscore tells JPA to access fields relating to the referenced table
 @Suppress("ktlint:standard:function-naming")
-interface IndividualLandlordRepository :
-    JpaRepository<IndividualLandlord, Long>,
-    LandlordSearchRepository {
+interface IndividualLandlordRepository : JpaRepository<IndividualLandlord, Long> {
     fun findByBaseUser_Id(subjectId: String): IndividualLandlord?
 
     fun existsByBaseUser_Id(subjectId: String): Boolean

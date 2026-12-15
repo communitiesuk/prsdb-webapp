@@ -26,7 +26,6 @@ const stages = new Set([
   'agentAccessJourneys',
   'prepareJointInvitations',
   'jointAcceptanceJourneys',
-  'offboardingJourneys',
 ]);
 
 function requireRunIdentity(env) {

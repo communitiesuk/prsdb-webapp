@@ -2,8 +2,8 @@
 
 The NFT workflow runs basic landlord journeys, saved-registration resume/deletion, completed-property
 and organisation updates, gas/electrical certificates, organisation registration/team operations,
-joint invitations/acceptance, agent access/property updates, operator operations and property
-deregistration, plus paid property registration and basic council reads. Twelve families run
+joint invitations/acceptance, agent access/property updates, operator operations, paid property
+registration and basic council reads. Eleven families run
 concurrently; preparation and sequential checks also exercise the restored journeys. Landlord
 registration is a proxy; the paid-registration family exercises a single synthetic variant.
 
@@ -261,12 +261,12 @@ configuration is appropriate before an approved run. Run
 ## Limitations and evidence
 
 The concurrent mix retains the landlord-registration proxy at 26/minute and saved, completed-property
-and organisation-profile updates at 4/minute each. Six additional families run at provisional 1/minute:
+and organisation-profile updates at 4/minute each. Five additional families run at provisional 1/minute:
 gas/electrical compliance, organisation registration/team, joint acceptance, agent access/update,
-operator and deregistration. Organisation registration/team share one arrival. Paid vacant/manual/exempt
-property registration adds 26/minute and basic council reads add 1/minute. This is 71 arrivals/minute
-at hold and 1,239 measured starts over the five-minute ramp and fifteen-minute hold: 767 in the original
-ten families, 455 paid registrations and 17 council reads. One paid and one council warm-up precede
+and operator operations. Organisation registration/team share one arrival. Paid vacant/manual/exempt
+property registration adds 26/minute and basic council reads add 1/minute. This is 70 arrivals/minute
+at hold and 1,222 measured starts over the five-minute ramp and fifteen-minute hold: 750 across the
+nine other families, 455 paid registrations and 17 council reads. One paid and one council warm-up precede
 the measured ramp. The added rates are assumptions, not measured production traffic; the landlord
 proxy alone does not establish paid-registration capacity.
 
