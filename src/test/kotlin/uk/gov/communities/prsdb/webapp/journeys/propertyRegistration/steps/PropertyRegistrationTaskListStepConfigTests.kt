@@ -210,7 +210,7 @@ class PropertyRegistrationTaskListStepConfigTests {
         }
 
         @Test
-        fun `getTaskListViewModel labels the submit task 'Submit and pay' but keeps the section heading`() {
+        fun `getTaskListViewModel shows a 'Submit and pay' task under the 'Submit your registration' heading`() {
             // Act
             val submitSection = stepConfig.getTaskListViewModel(mockState).taskSections[2]
 
