@@ -9,11 +9,9 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfOrgLandlordUser
-import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.TOKEN
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrganisationalLandlordUserInvitationController.Companion.ACCEPT_INVITATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
@@ -35,9 +33,7 @@ class AcceptOrganisationalLandlordUserInvitationController(
     private val userToLandlordService: UserToLandlordService,
     private val organisationPermissionsProvider: OrganisationPermissionsProvider,
 ) {
-    // TODO PDJB-1828: Remove this annotation when the MULTI_USER_ORGANISATIONS flag is removed
     @GetMapping
-    @AvailableWhenFeatureEnabled(MULTI_USER_ORGANISATIONS)
     fun startJourney(
         @RequestParam(value = TOKEN, required = true) token: String,
     ): ModelAndView {
@@ -52,22 +48,17 @@ class AcceptOrganisationalLandlordUserInvitationController(
     }
 
     @GetMapping("/{*stepPath}")
-    @AvailableWhenFeatureEnabled(MULTI_USER_ORGANISATIONS)
     fun getJourneyStep(
         @PathVariable stepPath: String,
     ): ModelAndView = dispatchJourneyStep(stepPath) { getStepModelAndView() }
 
-    // TODO PDJB-1828: Remove this annotation when the MULTI_USER_ORGANISATIONS flag is removed
     @PostMapping("/{*stepPath}")
-    @AvailableWhenFeatureEnabled(MULTI_USER_ORGANISATIONS)
     fun postJourneyData(
         @PathVariable stepPath: String,
         @RequestParam formData: FormData,
     ): ModelAndView = dispatchJourneyStep(stepPath) { postStepModelAndView(formData) }
 
-    // TODO PDJB-1828: Remove this annotation when the MULTI_USER_ORGANISATIONS flag is removed
     @GetMapping("/$CONFIRMATION_PATH_SEGMENT")
-    @AvailableWhenFeatureEnabled(MULTI_USER_ORGANISATIONS)
     @AllowIfOrgLandlordUser
     fun getConfirmation(): ModelAndView {
         if (!invitationService.isAcceptedInvitationInSession()) {

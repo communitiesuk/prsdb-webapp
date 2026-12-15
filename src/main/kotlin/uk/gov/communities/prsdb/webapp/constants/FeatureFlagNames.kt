@@ -24,17 +24,11 @@ const val GAS_CERTIFICATE_14_MONTH_EXPIRY = "pdjb-1894-gas-certificate-14-month-
 
 const val ASSOCIATED_PARTIES = "pdjb-955-associated-parties"
 
-const val PROPERTY_REGISTRATION_PHASE_THREE = "pdjb-939-property-registration-phase-three"
-
 const val ASYNCHRONOUS_EMAIL_SENDING = "pdjb-973-asynchronous-email-sending"
 
 const val ACTIVE_INACTIVE = "pdjb-844-active-inactive"
 
 const val INTERNATIONAL_ADDRESSES = "pdjb-1878-international-addresses"
-
-const val PASSPHRASE_SMS = "pdjb-2227-passphrase-sms"
-
-const val PASSPHRASE_EMAIL = "pdjb-2227-passphrase-email"
 
 // TODO PDJB-2288: Remove this flag once acting as a landlord has been released
 const val ACT_AS_LANDLORD = "pdjb-1899-act-as-landlord"
@@ -49,11 +43,8 @@ val featureFlagNames =
         GATLING_POST_ENDPOINT,
         GAS_CERTIFICATE_14_MONTH_EXPIRY,
         ASSOCIATED_PARTIES,
-        PROPERTY_REGISTRATION_PHASE_THREE,
         ASYNCHRONOUS_EMAIL_SENDING,
         ACTIVE_INACTIVE,
         INTERNATIONAL_ADDRESSES,
-        PASSPHRASE_SMS,
-        PASSPHRASE_EMAIL,
         ACT_AS_LANDLORD,
     )

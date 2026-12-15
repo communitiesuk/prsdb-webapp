@@ -35,7 +35,7 @@ class ConfirmEpcRetrievedByUprnStepConfig(
                     listOf(
                         SummaryListRowViewModel(
                             fieldHeading = "propertyCompliance.epcTask.confirmEpcDetailsFromUprn.summaryList.address.heading",
-                            fieldValue = epcDetails.singleLineAddress,
+                            fieldValue = epcDetails.addressLines,
                         ),
                         SummaryListRowViewModel(
                             fieldHeading = "propertyCompliance.epcTask.confirmEpcDetailsFromUprn.summaryList.energyRating.heading",

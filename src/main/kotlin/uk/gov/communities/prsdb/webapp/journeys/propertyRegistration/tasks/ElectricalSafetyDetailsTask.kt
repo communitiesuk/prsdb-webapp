@@ -4,7 +4,6 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFramewo
 import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService
 import uk.gov.communities.prsdb.webapp.journeys.OrParents
-import uk.gov.communities.prsdb.webapp.journeys.SingleParent
 import uk.gov.communities.prsdb.webapp.journeys.Task
 import uk.gov.communities.prsdb.webapp.journeys.hasOutcome
 import uk.gov.communities.prsdb.webapp.journeys.isComplete
@@ -13,7 +12,6 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.Elec
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.CheckEicUploadsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.CheckEicrUploadsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicExpiredStep
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicExpiryDateStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicIssueDateStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicrExpiredStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicrExpiryDateStep
@@ -34,8 +32,6 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.states.CheckYourAnswersJo
 @JourneyFrameworkComponent("propertyRegistrationElectricalSafetyDetailsTask")
 class ElectricalSafetyDetailsTask(
     override val hasElectricalCertStep: HasElectricalCertStep,
-    // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-    override val eicExpiryDateStep: EicExpiryDateStep,
     override val eicIssueDateStep: EicIssueDateStep,
     override val hasUploadedEic: HasAnyInCollectionStep,
     override val uploadEicStep: UploadEicStep,
@@ -81,18 +77,6 @@ class ElectricalSafetyDetailsTask(
                     }
                 }
             }
-            // TODO PDJB-1679: Remove the unreachable legacy EIC expiry-date step.
-            step(journey.eicExpiryDateStep) {
-                routeSegment(EicExpiryDateStep.ROUTE_SEGMENT)
-                parents { SingleParent(journey.hasElectricalCertStep) { false } }
-                nextStep { mode ->
-                    when (mode) {
-                        ElectricalCertExpiryStatus.ELECTRICAL_SAFETY_CERTIFICATE_OUTDATED -> journey.eicExpiredStep
-                        ElectricalCertExpiryStatus.ELECTRICAL_SAFETY_CERTIFICATE_IN_DATE -> journey.hasUploadedEic
-                    }
-                }
-                savable()
-            }
             step(journey.eicIssueDateStep) {
                 routeSegment(EicIssueDateStep.ROUTE_SEGMENT)
                 parents { journey.hasElectricalCertStep.hasOutcome(HasElectricalCertMode.HAS_EIC) }
@@ -105,7 +89,7 @@ class ElectricalSafetyDetailsTask(
                 savable()
             }
             step<AnyMembers, HasAnyInCollectionStepConfig>(journey.hasUploadedEic) {
-                parents { eicDateStepHasOutcome(journey, ElectricalCertExpiryStatus.ELECTRICAL_SAFETY_CERTIFICATE_IN_DATE) }
+                parents { journey.eicIssueDateStep.hasOutcome(ElectricalCertExpiryStatus.ELECTRICAL_SAFETY_CERTIFICATE_IN_DATE) }
                 nextStep { mode ->
                     when (mode) {
                         AnyMembers.NO_MEMBERS -> journey.uploadEicStep
@@ -116,7 +100,7 @@ class ElectricalSafetyDetailsTask(
             }
             step(journey.uploadEicStep) {
                 routeSegment(UploadEicStep.ROUTE_SEGMENT)
-                parents { eicDateStepHasOutcome(journey, ElectricalCertExpiryStatus.ELECTRICAL_SAFETY_CERTIFICATE_IN_DATE) }
+                parents { journey.eicIssueDateStep.hasOutcome(ElectricalCertExpiryStatus.ELECTRICAL_SAFETY_CERTIFICATE_IN_DATE) }
                 nextStep { journey.checkEicUploadsStep }
                 savable()
             }
@@ -150,7 +134,7 @@ class ElectricalSafetyDetailsTask(
             }
             step(journey.eicExpiredStep) {
                 routeSegment(EicExpiredStep.ROUTE_SEGMENT)
-                parents { eicDateStepHasOutcome(journey, ElectricalCertExpiryStatus.ELECTRICAL_SAFETY_CERTIFICATE_OUTDATED) }
+                parents { journey.eicIssueDateStep.hasOutcome(ElectricalCertExpiryStatus.ELECTRICAL_SAFETY_CERTIFICATE_OUTDATED) }
                 nextStep { exitStep }
                 savable()
             }
@@ -248,13 +232,4 @@ class ElectricalSafetyDetailsTask(
                 }
             }
         }
-
-    // TODO PDJB-1679: Use eicIssueDateStep.hasOutcome directly when the EIC_ISSUE_DATE flag is removed
-    private fun eicDateStepHasOutcome(
-        journey: ElectricalSafetyDetailState,
-        status: ElectricalCertExpiryStatus,
-    ) = OrParents(
-        journey.eicExpiryDateStep.hasOutcome(status),
-        journey.eicIssueDateStep.hasOutcome(status),
-    )
 }

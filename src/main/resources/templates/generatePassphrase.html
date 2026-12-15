@@ -19,7 +19,7 @@
         <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(@{${generatePassphraseUrl}}, #{generatePassphrase.generateAnother})}">
             generatePassphrase.generateAnother
         </a>
-        <form th:if="${emailEnabled && !#strings.isEmpty(emailFormModel.passphraseToken)}"
+        <form th:if="${!#strings.isEmpty(emailFormModel.passphraseToken)}"
               th:action="@{${generatePassphraseUrl}}" method="post" novalidate th:object="${emailFormModel}">
             <h2 class="govuk-heading-m" th:text="#{generatePassphrase.email.heading}">generatePassphrase.email.heading</h2>
             <input type="hidden" name="channel" value="email">
@@ -27,7 +27,7 @@
             <div th:replace="~{fragments/forms/emailInput :: emailInput(#{generatePassphrase.email.emailAddress.label}, 'emailAddress', #{generatePassphrase.email.emailAddress.hint})}"></div>
             <button th:replace="~{fragments/buttons/primaryButton :: primaryButton(#{generatePassphrase.email.send})}"></button>
         </form>
-        <form th:if="${smsEnabled && !#strings.isEmpty(smsFormModel.passphraseToken)}"
+        <form th:if="${!#strings.isEmpty(smsFormModel.passphraseToken)}"
               th:action="@{${generatePassphraseUrl}}" method="post" novalidate th:object="${smsFormModel}">
             <h2 class="govuk-heading-m" th:text="#{generatePassphrase.sms.heading}">generatePassphrase.sms.heading</h2>
             <input type="hidden" name="channel" value="sms">
@@ -36,7 +36,7 @@
             <button th:replace="~{fragments/buttons/primaryButton :: primaryButton(#{generatePassphrase.sms.send})}"></button>
         </form>
         <section id="passphrase-letter-guidance"
-                 th:if="${attemptedPassphrase == null && ((!emailEnabled && !smsEnabled) || !#strings.isEmpty(emailFormModel.passphraseToken) || !#strings.isEmpty(smsFormModel.passphraseToken))}">
+                 th:if="${attemptedPassphrase == null && (!#strings.isEmpty(emailFormModel.passphraseToken) || !#strings.isEmpty(smsFormModel.passphraseToken))}">
             <h2 class="govuk-heading-m" th:text="#{generatePassphrase.letter.heading}">generatePassphrase.letter.heading</h2>
             <p class="govuk-body" th:text="#{generatePassphrase.letter.body}">generatePassphrase.letter.body</p>
         </section>

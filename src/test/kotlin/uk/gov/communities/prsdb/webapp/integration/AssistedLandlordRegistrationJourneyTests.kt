@@ -80,6 +80,8 @@ class AssistedLandlordRegistrationJourneyTests : IntegrationTestWithMutableData(
 
         // CYA
         var cya = assertPageIs(page, CheckAnswersPageAssistedLandlordRegistration::class)
+        assertThat(cya.summaryList.homeAddressRow.valueLines)
+            .hasText(arrayOf("1 PRSDB Square", "EG1 2AA", "England"))
 
         // Steps that are not part of the assisted journey should not be present in the summary list
         assertThat(cya.summaryList.landlordTypeRow).hasCount(0)
