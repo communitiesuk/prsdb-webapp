@@ -1,5 +1,7 @@
 package uk.gov.communities.prsdb.webapp.models.requestModels.formModels
 
+import jakarta.validation.Validation
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -76,6 +78,35 @@ class BillsIncludedFormModelTests {
             billsIncludedFormModel.billsIncluded = mutableListOf(BillsIncluded.WATER.toString())
             billsIncludedFormModel.customBillsIncluded = "A".repeat(300)
             assertTrue(billsIncludedFormModel.isCustomBillsIncludedNotTooLong())
+        }
+    }
+
+    @Nested
+    inner class ValidationTests {
+        private val validator = Validation.buildDefaultValidatorFactory().validator
+
+        @Test
+        fun `is valid when something else is selected and customBillsIncluded is within the maximum length`() {
+            billsIncludedFormModel.billsIncluded = mutableListOf(BillsIncluded.SOMETHING_ELSE.toString())
+            billsIncludedFormModel.customBillsIncluded = "A".repeat(200)
+
+            val violations = validator.validate(billsIncludedFormModel)
+
+            assertThat(violations).noneMatch { it.propertyPath.toString() == "customBillsIncluded" }
+        }
+
+        @Test
+        fun `is invalid with the bespoke tooLong message, not the default message, when customBillsIncluded exceeds the maximum length`() {
+            billsIncludedFormModel.billsIncluded = mutableListOf(BillsIncluded.SOMETHING_ELSE.toString())
+            // Longer than CUSTOM_BILLS_INCLUDED_MAX_LENGTH (200) and the framework's default string length (255)
+            billsIncludedFormModel.customBillsIncluded = "A".repeat(300)
+
+            val violations = validator.validate(billsIncludedFormModel)
+
+            assertThat(violations).hasSize(1)
+            val violation = violations.single()
+            assertThat(violation.propertyPath.toString()).isEqualTo("customBillsIncluded")
+            assertThat(violation.messageTemplate).isEqualTo("tenancyDetails.billsIncluded.error.other.tooLong")
         }
     }
 }
