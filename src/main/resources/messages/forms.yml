@@ -40,7 +40,7 @@ radios:
     'no':
       label: 'No'
 error:
-  stringTooLong: The value you submitted is too long
+  stringTooLong: This answer must be 255 characters or fewer
 contactDetails:
   email: Email
   phoneNumber: Phone number
