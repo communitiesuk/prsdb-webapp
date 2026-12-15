@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.models.requestModels.formModels
 import uk.gov.communities.prsdb.webapp.validation.ConstraintDescriptor
 import uk.gov.communities.prsdb.webapp.validation.DelegatedPropertyConstraintValidator
 import uk.gov.communities.prsdb.webapp.validation.IsValidPrioritised
+import uk.gov.communities.prsdb.webapp.validation.LengthConstraintValidator
 import uk.gov.communities.prsdb.webapp.validation.NotBlankConstraintValidator
 import uk.gov.communities.prsdb.webapp.validation.ValidatedBy
 
@@ -14,10 +15,24 @@ class ManualAddressFormModel : FormModel {
                 messageKey = "addressForms.manualAddress.addressLineOne.error.missing",
                 validatorType = NotBlankConstraintValidator::class,
             ),
+            ConstraintDescriptor(
+                messageKey = "addressForms.manualAddress.addressLineOne.error.tooLong",
+                validatorType = LengthConstraintValidator::class,
+                validatorArgs = arrayOf("0", "255"),
+            ),
         ],
     )
     var addressLineOne: String? = null
 
+    @ValidatedBy(
+        constraints = [
+            ConstraintDescriptor(
+                messageKey = "addressForms.manualAddress.addressLineTwo.error.tooLong",
+                validatorType = LengthConstraintValidator::class,
+                validatorArgs = arrayOf("0", "255"),
+            ),
+        ],
+    )
     var addressLineTwo: String? = null
 
     @ValidatedBy(
@@ -26,10 +41,24 @@ class ManualAddressFormModel : FormModel {
                 messageKey = "addressForms.manualAddress.townOrCity.error.missing",
                 validatorType = NotBlankConstraintValidator::class,
             ),
+            ConstraintDescriptor(
+                messageKey = "addressForms.manualAddress.townOrCity.error.tooLong",
+                validatorType = LengthConstraintValidator::class,
+                validatorArgs = arrayOf("0", "58"),
+            ),
         ],
     )
     var townOrCity: String? = null
 
+    @ValidatedBy(
+        constraints = [
+            ConstraintDescriptor(
+                messageKey = "addressForms.manualAddress.county.error.tooLong",
+                validatorType = LengthConstraintValidator::class,
+                validatorArgs = arrayOf("0", "42"),
+            ),
+        ],
+    )
     var county: String? = null
 
     @ValidatedBy(
@@ -37,6 +66,12 @@ class ManualAddressFormModel : FormModel {
             ConstraintDescriptor(
                 messageKey = "addressForms.manualAddress.postcode.error.missing",
                 validatorType = NotBlankConstraintValidator::class,
+            ),
+
+            ConstraintDescriptor(
+                messageKey = "addressForms.manualAddress.postcode.error.tooLong",
+                validatorType = LengthConstraintValidator::class,
+                validatorArgs = arrayOf("0", "12"),
             ),
         ],
     )
@@ -50,6 +85,12 @@ class ManualAddressFormModel : FormModel {
                 messageKey = "addressForms.manualAddress.country.error.missing",
                 validatorType = DelegatedPropertyConstraintValidator::class,
                 targetMethod = "isCountryPresentIfRequired",
+            ),
+
+            ConstraintDescriptor(
+                messageKey = "addressForms.manualAddress.country.error.tooLong",
+                validatorType = LengthConstraintValidator::class,
+                validatorArgs = arrayOf("0", "48"),
             ),
         ],
     )
