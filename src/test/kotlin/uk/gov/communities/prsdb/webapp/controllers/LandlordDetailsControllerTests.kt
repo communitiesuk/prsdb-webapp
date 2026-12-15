@@ -21,7 +21,6 @@ import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
@@ -797,8 +796,6 @@ class LandlordDetailsControllerTests(
                     currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
                 ),
             ).thenReturn(emptyList())
-            // TODO PDJB-1828: Remove this stub when the MULTI_USER_ORGANISATIONS feature flag is removed
-            whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(true)
         }
 
         @Test
@@ -858,8 +855,6 @@ class LandlordDetailsControllerTests(
             whenever(landlordService.retrieveLandlordById(orgLandlordId)).thenReturn(MockLandlordData.createOrgLandlord())
             whenever(landlordService.retrieveLandlordById(unknownLandlordId)).thenReturn(null)
             whenever(propertyOwnershipService.getRegisteredPropertiesForLandlord(any(), anyOrNull(), any())).thenReturn(emptyList())
-            // TODO PDJB-1828: Remove this stub when the MULTI_USER_ORGANISATIONS feature flag is removed
-            whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(true)
         }
 
         @Test
@@ -1100,23 +1095,6 @@ class LandlordDetailsControllerTests(
             val notesRow = getOrgLandlordNotesRow()
 
             assertIsNotesRowWithChangeLink(notesRow, listOf("Some notes"), orgLandlord.id)
-        }
-
-        // TODO PDJB-1828: Remove this nested class when the MULTI_USER_ORGANISATIONS feature flag is removed
-        @Nested
-        inner class BeforePdjb1210MultiUserOrganisations {
-            @BeforeEach
-            fun disableMultiUserOrganisations() {
-                whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(false)
-            }
-
-            @Test
-            @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-            fun `getLandlordDetailsAsSystemOperator does not add the team members URL`() {
-                mvc.get(LandlordDetailsController.getLandlordDetailsForSystemOperatorPath(orgLandlordId)).andExpect {
-                    model { attributeDoesNotExist("teamMembersUrl") }
-                }
-            }
         }
 
         private fun getIndividualLandlordNotesRow(): SummaryListRowViewModel {
