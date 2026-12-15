@@ -99,6 +99,19 @@ Run the basic journeys with a fresh registration subject prefix for each run:
   -Dgatling.basic.registrationSubject=urn:fdc:gov.uk:2026:PERF-REGISTRATION-001
 ```
 
+For an NFT-equivalent local check, explicitly align the local feature flags with the intended NFT
+configuration. In particular, the local profile enables active/inactive and international addresses,
+which can change the pages used by these journeys. The profile-update fixture must be an unverified
+landlord with an active registered property whose list address matches its detail address apart from
+an optional `England` suffix. The default
+`UVWXY` local fixture does not necessarily meet these requirements; use a disposable, appropriately
+prepared dataset rather than changing a shared development database.
+
+The completed-property ownership update exercises the `ASSOCIATED_PARTIES` journey, retaining
+existing freeholders and superior landlords while selecting leasehold. The current offboarding
+journey uses the legacy deregistration route and requires `ACTIVE_INACTIVE` to be disabled.
+Confirm the NFT flags before running; these paths do not cover the alternative flag states.
+
 For locally restored seeded property fixtures, export the matching SQL through a read-only database
 connection, then prepare synthetic file bodies in an existing isolated storage root outside the
 repository and its ancestors:
@@ -135,10 +148,21 @@ pools fail closed; randomized seed eligibility is not assumed to guarantee capac
 
 The workflow records ownership and recovery metadata for the exact run, workers, services
 and simulator state. It records the async service's original task definition and desired count before
-stopping it, verifies its recorded tasks have stopped, and keeps it stopped through the QA reset.
+stopping it, tracks tasks active at writer shutdown, and keeps it stopped through the QA reset.
+Each tracked task must be observed STOPPED once; its proof is checkpointed so an expired historical
+ECS task record cannot block the later restore preflight. Missing records for unproven tasks fail
+closed. Fresh active-task listings, service counts and scheduled-writer checks must still show no writers.
 Cleanup independently attempts worker and readiness recovery, stops actual
-writers before the QA reset and fails closed if required recovery state is missing. It then resets QA,
-restarts the app and verifies the required QA properties and links. A separate recovery job restores
+writers before the QA reset and fails closed if required recovery state is missing. After successful
+Flyway migration and validation it analyzes the seed before checking the dataset. If seed verification
+fails after migration, recovery can reset QA only when the same-run migration receipt, writer shutdown
+and database-session cleanup all succeed. Cleanup terminates only this run's named database sessions
+and refuses to reset while any other client remains; its checks are not a lock against new clients.
+The workflow resets QA without updating ECS to the latest task revisions, verifies the unchanged RDS
+class (or restores its original class when resizing is enabled), restarts the recorded app revision
+and verifies the required QA properties and links. If app
+startup or QA verification fails, it attempts to stop the app again; a failure to stop it requires
+operator intervention. A separate recovery job restores
 the recorded async revision and desired count only after the reset, app recovery and QA verification
 succeed. If they fail or ownership state is unavailable, the async worker remains stopped for manual
 reconciliation to avoid writing to a potentially incomplete database. Preserve private recovery
@@ -149,11 +173,17 @@ Unverified restoration of modified environment settings requires operator interv
 Before changing the environment, the workflow checks for active NFT infrastructure
 apply and deploy workflows. The checks are not atomic, so simultaneous starts can
 still overlap. Local Terraform applies and direct AWS changes are not covered;
-coordinate them with the test and deployment owners. After stopping writers it
-checks for pending RDS modifications and changes `nft-database` from
-`db.t4g.small` to `db.m8g.2xlarge`. It checkpoints the original class and resize
-intent before modifying RDS. After the QA reset it returns the database to the
-original class before starting the app or async worker.
+coordinate them with the test and deployment owners. The `resize-database` dispatch input defaults
+to `true`. Preflight requires no pending RDS modifications and records either `db.t4g.small` or
+`db.m8g.2xlarge`; any other class or an unexpected class change fails closed. After stopping
+writers, the workflow changes a small database to `db.m8g.2xlarge`, checkpointing intent before
+modifying RDS. An already large database is left unchanged. After the QA reset, it restores the
+recorded original class before starting the app or async worker.
+
+Set `resize-database` to `false` to skip resizing. The run records the live instance class and
+verifies it is unchanged with no pending modifications after the QA reset. RDS health and storage
+preflight checks still apply in both modes. Resolve any pending Terraform modification and verify the
+database is stable before starting a run; the workflow will not cancel or override it.
 
 The workflow records RDS storage optimisation status immediately before and after the
 Gatling workload in the run summary. These observations are advisory: unavailable or
@@ -167,9 +197,14 @@ do not block a new operation after a failed run ends. Inspect the run's private 
 class, status and pending modifications, and the original writer and maintenance
 schedule states. Resume only a verified recovery belonging to that run; do not
 repeat a resize whose result is unknown or start another operation while a resize or
-Terraform apply is in flight. If a failed seed restore prevents automatic reset,
+Terraform apply is in flight. If migration proof, writer shutdown or session cleanup is missing,
 keep writers stopped and complete the database and service recovery manually.
 Never remove a Terraform state lock as part of performance-test recovery.
+
+For an explicitly approved recovery exercise, the `fail-seed-verification` dispatch input forces a run
+and deliberately fails after migration, ANALYZE and all seed checks succeed. It does not weaken the
+checks or run Gatling, and it does not simulate an orphaned database backend. Verify the QA reset,
+recorded service revisions, scaling and schedules after the exercise before another run.
 
 Recovery checkpoints are stored in the private NFT seed bucket under
 `performance-recovery/<run-id>/<attempt>/` for seven days, not in GitHub artifacts. Gatling stdout,
@@ -179,25 +214,46 @@ download the private report. Do not attach checkpoints, raw logs or reports to p
 requests or artifacts. Raw Gatling logs are captured in mode-0600 runner-temporary files; private
 upload failure fails the job.
 
-### Scan-result worker gate
+### Email and scan-result worker gate
 
 The workflow records the original async task revision and desired count, including zero, and requires
 an active baseline revision. It stops actual worker tasks during database replacement. A nonempty or
 unverified scan-result queue blocks replacement; the scripts do not purge, receive or delete messages.
 
+Manual performance dispatch is restricted to the `nft` branch of this repository. The workflow
+and workload use the dispatched revision, and the deployed app must match it. If provided,
+`expected-app-sha` must equal the workflow SHA; other values fail before AWS operations.
+The former temporary PR-branch allowance and historical workload selection have been removed.
+Previously recorded runs using those exceptions remain historical evidence, not a validation
+of this revised workflow.
+
 Before correctness and load stages, `start-async` clones the original worker task, retaining its roles
-and NFT destinations, enables only the scan-result worker profile and pins the running candidate app's
-image digest. It does not activate the web server or email consumer. The gate checks queue identity,
+and NFT destinations, enables the email and scan-result worker profiles and pins the running candidate app's
+image digest. It does not activate the web server or One Login simulator profile. The gate checks queue identity,
 ECS rollout and the actual worker task and image. These checks do not prove the real listener or
 scanning path works: an approved live upload canary remains necessary.
+
+The worker inherits its Notify secret reference unchanged. Before starting it for performance tests,
+verify authoritatively that the actual inherited credential is a Notify TEST key, which prevents real
+deliveries. A key's name, secret metadata or `EMAILNOTIFICATIONS_USE_PRODUCTION_NOTIFY=false` is not
+sufficient evidence: the deployed listener can resend allowlist rejections to a real fallback address.
+If TEST key type cannot be verified, do not start the worker or dispatch a run.
+
+The successful normal-load runs at `94c1786b890625061e1e46e78c571cdd1942356b` used a scan-only clone;
+they do not demonstrate concurrent email consumption. The subsequent approved run 48290085376 used
+workflow `95a7aa8c081d9c29dd921d410a348a7e21b45174`, that historical workload and app
+`d90b9f2bdbc2ac47835bb08ccd38231bfc41eddd`, with concurrent email consumption. Future approved load runs
+must record email queue arrivals and deletions, depth and oldest-message age, DLQ depth and errors,
+worker health and CPU, and application/database effects. Record monitoring gaps rather than treating
+missing samples as zero.
 
 Candidate ownership and partial failures are retained in the private worker checkpoint. Cleanup drains
 and stops candidate tasks, restores the baseline revision at zero, and retires only an unreferenced
 run-owned candidate. Ambiguous ownership, unexpected service references or draining tasks block reset.
 The normal compatibility path requires the workflow/reset SHA to match the deployed app image and
-checks the app and worker images. An explicit differing `expected-app-sha` requires the compatibility
-task-definition variable (or legacy secret) and app-SHA variable; missing or mismatched evidence
-fails closed. Never restart an old image against an unverified schema.
+checks the app and worker images. The underlying recovery code retains its explicit compatibility-pin
+checks, but this performance workflow rejects a differing app SHA before reaching them. Never restart
+an old image against an unverified schema.
 
 Before schedules or writers change, the workflow discovers or validates and checkpoints the exact active
 managed restore task revision and immutable dump identity. Its environment must declare `NFT_DUMP_VERSION`,
@@ -257,6 +313,13 @@ grant direct operator-profile access.
 Large datasets can require additional app startup time; ensure the environment's startup readiness
 configuration is appropriate before an approved run. Run
 `./gradlew performanceTest --console=plain` for the Gatling contracts.
+
+Registration confirmation headings and payment-summary labels are resolved through the app's
+`YamlMessageSource` from the checked-out message bundle, as is the joint-invitation rejection heading.
+The HTTP contract fixtures use those real messages rather than copied UI wording. Quote and confirmation
+labels may differ; the harness still requires unique, non-empty amount and date values and compares
+them across both pages. The performance workflow uses the message bundle from its own revision,
+which must match the deployed app.
 
 ## Limitations and evidence
 

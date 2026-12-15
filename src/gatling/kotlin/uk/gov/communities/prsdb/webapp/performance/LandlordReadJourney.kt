@@ -36,9 +36,10 @@ object LandlordReadJourney {
             .exec(
                 readLink("$prefix${requestNames[2]}", "readPropertyUrl", config)
                     .check(
-                        css("h1").transform(::addressCharacters).`is` { session ->
-                            addressCharacters(requireNotNull(session.getString("readPropertyAddress")))
-                        },
+                        css("h1")
+                            .transformWithSession { heading, session ->
+                                matchesAddressWithOptionalEngland(heading, requireNotNull(session.getString("readPropertyAddress")))
+                            }.`is`(true),
                     )
                     .check(css("#property-details .govuk-summary-list").exists())
                     .check(css("#compliance-information .govuk-summary-list").exists()),
@@ -71,6 +72,4 @@ object LandlordReadJourney {
         read(name) { session ->
             HttpDestination.resolve(requireNotNull(session.getString(sessionKey)), config.baseUrl)
         }
-
-    private fun addressCharacters(address: String) = address.filter { it.isLetterOrDigit() }
 }

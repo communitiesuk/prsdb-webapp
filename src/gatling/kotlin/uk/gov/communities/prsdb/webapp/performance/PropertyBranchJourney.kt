@@ -42,6 +42,7 @@ object PropertyBranchJourney {
                     mapOf("billsIncluded" to "SOMETHING_ELSE", "customBillsIncluded" to "Window cleaning"),
                 ),
                 mapOf("Rent includes bills" to "Yes", "Which bills are included" to "Window cleaning"),
+                checkAnswersExpected = mapOf("Does the rent include bills?" to "Yes", "Bills included" to "Window cleaning"),
                 label = "custom bills",
             ),
             Update(
@@ -49,6 +50,7 @@ object PropertyBranchJourney {
                 listOf(mapOf("rentIncludesBills" to "false")),
                 mapOf("Rent includes bills" to "No"),
                 checkAnswers = true,
+                checkAnswersExpected = mapOf("Does the rent include bills?" to "No"),
                 label = "bills excluded",
             ),
             Update(
@@ -85,6 +87,15 @@ object PropertyBranchJourney {
                     "When rent is paid" to "Weekly",
                     "Rent amount" to "£200.00",
                 ),
+                checkAnswersExpected =
+                    mapOf(
+                        "Number of households" to "2",
+                        "Number of people" to "3",
+                        "Does the rent include bills?" to "No",
+                        "Furnishing type" to "Partly furnished",
+                        "Rent frequency" to "Weekly",
+                        "Rent amount" to "£200.00",
+                    ),
                 label = "tenancy provide-later completion",
             ),
         )
