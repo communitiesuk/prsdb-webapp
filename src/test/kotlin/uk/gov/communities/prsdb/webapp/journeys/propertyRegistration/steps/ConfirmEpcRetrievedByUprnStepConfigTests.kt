@@ -90,6 +90,8 @@ class ConfirmEpcRetrievedByUprnStepConfigTests {
         val stepConfig = setupStepConfig()
         stepConfig.usingEpc { epc }
         val content = stepConfig.getStepSpecificContent(mockState)!!
-        return (content["summaryListRows"] as List<SummaryListRowViewModel>).first()
+        return (content["summaryListRows"] as List<SummaryListRowViewModel>).single {
+            it.fieldHeading == "propertyCompliance.epcTask.confirmEpcDetailsFromUprn.summaryList.address.heading"
+        }
     }
 }

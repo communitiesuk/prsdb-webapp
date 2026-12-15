@@ -60,8 +60,14 @@ class EpcSuperseededStepConfigTests {
             val content = getContent()
 
             // Assert
-            assertEquals(listOf("1 Example Street", "Example Town", "EX1 1EX"), getAddressValue(content, "supersededEpcSummaryListRows"))
-            assertEquals(listOf("2 Example Street", "Example Town", "EX1 1EX"), getAddressValue(content, "latestEpcSummaryListRows"))
+            assertEquals(
+                listOf("1 Example Street", "Example Town", "EX1 1EX"),
+                getAddressValue(content, "supersededEpcSummaryListRows", "propertyCompliance.epcTask.epcSuperseded.supersededEpc.address"),
+            )
+            assertEquals(
+                listOf("2 Example Street", "Example Town", "EX1 1EX"),
+                getAddressValue(content, "latestEpcSummaryListRows", "propertyCompliance.epcTask.epcSuperseded.latestEpc.address"),
+            )
         }
 
         private fun getContent(): Map<String, Any?> {
@@ -78,6 +84,7 @@ class EpcSuperseededStepConfigTests {
         private fun getAddressValue(
             content: Map<String, Any?>,
             rowsKey: String,
-        ) = (content[rowsKey] as List<SummaryListRowViewModel>).first().fieldValue
+            fieldHeading: String,
+        ) = (content[rowsKey] as List<SummaryListRowViewModel>).single { it.fieldHeading == fieldHeading }.fieldValue
     }
 }
