@@ -22,6 +22,8 @@ data class EpcDataModel(
     val expiryDateAsJavaLocalDate: java.time.LocalDate
         get() = expiryDate.toJavaLocalDate()
 
+    // Address lines for the address returned by the EPC register (not an address from our database).
+    // Relies on singleLineAddress being built from the EPC response's address fields in fromJsonObject.
     val addressLines: List<String>
         get() = singleLineAddress.split(", ")
 
