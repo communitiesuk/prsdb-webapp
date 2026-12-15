@@ -12,7 +12,6 @@ import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
 import uk.gov.communities.prsdb.webapp.journeys.builders.JourneyBuilder.Companion.journey
 import uk.gov.communities.prsdb.webapp.journeys.isComplete
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicExpiryDateStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicIssueDateStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicrExpiryDateStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FinishCyaJourneyStep
@@ -108,15 +107,6 @@ class UpdateElectricalSafetyJourneyFactory(
             }
             configureFirst { backDestination { journey.returnToCyaPageDestination } }
             when (state.checkingAnswersFor) {
-                // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-                EicExpiryDateStep.ROUTE_SEGMENT -> {
-                    checkAnswerTaskFrom(
-                        journey.electricalSafetyDetailsTask,
-                        { journey },
-                        startStep = journey.electricalSafetyDetailsTask.eicExpiryDateStep,
-                    )
-                }
-
                 EicIssueDateStep.ROUTE_SEGMENT -> {
                     checkAnswerTaskFrom(
                         journey.electricalSafetyDetailsTask,

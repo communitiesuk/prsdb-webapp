@@ -473,20 +473,6 @@ class PropertyRegistrationDataModelFactoryTests {
         assertNull(result.eicrExpiryDate)
     }
 
-    // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-    @Test
-    fun `fromJourneyState returns the EIC expiry date from state`() {
-        val eicExpiryDate = LocalDate(2029, 3, 20)
-        setupStateForPropertyRegistration()
-        setupStateForComplianceData(electricalCertType = CertificateType.Eic, eicExpiryDate = eicExpiryDate)
-
-        val result = factory.fromJourneyState(mockState)
-
-        assertEquals(eicExpiryDate.toJavaLocalDate(), result.eicExpiryDate)
-        assertNull(result.eicIssueDate)
-        assertNull(result.eicrExpiryDate)
-    }
-
     @Test
     fun `fromJourneyState returns licenseProvideLater as true when the user provides licensing later`() {
         // Arrange
@@ -854,8 +840,6 @@ class PropertyRegistrationDataModelFactoryTests {
         electricalUploadIds: List<Long> = emptyList(),
         eicrExpiryDate: LocalDate? = null,
         eicIssueDate: LocalDate? = null,
-        // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-        eicExpiryDate: LocalDate? = null,
         electricalCertType: CertificateType? = null,
         acceptedEpc: EpcDataModel? = null,
         tenancyStartedBeforeEpcExpiry: Boolean? = null,
@@ -887,8 +871,6 @@ class PropertyRegistrationDataModelFactoryTests {
         whenever(gasSafetyTask.getGasSafetyCertificateIssueDateIfReachable()).thenReturn(gasCertIssueDate)
         whenever(electricalSafetyDetailsTask.getEicrExpiryDateIfReachable()).thenReturn(eicrExpiryDate)
         whenever(electricalSafetyDetailsTask.getEicIssueDateIfReachable()).thenReturn(eicIssueDate)
-        // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-        whenever(electricalSafetyDetailsTask.getEicExpiryDateIfReachable()).thenReturn(eicExpiryDate)
 
         whenever(mockEpcDetailsTask.acceptedEpcIfStillAccepted).thenReturn(acceptedEpc)
 

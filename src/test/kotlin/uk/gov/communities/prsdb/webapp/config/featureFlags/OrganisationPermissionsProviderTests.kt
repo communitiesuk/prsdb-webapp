@@ -3,8 +3,6 @@ package uk.gov.communities.prsdb.webapp.config.featureFlags
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -12,7 +10,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContextHolder
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.ROLE_LOCAL_COUNCIL_USER
 import uk.gov.communities.prsdb.webapp.constants.ROLE_ORG_ADMIN
@@ -22,12 +19,6 @@ import uk.gov.communities.prsdb.webapp.services.OrganisationPermissionsProvider
 class OrganisationPermissionsProviderTests : FeatureFlagTest() {
     @Autowired
     lateinit var organisationPermissionsProvider: OrganisationPermissionsProvider
-
-    // TODO PDJB-1828: Remove this setup when the MULTI_USER_ORGANISATIONS feature flag is removed
-    @BeforeEach
-    fun enableMultiUserOrganisations() {
-        featureFlagManager.enableFeature(MULTI_USER_ORGANISATIONS)
-    }
 
     @AfterEach
     fun clearSecurityContext() {
@@ -57,22 +48,5 @@ class OrganisationPermissionsProviderTests : FeatureFlagTest() {
     @Test
     fun `canCurrentUserPerformOrgAdminActions returns false when there is no authenticated user`() {
         assertFalse(organisationPermissionsProvider.canCurrentUserPerformOrgAdminActions())
-    }
-
-    // TODO PDJB-1828: Remove this nested class when the MULTI_USER_ORGANISATIONS feature flag is removed
-    @Nested
-    inner class BeforePdjb1210MultiUserOrganisations {
-        @BeforeEach
-        fun disableMultiUserOrganisationsForBeforePdjb1210Tests() {
-            featureFlagManager.disableFeature(MULTI_USER_ORGANISATIONS)
-        }
-
-        @ParameterizedTest(name = "for a user with the {0} role")
-        @ValueSource(strings = [ROLE_ORG_ADMIN, ROLE_ORG_EDITOR])
-        fun `canCurrentUserPerformOrgAdminActions returns true for any organisation user`(role: String) {
-            setAuthenticatedRole(role)
-
-            assertTrue(organisationPermissionsProvider.canCurrentUserPerformOrgAdminActions())
-        }
     }
 }
