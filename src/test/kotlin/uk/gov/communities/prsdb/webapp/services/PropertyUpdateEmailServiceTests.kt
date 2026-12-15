@@ -1,25 +1,33 @@
 package uk.gov.communities.prsdb.webapp.services
 
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.web.server.ResponseStatusException
+import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
+import uk.gov.communities.prsdb.webapp.constants.EMAILS_INTERNAL_AUDIT
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmation
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmationBefore2465
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateWithLettingAgentRemovedConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdater
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUserDetails
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLettingAgentData
 import java.net.URI
 
 @ExtendWith(MockitoExtension::class)
@@ -37,11 +45,20 @@ class PropertyUpdateEmailServiceTests {
     private lateinit var mockUpdateEmailService: EmailNotificationService<PropertyUpdateConfirmation>
 
     @Mock
+    private lateinit var mockUpdateEmailServiceBefore2465: EmailNotificationService<PropertyUpdateConfirmationBefore2465>
+
+    @Mock
     private lateinit var mockLettingAgentRemovedEmailService:
         EmailNotificationService<PropertyUpdateWithLettingAgentRemovedConfirmation>
 
     @Mock
     private lateinit var mockCurrentUserService: CurrentUserService
+
+    @Mock
+    private lateinit var mockUserToOrgLandlordUserService: UserToOrgLandlordUserService
+
+    @Mock
+    private lateinit var mockFeatureFlagManager: FeatureFlagManager
 
     private val propertyId = 123L
     private val bullets = listOf("The ownership type")
@@ -57,17 +74,20 @@ class PropertyUpdateEmailServiceTests {
                 mockUserToLandlordService,
                 mockAbsoluteUrlProvider,
                 mockUpdateEmailService,
+                mockUpdateEmailServiceBefore2465,
                 mockLettingAgentRemovedEmailService,
                 mockCurrentUserService,
+                mockUserToOrgLandlordUserService,
+                mockFeatureFlagManager,
             )
+        lenient().`when`(mockFeatureFlagManager.checkFeature(EMAILS_INTERNAL_AUDIT)).thenReturn(true)
     }
 
     @Test
-    fun `sendUpdateEmails sends the update email to the current user as You`() {
-        val baseUserId = "acting-user"
+    fun `sendUpdateEmails sends the update email to the current user as you`() {
         val actor =
             MockLandlordData.createIndividualLandlord(
-                baseUser = MockLandlordData.createPrsdbUser(baseUserId),
+                baseUser = MockLandlordData.createPrsdbUser("acting-user"),
                 email = "actor@example.com",
             )
         val other = MockLandlordData.createIndividualLandlord(email = "other@example.com")
@@ -85,11 +105,12 @@ class PropertyUpdateEmailServiceTests {
         verify(mockUpdateEmailService).sendEmail(
             eq("current-user@example.com"),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == "Current User" && this.updater == PropertyUpdater.YOU &&
+                this.recipientName == "Current User" && this.updaterName == "you" && !this.showResponsibleInset &&
                     this.updatedBullets == bullets && this.propertyRecordUrl == "http://property" &&
                     this.prn == expectedPrn
             },
         )
+        verifyNoInteractions(mockUpdateEmailServiceBefore2465)
     }
 
     // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
@@ -107,15 +128,16 @@ class PropertyUpdateEmailServiceTests {
         notifier.sendUpdateEmails(propertyId, bullets)
 
         verify(mockUpdateEmailService).sendEmail(eq(ADS_USER_SENTINEL_EMAIL_ADDRESS), any())
-        verify(mockUpdateEmailService).sendEmailToLandlord(eq(other), any())
+        verify(mockUpdateEmailService).sendEmail(eq("other@example.com"), any())
+        verifyNoInteractions(mockUpdateEmailServiceBefore2465)
     }
 
     @Test
-    fun `sendUpdateEmails notifies every other landlord but not the acting landlord`() {
-        val baseUserId = "acting-user"
+    fun `sendUpdateEmails notifies every other landlord with the acting landlord's name but not the acting landlord`() {
         val actor =
             MockLandlordData.createIndividualLandlord(
-                baseUser = MockLandlordData.createPrsdbUser(baseUserId),
+                baseUser = MockLandlordData.createPrsdbUser("acting-user"),
+                name = "James",
                 email = "actor@example.com",
             )
         val other = MockLandlordData.createIndividualLandlord(name = "Lois", email = "other@example.com")
@@ -129,22 +151,22 @@ class PropertyUpdateEmailServiceTests {
 
         notifier.sendUpdateEmails(propertyId, bullets)
 
-        verify(mockUpdateEmailService).sendEmailToLandlord(
-            eq(other),
+        verify(mockUpdateEmailService).sendEmail(
+            eq(other.email!!),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == other.name && this.updater == PropertyUpdater.JOINT_LANDLORD &&
+                this.recipientName == other.name && this.updaterName == actor.name && !this.showResponsibleInset &&
                     this.updatedBullets == bullets && this.propertyRecordUrl == "http://property"
             },
         )
-        verify(mockUpdateEmailService, never()).sendEmailToLandlord(eq(actor), any())
+        verify(mockUpdateEmailService, never()).sendEmail(eq(actor.email!!), any())
+        verifyNoInteractions(mockUpdateEmailServiceBefore2465)
     }
 
     @Test
-    fun `sendUpdateEmails sends no notification when there are no other landlords`() {
-        val baseUserId = "acting-user"
+    fun `sendUpdateEmails only emails the current user when there are no other landlords`() {
         val actor =
             MockLandlordData.createIndividualLandlord(
-                baseUser = MockLandlordData.createPrsdbUser(baseUserId),
+                baseUser = MockLandlordData.createPrsdbUser("acting-user"),
                 email = "actor@example.com",
             )
         val propertyOwnership =
@@ -157,66 +179,93 @@ class PropertyUpdateEmailServiceTests {
 
         notifier.sendUpdateEmails(propertyId, bullets)
 
-        verify(mockUpdateEmailService, never()).sendEmailToLandlord(any(), any())
+        verify(mockUpdateEmailService, times(1)).sendEmail(any(), any())
+        verify(mockUpdateEmailService).sendEmail(eq("current-user@example.com"), any())
+        verifyNoInteractions(mockUpdateEmailServiceBefore2465)
     }
 
     @Test
-    fun `sendUpdateEmails notifies all landlords when a letting agent makes the update`() {
+    fun `sendUpdateEmails notifies all landlords and the letting agent when a letting agent makes the update`() {
         val landlordOne = MockLandlordData.createIndividualLandlord(name = "James", email = "one@example.com")
         val landlordTwo = MockLandlordData.createIndividualLandlord(name = "Lois", email = "two@example.com")
         val propertyOwnership =
             MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(landlordOne, landlordTwo))
+        val lettingAgentAccess =
+            MockLettingAgentData.createLettingAgentAccess(invitedEmail = "agent@example.com", propertyOwnership = propertyOwnership)
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
         whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyId)).thenReturn(true)
         whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
+        whenever(mockPropertyOwnershipService.getLettingAgentAccess(propertyId)).thenReturn(lettingAgentAccess)
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
 
         notifier.sendUpdateEmails(propertyId, bullets)
 
-        verify(mockUpdateEmailService).sendEmailToLandlord(
-            eq(landlordOne),
+        listOf(landlordOne, landlordTwo).forEach { landlord ->
+            verify(mockUpdateEmailService).sendEmail(
+                eq(landlord.email!!),
+                argThat<PropertyUpdateConfirmation> {
+                    this.recipientName == landlord.name && this.updaterName == "your letting agent" &&
+                        this.showResponsibleInset && this.updatedBullets == bullets
+                },
+            )
+        }
+        verify(mockUpdateEmailService).sendEmail(
+            eq("agent@example.com"),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == landlordOne.name && this.updater == PropertyUpdater.LETTING_AGENT &&
-                    this.updatedBullets == bullets && this.propertyRecordUrl == "http://property"
+                this.recipientName == null && this.updaterName == "you" && !this.showResponsibleInset
             },
         )
-        verify(mockUpdateEmailService).sendEmailToLandlord(eq(landlordTwo), any())
-        verify(mockUpdateEmailService, never()).sendEmail(any(), any())
+        verifyNoInteractions(mockUpdateEmailServiceBefore2465)
     }
 
     @Test
-    fun `sendUpdateEmails throws when there is no acting landlord and the current user is not authorised to edit`() {
+    fun `sendUpdateEmails throws when a letting agent makes the update but the property has no letting agent`() {
+        val propertyOwnership = MockLandlordData.createPropertyOwnership(id = propertyId)
+        whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
+        whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyId)).thenReturn(true)
+        whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
+        whenever(mockPropertyOwnershipService.getLettingAgentAccess(propertyId)).thenReturn(null)
+
+        assertThrows<ResponseStatusException> { notifier.sendUpdateEmails(propertyId, bullets) }
+
+        verifyNoInteractions(mockUpdateEmailService, mockUpdateEmailServiceBefore2465)
+    }
+
+    @Test
+    fun `sendUpdateEmails throws when there is no acting landlord and the current user is not authorised`() {
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
         whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyId)).thenReturn(false)
 
         assertThrows<ResponseStatusException> { notifier.sendUpdateEmails(propertyId, bullets) }
 
-        verify(mockUpdateEmailService, never()).sendEmail(any(), any())
-        verify(mockUpdateEmailService, never()).sendEmailToLandlord(any(), any())
+        verifyNoInteractions(mockUpdateEmailService, mockUpdateEmailServiceBefore2465)
     }
 
     @Test
-    fun `sendLettingAgentUpdateEmailsIfLettingAgentUpdate notifies all landlords when a letting agent makes the update`() {
+    fun `sendLettingAgentUpdateEmailsIfLettingAgentUpdate notifies all landlords`() {
         val landlordOne = MockLandlordData.createIndividualLandlord(name = "James", email = "one@example.com")
         val landlordTwo = MockLandlordData.createIndividualLandlord(name = "Lois", email = "two@example.com")
         val propertyOwnership =
             MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(landlordOne, landlordTwo))
+        val lettingAgentAccess =
+            MockLettingAgentData.createLettingAgentAccess(invitedEmail = "agent@example.com", propertyOwnership = propertyOwnership)
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
         whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyId)).thenReturn(true)
         whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
+        whenever(mockPropertyOwnershipService.getLettingAgentAccess(propertyId)).thenReturn(lettingAgentAccess)
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
 
         notifier.sendLettingAgentUpdateEmailsIfLettingAgentUpdated(propertyId, bullets)
 
-        verify(mockUpdateEmailService).sendEmailToLandlord(
-            eq(landlordOne),
-            argThat<PropertyUpdateConfirmation> {
-                this.recipientName == landlordOne.name && this.updater == PropertyUpdater.LETTING_AGENT &&
-                    this.updatedBullets == bullets && this.propertyRecordUrl == "http://property"
-            },
-        )
-        verify(mockUpdateEmailService).sendEmailToLandlord(eq(landlordTwo), any())
-        verify(mockUpdateEmailService, never()).sendEmail(any(), any())
+        listOf(landlordOne, landlordTwo).forEach { landlord ->
+            verify(mockUpdateEmailService).sendEmail(
+                eq(landlord.email!!),
+                argThat<PropertyUpdateConfirmation> {
+                    this.recipientName == landlord.name && this.updaterName == "your letting agent" && this.showResponsibleInset
+                },
+            )
+        }
+        verifyNoInteractions(mockUpdateEmailServiceBefore2465)
     }
 
     @Test
@@ -226,8 +275,7 @@ class PropertyUpdateEmailServiceTests {
 
         notifier.sendLettingAgentUpdateEmailsIfLettingAgentUpdated(propertyId, bullets)
 
-        verify(mockUpdateEmailService, never()).sendEmail(any(), any())
-        verify(mockUpdateEmailService, never()).sendEmailToLandlord(any(), any())
+        verifyNoInteractions(mockUpdateEmailService, mockUpdateEmailServiceBefore2465)
     }
 
     @Test
@@ -237,8 +285,7 @@ class PropertyUpdateEmailServiceTests {
 
         assertThrows<ResponseStatusException> { notifier.sendLettingAgentUpdateEmailsIfLettingAgentUpdated(propertyId, bullets) }
 
-        verify(mockUpdateEmailService, never()).sendEmail(any(), any())
-        verify(mockUpdateEmailService, never()).sendEmailToLandlord(any(), any())
+        verifyNoInteractions(mockUpdateEmailService, mockUpdateEmailServiceBefore2465)
     }
 
     @Test
@@ -298,5 +345,171 @@ class PropertyUpdateEmailServiceTests {
             },
         )
         verify(mockLettingAgentRemovedEmailService, never()).sendEmailToLandlord(eq(actor), any())
+    }
+
+    // TODO PDJB-2465: Remove these tests when the EMAILS_INTERNAL_AUDIT flag is removed
+    @Nested
+    inner class WhenEmailsInternalAuditIsDisabled {
+        @BeforeEach
+        fun setUpFeatureFlag() {
+            lenient().`when`(mockFeatureFlagManager.checkFeature(EMAILS_INTERNAL_AUDIT)).thenReturn(false)
+        }
+
+        @Test
+        fun `sendUpdateEmails sends the update email to the current user as You`() {
+            val baseUserId = "acting-user"
+            val actor =
+                MockLandlordData.createIndividualLandlord(
+                    baseUser = MockLandlordData.createPrsdbUser(baseUserId),
+                    email = "actor@example.com",
+                )
+            val other = MockLandlordData.createIndividualLandlord(email = "other@example.com")
+            val propertyOwnership =
+                MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actor, other))
+            val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
+            whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
+            whenever(mockCurrentUserService.getRegisteredUserDetails())
+                .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
+            whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
+
+            notifier.sendUpdateEmails(propertyId, bullets)
+
+            verify(mockUpdateEmailServiceBefore2465).sendEmail(
+                eq("current-user@example.com"),
+                argThat<PropertyUpdateConfirmationBefore2465> {
+                    this.recipientName == "Current User" && this.updater == PropertyUpdater.YOU &&
+                        this.updatedBullets == bullets && this.propertyRecordUrl == "http://property" &&
+                        this.prn == expectedPrn
+                },
+            )
+        }
+
+        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+        @Test
+        fun `sendUpdateEmails sends confirmation to the ADS user sentinel and notifies other landlords when current user has no email`() {
+            val actor = MockLandlordData.createIndividualLandlord(email = null)
+            val other = MockLandlordData.createIndividualLandlord(email = "other@example.com")
+            val ownership = MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actor, other))
+            whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(ownership)
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
+            whenever(mockCurrentUserService.getRegisteredUserDetails())
+                .thenReturn(RegisteredUserDetails(name = "Current User", email = null))
+            whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
+
+            notifier.sendUpdateEmails(propertyId, bullets)
+
+            verify(mockUpdateEmailServiceBefore2465).sendEmail(eq(ADS_USER_SENTINEL_EMAIL_ADDRESS), any())
+            verify(mockUpdateEmailServiceBefore2465).sendEmailToLandlord(eq(other), any())
+        }
+
+        @Test
+        fun `sendUpdateEmails notifies every other landlord but not the acting landlord`() {
+            val baseUserId = "acting-user"
+            val actor =
+                MockLandlordData.createIndividualLandlord(
+                    baseUser = MockLandlordData.createPrsdbUser(baseUserId),
+                    email = "actor@example.com",
+                )
+            val other = MockLandlordData.createIndividualLandlord(name = "Lois", email = "other@example.com")
+            val propertyOwnership =
+                MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actor, other))
+            whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
+            whenever(mockCurrentUserService.getRegisteredUserDetails())
+                .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
+            whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
+
+            notifier.sendUpdateEmails(propertyId, bullets)
+
+            verify(mockUpdateEmailServiceBefore2465).sendEmailToLandlord(
+                eq(other),
+                argThat<PropertyUpdateConfirmationBefore2465> {
+                    this.recipientName == other.name && this.updater == PropertyUpdater.JOINT_LANDLORD &&
+                        this.updatedBullets == bullets && this.propertyRecordUrl == "http://property"
+                },
+            )
+            verify(mockUpdateEmailServiceBefore2465, never()).sendEmailToLandlord(eq(actor), any())
+        }
+
+        @Test
+        fun `sendUpdateEmails sends no notification when there are no other landlords`() {
+            val baseUserId = "acting-user"
+            val actor =
+                MockLandlordData.createIndividualLandlord(
+                    baseUser = MockLandlordData.createPrsdbUser(baseUserId),
+                    email = "actor@example.com",
+                )
+            val propertyOwnership =
+                MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actor))
+            whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
+            whenever(mockCurrentUserService.getRegisteredUserDetails())
+                .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
+            whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
+
+            notifier.sendUpdateEmails(propertyId, bullets)
+
+            verify(mockUpdateEmailServiceBefore2465, never()).sendEmailToLandlord(any(), any())
+        }
+
+        @Test
+        fun `sendUpdateEmails notifies all landlords when a letting agent makes the update`() {
+            val landlordOne = MockLandlordData.createIndividualLandlord(name = "James", email = "one@example.com")
+            val landlordTwo = MockLandlordData.createIndividualLandlord(name = "Lois", email = "two@example.com")
+            val propertyOwnership =
+                MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(landlordOne, landlordTwo))
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
+            whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyId)).thenReturn(true)
+            whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
+            whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
+
+            notifier.sendUpdateEmails(propertyId, bullets)
+
+            verify(mockUpdateEmailServiceBefore2465).sendEmailToLandlord(
+                eq(landlordOne),
+                argThat<PropertyUpdateConfirmationBefore2465> {
+                    this.recipientName == landlordOne.name && this.updater == PropertyUpdater.LETTING_AGENT &&
+                        this.updatedBullets == bullets && this.propertyRecordUrl == "http://property"
+                },
+            )
+            verify(mockUpdateEmailServiceBefore2465).sendEmailToLandlord(eq(landlordTwo), any())
+            verify(mockUpdateEmailServiceBefore2465, never()).sendEmail(any(), any())
+        }
+
+        @Test
+        fun `sendUpdateEmails throws when there is no acting landlord and the current user is not authorised to edit`() {
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
+            whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyId)).thenReturn(false)
+
+            assertThrows<ResponseStatusException> { notifier.sendUpdateEmails(propertyId, bullets) }
+
+            verify(mockUpdateEmailServiceBefore2465, never()).sendEmail(any(), any())
+            verify(mockUpdateEmailServiceBefore2465, never()).sendEmailToLandlord(any(), any())
+        }
+
+        @Test
+        fun `sendLettingAgentUpdateEmailsIfLettingAgentUpdate notifies all landlords when a letting agent makes the update`() {
+            val landlordOne = MockLandlordData.createIndividualLandlord(name = "James", email = "one@example.com")
+            val landlordTwo = MockLandlordData.createIndividualLandlord(name = "Lois", email = "two@example.com")
+            val propertyOwnership =
+                MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(landlordOne, landlordTwo))
+            whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
+            whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyId)).thenReturn(true)
+            whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
+            whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
+
+            notifier.sendLettingAgentUpdateEmailsIfLettingAgentUpdated(propertyId, bullets)
+
+            verify(mockUpdateEmailServiceBefore2465).sendEmailToLandlord(
+                eq(landlordOne),
+                argThat<PropertyUpdateConfirmationBefore2465> {
+                    this.recipientName == landlordOne.name && this.updater == PropertyUpdater.LETTING_AGENT &&
+                        this.updatedBullets == bullets && this.propertyRecordUrl == "http://property"
+                },
+            )
+            verify(mockUpdateEmailServiceBefore2465).sendEmailToLandlord(eq(landlordTwo), any())
+            verify(mockUpdateEmailServiceBefore2465, never()).sendEmail(any(), any())
+        }
     }
 }

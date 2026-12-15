@@ -232,7 +232,7 @@ class EmailTemplateModelsTests {
                     "/emails/VirusScanUnsuccessful.md",
                 ),
                 EmailTemplateTestData(
-                    PropertyUpdateConfirmation(
+                    PropertyUpdateConfirmationBefore2465(
                         recipientName = "Lois",
                         singleLineAddress = "Flat 1, 11 Elm Street, London, NW1 1AA",
                         propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
@@ -241,7 +241,33 @@ class EmailTemplateModelsTests {
                         updatedBullets = listOf("The ownership type"),
                         propertyRecordUrl = "https://example.com/property/1",
                     ),
+                    "/emails/PropertyUpdateConfirmationBefore2465.md",
+                ),
+                EmailTemplateTestData(
+                    PropertyUpdateConfirmation(
+                        recipientName = "Lois",
+                        singleLineAddress = "Flat 1, 11 Elm Street, London, NW1 1AA",
+                        propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
+                        prn = "P-XXXX-YYYY",
+                        updaterName = "Jane Smith",
+                        showResponsibleInset = true,
+                        updatedBullets = listOf("The ownership type"),
+                        propertyRecordUrl = "https://example.com/property/1",
+                    ),
                     "/emails/PropertyUpdateConfirmation.md",
+                ),
+                EmailTemplateTestData(
+                    PropertyUpdateConfirmation(
+                        recipientName = null,
+                        singleLineAddress = "Flat 1, 11 Elm Street, London, NW1 1AA",
+                        propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
+                        prn = "P-XXXX-YYYY",
+                        updaterName = "Jane Smith",
+                        showResponsibleInset = false,
+                        updatedBullets = listOf("The ownership type"),
+                        propertyRecordUrl = "https://example.com/property/1",
+                    ),
+                    "/emails/PropertyUpdateConfirmationNoRecipientName.md",
                 ),
                 EmailTemplateTestData(
                     IndividualLandlordUpdateConfirmation("Jane Smith", "L-XXXX-XXXX", URI("dashboardUrl"), "thing you changed"),
@@ -815,7 +841,7 @@ class EmailTemplateModelsTests {
     ) {
         // Arrange
         val email =
-            PropertyUpdateConfirmation(
+            PropertyUpdateConfirmationBefore2465(
                 recipientName = "Lois",
                 singleLineAddress = "Flat 1, 11 Elm Street, London, NW1 1AA",
                 propertyAddress = "Flat 1\n11 Elm Street\nLondon\nNW1 1AA",
