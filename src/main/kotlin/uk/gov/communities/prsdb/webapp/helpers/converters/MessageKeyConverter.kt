@@ -2,7 +2,6 @@ package uk.gov.communities.prsdb.webapp.helpers.converters
 
 import uk.gov.communities.prsdb.webapp.constants.enums.BillsIncluded
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
-import uk.gov.communities.prsdb.webapp.constants.enums.ComplianceCertStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.FileUploadStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
@@ -45,8 +44,6 @@ class MessageKeyConverter {
                 is EpcExemptionReason -> convertEpcExemptionReason(enum)
 
                 is MeesExemptionReason -> convertMeesExemptionReason(enum)
-
-                is ComplianceCertStatus -> convertComplianceCertStatus(enum)
 
                 is FileUploadStatus -> convertUploadStatus(enum)
 
@@ -233,21 +230,6 @@ class MessageKeyConverter {
                 MeesExemptionReason.NEW_LANDLORD -> {
                     "propertyCompliance.epcTask.meesExemptionReason.radios.newLandlord.label"
                 }
-            }
-
-        // TODO PDJB-2006: Remove this function and the ComplianceCertStatus branch in convert() when the
-        //  PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-        private fun convertComplianceCertStatus(complianceCertStatus: ComplianceCertStatus): String =
-            when (complianceCertStatus) {
-                ComplianceCertStatus.HAS_FAULTS -> "complianceActions.status.hasFaults"
-
-                ComplianceCertStatus.PROVIDE_LATER -> "complianceActions.status.provideLater"
-
-                ComplianceCertStatus.EXPIRED -> "complianceActions.status.expired"
-
-                else -> throw IllegalStateException(
-                    "${complianceCertStatus.name} should not be shown on the page and hence should not be converted to a message key",
-                )
             }
 
         private fun convertUploadStatus(uploadStatus: FileUploadStatus): String =

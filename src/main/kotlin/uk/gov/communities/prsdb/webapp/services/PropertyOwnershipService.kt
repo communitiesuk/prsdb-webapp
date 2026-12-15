@@ -787,12 +787,6 @@ class PropertyOwnershipService(
         }
     }
 
-    // TODO PDJB-2006: Remove getNumberOfIncompleteCompliancesForLandlord when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    fun getNumberOfIncompleteCompliancesForLandlord(landlord: Landlord): Int {
-        val propertyOwnerships = retrieveAllActivePropertiesForLandlord(landlord)
-        return propertyOwnerships.count { it.isOccupied && it.propertyCompliance == null }
-    }
-
     fun getNumberOfOutstandingActionsForLandlord(landlord: Landlord): Int = getAllOutstandingActionsForLandlord(landlord).size
 
     fun getOutstandingActionsForLandlord(

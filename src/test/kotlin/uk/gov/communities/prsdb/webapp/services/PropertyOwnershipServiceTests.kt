@@ -3150,51 +3150,6 @@ class PropertyOwnershipServiceTests {
         verify(mockPropertyOwnershipRepository).deleteAll(propertyOwnerships)
     }
 
-    // TODO PDJB-2006: Delete this nested class when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    @Nested
-    inner class GetNumberOfIncompleteCompliancesForLandlord {
-        val landlord = MockLandlordData.createIndividualLandlord()
-
-        @Test
-        fun `returns the number of occupied properties without completed compliance`() {
-            // Arrange
-            val occupiedPropertyWithoutCompliance =
-                MockLandlordData.createOccupiedPropertyOwnership(currentNumTenants = 1)
-            val occupiedPropertyWithCompliance =
-                MockLandlordData.createOccupiedPropertyOwnership(currentNumTenants = 1, id = 2)
-            ReflectionTestUtils.setField(
-                occupiedPropertyWithCompliance,
-                "propertyCompliance",
-                mock<PropertyCompliance>(),
-            )
-            val unoccupiedProperty = MockLandlordData.createPropertyOwnership(currentNumTenants = 0)
-
-            whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(listOf(unoccupiedProperty, occupiedPropertyWithCompliance, occupiedPropertyWithoutCompliance))
-
-            // Act
-            val numberOfIncompleteCompliances = propertyOwnershipService.getNumberOfIncompleteCompliancesForLandlord(landlord)
-
-            // Assert
-            assertEquals(1, numberOfIncompleteCompliances)
-        }
-
-        @Test
-        fun `returns 0 if there are no incomplete compliances for a landlord`() {
-            // Arrange
-            whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(emptyList())
-
-            // Act
-            val numberOfIncompleteCompliances = propertyOwnershipService.getNumberOfIncompleteCompliancesForLandlord(landlord)
-
-            // Assert
-            assertEquals(0, numberOfIncompleteCompliances)
-        }
-    }
-
     @Nested
     inner class GetNumberOfOutstandingActionsForLandlord {
         val landlord = MockLandlordData.createIndividualLandlord()

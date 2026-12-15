@@ -1,6 +1,5 @@
 package uk.gov.communities.prsdb.webapp.helpers.converters
 
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -8,7 +7,6 @@ import org.junit.jupiter.params.provider.EnumSource
 import uk.gov.communities.prsdb.webapp.config.YamlMessageSource
 import uk.gov.communities.prsdb.webapp.constants.enums.BillsIncluded
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
-import uk.gov.communities.prsdb.webapp.constants.enums.ComplianceCertStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.FileUploadStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
@@ -32,13 +30,6 @@ class MessageKeyConverterTests {
         val resolvedMessage = messageSource.getMessage(messageKey, null, messageKey, Locale.getDefault())
         assertNotEquals(messageKey, resolvedMessage) {
             "Message key '$messageKey' does not resolve — it would display as the raw key on the page"
-        }
-    }
-
-    private fun assertMessageKeyDoesNotResolve(messageKey: String) {
-        val resolvedMessage = messageSource.getMessage(messageKey, null, messageKey, Locale.getDefault())
-        assertEquals(messageKey, resolvedMessage) {
-            "Message key '$messageKey' resolves. This test will likely need flipping to that it now resolves"
         }
     }
 
@@ -94,27 +85,6 @@ class MessageKeyConverterTests {
     @EnumSource(MeesExemptionReason::class)
     fun `convert returns a resolvable message key for every MeesExemptionReason`(value: MeesExemptionReason) {
         assertMessageKeyResolves(MessageKeyConverter.convert(value))
-    }
-
-    @ParameterizedTest
-    @EnumSource(ComplianceCertStatus::class, names = ["PROVIDE_LATER", "EXPIRED"])
-    fun `convert returns a resolvable message key for PROVIDE_LATER and EXPIRED ComplianceCertStatus`(value: ComplianceCertStatus) {
-        assertMessageKeyResolves(MessageKeyConverter.convert(value))
-    }
-
-    @Test
-    fun `convert returns a non-resolvable parent message key for HAS_FAULTS ComplianceCertStatus`() {
-        // HAS_FAULTS resolves per cert type (e.g. complianceActions.status.hasFaults.gasSafety),
-        // so the base key intentionally maps to a parent node rather than a message.
-        assertMessageKeyDoesNotResolve(MessageKeyConverter.convert(ComplianceCertStatus.HAS_FAULTS))
-    }
-
-    @ParameterizedTest
-    @EnumSource(ComplianceCertStatus::class, names = ["NOT_REQUIRED", "ADDED"])
-    fun `convert throws IllegalStateException for NOT_REQUIRED and ADDED ComplianceCertStatus`(value: ComplianceCertStatus) {
-        org.junit.jupiter.api.assertThrows<IllegalStateException> {
-            MessageKeyConverter.convert(value)
-        }
     }
 
     @ParameterizedTest
