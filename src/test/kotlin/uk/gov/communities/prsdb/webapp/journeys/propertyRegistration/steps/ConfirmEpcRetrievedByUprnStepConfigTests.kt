@@ -8,8 +8,11 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.EpcDetailState
+import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import uk.gov.communities.prsdb.webapp.services.EpcCertificateUrlProvider
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysTrueValidator
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockEpcData
+import kotlin.test.assertEquals
 
 @ExtendWith(MockitoExtension::class)
 class ConfirmEpcRetrievedByUprnStepConfigTests {
@@ -18,6 +21,8 @@ class ConfirmEpcRetrievedByUprnStepConfigTests {
 
     @Mock
     lateinit var mockState: EpcDetailState
+
+    private val epc = MockEpcData.createEpcDataModel(singleLineAddress = "1 Example Street, Example Town, EX1 1EX")
 
     private val routeSegment = ConfirmEpcRetrievedByUprnStep.ROUTE_SEGMENT
 
@@ -68,5 +73,24 @@ class ConfirmEpcRetrievedByUprnStepConfigTests {
 
         // Assert
         verify(mockState, never()).clearStepData(routeSegment)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    @Test
+    fun `getStepSpecificContent shows the EPC address on multiple lines`() {
+        // Arrange
+        whenever(mockEpcCertificateUrlProvider.getEpcCertificateUrl(epc.certificateNumber)).thenReturn("epc-url")
+        val stepConfig = setupStepConfig()
+        stepConfig.usingEpc { epc }
+
+        // Act
+        val content = stepConfig.getStepSpecificContent(mockState)!!
+
+        // Assert
+        val addressRow =
+            (content["summaryListRows"] as List<SummaryListRowViewModel>).single {
+                it.fieldHeading == "propertyCompliance.epcTask.confirmEpcDetailsFromUprn.summaryList.address.heading"
+            }
+        assertEquals(listOf("1 Example Street", "Example Town", "EX1 1EX"), addressRow.fieldValue)
     }
 }

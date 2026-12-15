@@ -38,6 +38,7 @@ open class CheckEpcAnswersFormBasePage(
 class EpcCyaRows(
     page: Page,
 ) : SummaryList(page) {
+    val epcAddressRow get() = getRow("Address")
     val tenancyCheckRow get() = getRow("Was the EPC still in date when the current tenancy began?")
     val hasMeesExemptionRow get() = getRow("Do you have a registered energy efficiency exemption for this property?")
     val meesExemptionRow get() = getRow("Registered exemption")
