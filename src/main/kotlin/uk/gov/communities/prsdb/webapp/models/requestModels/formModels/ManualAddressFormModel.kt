@@ -41,10 +41,11 @@ class ManualAddressFormModel : FormModel {
                 messageKey = "addressForms.manualAddress.townOrCity.error.missing",
                 validatorType = NotBlankConstraintValidator::class,
             ),
+            // Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch - 58 Characters
             ConstraintDescriptor(
                 messageKey = "addressForms.manualAddress.townOrCity.error.tooLong",
                 validatorType = LengthConstraintValidator::class,
-                validatorArgs = arrayOf("0", "58"),
+                validatorArgs = arrayOf("0", "60"),
             ),
         ],
     )
@@ -52,10 +53,11 @@ class ManualAddressFormModel : FormModel {
 
     @ValidatedBy(
         constraints = [
+            // Bangsamoro Autonomous Region in Muslim Mindanao - 47 Characters
             ConstraintDescriptor(
                 messageKey = "addressForms.manualAddress.county.error.tooLong",
                 validatorType = LengthConstraintValidator::class,
-                validatorArgs = arrayOf("0", "42"),
+                validatorArgs = arrayOf("0", "50"),
             ),
         ],
     )
@@ -67,11 +69,11 @@ class ManualAddressFormModel : FormModel {
                 messageKey = "addressForms.manualAddress.postcode.error.missing",
                 validatorType = NotBlankConstraintValidator::class,
             ),
-
+            // US ZIP+4 codes are 10 characters, including a hyphen
             ConstraintDescriptor(
                 messageKey = "addressForms.manualAddress.postcode.error.tooLong",
                 validatorType = LengthConstraintValidator::class,
-                validatorArgs = arrayOf("0", "12"),
+                validatorArgs = arrayOf("0", "10"),
             ),
         ],
     )
@@ -87,10 +89,11 @@ class ManualAddressFormModel : FormModel {
                 targetMethod = "isCountryPresentIfRequired",
             ),
 
+            // The United Kingdom of Great Britain and Northern Ireland - 56 Characters
             ConstraintDescriptor(
                 messageKey = "addressForms.manualAddress.country.error.tooLong",
                 validatorType = LengthConstraintValidator::class,
-                validatorArgs = arrayOf("0", "48"),
+                validatorArgs = arrayOf("0", "60"),
             ),
         ],
     )

@@ -122,10 +122,10 @@ class ManualAddressFormModelTests {
             listOf(
                 Arguments.of("addressLineOne", 255),
                 Arguments.of("addressLineTwo", 255),
-                Arguments.of("townOrCity", 58),
-                Arguments.of("county", 42),
-                Arguments.of("postcode", 12),
-                Arguments.of("country", 48),
+                Arguments.of("townOrCity", 60),
+                Arguments.of("county", 50),
+                Arguments.of("postcode", 10),
+                Arguments.of("country", 60),
             )
     }
 }
