@@ -29,7 +29,6 @@ class RegistrationSimulation : Simulation() {
             ).drop(offset)
         val certificatePath = properties["gatling.registration.certificatePath"]
         val gas14Months = properties["gatling.registration.gas14Months"]?.toBooleanStrict() ?: true
-        val eicIssueDate = properties["gatling.registration.eicIssueDate"]?.toBooleanStrict() ?: true
         if (selected.any { it.gas == "upload" || (it.gas == "boundary" && gas14Months) || it.electrical.endsWith("upload") }) {
             require(certificatePath != null && Files.isRegularFile(Path.of(certificatePath))) {
                 "A real local PDF certificate is required before starting upload variants"
@@ -55,7 +54,6 @@ class RegistrationSimulation : Simulation() {
                             certificatePath,
                             prefix,
                             gas14MonthExpiry = gas14Months,
-                            eicIssueDate = eicIssueDate,
                         ),
                     )
                     .injectOpen(atOnceUsers(1))
