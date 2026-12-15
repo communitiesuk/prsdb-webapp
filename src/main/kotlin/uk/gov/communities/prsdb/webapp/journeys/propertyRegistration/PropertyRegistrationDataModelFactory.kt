@@ -2,13 +2,10 @@ package uk.gov.communities.prsdb.webapp.journeys.propertyRegistration
 
 import kotlinx.datetime.toJavaLocalDate
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebComponent
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.exceptions.NotNullFormModelValueIsNullException.Companion.notNullValue
-import uk.gov.communities.prsdb.webapp.helpers.converters.OwnershipTypeConverter
 import uk.gov.communities.prsdb.webapp.journeys.UnrecoverableJourneyStateException
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.anyoneInOwnershipChain
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.getFreeholdersOrNull
@@ -26,14 +23,11 @@ import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.NewNumber
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.NumberOfBedroomsFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.NumberOfHouseholdsFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.OccupancyFormModel
-import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.OwnershipTypeFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PropertyManagerDetailsFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PropertyTypeFormModel
 
 @PrsdbWebComponent
-class PropertyRegistrationDataModelFactory(
-    private val featureFlagManager: FeatureFlagManager,
-) {
+class PropertyRegistrationDataModelFactory {
     fun fromJourneyState(state: PropertyRegistrationJourneyState): PropertyRegistrationDataModel {
         val isOccupied = state.occupied.formModel.notNullValue(OccupancyFormModel::occupied)
         val isDelegatedToLettingAgent = state.isDelegatedToLettingAgent()
@@ -45,27 +39,18 @@ class PropertyRegistrationDataModelFactory(
             }
         val shouldRequireTenancyDetails = isOccupied && !state.provideTenancyDetailsLater && !isDelegatedToLettingAgent
         val billsIncludedDataModel = state.rentIncludesBillsTask.getBillsIncludedOrNull()
-        val jointLandlordsTask = state.getJointLandlordsTask(featureFlagManager)
+        val jointLandlordsTask = state.ownershipAndLandlordsTask.jointLandlordsTask
         val jointLandlordEmails: List<String>? =
             jointLandlordsTask.inviteJointLandlordsTask.invitedJointLandlordEmailsMap
                 ?.values
                 ?.toList()
         val markedJointLandlord = jointLandlordsTask.hasJointLandlordsStep.formModel.hasJointLandlords == true
-        // TODO PDJB-2016: remove this with the flag, keeping the flag-on branches that depend on it.
-        val isAssociatedPartiesEnabled = featureFlagManager.checkFeature(ASSOCIATED_PARTIES)
         val ownershipType =
-            if (isAssociatedPartiesEnabled) {
-                state.ownershipAndLandlordsTask.ownershipStructureTask.ownershipTypeTask.ownershipType
-                    ?: throw UnrecoverableJourneyStateException(
-                        state.journeyId,
-                        "Property registration was submitted before the ownership type task was complete",
-                    )
-            } else {
-                OwnershipTypeConverter.convert(
-                    state.ownershipAndLandlordsTaskBeforeAssociatedParties.ownershipTypeStep.formModel
-                        .notNullValue(OwnershipTypeFormModel::ownershipType),
+            state.ownershipAndLandlordsTask.ownershipStructureTask.ownershipTypeTask.ownershipType
+                ?: throw UnrecoverableJourneyStateException(
+                    state.journeyId,
+                    "Property registration was submitted before the ownership type task was complete",
                 )
-            }
 
         return PropertyRegistrationDataModel(
             addressModel = state.propertyDetailsTask.addressTask.getAddress(),
@@ -81,8 +66,8 @@ class PropertyRegistrationDataModelFactory(
             licenseType = if (isDelegatedToLettingAgent) LicensingType.PROVIDE_LATER else state.licensingTask.getLicensingType(),
             licenceNumber = state.licensingTask.getLicenceNumberOrNull() ?: "",
             ownershipType = ownershipType,
-            freeholders = if (isAssociatedPartiesEnabled) getFreeholders(state, ownershipType) else null,
-            superiorLandlords = if (isAssociatedPartiesEnabled) getSuperiorLandlords(state, ownershipType) else emptyList(),
+            freeholders = getFreeholders(state, ownershipType),
+            superiorLandlords = getSuperiorLandlords(state, ownershipType),
             isOccupied = isOccupied,
             numberOfHouseholds =
                 if (shouldRequireTenancyDetails) {
@@ -211,7 +196,7 @@ class PropertyRegistrationDataModelFactory(
                 state.correspondenceTask.correspondenceEmailStep.formModel
                     .getEmailAddress { state.loggedInLandlordEmailAtStartOfJourney },
             correspondenceAddressModel = state.correspondenceTask.addressTask.getAddress(),
-            propertyManager = if (isAssociatedPartiesEnabled) getPropertyManager(state) else null,
+            propertyManager = getPropertyManager(state),
         )
     }
 
@@ -235,8 +220,8 @@ class PropertyRegistrationDataModelFactory(
     private fun getFreeholders(
         state: PropertyRegistrationJourneyState,
         ownershipType: OwnershipType,
-    ): List<FreeholderDataModel>? {
-        if (!ownershipType.requiresFreeholderRecords()) return null
+    ): List<FreeholderDataModel> {
+        if (!ownershipType.requiresFreeholderRecords()) return emptyList()
 
         val freeholders =
             state.ownershipAndLandlordsTask.ownershipStructureTask.freeholdersTask

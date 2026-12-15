@@ -21,7 +21,7 @@ import java.time.Duration
 object RegistrationJourney {
     val requiredRequests =
         listOf("Registration: durable confirmation", "Registration: persisted property", "Registration: persisted compliance")
-    private val associatedPartiesOwnershipSteps = setOf("owns-property", "ownership-kind", "freehold-type", "property-manager")
+    private val ownershipSteps = setOf("owns-property", "ownership-kind", "freehold-type", "property-manager")
 
     fun chain(
         config: BasicRunConfig,
@@ -399,7 +399,6 @@ object RegistrationJourney {
             "local-council" -> mapOf("localCouncilId" to fixture.localCouncilId.toString())
             "property-type" -> mapOf("propertyType" to "DETACHED_HOUSE")
             "number-of-bedrooms" -> mapOf("numberOfBedrooms" to "3")
-            "ownership-type" -> mapOf("ownershipType" to "FREEHOLD")
             "has-joint-landlords" -> mapOf("hasJointLandlords" to "false")
             "owns-property" -> mapOf("ownsProperty" to "true")
             "ownership-kind" -> mapOf("ownershipKinds[0]" to "FREEHOLD")
@@ -439,13 +438,9 @@ object RegistrationJourney {
 
     private fun requireOwnershipPath(visited: Set<String>) {
         val visitedSteps = visited.map { it.substringAfterLast('/') }.toSet()
-        val hasAssociatedPartiesPath = associatedPartiesOwnershipSteps.all { it in visitedSteps }
-        val hasLegacyPath = "ownership-type" in visitedSteps
-        val hasPartialAssociatedPartiesPath = associatedPartiesOwnershipSteps.any { it in visitedSteps }
-        require(
-            (hasAssociatedPartiesPath && !hasLegacyPath) ||
-                (hasLegacyPath && !hasPartialAssociatedPartiesPath),
-        ) { "Registration did not complete exactly one ownership path: $visited" }
+        require(ownershipSteps.all { it in visitedSteps }) {
+            "Registration did not complete the ownership route: $visited"
+        }
     }
 
     private fun step(session: Session): String = URI.create(requireNotNull(session.getString("regCurrent"))).path.substringAfterLast('/')

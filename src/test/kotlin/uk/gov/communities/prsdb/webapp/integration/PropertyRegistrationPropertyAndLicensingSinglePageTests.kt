@@ -2,10 +2,8 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
@@ -31,22 +29,6 @@ class PropertyRegistrationPropertyAndLicensingSinglePageTests : IntegrationTestW
             val propertyTypePage = navigator.skipToPropertyRegistrationPropertyTypePage()
             propertyTypePage.submitCustomPropertyType("")
             assertThat(propertyTypePage.form.getErrorMessage()).containsText("Enter the property type")
-        }
-    }
-
-    @Nested
-    inner class OwnershipTypeStep {
-        // TODO PDJB-955: remove this nested class once ASSOCIATED_PARTIES is released
-        @BeforeEach
-        fun disableAssociatedPartiesFlag() {
-            featureFlagManager.disableFeature(ASSOCIATED_PARTIES)
-        }
-
-        @Test
-        fun `Submitting with no ownershipType selected returns an error`() {
-            val ownershipTypePage = navigator.skipToPropertyRegistrationOwnershipTypePage()
-            ownershipTypePage.form.submit()
-            assertThat(ownershipTypePage.form.getErrorMessage()).containsText("Select the ownership type")
         }
     }
 
@@ -97,7 +79,6 @@ class PropertyRegistrationPropertyAndLicensingSinglePageTests : IntegrationTestW
                     PropertyStateSessionBuilder
                         .beforePropertyRegistrationOwnershipType()
                         .withBedrooms()
-                        .withOwnershipType()
                         .withHasNoJointLandlords()
                         .withOwnershipStructure()
                         .withNoPropertyManager()
@@ -124,7 +105,6 @@ class PropertyRegistrationPropertyAndLicensingSinglePageTests : IntegrationTestW
                     PropertyStateSessionBuilder
                         .beforePropertyRegistrationOwnershipType()
                         .withBedrooms()
-                        .withOwnershipType()
                         .withHasNoJointLandlords()
                         .withOwnershipStructure()
                         .withNoPropertyManager()
