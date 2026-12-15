@@ -22,7 +22,6 @@ import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_DETAILS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.UPDATE_PATH_SEGMENT
@@ -311,8 +310,7 @@ class LandlordDetailsController(
         )
         model.addAttribute("isLandlordView", false)
         model.addAttribute("title", "landlordDetails.localCouncilView.pageTitle")
-        // TODO PDJB-1828: Remove the feature flag check when the MULTI_USER_ORGANISATIONS flag is removed
-        if (viewType == LandlordDetailsViewType.SystemOperatorView && featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)) {
+        if (viewType == LandlordDetailsViewType.SystemOperatorView) {
             model.addAttribute("teamMembersUrl", SystemOperatorTeamMembersController.getSystemOperatorTeamMembersPath(orgLandlord.id))
         }
 
