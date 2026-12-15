@@ -10,7 +10,7 @@ import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUserDetails
 
-class PropertyUpdatedByUserNotificationMatrix {
+class PropertyNotificationMatrix {
     companion object {
         /**
          * Given the response from current acting user services, determine who the sender of this email should be.

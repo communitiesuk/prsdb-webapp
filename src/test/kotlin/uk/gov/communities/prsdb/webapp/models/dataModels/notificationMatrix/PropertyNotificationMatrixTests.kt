@@ -14,18 +14,18 @@ import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlordUser
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyUpdatedByUserNotificationMatrix.IndividualLandlordSender
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyUpdatedByUserNotificationMatrix.LettingAgentSender
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyUpdatedByUserNotificationMatrix.OrgLandlordAdminSender
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyUpdatedByUserNotificationMatrix.OrgLandlordEditorSender
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyUpdatedByUserNotificationMatrix.RecipientType
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyUpdatedByUserNotificationMatrix.Sender
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix.IndividualLandlordSender
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix.LettingAgentSender
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix.OrgLandlordAdminSender
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix.OrgLandlordEditorSender
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix.RecipientType
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix.Sender
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUserDetails
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLettingAgentData
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class PropertyUpdatedByUserNotificationMatrixTests {
+class PropertyNotificationMatrixTests {
     enum class SenderType {
         INDIVIDUAL_LANDLORD,
         ORG_LANDLORD_ADMIN,
@@ -74,7 +74,7 @@ class PropertyUpdatedByUserNotificationMatrixTests {
     @Test
     fun `getSender returns IndividualLandlordSender for an individual landlord`() {
         // Act
-        val sender = PropertyUpdatedByUserNotificationMatrix.getSender(actingIndividual, null, currentUser)
+        val sender = PropertyNotificationMatrix.getSender(actingIndividual, null, currentUser)
 
         // Assert
         assertEquals(IndividualLandlordSender(actingIndividual, currentUser), sender)
@@ -83,7 +83,7 @@ class PropertyUpdatedByUserNotificationMatrixTests {
     @Test
     fun `getSender returns OrgLandlordAdminSender for an organisational landlord admin`() {
         // Act
-        val sender = PropertyUpdatedByUserNotificationMatrix.getSender(actingOrg, actingAdmin, currentUser)
+        val sender = PropertyNotificationMatrix.getSender(actingOrg, actingAdmin, currentUser)
 
         // Assert
         assertEquals(OrgLandlordAdminSender(actingOrg, actingAdmin, currentUser), sender)
@@ -92,7 +92,7 @@ class PropertyUpdatedByUserNotificationMatrixTests {
     @Test
     fun `getSender returns OrgLandlordEditorSender for an organisational landlord editor`() {
         // Act
-        val sender = PropertyUpdatedByUserNotificationMatrix.getSender(actingOrg, actingEditor, currentUser)
+        val sender = PropertyNotificationMatrix.getSender(actingOrg, actingEditor, currentUser)
 
         // Assert
         assertEquals(OrgLandlordEditorSender(actingOrg, actingEditor, currentUser), sender)
@@ -101,7 +101,7 @@ class PropertyUpdatedByUserNotificationMatrixTests {
     @Test
     fun `getSender throws for an organisational landlord with no organisational landlord user`() {
         // Act, Assert
-        assertThrows<IllegalStateException> { PropertyUpdatedByUserNotificationMatrix.getSender(actingOrg, null, currentUser) }
+        assertThrows<IllegalStateException> { PropertyNotificationMatrix.getSender(actingOrg, null, currentUser) }
     }
 
     @ParameterizedTest(name = "{0} -> {1}: possible = {2}")
@@ -113,7 +113,7 @@ class PropertyUpdatedByUserNotificationMatrixTests {
         isDefault: Boolean,
     ) {
         // Act
-        val recipientTypes = PropertyUpdatedByUserNotificationMatrix.getPossibleRecipientTypesFor(senderFor(senderType))
+        val recipientTypes = PropertyNotificationMatrix.getPossibleRecipientTypesFor(senderFor(senderType))
 
         // Assert
         assertEquals(isPossible, recipientType in recipientTypes)
@@ -128,7 +128,7 @@ class PropertyUpdatedByUserNotificationMatrixTests {
         isDefault: Boolean,
     ) {
         // Act
-        val recipientTypes = PropertyUpdatedByUserNotificationMatrix.getDefaultRecipientTypesFor(senderFor(senderType))
+        val recipientTypes = PropertyNotificationMatrix.getDefaultRecipientTypesFor(senderFor(senderType))
 
         // Assert
         assertEquals(isDefault, recipientType in recipientTypes)
@@ -179,7 +179,7 @@ class PropertyUpdatedByUserNotificationMatrixTests {
         expectedUpdaterName: String,
     ) {
         // Act
-        val updaterName = PropertyUpdatedByUserNotificationMatrix.getUpdaterName(senderFor(senderType), recipientType)
+        val updaterName = PropertyNotificationMatrix.getUpdaterName(senderFor(senderType), recipientType)
 
         // Assert
         assertEquals(expectedUpdaterName, updaterName)
@@ -200,7 +200,7 @@ class PropertyUpdatedByUserNotificationMatrixTests {
 
         // Act
         val recipients =
-            PropertyUpdatedByUserNotificationMatrix.getRecipientsForRecipientType(
+            PropertyNotificationMatrix.getRecipientsForRecipientType(
                 sender,
                 recipientType,
                 propertyOwnership,

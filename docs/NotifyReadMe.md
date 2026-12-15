@@ -85,7 +85,7 @@ if a retry is needed.
 
 ### Choosing who to email with a notification matrix
 A notification matrix encodes for a given event type, who to email, and what to email them in a reusable way.
-For example `PropertyUpdatedByUserNotificationMatrix` for property updates.
+For example `PropertyNotificationMatrix` for property updates.
 They live in `models/dataModels/notificationMatrix`. See `PropertyUpdateEmailService` for an example.
 
 1. **Work out who is sending the email.**
@@ -102,12 +102,12 @@ They live in `models/dataModels/notificationMatrix`. See `PropertyUpdateEmailSer
    Then call `EmailNotificationService.sendEmail(recipient.email, email)`.
 
 ```kotlin
-val sender = PropertyUpdatedByUserNotificationMatrix.getSender(actingLandlord, actingOrgLandlordUser, currentUser)
-PropertyUpdatedByUserNotificationMatrix.getDefaultRecipientTypesFor(sender).forEach { recipientType ->
-    PropertyUpdatedByUserNotificationMatrix
+val sender = PropertyNotificationMatrix.getSender(actingLandlord, actingOrgLandlordUser, currentUser)
+PropertyNotificationMatrix.getDefaultRecipientTypesFor(sender).forEach { recipientType ->
+    PropertyNotificationMatrix
         .getRecipientsForRecipientType(sender, recipientType, propertyOwnership, lettingAgentAccess)
         .forEach { recipient ->
-            val updaterName = PropertyUpdatedByUserNotificationMatrix.getUpdaterName(sender, recipientType)
+            val updaterName = PropertyNotificationMatrix.getUpdaterName(sender, recipientType)
             emailService.sendEmail(recipient.email, buildEmail(recipient.name, updaterName))
         }
 }

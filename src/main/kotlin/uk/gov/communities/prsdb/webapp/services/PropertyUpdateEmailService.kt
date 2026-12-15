@@ -8,7 +8,7 @@ import uk.gov.communities.prsdb.webapp.constants.EMAILS_INTERNAL_AUDIT
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyUpdatedByUserNotificationMatrix
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmationBefore2465
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateWithLettingAgentRemovedConfirmation
@@ -53,12 +53,12 @@ class PropertyUpdateEmailService(
         val currentUser = currentUserService.getRegisteredUserDetails()
         val actingOrgLandlordUser = userToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser()
 
-        val sender = PropertyUpdatedByUserNotificationMatrix.getSender(actingLandlord, actingOrgLandlordUser, currentUser)
+        val sender = PropertyNotificationMatrix.getSender(actingLandlord, actingOrgLandlordUser, currentUser)
 
-        PropertyUpdatedByUserNotificationMatrix
+        PropertyNotificationMatrix
             .getDefaultRecipientTypesFor(sender)
             .flatMap { recipientType ->
-                PropertyUpdatedByUserNotificationMatrix
+                PropertyNotificationMatrix
                     .getRecipientsForRecipientType(sender, recipientType, propertyOwnership, lettingAgentAccess)
                     .map { recipientType to it }
             }.forEach { (recipientType, recipient) ->
@@ -68,7 +68,7 @@ class PropertyUpdateEmailService(
                         propertyOwnership = propertyOwnership,
                         updatedBullets = updatedBullets,
                         recipientName = recipient.name,
-                        updaterName = PropertyUpdatedByUserNotificationMatrix.getUpdaterName(sender, recipientType),
+                        updaterName = PropertyNotificationMatrix.getUpdaterName(sender, recipientType),
                         showResponsibleInset = false,
                     ),
                 )
@@ -92,12 +92,12 @@ class PropertyUpdateEmailService(
                     "No letting agent was found for the update to property ownership $propertyId",
                 )
 
-        val sender = PropertyUpdatedByUserNotificationMatrix.LettingAgentSender(lettingAgentAccess.invitedEmail)
+        val sender = PropertyNotificationMatrix.LettingAgentSender(lettingAgentAccess.invitedEmail)
 
-        PropertyUpdatedByUserNotificationMatrix
+        PropertyNotificationMatrix
             .getDefaultRecipientTypesFor(sender)
             .flatMap { recipientType ->
-                PropertyUpdatedByUserNotificationMatrix
+                PropertyNotificationMatrix
                     .getRecipientsForRecipientType(sender, recipientType, propertyOwnership, lettingAgentAccess)
                     .map { recipientType to it }
             }.forEach { (recipientType, recipient) ->
@@ -107,8 +107,8 @@ class PropertyUpdateEmailService(
                         propertyOwnership = propertyOwnership,
                         updatedBullets = updatedBullets,
                         recipientName = recipient.name,
-                        updaterName = PropertyUpdatedByUserNotificationMatrix.getUpdaterName(sender, recipientType),
-                        showResponsibleInset = recipientType != PropertyUpdatedByUserNotificationMatrix.RecipientType.YOURSELF,
+                        updaterName = PropertyNotificationMatrix.getUpdaterName(sender, recipientType),
+                        showResponsibleInset = recipientType != PropertyNotificationMatrix.RecipientType.YOURSELF,
                     ),
                 )
             }
