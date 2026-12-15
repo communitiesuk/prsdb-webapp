@@ -26,8 +26,6 @@ const val ASSOCIATED_PARTIES = "pdjb-955-associated-parties"
 
 const val PROPERTY_REGISTRATION_PHASE_THREE = "pdjb-939-property-registration-phase-three"
 
-const val EIC_ISSUE_DATE = "pdjb-1666-eic-issue-date"
-
 const val ASYNCHRONOUS_EMAIL_SENDING = "pdjb-973-asynchronous-email-sending"
 
 const val ACTIVE_INACTIVE = "pdjb-844-active-inactive"
@@ -52,7 +50,6 @@ val featureFlagNames =
         GAS_CERTIFICATE_14_MONTH_EXPIRY,
         ASSOCIATED_PARTIES,
         PROPERTY_REGISTRATION_PHASE_THREE,
-        EIC_ISSUE_DATE,
         ASYNCHRONOUS_EMAIL_SENDING,
         ACTIVE_INACTIVE,
         INTERNATIONAL_ADDRESSES,

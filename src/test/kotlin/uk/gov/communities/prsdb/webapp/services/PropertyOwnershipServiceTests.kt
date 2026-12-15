@@ -43,7 +43,6 @@ import uk.gov.communities.prsdb.webapp.config.interceptors.BackLinkInterceptor.C
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
-import uk.gov.communities.prsdb.webapp.constants.EIC_ISSUE_DATE
 import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
@@ -153,7 +152,7 @@ class PropertyOwnershipServiceTests {
     private lateinit var mockFeatureFlagManager: FeatureFlagManager
 
     @Spy
-    private var eicDateService: EicDateService = AfterPdjb1666EicDateService()
+    private var eicDateService: EicDateService = EicDateService()
 
     @InjectMocks
     private lateinit var propertyOwnershipService: PropertyOwnershipService
@@ -3284,7 +3283,7 @@ class PropertyOwnershipServiceTests {
         }
 
         @Test
-        fun `uses the EIC expiry date derived from the stored issue date`() {
+        fun `outstanding actions include the EIC issue date and derived expiry date`() {
             // Arrange
             val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership()
             val issueDate = LocalDate.now().minusYears(6)
@@ -3296,13 +3295,9 @@ class PropertyOwnershipServiceTests {
             val outstandingActions = propertyOwnershipService.getOutstandingActionsForLandlord(landlord, 0)
 
             // Assert
-            assertEquals(
-                issueDate.plusYears(5),
-                outstandingActions.content
-                    .single()
-                    .complianceStatus!!
-                    .electricalSafetyExpiryDate,
-            )
+            val complianceStatus = outstandingActions.content.single().complianceStatus!!
+            assertEquals(issueDate, complianceStatus.eicIssueDate)
+            assertEquals(issueDate.plusYears(5), complianceStatus.electricalSafetyExpiryDate)
         }
 
         @Test
@@ -3340,34 +3335,6 @@ class PropertyOwnershipServiceTests {
                 ),
                 outstandingActions.content,
             )
-        }
-
-        // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-        @Test
-        fun `outstanding actions omit the EIC issue date when the EIC issue date flag is disabled`() {
-            whenever(mockFeatureFlagManager.checkFeature(EIC_ISSUE_DATE)).thenReturn(false)
-            val eicExpiryDate = LocalDate.of(2000, 6, 1)
-            val eicOwnership = MockLandlordData.createOccupiedPropertyOwnership(id = 501L)
-            val eicCompliance =
-                PropertyComplianceBuilder()
-                    .withPropertyOwnership(eicOwnership)
-                    .withElectricalSafety(expiryDate = eicExpiryDate, certType = CertificateType.Eic)
-                    .build()
-            ReflectionTestUtils.setField(eicOwnership, "propertyCompliance", eicCompliance)
-            whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(listOf(eicOwnership))
-
-            val eicStatus =
-                propertyOwnershipService
-                    .getOutstandingActionsForLandlord(landlord, 0)
-                    .content
-                    .single()
-                    .complianceStatus!!
-
-            assertEquals(null, eicStatus.eicIssueDate)
-            assertEquals(eicExpiryDate, eicStatus.electricalSafetyExpiryDate)
-            verify(eicDateService, never()).issueDateFrom(eicCompliance)
         }
 
         @Test

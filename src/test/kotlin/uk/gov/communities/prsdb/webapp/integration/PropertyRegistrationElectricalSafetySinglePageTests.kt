@@ -4,14 +4,12 @@ import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlinx.datetime.toJavaLocalDate
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
-import uk.gov.communities.prsdb.webapp.constants.EIC_ISSUE_DATE
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
@@ -20,7 +18,6 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.C
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.CheckEicUploadsFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.CheckEicrUploadsFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.EicExpiredFormPagePropertyRegistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.EicExpiryDateFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.EicIssueDateFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.EicrExpiryDateFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.HasElectricalCertFormPagePropertyRegistration
@@ -208,42 +205,6 @@ class PropertyRegistrationElectricalSafetySinglePageTests : IntegrationTestWithI
             issueDatePage.submitDate(today.minus(DatePeriod(years = 5)))
 
             assertPageIs(page, UploadEicFormPagePropertyRegistration::class)
-        }
-    }
-
-    // TODO PDJB-1679: Remove this test class when the EIC_ISSUE_DATE flag is removed
-    @Nested
-    inner class BeforePdjb1671EicExpiryDateStepTests {
-        @Test
-        fun `Submitting EIC navigates to the EIC expiry date page`(page: Page) {
-            navigateToEicExpiryDatePage(page)
-        }
-
-        @Test
-        fun `Submitting a future expiry date redirects to the upload EIC page`(page: Page) {
-            val expiryDatePage = navigateToEicExpiryDatePage(page)
-            expiryDatePage.submitDate(today.plus(DatePeriod(years = 1)))
-
-            assertPageIs(page, UploadEicFormPagePropertyRegistration::class)
-        }
-
-        @Test
-        fun `Submitting a past expiry date redirects to the need different certificate page`(page: Page) {
-            val expiryDatePage = navigateToEicExpiryDatePage(page)
-            expiryDatePage.submitDate(today.minus(DatePeriod(days = 5)))
-
-            assertPageIs(page, EicExpiredFormPagePropertyRegistration::class)
-        }
-
-        private fun navigateToEicExpiryDatePage(page: Page): EicExpiryDateFormPagePropertyRegistration {
-            featureFlagManager.disableFeature(EIC_ISSUE_DATE)
-
-            val hasElectricalCertPage = navigator.skipToPropertyRegistrationHasElectricalCertPage()
-            hasElectricalCertPage.submitHasEic()
-
-            val expiryDatePage = assertPageIs(page, EicExpiryDateFormPagePropertyRegistration::class)
-            assertThat(expiryDatePage.heading).containsText("What’s the expiry date on the Electrical Installation Certificate")
-            return expiryDatePage
         }
     }
 
