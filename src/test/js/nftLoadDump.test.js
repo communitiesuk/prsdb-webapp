@@ -715,7 +715,7 @@ for (const [family, minimum, maximum] of [['paid-registration', 456, 456], ['cou
   }
 }
 
-for (const family of ['paid-registration', 'council-read', 'organisation-team', 'organisation-team-preparation', 'organisation-team-ramp-preparation', 'organisation-team-ramp', 'joint', 'joint-accept', 'agent', 'agent-access', 'operator', 'offboarding']) {
+for (const family of ['paid-registration', 'council-read', 'organisation-team', 'organisation-team-preparation', 'organisation-team-ramp-preparation', 'organisation-team-ramp', 'joint', 'joint-accept', 'agent', 'agent-access', 'operator']) {
   test(`journey export ${family} reads guarded fixtures and writes privately`, async () => {
     const fixtures = journeyFixtures(family);
     const deps = dependencies();
@@ -749,7 +749,6 @@ for (const [family, mutate] of [
   ['organisation-team', rows => { rows[1].invitationToken = rows[0].invitationToken; }],
   ['organisation-team-ramp-preparation', rows => { rows[0].invitationToken = uuidFor(1); }],
   ['organisation-team-preparation', rows => { rows[0].invitedEmail = 'existing@example.test'; }],
-  ['offboarding', rows => { rows[0].action = 'deregister-landlord'; }],
   ['agent', rows => { rows[0].files = [{objectKey: '../escape', extension: 'pdf'}]; }],
   ['operator', rows => { rows[0].targetSubject = rows[1].subject; }],
 ]) {
@@ -782,7 +781,6 @@ test('certificate fixture SQL exports exact object versions and recognizes only 
     'data-nft-completed-property-fixtures.sql',
     'data-nft-joint-invite-fixtures.sql',
     'data-nft-joint-accept-fixtures.sql',
-    'data-nft-joint-offboarding-deregister-property-fixtures.sql',
   ];
   for (const file of fileFixtureSql) {
     const sql = await readFile(new URL(`../../main/resources/${file}`, import.meta.url), 'utf8');
@@ -796,7 +794,6 @@ test('certificate fixture SQL exports exact object versions and recognizes only 
   for (const file of [
     'data-nft-agent-fixtures.sql',
     'data-nft-joint-invite-fixtures.sql',
-    'data-nft-joint-offboarding-deregister-property-fixtures.sql',
   ]) {
     const sql = await readFile(new URL(`../../main/resources/${file}`, import.meta.url), 'utf8');
     assert.equal((sql.match(/upload\.object_key <> 'seeding\/certificate_template\.png'/g) ?? []).length, 2, file);

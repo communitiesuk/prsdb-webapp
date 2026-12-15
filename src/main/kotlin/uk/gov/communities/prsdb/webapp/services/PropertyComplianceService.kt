@@ -9,7 +9,6 @@ import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.EIC_ISSUE_DATE
 import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_COMPLIANCE_ACTIONS_PAGE
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
@@ -73,8 +72,7 @@ class PropertyComplianceService(
     fun getComplianceForPropertyOrNull(propertyOwnershipId: Long): PropertyCompliance? =
         propertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId)
 
-    // TODO PDJB-1679: These EIC date methods centralise access for the EIC_ISSUE_DATE cutover. When the flag is removed,
-    //  remove setEicExpiryDate and simplify the rest to use the eicIssueDate column directly.
+    // TODO PDJB-1679: Remove the four public EIC date getters and setters below with legacy expiry-date support.
     fun getEicIssueDate(propertyCompliance: PropertyCompliance): LocalDate? =
         eicDateService.issueDateFrom(
             requireEic(propertyCompliance),
@@ -139,8 +137,7 @@ class PropertyComplianceService(
     fun getComplianceStatus(propertyCompliance: PropertyCompliance): ComplianceStatusDataModel =
         ComplianceStatusDataModel.fromPropertyCompliance(
             propertyCompliance = propertyCompliance,
-            // TODO PDJB-1679: Remove the EIC_ISSUE_DATE check when the flag is removed
-            eicIssueDate = if (featureFlagManager.checkFeature(EIC_ISSUE_DATE)) eicDateService.issueDateFrom(propertyCompliance) else null,
+            eicIssueDate = eicDateService.issueDateFrom(propertyCompliance),
             electricalSafetyExpiryDate = getElectricalSafetyExpiryDate(propertyCompliance, eicDateService),
             isGas14MonthExpiryEnabled = featureFlagManager.checkFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY),
         )
@@ -481,21 +478,19 @@ class PropertyComplianceService(
         // TODO PDJB-1679: Remove the eicExpiryDate check when the EIC_ISSUE_DATE flag is removed
         if (electricalSafety.eicrExpiryDate != null || electricalSafety.eicIssueDate != null || electricalSafety.eicExpiryDate != null) {
             val isEic = requireNotNull(electricalSafety.certType) == CertificateType.Eic
-            // TODO PDJB-1679: Remove the flag check when the EIC_ISSUE_DATE flag is removed
-            val showEicIssueDate = isEic && featureFlagManager.checkFeature(EIC_ISSUE_DATE)
             sendCertificateUpdateEmail(
                 propertyCompliance,
                 isExpired = isElectricalSafetyExpired(propertyCompliance) == true,
                 certificateType = "electrical safety certificate",
                 certificateTypeLabel = "Electrical safety certificate (${if (isEic) "EIC" else "EICR"})",
                 certificateDate =
-                    if (showEicIssueDate) {
+                    if (isEic) {
                         getEicIssueDate(propertyCompliance)
                     } else {
                         getElectricalSafetyExpiryDate(propertyCompliance, eicDateService)
                     },
                 certificateDateHeading =
-                    if (showEicIssueDate) {
+                    if (isEic) {
                         ComplianceUpdateConfirmationEmail.ISSUE_DATE_HEADING
                     } else {
                         ComplianceUpdateConfirmationEmail.EXPIRY_DATE_HEADING
