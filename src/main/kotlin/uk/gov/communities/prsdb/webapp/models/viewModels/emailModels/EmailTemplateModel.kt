@@ -20,9 +20,7 @@ enum class EmailTemplate {
 
     // TODO PDJB-1734: Rename this to PROPERTY_REGISTRATION_CONFIRMATION when the PAYMENTS flag is removed
     PROPERTY_REGISTRATION_CONFIRMATION_WITH_PAYMENT,
-    PROPERTY_DEREGISTRATION_CONFIRMATION,
     AUTOMATED_PROPERTY_DEACTIVATION,
-    PROPERTY_DEREGISTRATION_INVITEE_CANCELLATION,
 
     // TODO PDJB-2149: Remove this entry, its emailTemplates.json entry, its .md file
     //  (emails/LandlordNoPropertiesDeregistrationConfirmation.md) and the corresponding Notify template
