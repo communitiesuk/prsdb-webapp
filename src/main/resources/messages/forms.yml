@@ -292,6 +292,7 @@ propertyType:
             missing: Enter the property type
     error:
       missing: Select the type of property
+      tooLong: The description of the property type must be 200 characters or fewer
 ownershipType:
   fieldSetHeading: Select the type of ownership you have for your property
   radios:
