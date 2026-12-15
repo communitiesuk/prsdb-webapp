@@ -167,3 +167,6 @@ features:
     - name: "pdjb-1899-act-as-landlord"
       enabled: false
       expiry-date: "2027-01-01"
+    - name: "pdjb-2465-emails-internal-audit"
+      enabled: true
+      expiry-date: "2027-06-01"

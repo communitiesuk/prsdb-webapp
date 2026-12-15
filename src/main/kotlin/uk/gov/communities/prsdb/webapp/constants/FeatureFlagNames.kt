@@ -39,6 +39,8 @@ const val PASSPHRASE_EMAIL = "pdjb-2227-passphrase-email"
 // TODO PDJB-2288: Remove this flag once acting as a landlord has been released
 const val ACT_AS_LANDLORD = "pdjb-1899-act-as-landlord"
 
+const val EMAILS_INTERNAL_AUDIT = "pdjb-2465-emails-internal-audit"
+
 val featureFlagNames =
     listOf(
         FAILOVER_TEST_ENDPOINTS,
@@ -56,4 +58,5 @@ val featureFlagNames =
         PASSPHRASE_SMS,
         PASSPHRASE_EMAIL,
         ACT_AS_LANDLORD,
+        EMAILS_INTERNAL_AUDIT,
     )
