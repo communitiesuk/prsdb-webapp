@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.NullAndEmptySource
 import org.junit.jupiter.params.provider.NullSource
 import org.junit.jupiter.params.provider.ValueSource
@@ -53,6 +55,56 @@ class ManualAddressFormModelTests {
         assertTrue(violations.isEmpty())
     }
 
+    @ParameterizedTest
+    @MethodSource("provideFieldMaxLengths")
+    fun `field longer than its maximum length returns the tooLong error`(
+        fieldName: String,
+        maxLength: Int,
+    ) {
+        // Arrange
+        val formModel = buildValidFormModel().also { setField(it, fieldName, "a".repeat(maxLength + 1)) }
+
+        // Act
+        val violations = validator.validate(formModel)
+
+        // Assert
+        assertEquals(listOf("addressForms.manualAddress.$fieldName.error.tooLong"), violations.map { it.message })
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideFieldMaxLengths")
+    fun `field exactly at its maximum length is valid`(
+        fieldName: String,
+        maxLength: Int,
+    ) {
+        // Arrange
+        val formModel = buildValidFormModel().also { setField(it, fieldName, "a".repeat(maxLength)) }
+
+        // Act
+        val violations = validator.validate(formModel)
+
+        // Assert
+        assertTrue(violations.isEmpty())
+    }
+
+    private fun buildValidFormModel() = buildFormModel(country = "England", isInternationalAddressesEnabled = true)
+
+    private fun setField(
+        formModel: ManualAddressFormModel,
+        fieldName: String,
+        value: String,
+    ) {
+        when (fieldName) {
+            "addressLineOne" -> formModel.addressLineOne = value
+            "addressLineTwo" -> formModel.addressLineTwo = value
+            "townOrCity" -> formModel.townOrCity = value
+            "county" -> formModel.county = value
+            "postcode" -> formModel.postcode = value
+            "country" -> formModel.country = value
+            else -> error("Unknown field $fieldName")
+        }
+    }
+
     private fun buildFormModel(
         country: String?,
         isInternationalAddressesEnabled: Boolean?,
@@ -62,5 +114,18 @@ class ManualAddressFormModelTests {
         postcode = "EG1 2AB"
         this.country = country
         this.isInternationalAddressesEnabled = isInternationalAddressesEnabled
+    }
+
+    companion object {
+        @JvmStatic
+        fun provideFieldMaxLengths() =
+            listOf(
+                Arguments.of("addressLineOne", 255),
+                Arguments.of("addressLineTwo", 255),
+                Arguments.of("townOrCity", 58),
+                Arguments.of("county", 42),
+                Arguments.of("postcode", 12),
+                Arguments.of("country", 48),
+            )
     }
 }
