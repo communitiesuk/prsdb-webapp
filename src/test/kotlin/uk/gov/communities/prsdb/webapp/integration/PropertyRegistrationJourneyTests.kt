@@ -34,7 +34,6 @@ import org.springframework.web.util.UriComponentsBuilder
 import uk.gov.communities.prsdb.webapp.clients.EncodedClient
 import uk.gov.communities.prsdb.webapp.clients.EpcRegisterClient
 import uk.gov.communities.prsdb.webapp.clients.GovUkPayClient
-import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.EIC_VALIDITY_YEARS
 import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
@@ -628,7 +627,6 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `submitting the cardholder's name as a system operator acting as a landlord creates a MOTO payment and redirects to Encoded`(
         page: Page,
     ) {
-        featureFlagManager.enableFeature(ACT_AS_LANDLORD)
         MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
         val actedAsLandlordId = 2L
         val actedAsLandlordUserId = "urn:fdc:gov.uk:2022:ABCDE"
@@ -678,7 +676,6 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
     @Test
     fun `a system operator returned from Encoded by a cross-site POST reaches the payment return page in their own session`(page: Page) {
-        featureFlagManager.enableFeature(ACT_AS_LANDLORD)
         // Stops the poller redirecting away from the payment return page
         stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
         MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
@@ -736,7 +733,6 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
     @Test
     fun `submitting the cardholder details without a last name shows an error and doesn't create a payment`(page: Page) {
-        featureFlagManager.enableFeature(ACT_AS_LANDLORD)
         MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
 
         navigator.startActingAsLandlord(2L)

@@ -30,9 +30,6 @@ const val ACTIVE_INACTIVE = "pdjb-844-active-inactive"
 
 const val INTERNATIONAL_ADDRESSES = "pdjb-1878-international-addresses"
 
-// TODO PDJB-2288: Remove this flag once acting as a landlord has been released
-const val ACT_AS_LANDLORD = "pdjb-1899-act-as-landlord"
-
 val featureFlagNames =
     listOf(
         FAILOVER_TEST_ENDPOINTS,
@@ -46,5 +43,4 @@ val featureFlagNames =
         ASYNCHRONOUS_EMAIL_SENDING,
         ACTIVE_INACTIVE,
         INTERNATIONAL_ADDRESSES,
-        ACT_AS_LANDLORD,
     )

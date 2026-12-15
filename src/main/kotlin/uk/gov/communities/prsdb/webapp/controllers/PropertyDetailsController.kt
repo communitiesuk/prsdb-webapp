@@ -10,12 +10,10 @@ import org.springframework.web.servlet.ModelAndView
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
 import org.springframework.web.util.UriTemplate
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfLandlord
-import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.config.interceptors.BackLinkInterceptor.Companion.overrideBackLinkForUrl
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
-import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.COMPLIANCE_INFO_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
@@ -262,8 +260,6 @@ class PropertyDetailsController(
 
     @PreAuthorize("hasRole('SYSTEM_OPERATOR')")
     @GetMapping(SYSTEM_OPERATOR_PROPERTY_DETAILS_ROUTE)
-    // TODO PDJB-2288: Remove this annotation when the ACT_AS_LANDLORD flag is removed
-    @AvailableWhenFeatureEnabled(ACT_AS_LANDLORD)
     fun getPropertyDetailsSystemOperatorView(
         @PathVariable propertyOwnershipId: Long,
         model: Model,

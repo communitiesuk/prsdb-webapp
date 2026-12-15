@@ -8,9 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.servlet.ModelAndView
 import org.springframework.web.util.UriTemplate
-import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
-import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController.Companion.SYSTEM_OPERATOR_PROPERTY_DETAILS_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.UpdateSystemOperatorPropertyNotesController.Companion.UPDATE_SYSTEM_OPERATOR_PROPERTY_NOTES_ROUTE
 import uk.gov.communities.prsdb.webapp.journeys.FormData
@@ -29,8 +27,6 @@ class UpdateSystemOperatorPropertyNotesController(
     private val propertyOwnershipService: PropertyOwnershipService,
 ) {
     @GetMapping("/{*stepPath}")
-    // TODO PDJB-2288: Remove this annotation when the ACT_AS_LANDLORD flag is removed
-    @AvailableWhenFeatureEnabled(ACT_AS_LANDLORD)
     fun getUpdateStep(
         principal: Principal,
         @PathVariable propertyOwnershipId: Long,
@@ -38,8 +34,6 @@ class UpdateSystemOperatorPropertyNotesController(
     ): ModelAndView = dispatchJourneyStep(stepPath, propertyOwnershipId, principal) { getStepModelAndView() }
 
     @PostMapping("/{*stepPath}")
-    // TODO PDJB-2288: Remove this annotation when the ACT_AS_LANDLORD flag is removed
-    @AvailableWhenFeatureEnabled(ACT_AS_LANDLORD)
     fun postUpdateStep(
         principal: Principal,
         @PathVariable propertyOwnershipId: Long,
