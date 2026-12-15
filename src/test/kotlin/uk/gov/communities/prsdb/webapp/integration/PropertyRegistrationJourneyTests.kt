@@ -413,7 +413,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
 
     @Test
     fun `completing the payment journey successfully reaches the confirmation page`(page: Page) {
-        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
         assertThat(checkAnswersPage.sectionHeader).containsText("Submit and pay")
 
         checkAnswersPage.confirm()
@@ -436,7 +436,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     @Test
     fun `with JavaScript enabled, a failed payment shows the payment failed page and the payment can then be retried`(page: Page) {
         stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.FAILED)
-        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
         checkAnswersPage.confirm()
 
         submitPaymentSummaryAndWaitForRedirectTo(page, PaymentFailedStep.ROUTE_SEGMENT)
@@ -462,7 +462,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         page: Page,
     ) {
         stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
-        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
         checkAnswersPage.confirm()
         page.waitForResponse({ it.request().resourceType() == "fetch" && it.url().contains(PaymentReturnStep.ROUTE_SEGMENT) }) {
             submitPaymentSummary(page)
@@ -483,7 +483,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     ) {
         page.route("**/assets/js/index.js") { route -> route.abort() }
         stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
-        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
         checkAnswersPage.confirm()
         val paymentReturnPage = submitPaymentSummary(page)
         assertThat(paymentReturnPage.notConfirmedParagraph).isVisible()
@@ -499,7 +499,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `with JavaScript disabled, checking an unfinished payment returns the user to the payment processing page`(browser: Browser) {
         withJavaScriptDisabled(browser) { page, navigator ->
             stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
-            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
             checkAnswersPage.confirm()
             val paymentReturnPage = submitPaymentSummary(page)
             assertThat(paymentReturnPage.notConfirmedParagraph).isVisible()
@@ -519,7 +519,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     ) {
         withJavaScriptDisabled(browser) { page, navigator ->
             stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
-            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
             checkAnswersPage.confirm()
             submitPaymentSummary(page)
             val requestCaptor = argumentCaptor<GovUkPayCreatePaymentRequest>()
@@ -538,7 +538,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     @Test
     fun `with JavaScript disabled, a completed payment goes straight to the confirmation page`(browser: Browser) {
         withJavaScriptDisabled(browser) { page, navigator ->
-            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
             checkAnswersPage.confirm()
 
             submitPaymentSummaryAndWaitForRedirectTo(page, CONFIRMATION_PATH_SEGMENT)
@@ -552,7 +552,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `with JavaScript disabled, a declined payment goes straight to the payment failed page`(browser: Browser) {
         withJavaScriptDisabled(browser) { page, navigator ->
             stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.FAILED)
-            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
             checkAnswersPage.confirm()
 
             submitPaymentSummaryAndWaitForRedirectTo(page, PaymentFailedStep.ROUTE_SEGMENT)
@@ -568,7 +568,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     ) {
         withJavaScriptDisabled(browser) { page, navigator ->
             stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
-            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
             checkAnswersPage.confirm()
             submitPaymentSummary(page)
             val replacedPayment = getCreatedPayment()
@@ -599,7 +599,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `submitting the payment summary creates a GOV UK Pay payment and returns to the payment return page`(page: Page) {
         // Stops the poller redirecting away from the payment return page
         stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
-        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
         checkAnswersPage.confirm()
         val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
         val journeyId = ensureIncompletePropertyExistsForCurrentJourney(page)
@@ -634,7 +634,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         val actedAsLandlordUserId = "urn:fdc:gov.uk:2022:ABCDE"
 
         navigator.startActingAsLandlord(actedAsLandlordId)
-        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
         checkAnswersPage.confirm()
         val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
         val journeyId = ensureIncompletePropertyExistsForCurrentJourney(page, actedAsLandlordUserId)
@@ -684,7 +684,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
 
         navigator.startActingAsLandlord(2L)
-        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
         checkAnswersPage.confirm()
         val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
         ensureIncompletePropertyExistsForCurrentJourney(page, "urn:fdc:gov.uk:2022:ABCDE")
@@ -740,7 +740,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
         MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
 
         navigator.startActingAsLandlord(2L)
-        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
         checkAnswersPage.confirm()
         val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
         ensureIncompletePropertyExistsForCurrentJourney(page, "urn:fdc:gov.uk:2022:ABCDE")
@@ -758,7 +758,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     @Test
     fun `a landlord can't reach the cardholder details page`(page: Page) {
         stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
-        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
         checkAnswersPage.confirm()
         val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
         val journeyId = ensureIncompletePropertyExistsForCurrentJourney(page)
@@ -781,7 +781,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     ) {
         withJavaScriptDisabled(browser) { page, navigator ->
             stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
-            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
             checkAnswersPage.confirm()
             val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
             val journeyId = ensureIncompletePropertyExistsForCurrentJourney(page)
@@ -808,7 +808,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     @Suppress("ktlint:standard:max-line-length")
     fun `answers changed in another tab before accepting the payment summary does not create the payment`(browser: Browser) {
         withJavaScriptDisabled(browser) { page, navigator ->
-            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
             checkAnswersPage.confirm()
             val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
             val journeyId = ensureIncompletePropertyExistsForCurrentJourney(page)
@@ -826,7 +826,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     @Test
     fun `answers changed in another tab after loading the CYA page stop the user confirming`(browser: Browser) {
         withJavaScriptDisabled(browser) { page, navigator ->
-            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
             changeBedroomsInSecondTab(page, getJourneyId(page))
 
             checkAnswersPage.confirm()
@@ -840,7 +840,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     @Test
     fun `visiting the task list in another tab after loading the CYA page does not stop the user confirming`(browser: Browser) {
         withJavaScriptDisabled(browser) { page, navigator ->
-            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
             val journeyId = getJourneyId(page)
             val otherPage = page.context().newPage()
             Navigator(otherPage, port).navigate(
@@ -857,7 +857,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `submitting the payment summary for an address registered since the journey started shows the already registered page`(
         page: Page,
     ) {
-        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
         checkAnswersPage.confirm()
         val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
         doReturn(true).whenever(addressAvailabilityService).isAddressOwned(uprnForSelectedAddress)
@@ -878,7 +878,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
                 renewalDate = today.plusYears(1),
             )
         doReturn(staleQuote).doCallRealMethod().whenever(paymentService).getPropertyRegistrationPaymentQuote(any())
-        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
         checkAnswersPage.confirm()
         val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
         val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)
@@ -895,7 +895,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `submitting a payment summary page with an older quote than the stored quote refreshes the summary without creating a payment`(
         page: Page,
     ) {
-        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
         checkAnswersPage.confirm()
         val paymentSummaryPage = createValidPage(page, PaymentSummaryFormPagePropertyRegistration::class)
         ensureIncompletePropertyExistsForCurrentJourney(page)
@@ -914,7 +914,7 @@ class PropertyRegistrationJourneyTests : IntegrationTestWithMutableData("data-lo
     fun `returning from GOV UK Pay on a later day than the quote cancels the payment and shows the payment summary`(browser: Browser) {
         withJavaScriptDisabled(browser) { page, navigator ->
             stubGovUkPayPaymentStatus(GovUkPayPaymentStatus.CREATED)
-            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+            val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
             checkAnswersPage.confirm()
             val paymentReturnPage = submitPaymentSummary(page)
             val payment = getCreatedPayment()

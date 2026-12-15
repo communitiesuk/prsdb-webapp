@@ -4,7 +4,6 @@ import org.springframework.context.MessageSource
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
-import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.constants.enums.WhoProvidesRentalDetails
 import uk.gov.communities.prsdb.webapp.exceptions.NotNullFormModelValueIsNullException.Companion.notNullValue
@@ -106,18 +105,11 @@ class PropertyRegistrationCyaStepConfig(
         state: PropertyRegistrationJourneyState,
         occupancyDetails: List<SummaryListRowViewModel>,
     ) = mapOf<String, Any?>(
-        "submitButtonText" to getSubmitButtonText(),
+        "submitButtonText" to "forms.buttons.submitAndPay",
         "warningTextKey" to "forms.checkPropertyAnswers.warning",
         "propertyDetails" to getPropertyDetailsSummaryList(state),
         "occupancyDetails" to occupancyDetails,
     )
-
-    private fun getSubmitButtonText(): String =
-        if (featureFlagManager.checkFeature(PAYMENTS)) {
-            "forms.buttons.submitAndPay"
-        } else {
-            "forms.buttons.completeRegistration"
-        }
 
     private fun getContentSections(
         state: PropertyRegistrationJourneyState,

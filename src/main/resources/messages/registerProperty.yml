@@ -53,8 +53,7 @@ taskList:
     heading: Submit your registration
     headingWithPayment: Submit and pay
   checkAndSubmit:
-    checkAnswers: Check and submit your answers
-    checkAnswersWithPayment: Submit and pay
+    checkAnswers: Submit and pay
     addAnotherProperty: Add another property
     payForYourProperties: Pay for your properties
 deleteIncompleteProperties:
