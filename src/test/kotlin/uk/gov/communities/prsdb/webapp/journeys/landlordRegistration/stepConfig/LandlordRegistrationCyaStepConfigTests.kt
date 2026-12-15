@@ -73,6 +73,20 @@ class LandlordRegistrationCyaStepConfigTests {
     @Test
     fun `getStepSpecificContent shows an individual landlord's home address on multiple lines`() {
         // Arrange
+        stubIndividualLandlordCyaState(AddressDataModel("1 Test Street, Test Town, TT1 1TT"))
+
+        // Act
+        val content = setupStepConfig().getStepSpecificContent(mockState)
+
+        // Assert
+        val homeAddressRow =
+            (content["summaryListData"] as List<SummaryListRowViewModel>).single {
+                it.fieldHeading == "registerAsALandlord.checkAnswers.rowHeading.homeAddress"
+            }
+        assertEquals(listOf("1 Test Street", "Test Town", "TT1 1TT", "England"), homeAddressRow.fieldValue)
+    }
+
+    private fun stubIndividualLandlordCyaState(homeAddress: AddressDataModel) {
         val landlordTypeStep: LandlordTypeStep = mock()
         whenever(landlordTypeStep.outcome).thenReturn(LandlordTypeMode.INDIVIDUAL)
         whenever(mockState.landlordTypeStep).thenReturn(landlordTypeStep)
@@ -92,21 +106,11 @@ class LandlordRegistrationCyaStepConfigTests {
         whenever(mockState.phoneNumberStep).thenReturn(phoneNumberStep)
 
         val addressTask: LandlordAddressTask = mock()
-        whenever(addressTask.getAddress()).thenReturn(AddressDataModel("1 Test Street, Test Town, TT1 1TT"))
+        whenever(addressTask.getAddress()).thenReturn(homeAddress)
         whenever(addressTask.addressInUkStep).thenReturn(mock<AddressInUkStep>())
         whenever(mockState.individualLandlordAddressTask).thenReturn(addressTask)
 
         whenever(mockState.getCyaJourneyId(any())).thenReturn("cya-journey-id")
-
-        // Act
-        val content = setupStepConfig().getStepSpecificContent(mockState)
-
-        // Assert
-        val homeAddressRow =
-            (content["summaryListData"] as List<SummaryListRowViewModel>).single {
-                it.fieldHeading == "registerAsALandlord.checkAnswers.rowHeading.homeAddress"
-            }
-        assertEquals(listOf("1 Test Street", "Test Town", "TT1 1TT", "England"), homeAddressRow.fieldValue)
     }
 
     private fun setAuthenticatedUser() {
