@@ -14,7 +14,7 @@ class RegistrationSimulation : Simulation() {
         require(config.target == PerformanceTarget.LOCAL) { "Full registration currently requires controlled loopback dependencies" }
         val selected =
             properties["gatling.registration.variants"]?.split(',')?.map { RegistrationVariant.valueOf(it.trim()) }
-                ?: RegistrationVariant.entries.filter { it.gas != "boundary" }
+                ?: RegistrationVariant.entries
         require(selected.isNotEmpty() && selected.distinct().size == selected.size) { "Registration variants must be unique" }
         val fixturePath =
             requireNotNull(properties["gatling.registration.fixturePath"]?.takeIf { it.isNotBlank() }) {
