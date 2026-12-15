@@ -2,9 +2,11 @@ package uk.gov.communities.prsdb.webapp.services
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -18,7 +20,12 @@ import software.amazon.awssdk.transfer.s3.model.CompletedUpload
 import software.amazon.awssdk.transfer.s3.model.Upload
 import software.amazon.awssdk.transfer.s3.model.UploadRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.UploadedFileLocator
+import java.io.IOException
+import java.io.InputStream
+import java.io.UncheckedIOException
 import java.nio.ByteBuffer
+import java.time.Duration
+import java.util.concurrent.CancellationException
 import java.util.concurrent.CompletableFuture
 import java.util.function.Consumer
 
@@ -52,6 +59,42 @@ class AwsS3FileUploaderTests {
         assertEquals(UploadedFileLocator("object-key", "etag", "version"), locator)
         assertTrue(crtSubscriber.completed.isDone)
         assertFalse(completionFuture.isCancelled)
+    }
+
+    @Test
+    fun `uploadFile cancels the request body and upload when the S3 client does not start reading in time`() {
+        // Arrange
+        stubUpload(subscribeImmediately = false)
+        val uploader = AwsS3FileUploader(transferManager, "quarantine-bucket", subscribeTimeout = Duration.ofMillis(100))
+
+        // Act
+        assertThrows<IllegalStateException> {
+            uploader.uploadFile("object-key", "file contents".byteInputStream(), "file.pdf")
+        }
+        requestBody.subscribe(crtSubscriber)
+
+        // Assert
+        assertTrue(completionFuture.isCancelled)
+        assertInstanceOf(CancellationException::class.java, crtSubscriber.error.getNow(null))
+    }
+
+    @Test
+    fun `uploadFile cancels the upload when reading the uploaded file fails`() {
+        // Arrange
+        stubUpload(subscribeImmediately = true)
+        val failingStream =
+            object : InputStream() {
+                override fun read(): Int = throw IOException("Client aborted")
+            }
+        val uploader = AwsS3FileUploader(transferManager, "quarantine-bucket")
+
+        // Act
+        val thrown = assertThrows<UncheckedIOException> { uploader.uploadFile("object-key", failingStream, "file.pdf") }
+
+        // Assert
+        assertInstanceOf(IOException::class.java, thrown.cause)
+        assertTrue(completionFuture.isCancelled)
+        assertInstanceOf(IOException::class.java, crtSubscriber.error.getNow(null))
     }
 
     private fun stubUpload(subscribeImmediately: Boolean) {
