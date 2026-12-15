@@ -32,7 +32,6 @@ import org.mockito.kotlin.whenever
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.util.ReflectionTestUtils
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.EIC_ISSUE_DATE
 import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
@@ -139,7 +138,7 @@ class PropertyComplianceServiceTests {
                 mockUserToLandlordService,
                 mockPropertyOwnershipService,
                 mockCurrentUserService,
-                AfterPdjb1666EicDateService(),
+                EicDateService(),
                 mockFeatureFlagManager,
             )
         // TODO: PDJB-1926: Remove this stub
@@ -1617,51 +1616,8 @@ class PropertyComplianceServiceTests {
             assertNull(captor.value.eicIssueDate)
         }
 
-        // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
         @Test
-        fun `sends EIC confirmation email with the expiry date when the EIC issue date flag is disabled`() {
-            setMockPrincipal()
-            val compliance = createComplianceWithLastModifiedDate()
-            val issueDate = LocalDate.now().minusYears(1)
-
-            whenever(mockFeatureFlagManager.checkFeature(EIC_ISSUE_DATE)).thenReturn(false)
-            whenever(mockPropertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId))
-                .thenReturn(compliance)
-            whenever(mockPropertyComplianceRepository.save(any<PropertyCompliance>()))
-                .thenAnswer { it.arguments[0] }
-
-            propertyComplianceService.updateElectricalSafety(
-                propertyOwnershipId = propertyOwnershipId,
-                initialLastModifiedDate = initialLastModifiedDate,
-                electricalSafety =
-                    MockPropertyComplianceData.createElectricalSafetyDetailsDataModel(
-                        certType = CertificateType.Eic,
-                        eicIssueDate = issueDate,
-                    ),
-            )
-
-            verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(requireNotNull(mockLoggedInLandlord.email)),
-                eq(
-                    ComplianceUpdateConfirmationEmail(
-                        landlordName = mockLoggedInLandlord.name,
-                        multiLineAddress = mockPropertyOwnership.address.toMultiLineAddress(),
-                        registrationNumber = RegistrationNumberDataModel.fromRegistrationNumber(mockPropertyOwnership.registrationNumber),
-                        dashboardUrl = URI("https://test.example.com"),
-                        newCertificateUrl = URI("https://test.example.com/compliance"),
-                        complianceUpdateType = ComplianceUpdateConfirmationEmail.UpdateType.CERTIFICATE_ADDED,
-                        certificateType = "electrical safety certificate",
-                        certificateTypeLabel = "Electrical safety certificate (EIC)",
-                        certificateDate = issueDate.plusYears(5).format(dateFormatter),
-                        certificateDateHeading = "Expiry date",
-                    ),
-                ),
-            )
-        }
-
-        // TODO PDJB-1679: Remove the flag stub when the EIC_ISSUE_DATE flag is removed
-        @Test
-        fun `sends EIC confirmation and joint landlord emails with the issue date when the EIC issue date flag is enabled`() {
+        fun `sends EIC confirmation and joint landlord emails with the issue date`() {
             val otherLandlord =
                 MockLandlordData.createIndividualLandlord(
                     baseUser = MockLandlordData.createPrsdbUser("other-base-user-id"),
@@ -1676,7 +1632,6 @@ class PropertyComplianceServiceTests {
             ReflectionTestUtils.setField(compliance, "lastModifiedDate", initialLastModifiedDate)
             val issueDate = LocalDate.now().minusYears(1)
 
-            whenever(mockFeatureFlagManager.checkFeature(EIC_ISSUE_DATE)).thenReturn(true)
             whenever(mockPropertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId))
                 .thenReturn(compliance)
             whenever(mockPropertyComplianceRepository.save(any<PropertyCompliance>()))
@@ -1718,9 +1673,8 @@ class PropertyComplianceServiceTests {
             )
         }
 
-        // TODO PDJB-1679: Remove the flag stub when the EIC_ISSUE_DATE flag is removed
         @Test
-        fun `sends letting agent EIC notification with the issue date when the EIC issue date flag is enabled`() {
+        fun `sends letting agent EIC notification with the issue date`() {
             val propertyOwnership =
                 MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(mockLoggedInLandlord))
             val compliance = MockPropertyComplianceData.createPropertyCompliance(propertyOwnership = propertyOwnership)
@@ -1728,7 +1682,6 @@ class PropertyComplianceServiceTests {
             ReflectionTestUtils.setField(compliance, "lastModifiedDate", initialLastModifiedDate)
             val issueDate = LocalDate.now().minusYears(1)
 
-            whenever(mockFeatureFlagManager.checkFeature(EIC_ISSUE_DATE)).thenReturn(true)
             whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
             whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnership.id)).thenReturn(true)
             whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id)).thenReturn(URI("http://property"))
@@ -1795,6 +1748,7 @@ class PropertyComplianceServiceTests {
                         complianceUpdateType = ComplianceUpdateConfirmationEmail.UpdateType.EXPIRED_CERTIFICATE_UNOCCUPIED,
                         certificateType = "electrical safety certificate",
                         certificateTypeLabel = "Electrical safety certificate (EIC)",
+                        certificateDateHeading = "Issue date",
                     ),
                 ),
             )
@@ -2843,8 +2797,7 @@ class PropertyComplianceServiceTests {
         }
 
         @Test
-        fun `getComplianceStatus sets the EIC issue date when EIC_ISSUE_DATE is enabled`() {
-            whenever(mockFeatureFlagManager.checkFeature(EIC_ISSUE_DATE)).thenReturn(true)
+        fun `getComplianceStatus includes the stored EIC issue date`() {
             val issueDate = LocalDate.of(2025, 6, 1)
             val propertyCompliance =
                 PropertyComplianceBuilder()
@@ -2855,21 +2808,6 @@ class PropertyComplianceServiceTests {
             val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
 
             assertEquals(issueDate, complianceStatus.eicIssueDate)
-        }
-
-        // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-        @Test
-        fun `getComplianceStatus does not set the EIC issue date when EIC_ISSUE_DATE is disabled`() {
-            whenever(mockFeatureFlagManager.checkFeature(EIC_ISSUE_DATE)).thenReturn(false)
-            val propertyCompliance =
-                PropertyComplianceBuilder()
-                    .withOccupiedPropertyOwnership()
-                    .withEicIssueDate(LocalDate.of(2025, 6, 1))
-                    .build()
-
-            val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
-
-            assertNull(complianceStatus.eicIssueDate)
         }
     }
 

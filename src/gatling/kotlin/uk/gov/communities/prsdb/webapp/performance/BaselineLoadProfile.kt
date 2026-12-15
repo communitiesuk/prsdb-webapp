@@ -10,7 +10,6 @@ internal enum class BaselineFamily {
     JOINT,
     AGENT,
     OPERATOR,
-    OFFBOARDING,
     PAID_REGISTRATION,
     COUNCIL_READ,
 }

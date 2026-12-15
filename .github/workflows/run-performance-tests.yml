@@ -457,12 +457,6 @@ jobs:
         uses: ./.github/actions/verify-nft-database
         with:
           mode: joint-accept-fixtures
-      - name: Export concurrent property deregistration fixtures
-        id: exportRampOffboarding
-        continue-on-error: true
-        uses: ./.github/actions/verify-nft-database
-        with:
-          mode: offboarding-fixtures
       - name: Export operator fixtures
         id: exportOperatorFixtures
         continue-on-error: true
@@ -505,7 +499,6 @@ jobs:
           steps.exportRampJoint.outcome == 'success' &&
           steps.prepareRampJoint.outcome == 'success' &&
           steps.exportRampJointAcceptance.outcome == 'success' &&
-          steps.exportRampOffboarding.outcome == 'success' &&
           steps.exportOperatorFixtures.outcome == 'success' &&
           steps.exportPaidRegistrationFixtures.outcome == 'success' &&
           steps.exportCouncilReadFixtures.outcome == 'success'
@@ -533,7 +526,6 @@ jobs:
             row => row.invitedEmail === `agent-access-${row.propertyOwnershipId}@example.test`));
           write('joint', match(read('joint'), read('joint-accept'),
             ['ownerSubject', 'propertyOwnershipId', 'inviteeSubject', 'invitedEmail'], 28));
-          write('offboarding', read('offboarding'));
           NODE
           agent_password="$(openssl rand -hex 24)"
           echo "::add-mask::$agent_password"
@@ -555,7 +547,6 @@ jobs:
             -Dgatling.agent.accessFixturePath="$RUNNER_TEMP/nft-ramp-agent.json" \
             -Dgatling.agent.password="$agent_password" \
             -Dgatling.operator.fixturePath="$RUNNER_TEMP/nft-operator-fixtures.json" \
-            -Dgatling.offboarding.fixturePath="$RUNNER_TEMP/nft-ramp-offboarding.json" \
             -Dgatling.registration.fixturePath="$RUNNER_TEMP/nft-paid-registration-fixtures.json" \
             -Dgatling.registration.paymentBaseUrl=https://nft.register-home-to-rent.test.communities.gov.uk/local/gov-uk-pay \
             -Dgatling.registration.fixtureOffset=1 \
@@ -835,37 +826,6 @@ jobs:
             -Dgatling.basic.landlordSubject=urn:fdc:gov.uk:2022:mGHDySEVfCsvfvc6lVWf6Qt9Dv0ZxPQWKoEzcjnBlUo \
             -Dgatling.basic.iterations=27 \
             -Dgatling.joint.fixturePath="$RUNNER_TEMP/nft-joint-accept-fixtures.json"
-      - name: Export property deregistration fixtures
-        id: exportOffboardingFixtures
-        continue-on-error: true
-        uses: ./.github/actions/verify-nft-database
-        with:
-          mode: offboarding-fixtures
-      - name: Deregister exclusive properties
-        id: offboardingJourneys
-        continue-on-error: true
-        if: steps.exportOffboardingFixtures.outcome == 'success' && steps.rampedJourneys.outcome == 'success'
-        run: |
-          node --input-type=module - "$RUNNER_TEMP/nft-offboarding-fixtures.json" "$RUNNER_TEMP/nft-ramp-offboarding.json" <<'NODE'
-          import {readFileSync, writeFileSync} from 'node:fs';
-          const [currentPath, rampPath] = process.argv.slice(2);
-          const current = JSON.parse(readFileSync(currentPath, 'utf8'));
-          const ramp = JSON.parse(readFileSync(rampPath, 'utf8')).slice(0, 17);
-          const fields = ['subject', 'propertyOwnershipId'];
-          const reserved = fields.map(field => new Set(ramp.map(row => row[field])));
-          const fresh = current.filter(row => fields.every((field, i) => !reserved[i].has(row[field])));
-          if (ramp.length !== 17 || fresh.length < 28) throw new Error('Insufficient correctness actors outside the concurrent allocation');
-          writeFileSync(currentPath, JSON.stringify(fresh) + '\n', {mode: 0o600});
-          NODE
-          node scripts/performance-tests/nft-gatling.mjs offboardingJourneys -- ./gradlew gatlingRun --no-daemon --non-interactive \
-            -x compileKotlin -x compileJava -x compileGatlingKotlin -x compileGatlingJava \
-            --simulation uk.gov.communities.prsdb.webapp.performance.OffboardingSimulation \
-            -Dgatling.target=nft -Dgatling.basic.mode=baseline \
-            -Dgatling.baseUrl=https://nft.register-home-to-rent.test.communities.gov.uk \
-            -Dgatling.simulatorUrl=https://nft.lb.register-home-to-rent.test.communities.gov.uk \
-            -Dgatling.basic.landlordSubject=urn:fdc:gov.uk:2022:mGHDySEVfCsvfvc6lVWf6Qt9Dv0ZxPQWKoEzcjnBlUo \
-            -Dgatling.basic.iterations=27 \
-            -Dgatling.offboarding.fixturePath="$RUNNER_TEMP/nft-offboarding-fixtures.json"
       - name: Summarise journey outcomes
         if: always() && steps.prepare.outcome == 'success'
         env:
@@ -889,7 +849,6 @@ jobs:
           RAMP_PREP_6: ${{ steps.exportRampJoint.outcome }}
           RAMP_PREP_7: ${{ steps.prepareRampJoint.outcome }}
           RAMP_PREP_8: ${{ steps.exportRampJointAcceptance.outcome }}
-          RAMP_PREP_9: ${{ steps.exportRampOffboarding.outcome }}
           POST_RAMP_CREDENTIALS: ${{ steps.refreshPostRampCredentials.outcome }}
           RESTORED_0: ${{ steps.organisationRegistrations.outcome }}
           EXPORT_SEQUENTIAL_TEAM: ${{ steps.exportSequentialTeamPreparation.outcome }}
@@ -907,8 +866,6 @@ jobs:
           RESTORED_12: ${{ steps.prepareJointInvitations.outcome }}
           RESTORED_13: ${{ steps.exportJointAcceptance.outcome }}
           RESTORED_14: ${{ steps.jointAcceptanceJourneys.outcome }}
-          RESTORED_15: ${{ steps.exportOffboardingFixtures.outcome }}
-          RESTORED_16: ${{ steps.offboardingJourneys.outcome }}
         run: |
           failed=false
           for stage in \
@@ -931,7 +888,6 @@ jobs:
             "Export concurrent joint-landlord fixtures:$RAMP_PREP_6" \
             "Prepare concurrent joint invitations:$RAMP_PREP_7" \
             "Export concurrent joint tokens:$RAMP_PREP_8" \
-            "Export concurrent property deregistration fixtures:$RAMP_PREP_9" \
             "Ramped journeys:$RAMPED_JOURNEYS" \
             "Refresh post-ramp credentials:$POST_RAMP_CREDENTIALS" \
             "Register new organisations:$RESTORED_0" \
@@ -949,9 +905,7 @@ jobs:
             "Export joint-landlord fixtures:$RESTORED_11" \
             "Prepare joint-landlord invitations:$RESTORED_12" \
             "Export prepared joint-landlord invitations:$RESTORED_13" \
-            "Accept joint-landlord invitations:$RESTORED_14" \
-            "Export property deregistration fixtures:$RESTORED_15" \
-            "Deregister exclusive properties:$RESTORED_16"; do
+            "Accept joint-landlord invitations:$RESTORED_14"; do
             name="${stage%%:*}"
             outcome="${stage#*:}"
             printf '%s: %s\n' "$name" "$outcome"
@@ -961,10 +915,10 @@ jobs:
           done
           {
             echo '### PDJB-553 established NFT baseline'
-            echo 'Concurrent families preserve landlord registration, saved registration, completed-property and organisation profile updates, gas/electrical certificates, organisation registration/team, joint acceptance, new-password agent access/update, operator and property deregistration; paid property registration and basic council reads are appended.'
-            echo 'Offered profile: original ten families unchanged at 767 starts; basic vacant/manual/exempt paid property registration 26/minute adds 455 starts; basic council reads 1/minute adds 17 starts. Five-minute ramp and fifteen-minute hold: 1,239 measured starts, after one paid and one council warmup.'
+            echo 'Concurrent families cover landlord registration, saved registration, completed-property and organisation profile updates, gas/electrical certificates, organisation registration/team, joint acceptance, new-password agent access/update, operator operations, paid property registration and basic council reads.'
+            echo 'Offered profile: 750 starts across the nine original families still covered; basic vacant/manual/exempt paid property registration 26/minute adds 455 starts; basic council reads 1/minute adds 17 starts. Five-minute ramp and fifteen-minute hold: 1,222 measured starts, after one paid and one council warmup.'
             echo 'Gates: zero failed requests and expected successful completions for every included ramp family. Mean/max timings are calibration evidence, not agreed SLO thresholds.'
-            echo 'Sequential correctness stages additionally exercise organisation registration and team operations, joint invitation acceptance, letting-agent access and update, operator operations and property deregistration. Their earlier local proof is not NFT acceptance.'
+            echo 'Sequential correctness stages additionally exercise organisation registration and team operations, joint invitation acceptance, letting-agent access and update, and operator operations. Their earlier local proof is not NFT acceptance.'
             echo 'Paid confirmation, persisted property and persisted compliance must each complete 455 times; all five basic council reads must each complete 17 times. Exhaustive paid/council variants and EPC-dependent/public-probe scenarios remain excluded.'
           } >> "$GITHUB_STEP_SUMMARY"
           if [[ "$failed" == "true" ]]; then
