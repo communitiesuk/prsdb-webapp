@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html th:replace="~{fragments/layout :: layout(#{systemOperator.systemHealth.heading}, ~{::main/content()}, false, ${backUrl}, null)}">
+<main>
+    <link rel="stylesheet" th:href="@{/assets/css/systemHealth.css}">
+    <script type="module" th:src="@{/assets/js/systemHealth.js}"></script>
+    <section id="system-health" class="prsd-health" th:data-grid-url="${healthUrl + '/grid'}">
+        <h1 class="govuk-heading-l" th:text="#{systemOperator.systemHealth.heading}">systemOperator.systemHealth.heading</h1>
+        <div class="prsd-health__controls" hidden>
+            <label class="govuk-label" for="hours" th:text="#{systemOperator.systemHealth.range}">systemOperator.systemHealth.range</label>
+            <select id="hours" class="prsd-health__select">
+                <option th:each="hour : ${hoursOptions}" th:value="${hour}" th:selected="${hour == 3}"
+                        th:text="${hour == 1} ? #{systemOperator.systemHealth.hour} : #{systemOperator.systemHealth.hours(${hour})}"></option>
+            </select>
+            <label class="govuk-label" for="refresh" th:text="#{systemOperator.systemHealth.refresh}">systemOperator.systemHealth.refresh</label>
+            <select id="refresh" class="prsd-health__select">
+                <option value="0" th:text="#{systemOperator.systemHealth.disabled}">systemOperator.systemHealth.disabled</option>
+                <option value="1" selected th:text="#{systemOperator.systemHealth.minute}">systemOperator.systemHealth.minute</option>
+                <option value="5" th:text="#{systemOperator.systemHealth.minutes(5)}">systemOperator.systemHealth.minutes</option>
+                <option value="10" th:text="#{systemOperator.systemHealth.minutes(10)}">systemOperator.systemHealth.minutes</option>
+            </select>
+            <button id="fullscreen" type="button" class="govuk-button govuk-!-margin-bottom-0"
+                    th:data-exit-label="#{systemOperator.systemHealth.exitFullscreen}"
+                    th:text="#{systemOperator.systemHealth.fullscreen}">systemOperator.systemHealth.fullscreen</button>
+        </div>
+        <p id="health-error" role="alert" class="govuk-error-message" hidden
+           th:data-access-error="#{systemOperator.systemHealth.accessError}"
+           th:text="#{systemOperator.systemHealth.error}">systemOperator.systemHealth.error</p>
+        <p id="health-stale" role="alert" class="govuk-error-message" hidden
+           th:text="#{systemOperator.systemHealth.pausedWarning}">systemOperator.systemHealth.pausedWarning</p>
+        <div th:fragment="grid" id="health-grid">
+            <p th:if="${widgets.isEmpty()}" class="govuk-error-message"
+               th:text="#{systemOperator.systemHealth.error}">systemOperator.systemHealth.error</p>
+            <p th:if="${lastUpdated != null}" class="govuk-body-s">
+                <span th:text="#{systemOperator.systemHealth.updated}">systemOperator.systemHealth.updated</span>
+                <time th:text="${#temporals.format(lastUpdated, 'dd MMM yyyy HH:mm:ss', 'UTC')}"></time>
+            </p>
+            <div class="prsd-health__charts">
+                <div th:each="widget : ${widgets}">
+                    <p class="govuk-body-s" th:if="${widget.stale}">
+                        <strong th:text="#{systemOperator.systemHealth.stale}">systemOperator.systemHealth.stale</strong>
+                        <time th:text="${#temporals.format(widget.fetchedAt, 'HH:mm:ss', 'UTC')}"></time>
+                    </p>
+                    <img th:if="${widget.fetchedAt != null}" th:alt="${widget.title}"
+                         th:data-fetched="${widget.fetchedAt.toEpochMilli()}"
+                         th:src="@{${healthUrl + '/images/' + widget.id}(v=${widget.fetchedAt.toEpochMilli()})}">
+                    <p class="govuk-body-s" th:hidden="${widget.fetchedAt != null}">
+                        <span th:text="${widget.title}"></span>:
+                        <span th:text="#{systemOperator.systemHealth.unavailable}">systemOperator.systemHealth.unavailable</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+</html>
