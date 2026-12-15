@@ -8,7 +8,15 @@ class EmailConstraintValidator : PropertyConstraintValidator {
         private val EMAIL_REGEX = Regex("^[$VALID_LOCAL_CHARS]+@([^.@][^@\\s]+)$")
         private val HOSTNAME_PART_REGEX = Regex("^(xn|[a-z0-9]+)(-?-[a-z0-9]+)*$", RegexOption.IGNORE_CASE)
         private val TLD_PART_REGEX = Regex("^([a-z]{2,63}|xn--([a-z0-9]+-)*[a-z0-9]+)$", RegexOption.IGNORE_CASE)
-        private const val MAX_EMAIL_LENGTH = 320
+
+        /**
+         * The maximum length of an email is confined by its role as the Path (see 4.1.2 below) and the maximum
+         * size of the path (4.5.3.1.3) below. This is clarified in RFC3696 Errata ID 1690.
+         *
+         * https://www.rfc-editor.org/info/rfc5321/#section-4.1.2
+         * https://www.rfc-editor.org/info/rfc5321/#section-4.5.3.1.3
+         */
+        private const val MAX_EMAIL_LENGTH = 254
         private const val MAX_HOSTNAME_LENGTH = 253
         private const val MAX_HOSTNAME_PART_LENGTH = 63
     }
