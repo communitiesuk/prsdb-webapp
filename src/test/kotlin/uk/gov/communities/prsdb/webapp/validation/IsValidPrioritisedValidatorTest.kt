@@ -497,5 +497,41 @@ class IsValidPrioritisedValidatorTest {
             assertEquals("forms.error.stringTooLong", violation.messageTemplate)
             assertEquals("value", violation.propertyPath.toString())
         }
+
+        @IsValidPrioritised
+        inner class StringPropertyWithConstraintSupersedingDefault(
+            @ValidatedBy(
+                constraints = [
+                    ConstraintDescriptor(
+                        validatorType = NotBlankConstraintValidator::class,
+                        messageKey = "notblank",
+                        supersedes = [DefaultConstraintRule.MaxTextLengthDefaultRule::class],
+                    ),
+                ],
+            )
+            val value: String,
+        )
+
+        @Test
+        fun `default constraint is not applied when an explicit non-length constraint declares it supersedes the default`() {
+            // Longer than the default maximum length, but the only applicable explicit constraint supersedes the default
+            val instance = StringPropertyWithConstraintSupersedingDefault("a".repeat(256))
+
+            val violations = validator.validate(instance)
+
+            assertTrue(violations.isEmpty())
+        }
+
+        @Test
+        fun `explicit constraint still applies when it supersedes the default and is itself violated`() {
+            val instance = StringPropertyWithConstraintSupersedingDefault("")
+
+            val violations = validator.validate(instance)
+
+            assertEquals(1, violations.size)
+            val violation = violations.first()
+            assertEquals("notblank", violation.messageTemplate)
+            assertEquals("value", violation.propertyPath.toString())
+        }
     }
 }

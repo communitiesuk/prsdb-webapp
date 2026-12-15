@@ -9,7 +9,10 @@ sealed interface DefaultConstraintRule {
     fun appliesTo(property: KProperty1<out Any, *>): Boolean
 
     // Default: any explicit constraint using the same validator replaces the default - override for a custom override rule
-    fun isOverriddenBy(explicit: List<ConstraintDescriptor>): Boolean = explicit.any { it.validatorType == constraint.validatorType }
+    fun isOverriddenBy(explicit: List<ConstraintDescriptor>): Boolean =
+        explicit.any {
+            it.validatorType == constraint.validatorType || this::class in it.supersedes
+        }
 
     companion object {
         val DEFAULT_RULES = listOf(MaxTextLengthDefaultRule)
