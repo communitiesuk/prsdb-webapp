@@ -30,7 +30,6 @@ object RegistrationJourney {
         paymentBaseUrl: String,
         certificatePath: String?,
         prefix: String = "",
-        gas14MonthExpiry: Boolean = true,
         eicIssueDate: Boolean = true,
     ): ChainBuilder {
         val paymentBase = PaymentJourney.baseUrl(paymentBaseUrl, config.target, config.baseUrl)
@@ -180,7 +179,7 @@ object RegistrationJourney {
             require(session.getBoolean("regDone")) { "Registration exceeded bounded navigation budget" }
             val visited = session.get<Set<String>>("regVisited")!!
             val expectedDownloads =
-                (if (variant.gas == "upload" || (variant.gas == "boundary" && gas14MonthExpiry)) 1 else 0) +
+                (if (variant.gas == "upload" || variant.gas == "boundary") 1 else 0) +
                     (if (variant.electrical.endsWith("upload")) 1 else 0)
             require(session.getInt("regScannedDownloads") == expectedDownloads) { "Real scanner and safe-file downloads were not verified" }
             require(
@@ -272,7 +271,7 @@ object RegistrationJourney {
                     .check(css("h1").exists()).check(css(".govuk-error-summary").notExists())
                     .check(
                         css(".govuk-summary-card").findAll().transform { cards ->
-                            persistedCompliance(cards, variant, fixture, gas14MonthExpiry)
+                            persistedCompliance(cards, variant, fixture)
                         }.`is`(true),
                     ),
             ).exitHereIfFailed()
@@ -503,7 +502,6 @@ object RegistrationJourney {
         cards: List<String>,
         variant: RegistrationVariant,
         fixture: RegistrationFixture?,
-        gas14MonthExpiry: Boolean,
         only: String? = null,
     ): Boolean {
         fun card(title: String) =
@@ -512,7 +510,7 @@ object RegistrationJourney {
         val titles = only?.let { listOf(it) } ?: listOf(GAS_CARD, ELECTRICAL_CARD, EPC_CARD)
         return titles.all { title ->
             val text = card(title)
-            text.isNotBlank() && expectedCard(title, variant, fixture, gas14MonthExpiry).all { text.contains(it, ignoreCase = true) }
+            text.isNotBlank() && expectedCard(title, variant, fixture).all { text.contains(it, ignoreCase = true) }
         }
     }
 
@@ -520,13 +518,11 @@ object RegistrationJourney {
         title: String,
         variant: RegistrationVariant,
         fixture: RegistrationFixture?,
-        gas14MonthExpiry: Boolean,
     ): List<String> {
         if (title == GAS_CARD) {
             return when (variant.gas) {
                 "none" -> listOf("Does the property have a gas supply or any gas appliances?", "No")
-                "upload" -> listOf("Valid", "performance-certificate.pdf")
-                "boundary" -> if (gas14MonthExpiry) listOf("Valid", "performance-certificate.pdf") else listOf("Expired")
+                "upload", "boundary" -> listOf("Valid", "performance-certificate.pdf")
                 "expired" -> listOf("Expired")
                 "later" -> listOf("Provide this later")
                 else -> listOf("Do you have a gas safety certificate for this property?", "No")
