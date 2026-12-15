@@ -1317,7 +1317,6 @@ class NftDataSeederTests(
                 "data-nft-joint-accept-fixtures.sql",
                 "data-nft-organisation-team-fixtures.sql",
                 "data-nft-organisation-team-ramp-fixtures.sql",
-                "data-nft-joint-offboarding-deregister-property-fixtures.sql",
             )
         jdbcTemplate.execute(
             ConnectionCallback { connection ->
