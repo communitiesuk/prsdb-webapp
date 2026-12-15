@@ -1,8 +1,6 @@
 package uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.INTERNATIONAL_ADDRESSES
 import uk.gov.communities.prsdb.webapp.constants.MANUAL_ADDRESS_CHOSEN
 import uk.gov.communities.prsdb.webapp.constants.enums.AddressSearchRegion
 import uk.gov.communities.prsdb.webapp.exceptions.NotNullFormModelValueIsNullException.Companion.notNullValue
@@ -15,9 +13,7 @@ import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.LookupAdd
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.NoInputFormModel
 
 @JourneyFrameworkComponent
-class NoAddressFoundStepConfig(
-    private val featureFlagManager: FeatureFlagManager,
-) : AbstractRequestableStepConfig<Complete, NoInputFormModel, AddressState>() {
+class NoAddressFoundStepConfig : AbstractRequestableStepConfig<Complete, NoInputFormModel, AddressState>() {
     override val formModelClass = NoInputFormModel::class
 
     override fun getStepSpecificContent(state: AddressState) =
@@ -51,14 +47,6 @@ class NoAddressFoundStepConfig(
                 AddressSearchRegion.ENGLAND_AND_WALES -> "englandOrWales"
                 AddressSearchRegion.UK -> "uk"
             }
-        // TODO: PDJB-2259: Remove this legacy copy when INTERNATIONAL_ADDRESSES is removed
-        if (!featureFlagManager.checkFeature(INTERNATIONAL_ADDRESSES) && region != AddressSearchRegion.WITH_ENGLISH_LOCAL_COUNCIL) {
-            return mapOf(
-                "headingKey" to "$MESSAGE_KEY_PREFIX.heading.englandOrWales",
-                "paragraphOneBeforeLinkKey" to "$MESSAGE_KEY_PREFIX.paragraph.one.beforeLink.legacy",
-                "paragraphTwoKey" to "$MESSAGE_KEY_PREFIX.paragraph.two.englandOrWales",
-            )
-        }
         return mapOf(
             "headingKey" to "$MESSAGE_KEY_PREFIX.heading.$regionKey",
             "paragraphOneBeforeLinkKey" to "$MESSAGE_KEY_PREFIX.paragraph.one.beforeLink.$regionKey",
