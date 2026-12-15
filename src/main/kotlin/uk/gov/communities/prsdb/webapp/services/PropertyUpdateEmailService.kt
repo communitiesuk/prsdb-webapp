@@ -3,10 +3,14 @@ package uk.gov.communities.prsdb.webapp.services
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
+import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
+import uk.gov.communities.prsdb.webapp.constants.EMAILS_INTERNAL_AUDIT
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyUpdatedByUserNotificationMatrix
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmation
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmationBefore2465
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateWithLettingAgentRemovedConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdater
 
@@ -16,13 +20,21 @@ class PropertyUpdateEmailService(
     private val userToLandlordService: UserToLandlordService,
     private val absoluteUrlProvider: AbsoluteUrlProvider,
     private val updateEmailService: EmailNotificationService<PropertyUpdateConfirmation>,
+    // TODO PDJB-2465: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
+    private val updateEmailServiceBefore2465: EmailNotificationService<PropertyUpdateConfirmationBefore2465>,
     private val lettingAgentRemovedEmailService: EmailNotificationService<PropertyUpdateWithLettingAgentRemovedConfirmation>,
     private val currentUserService: CurrentUserService,
+    private val userToOrgLandlordUserService: UserToOrgLandlordUserService,
+    private val featureFlagManager: FeatureFlagManager,
 ) {
     fun sendUpdateEmails(
         propertyId: Long,
         updatedBullets: List<String>,
     ) {
+        if (!featureFlagManager.checkFeature(EMAILS_INTERNAL_AUDIT)) {
+            sendUpdateEmailsBefore2465(propertyId, updatedBullets)
+            return
+        }
         val actingLandlord = userToLandlordService.getCurrentLandlordForUserOrNull()
         if (actingLandlord == null) {
             if (propertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyId)) {
@@ -35,12 +47,93 @@ class PropertyUpdateEmailService(
             )
         }
         val propertyOwnership = propertyOwnershipService.getPropertyOwnership(propertyId)
+        val lettingAgentAccess = propertyOwnershipService.getLettingAgentAccess(propertyId)
+        val currentUser = currentUserService.getRegisteredUserDetails()
+        val actingOrgLandlordUser = userToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser()
+
+        val sender = PropertyUpdatedByUserNotificationMatrix.getSender(actingLandlord, actingOrgLandlordUser, currentUser)
+
+        PropertyUpdatedByUserNotificationMatrix
+            .getDefaultRecipientTypesFor(sender)
+            .flatMap { recipientType ->
+                PropertyUpdatedByUserNotificationMatrix
+                    .getRecipientsForRecipientType(sender, recipientType, propertyOwnership, lettingAgentAccess)
+                    .map { recipientType to it }
+            }.forEach { (recipientType, recipient) ->
+                updateEmailService.sendEmail(
+                    recipient.email,
+                    buildUpdateEmail(
+                        propertyOwnership = propertyOwnership,
+                        updatedBullets = updatedBullets,
+                        recipientName = recipient.name,
+                        updaterName = PropertyUpdatedByUserNotificationMatrix.getUpdaterName(sender, recipientType),
+                        showResponsibleInset = false,
+                    ),
+                )
+            }
+    }
+
+    private fun sendLettingAgentUpdateEmails(
+        propertyId: Long,
+        updatedBullets: List<String>,
+    ) {
+        if (!featureFlagManager.checkFeature(EMAILS_INTERNAL_AUDIT)) {
+            sendLettingAgentUpdateEmailsBefore2465(propertyId, updatedBullets)
+            return
+        }
+        val propertyOwnership = propertyOwnershipService.getPropertyOwnership(propertyId)
+        val lettingAgentAccess =
+            propertyOwnershipService.getLettingAgentAccess(propertyId)
+                ?: throw ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "No letting agent was found for the update to property ownership $propertyId",
+                )
+
+        val sender = PropertyUpdatedByUserNotificationMatrix.LettingAgentSender(lettingAgentAccess.invitedEmail)
+
+        PropertyUpdatedByUserNotificationMatrix
+            .getDefaultRecipientTypesFor(sender)
+            .flatMap { recipientType ->
+                PropertyUpdatedByUserNotificationMatrix
+                    .getRecipientsForRecipientType(sender, recipientType, propertyOwnership, lettingAgentAccess)
+                    .map { recipientType to it }
+            }.forEach { (recipientType, recipient) ->
+                updateEmailService.sendEmail(
+                    recipient.email,
+                    buildUpdateEmail(
+                        propertyOwnership = propertyOwnership,
+                        updatedBullets = updatedBullets,
+                        recipientName = recipient.name,
+                        updaterName = PropertyUpdatedByUserNotificationMatrix.getUpdaterName(sender, recipientType),
+                        showResponsibleInset = recipientType != PropertyUpdatedByUserNotificationMatrix.RecipientType.YOURSELF,
+                    ),
+                )
+            }
+    }
+
+    // TODO PDJB-2465: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
+    private fun sendUpdateEmailsBefore2465(
+        propertyId: Long,
+        updatedBullets: List<String>,
+    ) {
+        val actingLandlord = userToLandlordService.getCurrentLandlordForUserOrNull()
+        if (actingLandlord == null) {
+            if (propertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyId)) {
+                sendLettingAgentUpdateEmailsBefore2465(propertyId, updatedBullets)
+                return
+            }
+            throw ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "No acting landlord was found for the update to property ownership $propertyId",
+            )
+        }
+        val propertyOwnership = propertyOwnershipService.getPropertyOwnership(propertyId)
         val currentUser = currentUserService.getRegisteredUserDetails()
 
         // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        updateEmailService.sendEmail(
+        updateEmailServiceBefore2465.sendEmail(
             currentUser.email.orAdsUserSentinel(),
-            buildUpdateEmail(
+            buildUpdateEmailBefore2465(
                 propertyOwnership = propertyOwnership,
                 updatedBullets = updatedBullets,
                 recipientName = currentUser.name,
@@ -58,9 +151,9 @@ class PropertyUpdateEmailService(
         // TODO PDJB-2415: For organisational joint landlords, also email the organisation's contact email address
         val otherLandlords = propertyOwnership.landlords.filter { it.id != actingLandlord.id }
         otherLandlords.forEach { landlord ->
-            updateEmailService.sendEmailToLandlord(
+            updateEmailServiceBefore2465.sendEmailToLandlord(
                 landlord,
-                buildUpdateEmail(
+                buildUpdateEmailBefore2465(
                     propertyOwnership = propertyOwnership,
                     updatedBullets = updatedBullets,
                     recipientName = landlord.name,
@@ -70,7 +163,8 @@ class PropertyUpdateEmailService(
         }
     }
 
-    private fun sendLettingAgentUpdateEmails(
+    // TODO PDJB-2465: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
+    private fun sendLettingAgentUpdateEmailsBefore2465(
         propertyId: Long,
         updatedBullets: List<String>,
     ) {
@@ -80,9 +174,9 @@ class PropertyUpdateEmailService(
         // TODO PDJB-1274: For organisational landlords, also email the organisation's editors, addressing each by their full name
         // TODO PDJB-2415: For organisational landlords, also email the organisation's contact email address
         propertyOwnership.landlords.forEach { landlord ->
-            updateEmailService.sendEmailToLandlord(
+            updateEmailServiceBefore2465.sendEmailToLandlord(
                 landlord,
-                buildUpdateEmail(
+                buildUpdateEmailBefore2465(
                     propertyOwnership = propertyOwnership,
                     updatedBullets = updatedBullets,
                     recipientName = landlord.name,
@@ -157,9 +251,27 @@ class PropertyUpdateEmailService(
     private fun buildUpdateEmail(
         propertyOwnership: PropertyOwnership,
         updatedBullets: List<String>,
+        recipientName: String?,
+        updaterName: String,
+        showResponsibleInset: Boolean,
+    ) = PropertyUpdateConfirmation(
+        recipientName = recipientName,
+        singleLineAddress = propertyOwnership.address.singleLineAddress,
+        propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+        prn = propertyOwnership.prn(),
+        updaterName = updaterName,
+        showResponsibleInset = showResponsibleInset,
+        updatedBullets = updatedBullets,
+        propertyRecordUrl = propertyOwnership.propertyRecordUrl(),
+    )
+
+    // TODO PDJB-2465: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
+    private fun buildUpdateEmailBefore2465(
+        propertyOwnership: PropertyOwnership,
+        updatedBullets: List<String>,
         recipientName: String,
         updater: PropertyUpdater,
-    ) = PropertyUpdateConfirmation(
+    ) = PropertyUpdateConfirmationBefore2465(
         recipientName = recipientName,
         singleLineAddress = propertyOwnership.address.singleLineAddress,
         propertyAddress = propertyOwnership.address.toMultiLineAddress(),
