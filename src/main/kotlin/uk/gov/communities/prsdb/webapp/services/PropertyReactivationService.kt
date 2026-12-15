@@ -36,7 +36,7 @@ class PropertyReactivationService(
     private val transactionTemplate: TransactionTemplate,
 ) {
     fun isPaymentRequired(propertyOwnershipId: Long): Boolean =
-        isPaymentRequired { paymentService.getPropertyReactivationPaymentQuote(propertyOwnershipId) }
+        isPaymentRequired(paymentService.getPropertyReactivationPaymentQuote(propertyOwnershipId))
 
     // Runs its own transaction so created payments are only cancelled once the reactivation has committed
     @Transactional(Transactional.TxType.NOT_SUPPORTED)
@@ -55,7 +55,7 @@ class PropertyReactivationService(
                     userToLandlordService.getCurrentLandlordForUser(),
                     LocalDate.now(DateTimeHelper.UK_ZONE),
                 )
-            if (isPaymentRequired { quote }) throw ReactivationPaymentRequiredException(propertyOwnershipId)
+            if (isPaymentRequired(quote)) throw ReactivationPaymentRequiredException(propertyOwnershipId)
             saveReactivationData(claimedProperty, reactivationData)
             activationService.reactivateClaimedProperty(claimedProperty, quote.renewalDate)
             recordReactivationAfterCommit(propertyOwnershipId, landlordWillBeReactivated, wasPaid = false)
@@ -99,7 +99,7 @@ class PropertyReactivationService(
 
     fun wasLastReactivationPaid(): Boolean = session.getAttribute(LAST_PROPERTY_REACTIVATION_WAS_PAID) == true
 
-    private fun isPaymentRequired(getQuote: () -> PropertyPaymentQuote): Boolean = getQuote().amountInPence > 0
+    private fun isPaymentRequired(quote: PropertyPaymentQuote): Boolean = quote.amountInPence > 0
 
     private fun cancelCreatedPaymentAndLogFailures(propertyOwnershipId: Long) {
         try {
