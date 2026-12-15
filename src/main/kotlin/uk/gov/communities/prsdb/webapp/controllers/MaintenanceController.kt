@@ -5,6 +5,10 @@ import org.springframework.web.bind.annotation.GetMapping
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.constants.MAINTENANCE_PATH_SEGMENT
 
+/**
+ * Only used locally and in tests. Deployed environments serve the maintenance page from S3 via CloudFront, using
+ * terraform/modules/frontdoor/maintenance_page/index.html in communitiesuk/prsdb-infra.
+ */
 @Profile("maintenance-mode")
 @PrsdbController
 class MaintenanceController {
