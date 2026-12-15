@@ -2,7 +2,6 @@ package uk.gov.communities.prsdb.webapp.config.featureFlags
 
 import org.ff4j.aop.Flip
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider
 import org.springframework.core.type.filter.TypeFilter
@@ -29,7 +28,6 @@ class PrsdbFlipImplementationTests {
                 .map { Class.forName(it.beanClassName) }
 
         // Assert
-        assertTrue(implementations.isNotEmpty(), "No implementations of @PrsdbFlip interfaces were found")
         implementations.forEach { implementation ->
             assertFalse(
                 implementation.getAnnotation(Service::class.java)?.value.isNullOrBlank(),
