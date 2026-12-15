@@ -39,7 +39,6 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.Check
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.ConfirmChangeToLettingAgentStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.ConfirmMissingComplianceStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.CorrespondenceEmailStep
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicExpiryDateStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicIssueDateStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicrExpiryDateStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EpcExemptionStep
@@ -356,15 +355,6 @@ class PropertyRegistrationJourneyFactory(
                 CheckEicrUploadsStep.ROUTE_SEGMENT,
                 -> {
                     checkAnswerTask(journey.electricalSafetyTask.electricalSafetyDetailsTask, { journey })
-                }
-
-                // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-                EicExpiryDateStep.ROUTE_SEGMENT -> {
-                    checkAnswerTaskFrom(
-                        journey.electricalSafetyTask.electricalSafetyDetailsTask,
-                        { journey },
-                        startStep = journey.electricalSafetyTask.electricalSafetyDetailsTask.eicExpiryDateStep,
-                    )
                 }
 
                 EicIssueDateStep.ROUTE_SEGMENT -> {

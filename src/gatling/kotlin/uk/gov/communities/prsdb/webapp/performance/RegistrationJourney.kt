@@ -31,7 +31,6 @@ object RegistrationJourney {
         certificatePath: String?,
         prefix: String = "",
         gas14MonthExpiry: Boolean = true,
-        eicIssueDate: Boolean = true,
     ): ChainBuilder {
         val paymentBase = PaymentJourney.baseUrl(paymentBaseUrl, config.target, config.baseUrl)
         val certificateDigest = certificatePath?.let { sha256(Files.readAllBytes(Path.of(it))) }
@@ -108,7 +107,7 @@ object RegistrationJourney {
                             .check(css(HttpDestination.CERTIFICATE_LINK_SELECTOR, "href").findAll().optional().saveAs("regDownloads")),
                     ).exitHereIfFailed()
                         .exec { session ->
-                            prepare(session, config, fixture, variant, expectedAddress, certificatePath, eicIssueDate)
+                            prepare(session, config, fixture, variant, expectedAddress, certificatePath)
                         }
                         .exitHereIfFailed()
                         .doIf { session -> session.getBoolean("regScanPending") }.then(exec { it }.pause(Duration.ofMillis(250)))
@@ -285,7 +284,6 @@ object RegistrationJourney {
         variant: RegistrationVariant,
         expectedAddress: String,
         certificatePath: String?,
-        eicIssueDate: Boolean,
     ): Session {
         val current = requireNotNull(session.getString("regCurrent"))
         val currentStep = step(session)
@@ -314,9 +312,9 @@ object RegistrationJourney {
         }
         require(!session.contains("regErrors")) { "Registration validation error at $current" }
         if (currentStep == "eic-expired") {
-            val heading =
-                if (eicIssueDate) "You need a different electrical safety certificate" else "This electrical safety certificate has expired"
-            require(session.getString("regBody").orEmpty().contains(heading)) { "EIC date profile did not render the expected flag branch" }
+            require(session.getString("regBody").orEmpty().contains("You need a different electrical safety certificate")) {
+                "Registration did not render the expected expired EIC heading"
+            }
         }
         if (currentStep == "confirmation") {
             require(session.getString("regBody").orEmpty().contains(fixture.postcode)) { "Confirmation shows a different property" }
