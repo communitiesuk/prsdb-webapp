@@ -124,13 +124,13 @@ class CorrespondenceEmailFormModelTests {
     }
 
     @Test
-    fun `is valid when different email is selected and a well-formed email longer than the default max length is entered`() {
-        // Longer than the framework's default string length (255) but within EmailConstraintValidator's own length limit (320)
-        val longLocalPart = "a".repeat(280)
+    fun `is valid when different email is selected and a well-formed email`() {
+        val exampleDomainPart = "@example.com"
+        val longLocalPart = "a".repeat(254 - exampleDomainPart.length)
         val model =
             CorrespondenceEmailFormModel().apply {
                 correspondenceEmailOption = CorrespondenceEmailOption.DIFFERENT_EMAIL
-                differentEmailAddress = "$longLocalPart@example.com"
+                differentEmailAddress = longLocalPart + exampleDomainPart
             }
 
         val violations = validator.validate(model)
@@ -139,10 +139,8 @@ class CorrespondenceEmailFormModelTests {
     }
 
     @Test
-    fun `is invalid with the invalidFormat message, not the generic default message, when the email exceeds the maximum length`() {
-        // Longer than EmailConstraintValidator's own length limit (320), so this is still rejected
-        // even though the framework's default string length rule has been superseded for this field
-        val tooLongLocalPart = "a".repeat(315)
+    fun `is invalid with the invalidFormat message when the email exceeds the maximum length`() {
+        val tooLongLocalPart = "a".repeat(256)
         val model =
             CorrespondenceEmailFormModel().apply {
                 correspondenceEmailOption = CorrespondenceEmailOption.DIFFERENT_EMAIL
