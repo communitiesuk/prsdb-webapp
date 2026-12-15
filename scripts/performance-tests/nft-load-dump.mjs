@@ -424,14 +424,6 @@ export async function exportJourneyFixtures(family, outputPath, {
       minimum: 17,
       sqlFile: 'data-nft-organisation-team-fixtures.sql',
     },
-    offboarding: {
-      strings: ['action', 'subject', 'address'],
-      integers: ['propertyOwnershipId'],
-      unique: ['subject', 'propertyOwnershipId'],
-      minimum: 28,
-      sqlFile: 'data-nft-joint-offboarding-deregister-property-fixtures.sql',
-      action: 'deregister-property',
-    },
   };
   const schema = Object.hasOwn(schemas, family) && schemas[family];
   requireCondition(schema, 'Unsupported journey fixtures family');
@@ -451,16 +443,12 @@ export async function exportJourneyFixtures(family, outputPath, {
   'Journey fixtures have missing fields or unsafe IDs');
   requireCondition(schema.unique.every(field => new Set(fixtures.map(row => row[field])).size === fixtures.length),
     'Journey fixtures contain shared actors or records');
-  if (schema.action) {
-    requireCondition(fixtures.every(row => row.action === schema.action),
-      `Offboarding fixtures must all select ${schema.action}`);
-  }
   if (family === 'joint' || family === 'joint-accept') {
     const owners = new Set(fixtures.map(row => row.ownerSubject));
     requireCondition(fixtures.every(row => !owners.has(row.inviteeSubject)),
       'Joint invitation owners and invitees must be disjoint');
   }
-  if (['agent', 'joint', 'joint-accept', 'agent-access', 'offboarding'].includes(family)) {
+  if (['agent', 'joint', 'joint-accept', 'agent-access'].includes(family)) {
     requireOwnedCertificateFiles(fixtures);
   }
   if (family === 'joint-accept' || family === 'agent-access' || family === 'organisation-team' || family === 'organisation-team-ramp') {

@@ -20,13 +20,12 @@ class RampScheduleTests {
                 "JOINT" to 17,
                 "AGENT" to 17,
                 "OPERATOR" to 17,
-                "OFFBOARDING" to 17,
                 "PAID_REGISTRATION" to 455,
                 "COUNCIL_READ" to 17,
             ),
             counts.mapKeys { it.key.name },
         )
-        assertEquals(1_239, counts.values.sum())
+        assertEquals(1_222, counts.values.sum())
     }
 
     @Test

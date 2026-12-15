@@ -324,7 +324,7 @@ class RegistrationHttpContractTests {
                     "missing" -> put("electrical-safety-certificate-missing", emptyList())
                     else -> {
                         val type = if (variant.electrical.startsWith("eicr")) "eicr" else "eic"
-                        put("$type-expiry-date", listOf("day", "month", "year"))
+                        put(if (type == "eicr") "eicr-expiry-date" else "eic-issue-date", listOf("day", "month", "year"))
                         if (variant.electrical.endsWith("upload")) {
                             put("$type-file-upload", emptyList())
                             put("check-$type-uploads", emptyList())
@@ -386,6 +386,7 @@ class RegistrationHttpContractTests {
             val date =
                 when {
                     step == "gas-safety-certificate-issue-date" -> today.minusMonths(if (variant.gas == "expired") 24 else 1)
+                    step == "eic-issue-date" -> today.minusYears(if (variant.electrical.endsWith("expired")) 6 else 1)
                     variant.electrical.endsWith("expired") -> today.minusDays(5)
                     else -> today.plusYears(2)
                 }

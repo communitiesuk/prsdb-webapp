@@ -16,7 +16,6 @@ import uk.gov.communities.prsdb.webapp.journeys.AbstractJourneyState
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.CheckEicUploadsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.CheckEicrUploadsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicExpiredStep
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicExpiryDateStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicIssueDateStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicrExpiredStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicrExpiryDateStep
@@ -37,15 +36,6 @@ import java.time.LocalDate
 class ElectricalSafetyDetailsStateTests {
     private val currentDate = DateTimeHelper().getCurrentDateInUK().toJavaLocalDate()
 
-    // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-    @Test
-    fun `getEicExpiryDateIfReachable returns the EIC expiry date when the EIC expiry date step is reachable`() {
-        val expiryDate = LocalDate.of(2030, 1, 1)
-        val state = buildTestElectricalSafetyDetailState(eicExpiryDateFormModel = AnyDateFormModel().applyFromDate(expiryDate))
-
-        assertEquals(expiryDate.toKotlinLocalDate(), state.getEicExpiryDateIfReachable())
-    }
-
     @Test
     fun `getEicrExpiryDateIfReachable returns the EICR expiry date when the EICR expiry date step is reachable`() {
         val expiryDate = LocalDate.of(2030, 1, 1)
@@ -54,68 +44,39 @@ class ElectricalSafetyDetailsStateTests {
         assertEquals(expiryDate.toKotlinLocalDate(), state.getEicrExpiryDateIfReachable())
     }
 
-    // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-    @Test
-    fun `getElectricalCertificateIsOutdated returns true if the EIC expiry date is in the past`() {
-        val state = buildTestElectricalSafetyDetailStateWithExpiryDate(currentDate.minusDays(5), HasElectricalSafetyCertificate.HAS_EIC)
-        assertTrue(state.getElectricalCertificateIsOutdated()!!)
-    }
-
     @Test
     fun `getElectricalCertificateIsOutdated returns true if the EICR expiry date is in the past`() {
-        val state = buildTestElectricalSafetyDetailStateWithExpiryDate(currentDate.minusDays(5), HasElectricalSafetyCertificate.HAS_EICR)
+        val state = buildTestElectricalSafetyDetailStateWithEicrExpiryDate(currentDate.minusDays(5))
         assertTrue(state.getElectricalCertificateIsOutdated()!!)
-    }
-
-    // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-    @Test
-    fun `getElectricalCertificateIsOutdated returns false if the EIC expiry date is in the future`() {
-        val state = buildTestElectricalSafetyDetailStateWithExpiryDate(currentDate.plusDays(5), HasElectricalSafetyCertificate.HAS_EIC)
-        assertFalse(state.getElectricalCertificateIsOutdated()!!)
     }
 
     @Test
     fun `getElectricalCertificateIsOutdated returns false if the EICR expiry date is in the future`() {
-        val state = buildTestElectricalSafetyDetailStateWithExpiryDate(currentDate.plusDays(5), HasElectricalSafetyCertificate.HAS_EICR)
-        assertFalse(state.getElectricalCertificateIsOutdated()!!)
-    }
-
-    // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-    @Test
-    fun `getElectricalCertificateIsOutdated returns false if the EIC expires today`() {
-        val state = buildTestElectricalSafetyDetailStateWithExpiryDate(currentDate, HasElectricalSafetyCertificate.HAS_EIC)
+        val state = buildTestElectricalSafetyDetailStateWithEicrExpiryDate(currentDate.plusDays(5))
         assertFalse(state.getElectricalCertificateIsOutdated()!!)
     }
 
     @Test
     fun `getElectricalCertificateIsOutdated returns false if the EICR expires today`() {
-        val state = buildTestElectricalSafetyDetailStateWithExpiryDate(currentDate, HasElectricalSafetyCertificate.HAS_EICR)
+        val state = buildTestElectricalSafetyDetailStateWithEicrExpiryDate(currentDate)
         assertFalse(state.getElectricalCertificateIsOutdated()!!)
-    }
-
-    // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-    @Test
-    fun `getEicIsOutdated returns true if the EIC expiry date is in the past`() {
-        val state = buildTestElectricalSafetyDetailStateWithExpiryDate(currentDate.minusDays(5), HasElectricalSafetyCertificate.HAS_EIC)
-        assertTrue(state.getEicIsOutdated()!!)
     }
 
     @Test
     fun `getEicIsOutdated returns null if only an EICR expiry date has been provided`() {
-        val state = buildTestElectricalSafetyDetailStateWithExpiryDate(currentDate.minusDays(5), HasElectricalSafetyCertificate.HAS_EICR)
+        val state = buildTestElectricalSafetyDetailStateWithEicrExpiryDate(currentDate.minusDays(5))
         assertNull(state.getEicIsOutdated())
     }
 
     @Test
     fun `getEicrIsOutdated returns true if the EICR expiry date is in the past`() {
-        val state = buildTestElectricalSafetyDetailStateWithExpiryDate(currentDate.minusDays(5), HasElectricalSafetyCertificate.HAS_EICR)
+        val state = buildTestElectricalSafetyDetailStateWithEicrExpiryDate(currentDate.minusDays(5))
         assertTrue(state.getEicrIsOutdated()!!)
     }
 
-    // TODO PDJB-1679: Use an EIC issue date when the EIC_ISSUE_DATE flag is removed
     @Test
-    fun `getEicrIsOutdated returns null if only an EIC expiry date has been provided`() {
-        val state = buildTestElectricalSafetyDetailStateWithExpiryDate(currentDate.minusDays(5), HasElectricalSafetyCertificate.HAS_EIC)
+    fun `getEicrIsOutdated returns null if only an EIC issue date has been provided`() {
+        val state = buildTestElectricalSafetyDetailStateWithIssueDate(currentDate.minusDays(5))
         assertNull(state.getEicrIsOutdated())
     }
 
@@ -263,20 +224,13 @@ class ElectricalSafetyDetailsStateTests {
         assertNull(state.mapElectricalCertificateTypeToGlobalCertificateType())
     }
 
-    private fun buildTestElectricalSafetyDetailStateWithExpiryDate(
-        expiryDate: LocalDate,
-        certType: HasElectricalSafetyCertificate,
-    ): ElectricalSafetyDetailState {
-        val expiryDateFormModel = AnyDateFormModel().applyFromDate(expiryDate)
-        return buildTestElectricalSafetyDetailState(
-            // TODO PDJB-1679: Remove EIC support from this helper when the EIC_ISSUE_DATE flag is removed
-            eicExpiryDateFormModel = if (certType == HasElectricalSafetyCertificate.HAS_EIC) expiryDateFormModel else null,
-            eicrExpiryDateFormModel = if (certType == HasElectricalSafetyCertificate.HAS_EICR) expiryDateFormModel else null,
-            hasElectricalCertFormModel = HasElectricalCertFormModel().apply { electricalCertType = certType },
-            electricalCertMode =
-                if (certType == HasElectricalSafetyCertificate.HAS_EIC) HasElectricalCertMode.HAS_EIC else HasElectricalCertMode.HAS_EICR,
+    private fun buildTestElectricalSafetyDetailStateWithEicrExpiryDate(expiryDate: LocalDate): ElectricalSafetyDetailState =
+        buildTestElectricalSafetyDetailState(
+            eicrExpiryDateFormModel = AnyDateFormModel().applyFromDate(expiryDate),
+            hasElectricalCertFormModel =
+                HasElectricalCertFormModel().apply { electricalCertType = HasElectricalSafetyCertificate.HAS_EICR },
+            electricalCertMode = HasElectricalCertMode.HAS_EICR,
         )
-    }
 
     private fun buildTestElectricalSafetyDetailStateWithIssueDate(issueDate: LocalDate): ElectricalSafetyDetailState =
         buildTestElectricalSafetyDetailState(
@@ -289,8 +243,6 @@ class ElectricalSafetyDetailsStateTests {
     // A null expiry date form model means that expiry date step is not reachable
     private fun buildTestElectricalSafetyDetailState(
         electricalCertMode: HasElectricalCertMode? = null,
-        // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-        eicExpiryDateFormModel: AnyDateFormModel? = null,
         eicIssueDateFormModel: TodayOrPastDateFormModel? = null,
         eicrExpiryDateFormModel: AnyDateFormModel? = null,
         eicUploadStepShouldBeReachable: Boolean = false,
@@ -302,8 +254,6 @@ class ElectricalSafetyDetailsStateTests {
             override val isOccupied: Boolean = true
             override val propertyOwnershipId: Long? = null
 
-            // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-            override val isEicIssueDateEnabled: Boolean = true
             override var eicrUploadMap: Map<Int, CertificateUpload> = mapOf()
             override var highestAssignedEicrMemberId: Int? = null
             override var eicUploadMap: Map<Int, CertificateUpload> = mapOf()
@@ -328,12 +278,6 @@ class ElectricalSafetyDetailsStateTests {
                     } else {
                         whenever(this.formModelIfReachableOrNull).thenReturn(null)
                     }
-                }
-
-            // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-            override val eicExpiryDateStep =
-                mock<EicExpiryDateStep>().apply {
-                    whenever(this.formModelIfReachableOrNull).thenReturn(eicExpiryDateFormModel)
                 }
 
             override val eicIssueDateStep =

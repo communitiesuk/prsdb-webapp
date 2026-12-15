@@ -10,7 +10,6 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.EIC_ISSUE_DATE
 import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_OUTSTANDING_ACTIONS_PAGE
 import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_PROPERTIES_SEARCH_PAGE
@@ -810,14 +809,12 @@ class PropertyOwnershipService(
     private fun getAllOutstandingActionsForLandlord(landlord: Landlord): List<OutstandingActionsDataModel> {
         // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled
         val isGas14MonthExpiryEnabled = featureFlagManager.checkFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY)
-        // TODO PDJB-1679: Remove isEicIssueDateEnabled when the EIC_ISSUE_DATE flag is removed
-        val isEicIssueDateEnabled = featureFlagManager.checkFeature(EIC_ISSUE_DATE)
         return retrieveAllActivePropertiesForLandlord(landlord)
             .map { propertyOwnership ->
                 val propertyCompliance = propertyOwnership.propertyCompliance
                 OutstandingActionsDataModel.fromPropertyOwnership(
                     propertyOwnership,
-                    eicIssueDate = propertyCompliance?.takeIf { isEicIssueDateEnabled }?.let(eicDateService::issueDateFrom),
+                    eicIssueDate = propertyCompliance?.let(eicDateService::issueDateFrom),
                     electricalSafetyExpiryDate =
                         propertyCompliance?.let {
                             PropertyComplianceService.getElectricalSafetyExpiryDate(it, eicDateService)

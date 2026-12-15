@@ -80,7 +80,12 @@ object ComplianceJourney {
                     else -> mapOf("electricalCertType" to if (variant.electrical.startsWith("eicr-")) "HAS_EICR" else "HAS_EIC")
                 }
 
-            "eic-expiry-date", "eicr-expiry-date" ->
+            "eic-issue-date" ->
+                date(
+                    today.minusYears(if (variant.electrical.endsWith("expired")) 6 else 1),
+                )
+
+            "eicr-expiry-date" ->
                 date(
                     if (variant.electrical.endsWith("expired")) today.minusDays(5) else today.plusYears(2),
                 )

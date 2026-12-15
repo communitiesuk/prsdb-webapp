@@ -75,7 +75,7 @@ class LandlordReadHttpContractTests {
                             """<main><h1>Fixture Landlord</h1>
                                 <a href="/landlord/landlord-details#registered-properties">Properties</a>
                                 <a href="/landlord/incomplete-properties">Incomplete</a>
-                                <a href="/landlord/compliance-actions">Actions</a></main>"""
+                                <a href="/landlord/outstanding-actions">Actions</a></main>"""
                         }
 
                         expiredSession -> {
@@ -98,7 +98,7 @@ class LandlordReadHttpContractTests {
                                 <div id="property-details"><dl class="govuk-summary-list"></dl></div>
                                 <div id="compliance-information"><dl class="govuk-summary-list"></dl></div></main>"""
 
-                        path == "/landlord/compliance-actions" -> "<main><h1>Compliance actions</h1></main>"
+                        path == "/landlord/outstanding-actions" -> "<main><h1>Outstanding actions</h1></main>"
                         path == "/landlord/incomplete-properties" -> "<main><h1>Incomplete property details</h1></main>"
                         else -> {
                             status = 404

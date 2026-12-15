@@ -10,9 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
 import org.springframework.web.util.UriTemplate
-import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.ChangeOrgTeamMemberAccessLevelController.Companion.CHANGE_ACCESS_LEVEL_ROUTE
 import uk.gov.communities.prsdb.webapp.exceptions.OrganisationalLandlordUserMismatchException
@@ -31,7 +29,6 @@ class ChangeOrgTeamMemberAccessLevelController(
     private val journeyFactory: ChangeOrgTeamMemberAccessLevelJourneyFactory,
     private val organisationalLandlordUserService: OrganisationalLandlordUserService,
 ) {
-    @AvailableWhenFeatureEnabled(MULTI_USER_ORGANISATIONS)
     @GetMapping("/{*stepPath}")
     fun getJourneyStep(
         @PathVariable stepPath: String,
@@ -41,7 +38,6 @@ class ChangeOrgTeamMemberAccessLevelController(
         return dispatchJourneyStep(stepPath, otherOrganisationalLandlordUserId) { getStepModelAndView() }
     }
 
-    @AvailableWhenFeatureEnabled(MULTI_USER_ORGANISATIONS)
     @PostMapping("/{*stepPath}")
     fun postJourneyData(
         @PathVariable stepPath: String,
