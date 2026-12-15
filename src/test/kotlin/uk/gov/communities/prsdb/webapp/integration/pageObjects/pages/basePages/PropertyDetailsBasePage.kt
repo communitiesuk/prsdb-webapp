@@ -59,7 +59,6 @@ abstract class PropertyDetailsBasePage(
 
         val addressRow = getRow("Address")
         val propertyTypeRow = getRow("Property type")
-        val ownershipTypeRow = getRow("How do you own this property?")
         val contactEmailAddressRow = getRow("Contact email address")
         val contactAddressRow = getRow("Contact address")
         val occupancyRow = getRow("Is this property occupied by tenants?")

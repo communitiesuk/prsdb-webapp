@@ -19,7 +19,6 @@ import uk.gov.communities.prsdb.webapp.controllers.LettingAgentUpdateTenancyDeta
 import uk.gov.communities.prsdb.webapp.controllers.UpdateBedroomsController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOccupancyController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipController
-import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipTypeController
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.helpers.BillsIncludedHelper
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
@@ -34,7 +33,6 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.Furni
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HouseholdStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.LicensingTypeStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OccupiedStep
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OwnershipTypeStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentAmountStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentFrequencyStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentIncludesBillsStep
@@ -96,16 +94,6 @@ abstract class PropertyDetailsViewModelBase(
             "propertyDetails.propertyRecord.propertyType",
             propertyOwnership.customPropertyType ?: MessageKeyConverter.convert(propertyOwnership.propertyBuildType),
             withActionLink = false,
-        )
-
-    // TODO PDJB-2016: delete this row along with the ASSOCIATED_PARTIES flag. It is only still shown
-    //  with the flag off.
-    protected fun ownershipTypeRowBeforePdjb955(): SummaryListRowViewModel =
-        rowWithViewTypeSpecificChangeLink(
-            "propertyDetails.propertyRecord.ownership.ownershipType",
-            MessageKeyConverter.convert(propertyOwnership.ownershipTypeBeforePdjb955),
-            UpdateOwnershipTypeController.getUpdateOwnershipTypeRoute(propertyOwnership.id) +
-                "/${OwnershipTypeStep.ROUTE_SEGMENT}",
         )
 
     protected fun ownershipAnswerRows(): List<SummaryListRowViewModel> {
