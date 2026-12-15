@@ -474,22 +474,26 @@ class LandlordService(
     ): Page<LandlordSearchResultViewModel> {
         val lrn = RegistrationNumberDataModel.parseTypeOrNull(searchTerm, RegistrationNumberType.LANDLORD)
         val pageRequest = PageRequest.of(requestedPageIndex, pageSize)
+        // TODO PDJB-1280: Once the LC search includes org LLs, consider removing includeOrganisationLandlords
+        val includeOrganisationLandlords = isSystemOperatorView
 
         val landlordPage =
             try {
                 if (lrn == null) {
-                    individualLandlordRepository.searchMatching(
+                    landlordRepository.searchMatching(
                         searchTerm,
                         localCouncilBaseUserId,
                         restrictToLocalCouncil,
                         pageRequest,
+                        includeOrganisationLandlords,
                     )
                 } else {
-                    individualLandlordRepository.searchMatchingLRN(
+                    landlordRepository.searchMatchingLRN(
                         lrn.number,
                         localCouncilBaseUserId,
                         restrictToLocalCouncil,
                         pageRequest,
+                        includeOrganisationLandlords,
                     )
                 }
             } catch (_: QueryTimeoutException) {
