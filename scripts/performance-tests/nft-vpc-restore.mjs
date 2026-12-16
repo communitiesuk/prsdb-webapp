@@ -81,6 +81,11 @@ function isLongSpikeTask(arn) {
   return Boolean(match && BigInt(match[0]) >= 2n);
 }
 
+function isManagedRestoreTask(arn) {
+  const prefix = `${taskPrefix}${restoreTaskFamily}:`;
+  return typeof arn === 'string' && arn.startsWith(prefix) && /^\d+$/.test(arn.slice(prefix.length));
+}
+
 function restoreDefinitionIdentity(taskDefinition, taskDefinitionArn) {
   const longSpike = isLongSpikeTask(taskDefinitionArn);
   requireCondition(taskDefinition?.taskDefinitionArn === taskDefinitionArn &&
@@ -172,8 +177,7 @@ export async function resolveRestoreTaskDefinition(config, overrides = {}) {
     const listed = await aws('ecs', 'list-task-definitions', {
       familyPrefix: restoreTaskFamily, status: 'ACTIVE', sort: 'DESC', maxResults: 100,
     });
-    const matching = listed.taskDefinitionArns?.filter(arn =>
-      new RegExp(`^${taskPrefix}${restoreTaskFamily}:\\d+$`).test(arn));
+    const matching = listed.taskDefinitionArns?.filter(isManagedRestoreTask);
     requireCondition(Array.isArray(matching) && matching.length > 0,
       'Active managed NFT restore task revision could not be resolved');
     taskDefinitionArn = matching.sort((left, right) =>
@@ -181,7 +185,7 @@ export async function resolveRestoreTaskDefinition(config, overrides = {}) {
   }
   requireCondition(
     spikeProfile === 'long' ? taskDefinitionArn === config.spikeRestoreContract.task_definition_arn :
-      new RegExp(`^${taskPrefix}${restoreTaskFamily}:\\d+$`).test(taskDefinitionArn),
+      isManagedRestoreTask(taskDefinitionArn),
     'Restore task override is not an exact managed NFT restore revision',
   );
   const {taskDefinition} = await aws('ecs', 'describe-task-definition', {taskDefinition: taskDefinitionArn});

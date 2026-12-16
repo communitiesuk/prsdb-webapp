@@ -267,7 +267,11 @@ test('discovers and checkpoints the newest active managed restore task and immut
     if (operation === 'get-caller-identity') return {Account: '448120078528'};
     if (operation === 'list-task-definitions') {
       assert.deepEqual(input, {familyPrefix: restoreFamily, status: 'ACTIVE', sort: 'DESC', maxResults: 100});
-      return {taskDefinitionArns: definitions.map(value => value.taskDefinitionArn)};
+      return {taskDefinitionArns: [
+        `${prefix}task-definition/${restoreFamily}-other:999`,
+        `${prefix}task-definition/${restoreFamily}:999extra`,
+        ...definitions.map(value => value.taskDefinitionArn),
+      ]};
     }
     if (operation === 'describe-task-definition') {
       return {taskDefinition: definitions.find(value => value.taskDefinitionArn === input.taskDefinition)};
@@ -292,6 +296,25 @@ test('discovers and checkpoints the newest active managed restore task and immut
     Bucket: 'prsdb-uploaded-files-nft', Key: certificateKey, VersionId: certificateVersion,
   });
   assert.equal(deps.state.runId, config.runId);
+});
+
+test('normal restore selection rejects task overrides and checkpoints outside the exact managed family and revision', async t => {
+  for (const taskDefinition of [
+    workerArn.replace('eu-west-2', 'eu-west-1'),
+    workerArn.replace('448120078528', '123456789012'),
+    workerArn.replace(`${restoreFamily}:`, `${restoreFamily}-other:`),
+    workerArn.replace(':3', ':'),
+    workerArn.replace(':3', ':3extra'),
+  ]) await t.test(taskDefinition, async () => {
+    for (const fromCheckpoint of [false, true]) {
+      const deps = freshDependencies();
+      if (fromCheckpoint) deps.state.taskDefinition = taskDefinition;
+      await assert.rejects(resolveRestoreTaskDefinition({
+        runId: config.runId, taskDefinition: fromCheckpoint ? '' : taskDefinition,
+      }, deps), /exact managed NFT restore revision/);
+      assert.equal(deps.calls.some(([operation]) => operation === 'describe-task-definition'), false);
+    }
+  });
 });
 
 test('normal restore selection ignores the long-spike contract and keeps the normal task family', async () => {
