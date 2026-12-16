@@ -28,19 +28,9 @@ class SavedRegistrationHttpContractTests {
     }
 
     @Test
-    fun `resumes and saves bedrooms when associated parties adds the joint landlords step`() {
-        SavedServer(nextStep = "has-joint-landlords", nextField = "hasJointLandlords").use { server ->
-            val result = runSimulation(server)
-            assertEquals(0, result.exitCode, result.output)
-            assertEquals(30, server.requests.size)
-            assertEquals(8, server.requests.count { it.first == "POST" })
-        }
-    }
-
-    @Test
     fun `rejects unexpected next steps and forms inconsistent with the redirected step`() {
-        for (nextStep in listOf("unexpected-step", "has-joint-landlords")) {
-            SavedServer(nextStep = nextStep).use { server ->
+        for ((nextStep, nextField) in listOf("unexpected-step" to "hasJointLandlords", "has-joint-landlords" to "unexpectedField")) {
+            SavedServer(nextStep = nextStep, nextField = nextField).use { server ->
                 val result = runSimulation(server)
                 assertEquals(2, result.exitCode, result.output)
                 assertTrue(server.requests.none { it.second.startsWith("/landlord/delete-incomplete-property") })
@@ -118,8 +108,8 @@ class SavedRegistrationHttpContractTests {
         private val deleteTarget: Boolean = true,
         private val loseUnrelated: Boolean = false,
         private val wrongResume: Boolean = false,
-        private val nextStep: String = "ownership-type",
-        private val nextField: String = "ownershipType",
+        private val nextStep: String = "has-joint-landlords",
+        private val nextField: String = "hasJointLandlords",
     ) : AutoCloseable {
         val requests = ConcurrentLinkedQueue<Pair<String, String>>()
         private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
