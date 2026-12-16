@@ -14,8 +14,6 @@ const val SUBJECT_IDENTIFIER_PAGE = "subject-identifier-page"
 
 const val PASSWORD_BENCHMARK_ENDPOINT = "pdjb-1664-password-benchmark-endpoint"
 
-const val MULTI_USER_ORGANISATIONS = "pdjb-1210-multi-user-organisations"
-
 const val GATLING_POST_ENDPOINT = "pdjb-238-gatling-post-endpoint"
 
 const val ASYNCHRONOUS_EMAIL_SENDING = "pdjb-973-asynchronous-email-sending"
@@ -27,7 +25,6 @@ val featureFlagNames =
         FAILOVER_TEST_ENDPOINTS,
         SUBJECT_IDENTIFIER_PAGE,
         PASSWORD_BENCHMARK_ENDPOINT,
-        MULTI_USER_ORGANISATIONS,
         GATLING_POST_ENDPOINT,
         ASYNCHRONOUS_EMAIL_SENDING,
         ACTIVE_INACTIVE,
