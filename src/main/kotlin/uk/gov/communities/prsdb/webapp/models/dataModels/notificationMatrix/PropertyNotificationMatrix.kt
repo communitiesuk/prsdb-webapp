@@ -47,21 +47,23 @@ class PropertyNotificationMatrix {
          * except another user in their org, since they are not in an org.
          */
         private fun getPossibleRecipientTypesFor(updater: Updater): List<RecipientType> =
-            RecipientType.entries.filterNot { recipientType ->
+            RecipientType.entries.filter { recipientType ->
                 when (updater) {
                     is IndividualLandlordUpdater -> {
-                        recipientType == RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG ||
-                            recipientType == RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG
+                        recipientType != RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG &&
+                            recipientType != RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG &&
+                            recipientType != RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS
                     }
 
                     is LettingAgentUpdater -> {
-                        recipientType == RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG ||
-                            recipientType == RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG ||
-                            recipientType == RecipientType.OTHER_LETTING_AGENT
+                        recipientType != RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG &&
+                            recipientType != RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG &&
+                            recipientType != RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS &&
+                            recipientType != RecipientType.OTHER_LETTING_AGENT
                     }
 
                     else -> {
-                        false
+                        true
                     }
                 }
             }
