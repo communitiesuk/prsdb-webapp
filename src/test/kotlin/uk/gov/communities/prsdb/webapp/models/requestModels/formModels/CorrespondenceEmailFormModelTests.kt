@@ -124,7 +124,7 @@ class CorrespondenceEmailFormModelTests {
     }
 
     @Test
-    fun `is valid when different email is selected and a well-formed email`() {
+    fun `is valid when different email is selected and a well-formed email of the maximum length is entered`() {
         val exampleDomainPart = "@example.com"
         val longLocalPart = "a".repeat(254 - exampleDomainPart.length)
         val model =

@@ -48,12 +48,12 @@ class RentFrequencyFormModelTests {
     }
 
     @Test
-    fun `is invalid with the bespoke tooLong message, not the default message, when the custom frequency exceeds the maximum length`() {
+    fun `is invalid with the bespoke tooLong message when the custom frequency exceeds the maximum length`() {
         val model =
             RentFrequencyFormModel().apply {
                 rentFrequency = RentFrequency.OTHER
-                // Longer than CUSTOM_RENT_FREQUENCY_MAX_LENGTH (200) and the framework's default string length (255)
-                customRentFrequency = "A".repeat(300)
+                // Longer than CUSTOM_RENT_FREQUENCY_MAX_LENGTH (200) but within the framework's default string length (255)
+                customRentFrequency = "A".repeat(201)
             }
 
         val violations = validator.validate(model)

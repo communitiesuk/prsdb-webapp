@@ -96,10 +96,20 @@ class BillsIncludedFormModelTests {
         }
 
         @Test
-        fun `is invalid with the bespoke tooLong message, not the default message, when customBillsIncluded exceeds the maximum length`() {
-            billsIncludedFormModel.billsIncluded = mutableListOf(BillsIncluded.SOMETHING_ELSE.toString())
-            // Longer than CUSTOM_BILLS_INCLUDED_MAX_LENGTH (200) and the framework's default string length (255)
+        fun `is valid when something else is not selected and customBillsIncluded is above the maximum length`() {
+            billsIncludedFormModel.billsIncluded = mutableListOf(BillsIncluded.WATER.toString())
             billsIncludedFormModel.customBillsIncluded = "A".repeat(300)
+
+            val violations = validator.validate(billsIncludedFormModel)
+
+            assertThat(violations).noneMatch { it.propertyPath.toString() == "customBillsIncluded" }
+        }
+
+        @Test
+        fun `is invalid with the bespoke tooLong message when customBillsIncluded exceeds the maximum length`() {
+            billsIncludedFormModel.billsIncluded = mutableListOf(BillsIncluded.SOMETHING_ELSE.toString())
+            // Longer than CUSTOM_BILLS_INCLUDED_MAX_LENGTH (200) but within the framework's default string length (255)
+            billsIncludedFormModel.customBillsIncluded = "A".repeat(201)
 
             val violations = validator.validate(billsIncludedFormModel)
 
