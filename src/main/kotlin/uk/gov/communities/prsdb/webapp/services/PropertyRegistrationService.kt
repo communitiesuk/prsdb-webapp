@@ -5,7 +5,6 @@ import jakarta.transaction.Transactional
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
-import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.database.entity.JointLandlordInvitation
@@ -258,8 +257,7 @@ class PropertyRegistrationService(
                 tenancyProvideLater = tenancyProvideLater,
                 // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
                 landlordReactivated = featureFlagManager.checkFeature(ACTIVE_INACTIVE) && landlordReactivated,
-                // TODO PDJB-1734: Always get the payment details when the PAYMENTS flag is removed
-                paymentDetails = if (featureFlagManager.checkFeature(PAYMENTS)) getPaymentDetails(propertyOwnership) else null,
+                paymentDetails = getPaymentDetails(propertyOwnership),
             ),
         )
     }

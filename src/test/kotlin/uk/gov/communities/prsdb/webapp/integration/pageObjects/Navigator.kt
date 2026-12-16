@@ -819,21 +819,12 @@ class Navigator(
         return createValidPage(page, TaskListPagePropertyRegistration::class)
     }
 
-    fun goToPropertyRegistrationCheckAnswersPageWithPayments(): CheckAnswersPagePropertyRegistration {
-        val taskListPage =
-            goToPropertyRegistrationTaskList(
-                PropertyStateSessionBuilder.beforePropertyRegistrationCheckAnswers(),
-            )
-        taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
-        return createValidPage(page, CheckAnswersPagePropertyRegistration::class)
-    }
-
     fun goToPropertyRegistrationCheckAnswersPage(): CheckAnswersPagePropertyRegistration {
         val taskListPage =
             goToPropertyRegistrationTaskList(
                 PropertyStateSessionBuilder.beforePropertyRegistrationCheckAnswers(),
             )
-        taskListPage.clickSubmitYourRegistrationTaskWithName("Check and submit your answers")
+        taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
         return createValidPage(page, CheckAnswersPagePropertyRegistration::class)
     }
 

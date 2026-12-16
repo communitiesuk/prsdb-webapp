@@ -25,7 +25,6 @@ import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.CONTEXT_ID_URL_PARAMETER
 import uk.gov.communities.prsdb.webapp.constants.JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.REGISTER_PROPERTY_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.RESUME_PAGE_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
@@ -104,14 +103,11 @@ class RegisterPropertyController(
             RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
         )
 
-        // TODO PDJB-1734: Remove this check when we remove the PAYMENTS flag
-        if (featureFlagManager.checkFeature(PAYMENTS)) {
-            val payment =
-                checkNotNull(paymentService.getLatestSucceededPaymentForProperty(propertyOwnership)) {
-                    "No succeeded payment was found for property ownership ${propertyOwnership.id}"
-                }
-            model.addAttribute("paymentSummaryViewModel", PaymentSummaryViewModel.from(payment, propertyOwnership.renewalDate))
-        }
+        val payment =
+            checkNotNull(paymentService.getLatestSucceededPaymentForProperty(propertyOwnership)) {
+                "No succeeded payment was found for property ownership ${propertyOwnership.id}"
+            }
+        model.addAttribute("paymentSummaryViewModel", PaymentSummaryViewModel.from(payment, propertyOwnership.renewalDate))
 
         val isOccupied = propertyOwnership.isOccupied
         val propertyCompliance =
