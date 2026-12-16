@@ -30,7 +30,6 @@ import uk.gov.communities.prsdb.webapp.controllers.LandlordController
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.ACTING_AS_LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.OUTSTANDING_ACTIONS_URL
 import uk.gov.communities.prsdb.webapp.controllers.SystemOperatorDashboardController.Companion.SYSTEM_OPERATOR_DASHBOARD_URL
-import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 import uk.gov.communities.prsdb.webapp.services.UsersIncompletePropertyService
@@ -54,9 +53,6 @@ class ActingAsLandlordSecurityTests(
 
     @MockitoBean
     private lateinit var propertyOwnershipService: PropertyOwnershipService
-
-    @MockitoBean
-    private lateinit var propertyComplianceService: PropertyComplianceService
 
     @MockitoBean
     private lateinit var usersIncompletePropertyService: UsersIncompletePropertyService

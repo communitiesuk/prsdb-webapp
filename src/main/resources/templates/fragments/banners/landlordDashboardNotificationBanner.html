@@ -1,7 +1,7 @@
-<div th:fragment="landlordDashboardNotificationBanner(viewModel, outstandingActionsUrl)">
+<div th:fragment="landlordDashboardNotificationBanner(numberOfOutstandingActions, outstandingActionsUrl)">
     <div id="notification-banner-outstanding-actions" th:replace="~{fragments/banners/notificationBanner :: notificationBanner(#{landlord.dashboard.notificationBanner.title}, ~{::#notification-banner-outstanding-actions/content()})}">
         <p class="govuk-notification-banner__heading">
-            <span th:remove="tag" th:text="#{${viewModel.numberOfOutstandingActions == 1 ? 'landlord.dashboard.notificationBanner.outstandingActions.summarySingular' : 'landlord.dashboard.notificationBanner.outstandingActions.summary'}(${viewModel.numberOfOutstandingActions})}">landlord.dashboard.notificationBanner.outstandingActions.summary</span>
+            <span th:remove="tag" th:text="#{${numberOfOutstandingActions == 1 ? 'landlord.dashboard.notificationBanner.outstandingActions.summarySingular' : 'landlord.dashboard.notificationBanner.outstandingActions.summary'}(${numberOfOutstandingActions})}">landlord.dashboard.notificationBanner.outstandingActions.summary</span>
             <a class="govuk-notification-banner__link" th:href="@{${outstandingActionsUrl}}" th:text="#{landlord.dashboard.notificationBanner.outstandingActions.linkText}">landlord.dashboard.notificationBanner.outstandingActions.linkText</a>.
         </p>
     </div>
