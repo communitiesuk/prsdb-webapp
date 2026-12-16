@@ -324,8 +324,8 @@
     "bodyLocation": "/emails/OrganisationalLandlordRegistrationConfirmationBefore844.md"
   },
   {
-    "test_id": "ac8a16fa-1cbf-490d-8da8-2790837327cc",
-    "prod_id": "82f61bfe-cd0b-4df4-a872-742ec2168555",
+    "test_id": "24776cb8-20b1-4d83-9076-a3d665190f93",
+    "prod_id": "5a1e3805-70d2-4fe0-a46c-536f89a96a19",
     "enumName": "ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL",
     "subject": "Registered as a landlord",
     "bodyLocation": "/emails/OrganisationalLandlordRegistrationConfirmation.md"

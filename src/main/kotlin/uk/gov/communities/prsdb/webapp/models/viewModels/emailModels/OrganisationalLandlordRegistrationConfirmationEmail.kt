@@ -35,7 +35,7 @@ data class OrganisationalLandlordRegistrationConfirmationEmail(
                 organisationNameKey to organisationName,
                 lrnKey to lrn,
                 prsdURLKey to prsdURL,
-                // TODO PDJB-1828: Remove once the Notify templates no longer use the isMultiUserOrganisationsEnabled conditional
+                // TODO PDJB-2149: Remove when OrganisationalLandlordRegistrationConfirmationBefore844 is deleted
                 isMultiUserOrganisationsEnabledKey to "yes",
                 footerKey to GET_HELP_EMAIL_FOOTER,
             )
