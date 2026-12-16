@@ -4,7 +4,6 @@ import jakarta.servlet.http.HttpServletRequest
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
-import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.WITH_BACK_URL_PARAMETER_NAME
 import uk.gov.communities.prsdb.webapp.constants.enums.TaskStatus
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
@@ -116,11 +115,7 @@ class PropertyRegistrationTaskListStepConfig(
                 "submit-your-registration",
                 listOf(
                     TaskListItemViewModel.fromStep(
-                        if (featureFlagManager.checkFeature(PAYMENTS)) {
-                            "registerProperty.taskList.checkAndSubmit.checkAnswersWithPayment"
-                        } else {
-                            "registerProperty.taskList.checkAndSubmit.checkAnswers"
-                        },
+                        "registerProperty.taskList.checkAndSubmit.checkAnswers",
                         state.cyaStep,
                     ),
                 ),

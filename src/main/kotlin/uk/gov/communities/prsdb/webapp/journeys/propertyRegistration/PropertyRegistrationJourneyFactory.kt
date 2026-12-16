@@ -76,7 +76,6 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.Provi
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentAmountStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentFrequencyStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentIncludesBillsStep
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.SavePropertyRegistrationDataStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.SelectiveLicenceStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.StartEpcStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.SuperiorLandlordsListStep
@@ -127,7 +126,6 @@ import java.security.Principal
 class PropertyRegistrationJourneyFactory(
     private val stateFactory: ObjectFactory<PropertyRegistrationJourneyState>,
     private val currentUserService: CurrentUserService,
-    private val paymentsStrategy: PaymentsPropertyRegistrationStrategy,
     private val featureFlagManager: FeatureFlagManager,
 ) {
     final fun createJourneySteps(): Map<String, StepLifecycleOrchestrator> {
@@ -600,10 +598,7 @@ class PropertyRegistrationJourneyFactory(
             }
             section {
                 withHeadingMessageKey(
-                    paymentsStrategy.ifEnabledOrElse {
-                        ifEnabled { "registerProperty.taskList.submitYourRegistration.headingWithPayment" }
-                        ifDisabled { "registerProperty.taskList.submitYourRegistration.heading" }
-                    },
+                    "registerProperty.taskList.submitYourRegistration.headingWithPayment",
                     shouldUseNumbering = false,
                 )
                 step(journey.cyaStep) {
@@ -637,10 +632,7 @@ class PropertyRegistrationJourneyFactory(
                             }
 
                             ConfirmMissingComplianceCheckResult.UNOCCUPIED_OR_VALID_CERTIFICATES_OR_DELEGATED -> {
-                                paymentsStrategy.ifEnabledOrElse {
-                                    ifEnabled { journey.paymentTask.firstStep }
-                                    ifDisabled { journey.savePropertyRegistrationDataStep }
-                                }
+                                journey.paymentTask.firstStep
                             }
                         }
                     }
@@ -665,41 +657,23 @@ class PropertyRegistrationJourneyFactory(
                             }
 
                             ConfirmMissingComplianceMode.CONFIRMED -> {
-                                paymentsStrategy.ifEnabledOrElse {
-                                    ifEnabled { Destination(journey.paymentTask.firstStep) }
-                                    ifDisabled { Destination(journey.savePropertyRegistrationDataStep) }
-                                }
+                                Destination(journey.paymentTask.firstStep)
                             }
                         }
                     }
                 }
-                paymentsStrategy.ifEnabled {
-                    task(journey.paymentTask) {
-                        withDependencies { journey }
-                        parents {
-                            OrParents(
-                                journey.hasMissingComplianceStep.hasOutcome(
-                                    ConfirmMissingComplianceCheckResult.UNOCCUPIED_OR_VALID_CERTIFICATES_OR_DELEGATED,
-                                ),
-                                journey.confirmMissingComplianceStep.hasOutcome(ConfirmMissingComplianceMode.CONFIRMED),
-                            )
-                        }
-                        nextUrl { "$PROPERTY_REGISTRATION_ROUTE/$CONFIRMATION_PATH_SEGMENT" }
-                        saveProgress()
+                task(journey.paymentTask) {
+                    withDependencies { journey }
+                    parents {
+                        OrParents(
+                            journey.hasMissingComplianceStep.hasOutcome(
+                                ConfirmMissingComplianceCheckResult.UNOCCUPIED_OR_VALID_CERTIFICATES_OR_DELEGATED,
+                            ),
+                            journey.confirmMissingComplianceStep.hasOutcome(ConfirmMissingComplianceMode.CONFIRMED),
+                        )
                     }
-                }
-                paymentsStrategy.ifDisabled {
-                    step(journey.savePropertyRegistrationDataStep) {
-                        parents {
-                            OrParents(
-                                journey.hasMissingComplianceStep.hasOutcome(
-                                    ConfirmMissingComplianceCheckResult.UNOCCUPIED_OR_VALID_CERTIFICATES_OR_DELEGATED,
-                                ),
-                                journey.confirmMissingComplianceStep.hasOutcome(ConfirmMissingComplianceMode.CONFIRMED),
-                            )
-                        }
-                        nextUrl { "$PROPERTY_REGISTRATION_ROUTE/$CONFIRMATION_PATH_SEGMENT" }
-                    }
+                    nextUrl { "$PROPERTY_REGISTRATION_ROUTE/$CONFIRMATION_PATH_SEGMENT" }
+                    saveProgress()
                 }
             }
         }
@@ -740,9 +714,7 @@ class PropertyRegistrationJourney(
     // Who-provides-details CYA change steps
     override val whoProvidesUpdateRoutingStep: WhoProvidesUpdateRoutingStep,
     override val confirmChangeToLettingAgentStep: ConfirmChangeToLettingAgentStep,
-    // Save data step
-    override val savePropertyRegistrationDataStep: SavePropertyRegistrationDataStep,
-    // Payment task (behind PAYMENTS flag)
+    // Payment task
     override val paymentTask: PaymentTask,
     private val paymentHandlerFactory: PropertyRegistrationPaymentHandlerFactory,
     journeyStateService: JourneyStateService,
@@ -902,7 +874,6 @@ interface PropertyRegistrationJourneyState :
     val confirmMissingComplianceStep: ConfirmMissingComplianceStep
     val whoProvidesUpdateRoutingStep: WhoProvidesUpdateRoutingStep
     val confirmChangeToLettingAgentStep: ConfirmChangeToLettingAgentStep
-    val savePropertyRegistrationDataStep: SavePropertyRegistrationDataStep
     val paymentTask: PaymentTask
     val occupancyChangeRoutingStep: OccupancyChangeRoutingStep
     val occupancyChangeInterruptionStep: OccupancyChangeInterruptionStep
