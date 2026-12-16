@@ -340,12 +340,13 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             }
 
             @Test
-            fun `electrical safety card has certificate status row`() {
+            fun `electrical safety card has certificate status and certificate type rows`() {
                 // Property 37: has gas cert, electrical cert, and EPC
                 val detailsPage = navigator.goToPropertyDetailsLandlordView(37)
                 detailsPage.tabs.goToComplianceInformation()
 
                 assertThat(detailsPage.electricalSafetyCard.summaryList.certificateStatusRow).isVisible()
+                assertThat(detailsPage.electricalSafetyCard.summaryList.certificateTypeRow).isVisible()
             }
 
             @Test
@@ -895,13 +896,22 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
     @Nested
     inner class PropertyDetailsTab {
         @Test
+        fun `landlord view shows the property registration caption and the single-line address as the heading`() {
+            val detailsPage = navigator.goToPropertyDetailsLandlordView(1)
+
+            assertThat(detailsPage.caption).hasText("Property registration")
+            assertThat(detailsPage.heading).hasText("1, Example Road, EG1 1AA")
+        }
+
+        @Test
         fun `landlord view groups the property record into sections`() {
             val detailsPage = navigator.goToPropertyDetailsLandlordView(1)
 
+            assertThat(detailsPage.sectionHeading("Registration details")).isVisible()
             assertThat(detailsPage.sectionHeading("Property details")).isVisible()
             assertThat(detailsPage.sectionHeading("Who the council should contact")).isVisible()
             assertThat(detailsPage.sectionHeading("Occupied by tenants")).isVisible()
-            assertThat(detailsPage.sectionHeading("Property licensing")).isVisible()
+            assertThat(detailsPage.sectionHeading("Licence")).isVisible()
             assertThat(detailsPage.propertyDetailsSummaryList.occupancyRow.value).isVisible()
         }
 

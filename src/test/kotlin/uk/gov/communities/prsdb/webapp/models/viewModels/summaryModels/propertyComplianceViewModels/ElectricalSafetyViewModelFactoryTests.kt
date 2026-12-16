@@ -425,7 +425,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                             TagValue.VALID,
                         ),
                         SummaryListRowViewModel(
-                            "propertyDetails.complianceInformation.electricalSafety.whichCertificate",
+                            "propertyDetails.complianceInformation.electricalSafety.certificateType",
                             "propertyDetails.complianceInformation.electricalSafety.eicr.certificate",
                         ),
                         SummaryListRowViewModel(
@@ -547,7 +547,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                     if (isValidCertificate) TagValue.VALID else TagValue.EXPIRED,
                 ),
                 SummaryListRowViewModel(
-                    "propertyDetails.complianceInformation.electricalSafety.whichCertificate",
+                    "propertyDetails.complianceInformation.electricalSafety.certificateType",
                     "$certKeyPrefix.certificate",
                 ),
                 certificateDate?.let {
@@ -572,7 +572,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                     TagValue.EXPIRED,
                 ),
                 SummaryListRowViewModel(
-                    "propertyDetails.complianceInformation.electricalSafety.whichCertificate",
+                    "propertyDetails.complianceInformation.electricalSafety.certificateType",
                     "$certKeyPrefix.certificate",
                 ),
                 expiryDate?.let {

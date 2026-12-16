@@ -304,9 +304,18 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
     @Nested
     inner class LicenceUpdates {
         // Property 1 is licensing-provide-later, so the standard layout shows a "Provide this later" row rather than an
-        // editable "Licensing type" row. These update-an-existing-licence tests use property 7, which has a real licence.
+        // editable "Licence type" row. These update-an-existing-licence tests use property 7, which has a real licence.
         private val propertyOwnershipId = 7L
         private val urlArguments = mapOf("propertyOwnershipId" to propertyOwnershipId.toString())
+
+        @Test
+        fun `The licence number change link starts the licensing update journey`(page: Page) {
+            val propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId)
+
+            propertyDetailsPage.propertyDetailsSummaryList.licensingNumberRow.clickFirstActionLinkAndWait()
+
+            assertPageIs(page, LicensingTypeFormPagePropertyDetailsUpdate::class, urlArguments)
+        }
 
         @Test
         fun `A property can have its licensing updated to a selective licence`(page: Page) {
@@ -874,6 +883,31 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
         @Nested
         inner class RentIncludesBills {
             @Test
+            fun `The bills included change link starts the rent includes bills update journey`(page: Page) {
+                // Arrange: set the rent to include bills so the bills included row is shown
+                navigator
+                    .goToPropertyDetailsLandlordView(occupiedPropertyOwnershipId)
+                    .propertyDetailsSummaryList.rentIncludesBillsRow
+                    .clickFirstActionLinkAndWait()
+                assertPageIs(page, RentIncludesBillsFormPagePropertyDetailsUpdate::class, occupiedPropertyUrlArguments)
+                    .submitIsIncluded()
+                val billsIncludedPage =
+                    assertPageIs(page, BillsIncludedFormPagePropertyDetailsUpdate::class, occupiedPropertyUrlArguments)
+                billsIncludedPage.selectGasElectricityWater()
+                billsIncludedPage.form.submit()
+                assertPageIs(page, CheckRentIncludesBillsAnswersPagePropertyDetailsUpdate::class, occupiedPropertyUrlArguments)
+                    .confirm()
+                val propertyDetailsPage =
+                    assertPageIs(page, PropertyDetailsPageLandlordView::class, occupiedPropertyUrlArguments)
+
+                // Act
+                propertyDetailsPage.propertyDetailsSummaryList.billsIncludedRow.clickFirstActionLinkAndWait()
+
+                // Assert
+                assertPageIs(page, RentIncludesBillsFormPagePropertyDetailsUpdate::class, occupiedPropertyUrlArguments)
+            }
+
+            @Test
             fun `A property can have its rent includes bills status updated`(page: Page) {
                 // Details page
                 var propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(occupiedPropertyOwnershipId)
@@ -1075,6 +1109,15 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
 
         @Nested
         inner class RentFrequencyAndAmountUpdates {
+            @Test
+            fun `The rent amount change link starts the rent frequency and amount update journey`(page: Page) {
+                val propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(occupiedPropertyOwnershipId)
+
+                propertyDetailsPage.propertyDetailsSummaryList.rentAmountRow.clickFirstActionLinkAndWait()
+
+                assertPageIs(page, RentFrequencyFormPagePropertyDetailsUpdate::class, occupiedPropertyUrlArguments)
+            }
+
             @Test
             fun `A property can have its rentFrequency and amount updated`(page: Page) {
                 val newRentFrequency = RentFrequency.WEEKLY

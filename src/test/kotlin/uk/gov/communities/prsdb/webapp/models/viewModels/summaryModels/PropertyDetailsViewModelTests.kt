@@ -15,6 +15,9 @@ import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.controllers.LandlordUpdateCorrespondenceAddressController
+import uk.gov.communities.prsdb.webapp.controllers.LandlordUpdateLicensingController
+import uk.gov.communities.prsdb.webapp.controllers.LandlordUpdateRentFrequencyAndAmountController
+import uk.gov.communities.prsdb.webapp.controllers.LandlordUpdateRentIncludesBillsController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateBedroomsController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateFreeholdersController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipController
@@ -22,6 +25,9 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdatePropertyManagerControll
 import uk.gov.communities.prsdb.webapp.controllers.UpdateSuperiorLandlordsController
 import uk.gov.communities.prsdb.webapp.database.entity.License
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.BedroomsStep
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.LicensingTypeStep
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentFrequencyStep
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentIncludesBillsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.ownership.InitialiseOwnershipUpdateStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.FreeholderSummaryCardHelper
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.SuperiorLandlordSummaryCardHelper
@@ -74,6 +80,16 @@ class PropertyDetailsViewModelTests {
                 .fieldValue
 
         assertEquals(propertyOwnership.address.toMultiLineAddress().split("\n"), addressValue)
+    }
+
+    @Test
+    fun `singleLineAddress is the property's comma-separated single-line address`() {
+        val propertyOwnership =
+            createOccupiedPropertyOwnership(address = createAddress(singleLineAddress = "FLAT 1, 11 ELM DRIVE, REAL TOWN, NR8 2DK"))
+
+        val viewModel = PropertyDetailsViewModel(propertyOwnership, messageSource = mockMessageSource)
+
+        assertEquals("FLAT 1, 11 ELM DRIVE, REAL TOWN, NR8 2DK", viewModel.singleLineAddress)
     }
 
     @Test
@@ -867,9 +883,9 @@ class PropertyDetailsViewModelTests {
             listOf(
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.numberOfHouseholds.rowName",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.numberOfPeople",
-                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills.rowName",
+                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.furnishedStatus",
-                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency.rowName",
+                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentAmount",
             )
 
@@ -892,17 +908,17 @@ class PropertyDetailsViewModelTests {
             listOf(
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.numberOfHouseholds.rowName",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.numberOfPeople",
-                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills.rowName",
+                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.billsIncluded",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.furnishedStatus",
-                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency.rowName",
+                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentAmount",
             ),
             viewModel.tenancySection.map { it.fieldHeading },
         )
 
         assertEquals(
-            listOf(true, false, true, false, false, true, false),
+            listOf(true, false, false, false, false, false, false),
             viewModel.tenancySection.map { it.withoutBottomBorder },
         )
 
@@ -910,7 +926,7 @@ class PropertyDetailsViewModelTests {
 
         assertEquals(
             "commonText.yes",
-            rowValue("propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills.rowName"),
+            rowValue("propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills"),
         )
         assertEquals(
             "Message for tenancyDetails.billsIncluded.checkbox.electricity, " +
@@ -919,13 +935,65 @@ class PropertyDetailsViewModelTests {
         )
         assertEquals(
             "Fortnightly",
-            rowValue("propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency.rowName"),
+            rowValue("propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency"),
         )
         assertEquals(
             "£200 Message for tenancyDetails.checkAnswers.customFrequencyRentAmountSuffix",
             rowValue("propertyDetails.propertyRecord.tenancyAndRentalInformation.rentAmount"),
         )
     }
+
+    @Test
+    fun `the licence number, bills included and rent amount rows link to the start of their update journeys for a landlord`() {
+        val propertyOwnership = createOccupiedPropertyOwnership(license = License(LicensingType.SELECTIVE_LICENCE, "SL1"))
+
+        val viewModel =
+            PropertyDetailsViewModel(
+                propertyOwnership,
+                viewType = PropertyDetailsViewType.LANDLORD,
+                messageSource = mockMessageSource,
+            )
+
+        assertEquals(
+            LandlordUpdateLicensingController.getUpdateLicensingBaseRoute(propertyOwnership.id) +
+                "/${LicensingTypeStep.ROUTE_SEGMENT}",
+            actionUrl(viewModel.licensingSection, "propertyDetails.propertyRecord.licensingInformation.licensingNumber"),
+        )
+        assertEquals(
+            LandlordUpdateRentIncludesBillsController.getUpdateRentIncludesBillsRoute(propertyOwnership.id) +
+                "/${RentIncludesBillsStep.ROUTE_SEGMENT}",
+            actionUrl(viewModel.tenancySection, "propertyDetails.propertyRecord.tenancyAndRentalInformation.billsIncluded"),
+        )
+        assertEquals(
+            LandlordUpdateRentFrequencyAndAmountController.getUpdateRentFrequencyAndAmountRoute(propertyOwnership.id) +
+                "/${RentFrequencyStep.ROUTE_SEGMENT}",
+            actionUrl(viewModel.tenancySection, "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentAmount"),
+        )
+    }
+
+    @Test
+    fun `the licensing and tenancy rows have no change links in the local council view`() {
+        val propertyOwnership = createOccupiedPropertyOwnership(license = License(LicensingType.SELECTIVE_LICENCE, "SL1"))
+
+        val viewModel =
+            PropertyDetailsViewModel(
+                propertyOwnership,
+                viewType = PropertyDetailsViewType.LOCAL_COUNCIL,
+                messageSource = mockMessageSource,
+            )
+
+        assertTrue((viewModel.licensingSection + viewModel.tenancySection).none { it.hasActions })
+    }
+
+    private fun actionUrl(
+        rows: List<SummaryListRowViewModel>,
+        heading: String,
+    ): String =
+        rows
+            .single { it.fieldHeading == heading }
+            .actions
+            .single()
+            .url
 
     private fun bedroomsRow(viewModel: PropertyDetailsViewModel): SummaryListRowViewModel =
         viewModel.propertyDetailsSection.single {

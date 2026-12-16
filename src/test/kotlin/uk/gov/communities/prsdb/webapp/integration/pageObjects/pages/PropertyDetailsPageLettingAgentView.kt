@@ -46,15 +46,15 @@ class PropertyDetailsPageLettingAgentView(
         page: Page,
     ) : SummaryList(page) {
         val licensingRow = getRow("Licensing")
-        val licensingTypeRow = getRow("Licensing type")
-        val licensingNumberRow = getRow("Licensing number")
+        val licensingTypeRow = getRow("Licence type")
+        val licensingNumberRow = getRow("Licence number")
         val tenancyRow = getRow("Tenancy")
         val numberOfHouseholdsRow = getRow("Number of households")
-        val numberOfTenantsRow = getRow("Number of tenants")
-        val rentIncludesBillsRow = getRow("Rent includes bills")
-        val billsIncludedRow = getRow("Which bills are included")
-        val furnishedStatusRow = getRow("Furniture provided")
-        val rentFrequencyRow = getRow("When rent is paid")
+        val numberOfTenantsRow = getRow("Number of people")
+        val rentIncludesBillsRow = getRow("Does the rent include bills?")
+        val billsIncludedRow = getRow("Bills included")
+        val furnishedStatusRow = getRow("Furnishing type")
+        val rentFrequencyRow = getRow("Rent frequency")
         val rentAmountRow = getRow("Rent amount")
     }
 }

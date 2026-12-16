@@ -28,12 +28,10 @@ import uk.gov.communities.prsdb.webapp.helpers.converters.OwnershipTypeAnswersCo
 import uk.gov.communities.prsdb.webapp.helpers.extensions.MessageSourceExtensions.Companion.getMessageForKey
 import uk.gov.communities.prsdb.webapp.helpers.extensions.addRow
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.BedroomsStep
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.BillsIncludedStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FurnishedStatusStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HouseholdStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.LicensingTypeStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OccupiedStep
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentAmountStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentFrequencyStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentIncludesBillsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.ownership.InitialiseOwnershipUpdateStep
@@ -173,34 +171,31 @@ abstract class PropertyDetailsViewModelBase(
 
     protected fun rentIncludesBillsRow(): SummaryListRowViewModel =
         rowWithViewTypeSpecificChangeLink(
-            "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills.rowName",
+            "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills",
             MessageKeyConverter.convert(propertyOwnership.rentIncludesBills),
-            landlordActionLink =
-                LandlordUpdateRentIncludesBillsController.getUpdateRentIncludesBillsRoute(propertyOwnership.id) +
-                    "/${RentIncludesBillsStep.ROUTE_SEGMENT}",
-            lettingAgentActionLink =
-                lettingAgentAccessToken?.let {
-                    LettingAgentUpdateRentIncludesBillsController.getUpdateRentIncludesBillsRoute(it) +
-                        "/${RentIncludesBillsStep.ROUTE_SEGMENT}"
-                },
-            withoutBottomBorder = propertyOwnership.rentIncludesBills,
-            withAriaLabelForAction =
-                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills.changeLinkAriaLabel",
+            landlordActionLink = landlordRentIncludesBillsLink,
+            lettingAgentActionLink = lettingAgentRentIncludesBillsLink,
         )
 
-    protected fun billsIncludedRow(includeChangeLink: Boolean = true): SummaryListRowViewModel {
-        val value = BillsIncludedHelper.getBillsIncludedForPropertyDetails(propertyOwnership, messageSource)
-        return if (includeChangeLink) {
-            rowWithViewTypeSpecificChangeLink(
-                "propertyDetails.propertyRecord.tenancyAndRentalInformation.billsIncluded",
-                value,
-                LandlordUpdateRentIncludesBillsController.getUpdateRentIncludesBillsRoute(propertyOwnership.id) +
-                    "/${BillsIncludedStep.ROUTE_SEGMENT}",
-            )
-        } else {
-            row("propertyDetails.propertyRecord.tenancyAndRentalInformation.billsIncluded", value, withActionLink = false)
-        }
-    }
+    protected fun billsIncludedRow(): SummaryListRowViewModel =
+        rowWithViewTypeSpecificChangeLink(
+            "propertyDetails.propertyRecord.tenancyAndRentalInformation.billsIncluded",
+            BillsIncludedHelper.getBillsIncludedForPropertyDetails(propertyOwnership, messageSource),
+            landlordActionLink = landlordRentIncludesBillsLink,
+            lettingAgentActionLink = lettingAgentRentIncludesBillsLink,
+        )
+
+    private val landlordRentIncludesBillsLink: String
+        get() =
+            LandlordUpdateRentIncludesBillsController.getUpdateRentIncludesBillsRoute(propertyOwnership.id) +
+                "/${RentIncludesBillsStep.ROUTE_SEGMENT}"
+
+    private val lettingAgentRentIncludesBillsLink: String?
+        get() =
+            lettingAgentAccessToken?.let {
+                LettingAgentUpdateRentIncludesBillsController.getUpdateRentIncludesBillsRoute(it) +
+                    "/${RentIncludesBillsStep.ROUTE_SEGMENT}"
+            }
 
     protected fun furnishedStatusRow(): SummaryListRowViewModel =
         rowWithViewTypeSpecificChangeLink(
@@ -217,49 +212,39 @@ abstract class PropertyDetailsViewModelBase(
                 },
         )
 
-    protected fun rentFrequencyRow(withoutBottomBorder: Boolean = false): SummaryListRowViewModel =
+    protected fun rentFrequencyRow(): SummaryListRowViewModel =
         rowWithViewTypeSpecificChangeLink(
-            "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency.rowName",
+            "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency",
             // TODO PDJB-548 remove not-null assertion !! once tenancyDetails is embedded in PropertyOwnership
             RentDataHelper.getRentFrequency(propertyOwnership.rentFrequency!!, propertyOwnership.customRentFrequency),
-            landlordActionLink =
-                LandlordUpdateRentFrequencyAndAmountController.getUpdateRentFrequencyAndAmountRoute(propertyOwnership.id) +
-                    "/${RentFrequencyStep.ROUTE_SEGMENT}",
-            lettingAgentActionLink =
-                lettingAgentAccessToken?.let {
-                    LettingAgentUpdateRentFrequencyAndAmountController.getUpdateRentFrequencyAndAmountRoute(it) +
-                        "/${RentFrequencyStep.ROUTE_SEGMENT}"
-                },
-            withoutBottomBorder = withoutBottomBorder,
-            withAriaLabelForAction =
-                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency.changeLinkAriaLabel",
+            landlordActionLink = landlordRentFrequencyLink,
+            lettingAgentActionLink = lettingAgentRentFrequencyLink,
         )
 
-    protected fun rentAmountRow(includeChangeLink: Boolean = true): SummaryListRowViewModel {
-        // TODO PDJB-548 remove not-null assertions !! once tenancyDetails is embedded in PropertyOwnership
-        val value =
+    protected fun rentAmountRow(): SummaryListRowViewModel =
+        rowWithViewTypeSpecificChangeLink(
+            "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentAmount",
+            // TODO PDJB-548 remove not-null assertions !! once tenancyDetails is embedded in PropertyOwnership
             RentDataHelper.getRentAmount(
                 propertyOwnership.rentAmount!!.toString(),
                 propertyOwnership.rentFrequency!!,
                 messageSource,
-            )
-        return if (includeChangeLink) {
-            rowWithViewTypeSpecificChangeLink(
-                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentAmount",
-                value,
-                landlordActionLink =
-                    LandlordUpdateRentFrequencyAndAmountController.getUpdateRentFrequencyAndAmountRoute(propertyOwnership.id) +
-                        "/${RentAmountStep.ROUTE_SEGMENT}",
-                lettingAgentActionLink =
-                    lettingAgentAccessToken?.let {
-                        LettingAgentUpdateRentFrequencyAndAmountController.getUpdateRentFrequencyAndAmountRoute(it) +
-                            "/${RentAmountStep.ROUTE_SEGMENT}"
-                    },
-            )
-        } else {
-            row("propertyDetails.propertyRecord.tenancyAndRentalInformation.rentAmount", value, withActionLink = false)
-        }
-    }
+            ),
+            landlordActionLink = landlordRentFrequencyLink,
+            lettingAgentActionLink = lettingAgentRentFrequencyLink,
+        )
+
+    private val landlordRentFrequencyLink: String
+        get() =
+            LandlordUpdateRentFrequencyAndAmountController.getUpdateRentFrequencyAndAmountRoute(propertyOwnership.id) +
+                "/${RentFrequencyStep.ROUTE_SEGMENT}"
+
+    private val lettingAgentRentFrequencyLink: String?
+        get() =
+            lettingAgentAccessToken?.let {
+                LettingAgentUpdateRentFrequencyAndAmountController.getUpdateRentFrequencyAndAmountRoute(it) +
+                    "/${RentFrequencyStep.ROUTE_SEGMENT}"
+            }
 
     protected fun licensingTypeRow(): SummaryListRowViewModel =
         rowWithViewTypeSpecificChangeLink(
@@ -267,24 +252,17 @@ abstract class PropertyDetailsViewModelBase(
             propertyOwnership.license?.let {
                 MessageKeyConverter.convert(it.licenseType)
             } ?: MessageKeyConverter.convert(LicensingType.NO_LICENSING),
-            landlordActionLink =
-                getUpdateLicensingBaseRoute(propertyOwnership.id) +
-                    "/${LicensingTypeStep.ROUTE_SEGMENT}",
+            landlordActionLink = landlordLicensingTypeLink,
             lettingAgentActionLink = lettingAgentLicensingTypeLink,
-            withoutBottomBorder =
-                listOf(
-                    LicensingType.SELECTIVE_LICENCE,
-                    LicensingType.HMO_MANDATORY_LICENCE,
-                    LicensingType.HMO_ADDITIONAL_LICENCE,
-                ).contains(propertyOwnership.licenseType),
         )
 
     protected fun licensingNumberRow(): SummaryListRowViewModel? =
         if (propertyOwnership.license != null && propertyOwnership.license!!.licenseType != LicensingType.NO_LICENSING) {
-            row(
+            rowWithViewTypeSpecificChangeLink(
                 "propertyDetails.propertyRecord.licensingInformation.licensingNumber",
                 propertyOwnership.license!!.licenseNumber,
-                withActionLink = false,
+                landlordActionLink = landlordLicensingTypeLink,
+                lettingAgentActionLink = lettingAgentLicensingTypeLink,
             )
         } else {
             null
@@ -298,11 +276,12 @@ abstract class PropertyDetailsViewModelBase(
             } else {
                 "propertyDetails.propertyRecord.licensing.provideLaterNoDeadline"
             },
-            landlordActionLink =
-                getUpdateLicensingBaseRoute(propertyOwnership.id) +
-                    "/${LicensingTypeStep.ROUTE_SEGMENT}",
+            landlordActionLink = landlordLicensingTypeLink,
             lettingAgentActionLink = lettingAgentLicensingTypeLink,
         )
+
+    private val landlordLicensingTypeLink: String
+        get() = getUpdateLicensingBaseRoute(propertyOwnership.id) + "/${LicensingTypeStep.ROUTE_SEGMENT}"
 
     private val lettingAgentLicensingTypeLink: String?
         get() =
@@ -382,10 +361,10 @@ abstract class PropertyDetailsViewModelBase(
             add(householdsRow())
             add(tenantsRow())
             add(rentIncludesBillsRow())
-            if (propertyOwnership.rentIncludesBills) add(billsIncludedRow(includeChangeLink = false))
+            if (propertyOwnership.rentIncludesBills) add(billsIncludedRow())
             add(furnishedStatusRow())
-            add(rentFrequencyRow(withoutBottomBorder = true))
-            add(rentAmountRow(includeChangeLink = false))
+            add(rentFrequencyRow())
+            add(rentAmountRow())
         }
 
     protected fun getProvideLaterDeadlineText(deadlineMessageKey: String): String {
@@ -406,8 +385,6 @@ abstract class PropertyDetailsViewModelBase(
     //  - Letting agent: linked only once the relevant update journey supplies a letting-agent route via
     //    lettingAgentActionLink; until then the row renders without a link.
     //  - Deactivated landlord: never linked - the record is read-only until the property is reactivated.
-    // PDJB-1576 will wire up lettingAgentActionLink for its remaining row(s)
-    // independently, without turning on (or pointing at the wrong route for) any of the others.
     protected fun rowWithViewTypeSpecificChangeLink(
         key: String,
         value: Any?,

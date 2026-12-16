@@ -72,7 +72,7 @@ class ElectricalSafetyViewModelFactory(
                 val certKeyPrefix = getCertKeyPrefix(propertyCompliance.electricalCertType)
                 if (propertyCompliance.electricalCertType != null) {
                     addRow(
-                        key = "propertyDetails.complianceInformation.electricalSafety.whichCertificate",
+                        key = "propertyDetails.complianceInformation.electricalSafety.certificateType",
                         value = "$certKeyPrefix.certificate",
                     )
                 }
