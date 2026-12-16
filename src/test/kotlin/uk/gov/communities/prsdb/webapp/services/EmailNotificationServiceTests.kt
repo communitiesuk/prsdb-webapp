@@ -120,8 +120,7 @@ class EmailNotificationServiceTests {
             emailNotificationService.sendEmailToLandlord(organisationalLandlord, email)
         }
 
-        verifyNoInteractions(emailDeliveryService)
-        verifyNoInteractions(emailQueueService)
+        verifyNoInteractions(emailDeliveryService, emailQueueService)
     }
 
     @Test
