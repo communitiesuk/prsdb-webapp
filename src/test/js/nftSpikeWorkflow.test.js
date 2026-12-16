@@ -8,11 +8,11 @@ const workflow = readFileSync(new URL('../../../.github/workflows/run-performanc
 test('spike dispatch is limited to the exact open PR and matching application revision', () => {
     assert.match(workflow, /spike-pr-number:[\s\S]*?type: number[\s\S]*?default: 0/);
     assert.match(workflow, /github\.repository == 'communitiesuk\/prsdb-webapp'/);
-    assert.match(workflow, /github\.ref == 'refs\/heads\/richmadetech-feat\/PDJB-554-spike-load-testing'/);
+    assert.match(workflow, /github\.ref == 'refs\/heads\/richmadetech-spike-preparation-redesign'/);
     assert.match(workflow, /case "\$EXPECTED_SPIKE_PR_NUMBER" in[\s\S]*?''\|0\*\|\*\[!0-9\]\*/);
     assert.match(workflow, /pulls\/\$EXPECTED_SPIKE_PR_NUMBER/);
     assert.match(workflow, /\(\.number \| tostring\) == \$expected_pr/);
-    assert.match(workflow, /\.head\.ref == "richmadetech-feat\/PDJB-554-spike-load-testing"/);
+    assert.match(workflow, /\.head\.ref == "richmadetech-spike-preparation-redesign"/);
     assert.match(workflow, /\.head\.sha == \$sha/);
     assert.match(workflow, /\.base\.ref == "feat\/PDJB-553-nft-latency-gates-and-harness-fixes"/);
     assert.match(workflow, /\.base\.sha == "da19176e61154f3a8325bfd924b3412d61cd538a"/);
@@ -28,8 +28,8 @@ test('spike authorization fails closed for invalid PR, diagnostics, profile and 
     const shell = step.split('        run: |\n')[1].split('\n').map(line => line.replace(/^ {10}/, '')).join('\n');
     const sha = 'a'.repeat(40);
     const pr = {
-        number: 2588, state: 'open', merged: false, merged_at: null,
-        head: {ref: 'richmadetech-feat/PDJB-554-spike-load-testing', sha, repo: {full_name: 'communitiesuk/prsdb-webapp'}},
+        number: 2607, state: 'open', merged: false, merged_at: null,
+        head: {ref: 'richmadetech-spike-preparation-redesign', sha, repo: {full_name: 'communitiesuk/prsdb-webapp'}},
         base: {ref: 'feat/PDJB-553-nft-latency-gates-and-harness-fixes',
             sha: 'da19176e61154f3a8325bfd924b3412d61cd538a', repo: {full_name: 'communitiesuk/prsdb-webapp'}},
     };
@@ -37,7 +37,7 @@ test('spike authorization fails closed for invalid PR, diagnostics, profile and 
       gh() { printf '%s' "$MOCK_RESPONSE"; }
       ${shell}
     `], {env: {...process.env, GITHUB_REPOSITORY: 'communitiesuk/prsdb-webapp', GITHUB_SHA: sha,
-        EXPECTED_SPIKE_PR_NUMBER: '2588', DIAGNOSTIC_INPUTS: 'false', REQUESTED_APP_SHA: '',
+        EXPECTED_SPIKE_PR_NUMBER: '2607', DIAGNOSTIC_INPUTS: 'false', REQUESTED_APP_SHA: '',
         REQUESTED_SPIKE_PROFILE: 'long', MOCK_RESPONSE: JSON.stringify(response), ...overrides}, encoding: 'utf8'});
     assert.equal(run().status, 0);
     assert.notEqual(run({DIAGNOSTIC_INPUTS: 'true'}).status, 0);
@@ -46,6 +46,7 @@ test('spike authorization fails closed for invalid PR, diagnostics, profile and 
     assert.notEqual(run({REQUESTED_APP_SHA: 'b'.repeat(40)}).status, 0);
     assert.notEqual(run({}, {...pr, state: 'closed'}).status, 0);
     assert.notEqual(run({}, {...pr, head: {...pr.head, sha: 'b'.repeat(40)}}).status, 0);
+    assert.notEqual(run({}, {...pr, head: {...pr.head, ref: 'richmadetech-feat/PDJB-554-spike-load-testing'}}).status, 0);
     assert.notEqual(run({}, {...pr, base: {...pr.base, sha: 'b'.repeat(40)}}).status, 0);
 });
 
@@ -53,7 +54,7 @@ test('spike dispatch is blocked before mutation until the current workload is ap
     const gate = workflow.indexOf('name: Block incompatible historical spike application');
     const compile = workflow.indexOf('  compile-gatling:');
     assert.ok(gate > 0 && gate < compile);
-    assert.match(workflow.slice(gate, compile), /if: github\.ref == 'refs\/heads\/richmadetech-feat\/PDJB-554-spike-load-testing'/);
+    assert.match(workflow.slice(gate, compile), /if: github\.ref == 'refs\/heads\/richmadetech-spike-preparation-redesign'/);
     assert.match(workflow.slice(gate, compile), /exit 1/);
 });
 

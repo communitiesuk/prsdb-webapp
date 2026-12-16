@@ -25,7 +25,9 @@ test('normal performance dispatch is restricted to the NFT branch and matching a
   const github = {event_name: 'workflow_dispatch', repository: 'communitiesuk/prsdb-webapp', ref: 'refs/heads/nft'};
   assert.match(workflow, /^on:\n  workflow_dispatch:/m);
   assert.equal(allowed(github), true);
+  assert.equal(allowed({...github, ref: 'refs/heads/richmadetech-spike-preparation-redesign'}), true);
   for (const override of [
+    {ref: 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing'},
     {ref: 'refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes'},
     {ref: 'refs/heads/main'},
     {event_name: 'push'},

@@ -55,7 +55,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' &&
       github.repository == 'communitiesuk/prsdb-webapp' &&
-      (github.ref == 'refs/heads/nft' || github.ref == 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing')
+      (github.ref == 'refs/heads/nft' || github.ref == 'refs/heads/richmadetech-spike-preparation-redesign')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -72,7 +72,7 @@ jobs:
         with:
           node-version: 22
       - name: Authorise performance dispatch
-        if: github.ref == 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing'
+        if: github.ref == 'refs/heads/richmadetech-spike-preparation-redesign'
         env:
           GH_TOKEN: ${{ github.token }}
           EXPECTED_SPIKE_PR_NUMBER: ${{ inputs.spike-pr-number }}
@@ -101,7 +101,7 @@ jobs:
             | jq -e --arg sha "$GITHUB_SHA" --arg expected_pr "$EXPECTED_SPIKE_PR_NUMBER" '
             (.number | tostring) == $expected_pr and
             .state == "open" and .merged == false and .merged_at == null and
-            .head.ref == "richmadetech-feat/PDJB-554-spike-load-testing" and
+            .head.ref == "richmadetech-spike-preparation-redesign" and
             .head.sha == $sha and .head.repo.full_name == "communitiesuk/prsdb-webapp" and
             .base.ref == "feat/PDJB-553-nft-latency-gates-and-harness-fixes" and
             .base.sha == "da19176e61154f3a8325bfd924b3412d61cd538a" and
@@ -111,12 +111,12 @@ jobs:
             exit 1
           fi
       - name: Block incompatible historical spike application
-        if: github.ref == 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing'
+        if: github.ref == 'refs/heads/richmadetech-spike-preparation-redesign'
         run: |
           echo '::error::The current spike workload is not verified against the deployed NFT application. Approve a compatible candidate and workload before enabling spike dispatch.'
           exit 1
       - name: Validate application revision
-        if: github.ref != 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing'
+        if: github.ref != 'refs/heads/richmadetech-spike-preparation-redesign'
         env:
           EXPECTED_APP_SHA: ${{ inputs.expected-app-sha }}
           REQUESTED_SPIKE_PROFILE: ${{ inputs.spike-profile }}
@@ -132,14 +132,14 @@ jobs:
           fi
       - name: Compare NFT head with previous success
         id: changes
-        if: github.ref != 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing'
+        if: github.ref != 'refs/heads/richmadetech-spike-preparation-redesign'
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE_READINESS: ${{ inputs.force == true || inputs.fail-smoke == true || inputs.fail-gatling == true || inputs.fail-seed-verification == true }}
         run: node scripts/performance-tests/nft-change-check.mjs
       - name: Run the authorised spike against the matching NFT application
         id: spike
-        if: github.ref == 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing'
+        if: github.ref == 'refs/heads/richmadetech-spike-preparation-redesign'
         run: printf 'run=true\nsha=%s\nspike=true\n' "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
   compile-gatling:

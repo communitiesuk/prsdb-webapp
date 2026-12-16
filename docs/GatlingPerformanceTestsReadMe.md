@@ -307,4 +307,3 @@ users nor page requests per second. Two clean rehearsals establish neither NFT c
 an authorized live run still needs measured eligible per-minute load, generator and service health, functional
 outcomes and independently verified QA recovery. Authentication simulator transport failures remain unattributed until
 investigated.
-
