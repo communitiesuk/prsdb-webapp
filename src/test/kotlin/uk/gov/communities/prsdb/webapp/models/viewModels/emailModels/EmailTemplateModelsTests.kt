@@ -905,30 +905,6 @@ class EmailTemplateModelsTests {
         Assertions.assertEquals("", hashMap["lettingAgentDeadlineText"])
     }
 
-    // TODO PDJB-1828: Remove once the Notify templates no longer use the isMultiUserOrganisationsEnabled conditional
-    @Test
-    fun `organisation registration email always sets isMultiUserOrganisationsEnabled personalisation to yes`() {
-        val email =
-            OrganisationalLandlordRegistrationConfirmationEmail(
-                registrantName = "Jill Jones",
-                organisationName = "Test Organisation Name",
-                lrn = "L-CCCC-CCCC",
-                prsdURL = "prsdUrl",
-            )
-
-        Assertions.assertEquals(
-            hashMapOf(
-                "registrant name" to "Jill Jones",
-                "organisation name" to "Test Organisation Name",
-                "LRN" to "L-CCCC-CCCC",
-                "PRSD URL" to "prsdUrl",
-                "isMultiUserOrganisationsEnabled" to "yes",
-                "footer" to GET_HELP_EMAIL_FOOTER,
-            ),
-            email.toHashMap(),
-        )
-    }
-
     @Test
     fun `property registration email formats the payment details`() {
         val email =
@@ -1022,6 +998,23 @@ class EmailTemplateModelsTests {
 
         Assertions.assertEquals(EmailTemplate.LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844, email.template)
         Assertions.assertFalse(email.toHashMap().containsKey("deactivation date"))
+    }
+
+    @Test
+    fun `organisation registration email maps the registrant name, organisation name, LRN, PRSD URL and footer`() {
+        val hashMap =
+            OrganisationalLandlordRegistrationConfirmationEmail(
+                registrantName = "Jill Jones",
+                organisationName = "Test Organisation Name",
+                lrn = "L-CCCC-CCCC",
+                prsdURL = "prsdUrl",
+            ).toHashMap()
+
+        Assertions.assertEquals("Jill Jones", hashMap["registrant name"])
+        Assertions.assertEquals("Test Organisation Name", hashMap["organisation name"])
+        Assertions.assertEquals("L-CCCC-CCCC", hashMap["LRN"])
+        Assertions.assertEquals("prsdUrl", hashMap["PRSD URL"])
+        Assertions.assertEquals(GET_HELP_EMAIL_FOOTER, hashMap["footer"])
     }
 
     @Test
