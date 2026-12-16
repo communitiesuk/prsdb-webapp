@@ -511,8 +511,8 @@ class PropertyDetailsUpdateFreeholdersJourneyTests : IntegrationTestWithMutableD
     fun `resuming an abandoned freeholder update after another property update discards earlier progress`(page: Page) {
         val landlordAccountEmail = "alex.surname@example.com"
         var propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId)
-        assertThat(propertyDetailsPage.propertyDetailsSummaryList.contactEmailAddressRow.value).not().hasText(landlordAccountEmail)
         propertyDetailsPage.tabs.goToPeopleResponsible()
+        assertThat(propertyDetailsPage.contactDetailsSummaryList.contactEmailAddressRow.value).not().hasText(landlordAccountEmail)
         val initialFreeholderCount = propertyDetailsPage.freeholderCards.size
         page
             .getByRole(AriaRole.LINK, Page.GetByRoleOptions().setName("Add, change or remove freeholders"))
@@ -523,7 +523,8 @@ class PropertyDetailsUpdateFreeholdersJourneyTests : IntegrationTestWithMutableD
         assertEquals(initialFreeholderCount + 1, freeholdersListPage.removeActionCount)
 
         propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId)
-        propertyDetailsPage.propertyDetailsSummaryList.contactEmailAddressRow.clickFirstActionLinkAndWait()
+        propertyDetailsPage.tabs.goToPeopleResponsible()
+        propertyDetailsPage.contactDetailsSummaryList.contactEmailAddressRow.clickFirstActionLinkAndWait()
         assertPageIs(page, CorrespondenceEmailFormPagePropertyDetailsUpdate::class, urlArguments).submitAccountEmail()
         assertPageIs(page, CorrespondenceEmailCyaPagePropertyDetailsUpdate::class, urlArguments).confirm()
         propertyDetailsPage = assertPageIs(page, PropertyDetailsPageLandlordView::class, urlArguments)

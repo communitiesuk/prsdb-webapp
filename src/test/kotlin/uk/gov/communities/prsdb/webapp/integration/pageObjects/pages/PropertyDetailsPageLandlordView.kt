@@ -27,8 +27,8 @@ class PropertyDetailsPageLandlordView(
 
     val delegateToLettingAgentLink = Link.byText(page, "Allow your letting agent or property manager to update details")
     val removeLettingAgentLink = Link.byText(page, "Remove your letting agent or property manager")
-    val inviteJointLandlordLink = Link.byText(page, "invite them to join the property")
-    val inviteJointLandlordButton = Button.byText(page, "Invite a joint landlord")
+    val inviteJointLandlordLink = Link.byText(page, "Add joint landlords to this property")
+    val inviteJointLandlordButton = Button.byText(page, "Add a joint landlord")
 
     val caption: Locator
         get() = page.locator("main .govuk-caption-l")
@@ -41,9 +41,6 @@ class PropertyDetailsPageLandlordView(
         get() = page.locator(".govuk-inset-text:has-text(\"confirm that you're the only landlord\")")
 
     val switchToIndividualLink = Link.byText(page, "confirm that you're the only landlord")
-
-    val inviteJointLandlordIndividualText: Locator
-        get() = page.locator("p:has-text('If there are other landlords')")
 
     val notificationBanner = NotificationBannerPropertyDetailsLandlordView(page)
 
@@ -74,10 +71,10 @@ class PropertyDetailsPageLandlordView(
     val noSuperiorLandlordsSummaryList = NoSuperiorLandlordsSummaryList(page)
 
     val pendingInvitationsSummary: Locator
-        get() = page.locator(".govuk-details__summary:has-text('Pending invitations')")
+        get() = page.locator(".govuk-details__summary:has-text('Pending joint landlords')")
 
     val pendingInvitationsDetails: Locator
-        get() = page.locator("details", Page.LocatorOptions().setHasText("Pending invitations"))
+        get() = page.locator("details", Page.LocatorOptions().setHasText("Pending joint landlords"))
 
     val cancelInvitationLink = Link.byText(page, "Cancel invitation")
 
@@ -90,7 +87,7 @@ class PropertyDetailsPageLandlordView(
     }
 
     val expiredInvitationsDetails: Locator
-        get() = page.locator("details", Page.LocatorOptions().setHasText("Expired invitations"))
+        get() = page.locator("details", Page.LocatorOptions().setHasText("Expired joint landlord invitations"))
 
     val landlordSummaryCards: List<LandlordSummaryCard>
         get() {
