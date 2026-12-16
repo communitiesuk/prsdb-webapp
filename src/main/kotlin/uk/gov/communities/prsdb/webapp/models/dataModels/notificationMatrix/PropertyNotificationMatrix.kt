@@ -161,7 +161,7 @@ class PropertyNotificationMatrix {
                         }
                     }
 
-                    RecipientType.ORG_SHARED_EMAIL_ADDRESS -> {
+                    RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS -> {
                         if (actingLandlord is OrganisationalLandlord) {
                             actingLandlord.orgEmailRecipients()
                         } else {
@@ -258,15 +258,20 @@ class PropertyNotificationMatrix {
         val email: String,
     ) : Updater()
 
+    /**
+     * The recipient is worded in terms of their relation to who (or what) was the updater.
+     * If you are the updater, we can email yourself, admins in your org, joint (other) landlords etc.
+     */
     enum class RecipientType {
         YOURSELF,
 
         ORG_LANDLORD_ADMIN_IN_YOUR_ORG,
         ORG_LANDLORD_EDITOR_IN_YOUR_ORG,
-        ORG_SHARED_EMAIL_ADDRESS,
+        YOUR_ORG_SHARED_EMAIL_ADDRESS,
 
         // Any individual landlord that isn't the person making the change.
         // Normally their joint landlords, but if the change is made by a letting agent this'll just be any landlord.
+        // If this is a service email, all landlords are 'other'
         INDIVIDUAL_OTHER_LANDLORD,
         ORG_ADMIN_OTHER_LANDLORD,
         ORG_EDITOR_OTHER_LANDLORD,
