@@ -309,7 +309,7 @@ export async function runGatlingStage({
       const path = join(outputDirectory, 'reports', stage, 'simulation.log');
       const info = await lstat(path);
       if (!info.isFile() || info.isSymbolicLink() || info.size > 128 * 1024 * 1024) throw new Error('Unsafe log');
-      const assessment = assessSpikeRate(parseSpikeLog(await readFile(path)), {scenarioCount: 7_244, peakMinutes: 15});
+      const assessment = assessSpikeRate(parseSpikeLog(await readFile(path)), {scenarioCount: 7_142, peakMinutes: 15});
       for (const minute of assessment.minutes) {
         log(`NFT_SPIKE_RATE minute=${minute.minute} lower=${minute.lower} upper=${minute.upper} ` +
           `lower_per_second=${(minute.lower / 60).toFixed(2)} upper_per_second=${(minute.upper / 60).toFixed(2)} ` +

@@ -31,7 +31,7 @@ test('normal performance dispatch is restricted to the NFT branch and matching a
     {event_name: 'push'},
     {repository: 'someone/fork'},
   ]) assert.equal(allowed({...github, ...override}), false);
-  assert.doesNotMatch(changesJob, /pull-requests: read|pulls\/2575/);
+  assert.doesNotMatch(changesJob, /pulls\/2575/);
   const guard = changesJob.split('      - name: Validate application revision\n')[1].split('\n      - name:')[0];
   assert.doesNotMatch(guard, /continue-on-error/);
   assert.match(guard, /EXPECTED_APP_SHA: \$\{\{ inputs.expected-app-sha }}/);
@@ -91,7 +91,7 @@ test('combined workflow requires paid and council exports and preserves full-run
     RESTORED_13: 'skipped', RESTORED_15: 'skipped'};
   const runSpike = env => spawnSync('bash', ['-eo', 'pipefail', '-c', shell], {env, encoding: 'utf8'});
   assert.equal(runSpike(spike).status, 0);
-  for (const variable of ['SPIKE_AND_RECOVERY', 'SPIKE_AGENT_FIXTURES', 'SPIKE_JOINT_FIXTURES', 'RESTORED_16']) {
+  for (const variable of ['SPIKE_AND_RECOVERY', 'SPIKE_AGENT_FIXTURES', 'SPIKE_JOINT_FIXTURES', 'RESTORED_14']) {
     for (const outcome of ['failure', 'skipped', '']) {
       assert.notEqual(runSpike({...spike, [variable]: outcome}).status, 0, `spike ${variable} ${outcome || 'missing'} must fail`);
     }

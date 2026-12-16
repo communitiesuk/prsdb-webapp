@@ -47,7 +47,7 @@ async function setup(t, {gradleExitCode = 0, gradleDelayMs = 0} = {}) {
 
   const gradle = join(directory, 'gradlew');
   await writeFile(gradle, `#!/usr/bin/env node
-const {appendFileSync, mkdirSync, symlinkSync, writeFileSync} = require('node:fs');
+const {appendFileSync, copyFileSync, mkdirSync, symlinkSync, writeFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {randomUUID} = require('node:crypto');
 appendFileSync(process.env.FAKE_GRADLE_ARGS, JSON.stringify(process.argv.slice(2)) + '\\n');
@@ -64,6 +64,7 @@ if (reportMode !== 'missing') {
   writeFileSync(join(report, 'index.html'), '${marker}_REPORT_' + stage);
   writeFileSync(join(report, 'assets', 'chart.js'), '${marker}_CHART_' + stage);
   writeFileSync(join(report, 'simulation.log'), '${marker}_EVENTS_' + stage);
+  if (process.env.FAKE_SPIKE_LOG) copyFileSync(process.env.FAKE_SPIKE_LOG, join(report, 'simulation.log'));
   if (reportMode === 'symlink') symlinkSync(process.env.FAKE_SYMLINK_TARGET, join(report, 'assets', 'outside'));
 }
 if (process.env.FAKE_GRADLE_READY) writeFileSync(process.env.FAKE_GRADLE_READY, 'ready', {mode: 0o600});
@@ -432,6 +433,31 @@ test('long spike rejects an unparseable request-start report without exposing it
   assert.equal(result.status, 1);
   assert.match(result.stdout, /NFT_SPIKE_RATE status=indeterminate/);
   assert.doesNotMatch(result.stdout + result.stderr, /PRIVATE_GATLING_CANARY|private-token|private-body|private-cookie|private\.test/);
+});
+
+test('long spike accepts the complete scenario inventory and rejects incomplete or obsolete totals', async t => {
+  const int = n => { const buffer = Buffer.alloc(4); buffer.writeInt32BE(n); return buffer; };
+  const str = text => text ? Buffer.concat([int(text.length), Buffer.from(text, 'latin1'), Buffer.from([0])]) : int(0);
+  const user = (index, start, time) => Buffer.concat([Buffer.from([2]), int(index), Buffer.from([start ? 1 : 0]), int(time)]);
+  for (const [measuredScenarios, expected] of [[7_140, 'below'], [7_139, 'indeterminate'], [7_242, 'indeterminate']]) {
+    const state = await setup(t);
+    const scenarios = ['Baseline paid and council warmup', 'Spike phase anchor',
+      ...Array.from({length: measuredScenarios}, (_, index) => `Synthetic workload ${index}`)];
+    const header = Buffer.concat([
+      Buffer.from([0]), str('3.16.0'), str('uk.gov.communities.prsdb.webapp.performance.SpikeLoadSimulation'),
+      Buffer.alloc(8), str(''), int(scenarios.length), ...scenarios.map(str), int(0),
+    ]);
+    const events = [
+      user(0, true, 0), user(0, false, 10), user(1, true, 10), user(1, false, 11),
+      ...Array.from({length: measuredScenarios}, (_, index) => user(index + 2, true, 11)),
+      ...Array.from({length: measuredScenarios}, (_, index) => user(index + 2, false, 1_300_000)),
+    ];
+    const log = join(state.directory, 'simulation.log');
+    await writeFile(log, Buffer.concat([header, ...events]));
+    const result = runHelper(state, 'spikeLoad', [], {...state.env, NFT_SPIKE_PROFILE: 'long', FAKE_SPIKE_LOG: log});
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, new RegExp(`NFT_SPIKE_RATE status=${expected}`));
+  }
 });
 
 test('report capture rejects symlinked report content without copying it', async t => {

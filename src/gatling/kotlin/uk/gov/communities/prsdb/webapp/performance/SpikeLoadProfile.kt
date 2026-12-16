@@ -295,7 +295,6 @@ internal object SpikeFixtureManifest {
                 SpikeFixturePool.JOINT_OWNER_PROPERTY to SpikeFixtureRequirement(112, 28),
                 SpikeFixturePool.JOINT_INVITEE_SUBJECTS to SpikeFixtureRequirement(112, 28),
                 SpikeFixturePool.JOINT_ACCEPT_TOKENS to SpikeFixtureRequirement(112, 28),
-                SpikeFixturePool.OFFBOARDING_OWNER_PROPERTY to SpikeFixtureRequirement(112, 28),
                 SpikeFixturePool.OPERATOR_TARGET_PAIRS to SpikeFixtureRequirement(112, 11),
                 SpikeFixturePool.COUNCIL_READ_ACTOR_TARGETS to SpikeFixtureRequirement(112, 1),
                 SpikeFixturePool.EXISTING_PROPERTY_WITNESSES to SpikeFixtureRequirement(1_115, 0),

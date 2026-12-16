@@ -48,8 +48,6 @@ concurrency:
 permissions:
   contents: read
   actions: read
-  pull-requests: read
-  pull-requests: read
 
 jobs:
   changes:
@@ -63,6 +61,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     outputs:
       run: ${{ steps.changes.outputs.run || steps.spike.outputs.run }}
       sha: ${{ steps.changes.outputs.sha || steps.spike.outputs.sha }}
@@ -111,6 +110,11 @@ jobs:
             echo '::error::The supplied spike PR must be open at this exact head and target the verified PDJB-553 branch.'
             exit 1
           fi
+      - name: Block incompatible historical spike application
+        if: github.ref == 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing'
+        run: |
+          echo '::error::The current spike workload is not verified against the deployed NFT application. Approve a compatible candidate and workload before enabling spike dispatch.'
+          exit 1
       - name: Validate application revision
         if: github.ref != 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing'
         env:
@@ -705,7 +709,6 @@ jobs:
           steps.exportRampJoint.outcome == 'success' &&
           steps.prepareRampJoint.outcome == 'success' &&
           steps.exportRampJointAcceptance.outcome == 'success' &&
-          steps.exportRampOffboarding.outcome == 'success' &&
           steps.exportOperatorFixtures.outcome == 'success' &&
           steps.exportPaidRegistrationFixtures.outcome == 'success' &&
           steps.exportCouncilReadFixtures.outcome == 'success'
@@ -1190,14 +1193,14 @@ jobs:
             {
               if [[ "$NFT_SPIKE_PROFILE" == "long" ]]; then
                 echo '### PDJB-554 15-minute NFT spike'
-                echo 'The spike reuses all twelve established workload families, including standalone landlord starts: five minutes at baseline, a one-minute rise, 15 minutes at 6x, a one-minute fall, then ten minutes of baseline recovery after the spike phase drains.'
+                echo 'The spike reuses eleven current workload families, including standalone landlord starts: five minutes at baseline, a one-minute rise, 15 minutes at 6x, a one-minute fall, then ten minutes of baseline recovery after the spike phase drains.'
                 echo 'Paid registrations use the agreed 70/30 new/returning mix across the complete shape (2,038 new and 874 returning starts).'
               else
                 echo '### PDJB-554 short NFT spike'
-                echo 'The spike reuses all twelve established workload families, including standalone landlord starts: five minutes at baseline, a one-minute rise, five minutes at 6x, a one-minute fall, then ten minutes of baseline recovery after the spike phase drains.'
+                echo 'The spike reuses eleven current workload families, including standalone landlord starts: five minutes at baseline, a one-minute rise, five minutes at 6x, a one-minute fall, then ten minutes of baseline recovery after the spike phase drains.'
                 echo 'Paid registrations use the agreed 70/30 new/returning mix across the complete shape (946 new and 406 returning starts).'
               fi
-              echo 'The calibrated profile offers 71 total journey starts per baseline minute and 426 at the 6x peak. This is not proof of 200 eligible application page/form requests per second in each peak minute; the private Gatling report records actual offered request rate, completions, failures, and timings.'
+              echo 'The calibrated profile offers 70 total journey starts per baseline minute and 420 at the 6x peak. This is not proof of 200 eligible application page/form requests per second in each peak minute; the private Gatling report records actual offered request rate, completions, failures, and timings.'
               echo 'The 6x multiplier is a test target, not an accepted government SLO.'
               echo "Gatling stage outcomes: spike exit code ${SPIKE_EXIT_CODE:-not-run}; baseline recovery exit code ${RECOVERY_EXIT_CODE:-not-run}."
               echo 'Sequential correctness stages additionally exercise organisation registration/team operations, joint invitation acceptance, letting-agent access/update and operator operations, using fixture allocations reserved outside the spike/recovery pool.'

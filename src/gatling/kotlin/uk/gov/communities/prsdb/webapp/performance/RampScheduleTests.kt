@@ -91,7 +91,7 @@ class RampScheduleTests {
     }
 
     @Test
-    fun `all twelve spike families retain their approved phase counts`() {
+    fun `all current spike families retain their phase counts`() {
         val schedules = SpikeLoadProfile.schedules()
         val expected =
             mapOf(
@@ -116,9 +116,9 @@ class RampScheduleTests {
             assertTrue(schedule.recoveryArrivalsMillis.all { it in 0 until SpikeLoadProfile.RECOVERY_DURATION_MILLIS })
         }
 
-        assertEquals(listOf(355, 245, 2_130, 252), SpikeLoadProfile.spikePhaseCounts())
-        assertEquals(710, SpikeLoadProfile.recoveryCount())
-        assertEquals(3_692, schedules.values.sumOf { it.totalArrivals })
+        assertEquals(listOf(350, 242, 2_100, 248), SpikeLoadProfile.spikePhaseCounts())
+        assertEquals(700, SpikeLoadProfile.recoveryCount())
+        assertEquals(3_640, schedules.values.sumOf { it.totalArrivals })
     }
 
     @Test
@@ -127,7 +127,7 @@ class RampScheduleTests {
         val paid = schedules.getValue(SpikeFamily.PAID_REGISTRATION)
         val team = schedules.getValue(SpikeFamily.ORGANISATION_TEAM)
 
-        assertEquals(7_242, schedules.values.sumOf { it.spikeArrivalTimesMillis().size })
+        assertEquals(7_140, schedules.values.sumOf { it.spikeArrivalTimesMillis().size })
         assertEquals(2_340, paid.arrivals(SpikePhase.PEAK).size)
         assertEquals(2_912, paid.totalArrivals)
         assertEquals(112, team.totalArrivals)

@@ -124,7 +124,6 @@ test('long spike fixture SQL selects the frozen inventory without changing the s
     ['data-nft-council-read-fixtures.sql', [113]],
     ['data-nft-joint-accept-fixtures.sql', [600, 140]],
     ['data-nft-joint-invite-fixtures.sql', [600, 140]],
-    ['data-nft-joint-offboarding-deregister-property-fixtures.sql', [140]],
     ['data-nft-operator-fixtures.sql', [123, 123]],
     ['data-nft-organisation-fixtures.sql', [470]],
     ['data-nft-organisation-team-fixtures.sql', [582]],
