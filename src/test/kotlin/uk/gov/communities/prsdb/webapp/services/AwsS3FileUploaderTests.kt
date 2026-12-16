@@ -68,7 +68,7 @@ class AwsS3FileUploaderTests {
     fun `uploadFile cancels the request body and upload when the S3 client does not start reading in time`() {
         // Arrange
         stubUpload(subscribeImmediately = false)
-        val uploader = AwsS3FileUploader(transferManager, "quarantine-bucket", subscribeTimeout = Duration.ofMillis(100))
+        val uploader = AwsS3FileUploader(transferManager, "quarantine-bucket", subscribeTimeout = Duration.ofSeconds(1))
 
         // Act
         assertThrows<IllegalStateException> {
