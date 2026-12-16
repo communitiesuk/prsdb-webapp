@@ -87,12 +87,6 @@ class EmailTemplateModelsTests {
                     LocalCouncilAdminInvitationEmail(MockLocalCouncilData.createLocalCouncil(), URI("invitationUri")),
                     "/emails/LocalCouncilAdminInvitation.md",
                 ),
-                // TODO PDJB-2149: Remove this entry when the ACTIVE_INACTIVE flag is removed
-                EmailTemplateTestData(
-                    LandlordRegistrationConfirmationEmail("Jane Smith", "L-CCCC_CCCC", "prsdUrl"),
-                    "/emails/LandlordRegistrationConfirmationBefore844.md",
-                    allowExtraKeys = true,
-                ),
                 EmailTemplateTestData(
                     LandlordRegistrationConfirmationEmail(
                         "Jane Smith",
@@ -101,17 +95,6 @@ class EmailTemplateModelsTests {
                         scheduledDeactivationDate = LocalDate.of(2027, 2, 17),
                     ),
                     "/emails/LandlordRegistrationConfirmation.md",
-                ),
-                // TODO PDJB-2149: Remove this entry when the ACTIVE_INACTIVE flag is removed
-                EmailTemplateTestData(
-                    OrganisationalLandlordRegistrationConfirmationEmail(
-                        registrantName = "Jill Jones",
-                        organisationName = "Test Organisation Name",
-                        lrn = "L-CCCC-CCCC",
-                        prsdURL = "prsdUrl",
-                    ),
-                    "/emails/OrganisationalLandlordRegistrationConfirmationBefore844.md",
-                    allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
                     OrganisationalLandlordRegistrationConfirmationEmail(
@@ -991,15 +974,6 @@ class EmailTemplateModelsTests {
         Assertions.assertEquals("7 February 2027", email.toHashMap()["deactivation date"])
     }
 
-    // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-    @Test
-    fun `landlord registration email uses the template without the scheduled deactivation date when it is not given`() {
-        val email = LandlordRegistrationConfirmationEmail("Jane Smith", "L-CCCC-CCCC", "prsdUrl")
-
-        Assertions.assertEquals(EmailTemplate.LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844, email.template)
-        Assertions.assertFalse(email.toHashMap().containsKey("deactivation date"))
-    }
-
     @Test
     fun `organisation registration email maps the registrant name, organisation name, LRN, PRSD URL and footer`() {
         val hashMap =
@@ -1008,6 +982,7 @@ class EmailTemplateModelsTests {
                 organisationName = "Test Organisation Name",
                 lrn = "L-CCCC-CCCC",
                 prsdURL = "prsdUrl",
+                scheduledDeactivationDate = LocalDate.of(2027, 2, 7),
             ).toHashMap()
 
         Assertions.assertEquals("Jill Jones", hashMap["registrant name"])
@@ -1030,21 +1005,6 @@ class EmailTemplateModelsTests {
 
         Assertions.assertEquals(EmailTemplate.ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL, email.template)
         Assertions.assertEquals("7 February 2027", email.toHashMap()["deactivation date"])
-    }
-
-    // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-    @Test
-    fun `organisation registration email uses the template without the scheduled deactivation date when it is not given`() {
-        val email =
-            OrganisationalLandlordRegistrationConfirmationEmail(
-                registrantName = "Jill Jones",
-                organisationName = "Test Organisation Name",
-                lrn = "L-CCCC-CCCC",
-                prsdURL = "prsdUrl",
-            )
-
-        Assertions.assertEquals(EmailTemplate.ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844, email.template)
-        Assertions.assertFalse(email.toHashMap().containsKey("deactivation date"))
     }
 
     @Test

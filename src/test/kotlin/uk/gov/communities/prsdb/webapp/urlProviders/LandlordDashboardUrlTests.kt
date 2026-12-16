@@ -14,7 +14,6 @@ import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.controllers.ControllerTest
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
@@ -94,9 +93,6 @@ class LandlordDashboardUrlTests(
     private lateinit var certificateUploadHelper: CertificateUploadHelper
 
     @MockitoBean
-    private lateinit var featureFlagManager: FeatureFlagManager
-
-    @MockitoBean
     private lateinit var mockUserToLandlordService: UserToLandlordService
 
     @MockitoBean
@@ -127,7 +123,6 @@ class LandlordDashboardUrlTests(
                 mock(),
                 absoluteUrlProvider,
                 mock(),
-                featureFlagManager,
                 mock(),
             )
 
