@@ -4,7 +4,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.jdbc.core.JdbcTemplate
@@ -24,11 +23,9 @@ import uk.gov.communities.prsdb.webapp.database.entity.JointLandlordInvitation
 import uk.gov.communities.prsdb.webapp.database.repository.FileUploadRepository
 import uk.gov.communities.prsdb.webapp.database.repository.JointLandlordInvitationRepository
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordRepository
-import uk.gov.communities.prsdb.webapp.database.repository.OrganisationLandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyComplianceRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepository
 import uk.gov.communities.prsdb.webapp.services.DeactivationService
-import uk.gov.communities.prsdb.webapp.services.LandlordDeregistrationService
 import uk.gov.communities.prsdb.webapp.services.LettingAgentPasswordService
 import uk.gov.communities.prsdb.webapp.services.OrganisationalLandlordUserService
 import java.util.UUID
@@ -44,9 +41,6 @@ class AuditLoggingPersistenceTests : IntegrationTestWithMutableData("data-local.
     private lateinit var landlordRepository: LandlordRepository
 
     @Autowired
-    private lateinit var organisationLandlordRepository: OrganisationLandlordRepository
-
-    @Autowired
     private lateinit var propertyOwnershipRepository: PropertyOwnershipRepository
 
     @Autowired
@@ -57,9 +51,6 @@ class AuditLoggingPersistenceTests : IntegrationTestWithMutableData("data-local.
 
     @Autowired
     private lateinit var jointLandlordInvitationRepository: JointLandlordInvitationRepository
-
-    @Autowired
-    private lateinit var landlordDeregistrationService: LandlordDeregistrationService
 
     @Autowired
     private lateinit var deactivationService: DeactivationService
@@ -291,37 +282,6 @@ class AuditLoggingPersistenceTests : IntegrationTestWithMutableData("data-local.
                 invitationId,
             ),
         )
-    }
-
-    @Test
-    fun `deregistering an organisational landlord records the removal of its users and invitations`() {
-        transactionTemplate.executeWithoutResult {
-            landlordDeregistrationService.deregisterOrganisationalLandlord(organisationLandlordRepository.findById(36L).get())
-        }
-
-        assertEquals(
-            1,
-            jdbcTemplate.queryForObject("SELECT count(*) FROM landlord_aud WHERE id = 36 AND revtype = 2", Int::class.java),
-        )
-        assertEquals(
-            3,
-            jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM organisational_landlord_user_aud WHERE organisation_landlord_id = 36 AND revtype = 2",
-                Int::class.java,
-            ),
-        )
-        val invitationRows =
-            jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM organisational_landlord_invitation_aud WHERE organisation_landlord_id = 36",
-                Int::class.java,
-            )!!
-        val invitationDeletes =
-            jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM organisational_landlord_invitation_aud WHERE organisation_landlord_id = 36 AND revtype = 2",
-                Int::class.java,
-            )
-        assertTrue(invitationRows > 0)
-        assertEquals(invitationRows, invitationDeletes)
     }
 
     @Test

@@ -1,6 +1,5 @@
 package uk.gov.communities.prsdb.webapp.controllers
 
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
@@ -17,12 +16,9 @@ import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.Companion.X_ROBOTS_TAG_HEADER
 import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.Companion.X_ROBOTS_TAG_VALUE
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.ComplianceCertStatus
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.OUTSTANDING_ACTIONS_URL
@@ -55,9 +51,6 @@ class LandlordControllerTests(
 
     @MockitoBean
     private lateinit var usersIncompletePropertyService: UsersIncompletePropertyService
-
-    @MockitoBean
-    private lateinit var featureFlagManager: FeatureFlagManager
 
     @Test
     fun `index returns a redirect for unauthenticated user`() {
@@ -197,8 +190,6 @@ class LandlordControllerTests(
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
     fun `landlordDashboard links to the active properties tab`() {
         whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-        // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE feature flag is removed
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
 
         mvc
             .get(LANDLORD_DASHBOARD_URL)
@@ -208,25 +199,6 @@ class LandlordControllerTests(
                     attribute(
                         "viewPropertiesUrl",
                         "${LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE}#$ACTIVE_PROPERTIES_FRAGMENT",
-                    )
-                }
-            }
-    }
-
-    // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `landlordDashboard links to the registered properties tab when ACTIVE_INACTIVE is disabled`() {
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-
-        mvc
-            .get(LANDLORD_DASHBOARD_URL)
-            .andExpect {
-                status { isOk() }
-                model {
-                    attribute(
-                        "viewPropertiesUrl",
-                        "${LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE}#$REGISTERED_PROPERTIES_FRAGMENT",
                     )
                 }
             }
@@ -375,12 +347,6 @@ class LandlordControllerTests(
 
     @Nested
     inner class InactiveLandlordNotificationBanner {
-        // TODO PDJB-2149: Remove this setup when the ACTIVE_INACTIVE flag is removed
-        @BeforeEach
-        fun enableActiveInactiveFlag() {
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-        }
-
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `landlordDashboard adds the inactive landlord banner for an inactive individual landlord`() {
@@ -437,25 +403,6 @@ class LandlordControllerTests(
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `landlordDashboard does not add the inactive landlord banner for an active landlord`() {
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-
-            mvc
-                .get(LANDLORD_DASHBOARD_URL)
-                .andExpect {
-                    status { isOk() }
-                    model {
-                        attribute("showInactiveLandlordBanner", false)
-                        attributeDoesNotExist("inactiveLandlordNotificationBannerViewModel")
-                    }
-                }
-        }
-
-        // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE flag is removed
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `landlordDashboard does not add the inactive landlord banner when ACTIVE_INACTIVE is disabled`() {
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
-            val landlord = createIndividualLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
-            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
 
             mvc
                 .get(LANDLORD_DASHBOARD_URL)

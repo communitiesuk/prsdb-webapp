@@ -15,7 +15,6 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenF
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.config.interceptors.BackLinkInterceptor.Companion.overrideBackLinkForUrl
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
@@ -98,7 +97,6 @@ class LandlordDetailsController(
         model.addAttribute("landlord", landlordViewModel)
 
         addUserLandlordDetailsSharedAttributes(landlord, model)
-        model.addDeleteLandlordUrlAttributes(DeregisterLandlordController.LANDLORD_DEREGISTRATION_PATH)
 
         if (isInactiveVariant) {
             addInactiveLandlordBannerDetails(landlord, model)
@@ -130,10 +128,6 @@ class LandlordDetailsController(
         model.addAttribute("isLandlordView", true)
 
         addUserLandlordDetailsSharedAttributes(orgLandlord, model)
-        model.addDeleteLandlordUrlAttributes(
-            DeregisterOrganisationalLandlordController.ORGANISATIONAL_LANDLORD_DEREGISTRATION_PATH,
-            canPerformOrgAdminActions,
-        )
 
         if (isInactiveVariant) {
             addInactiveLandlordBannerDetails(orgLandlord, model)
@@ -165,50 +159,29 @@ class LandlordDetailsController(
         landlord: Landlord,
         model: Model,
     ) {
-        // TODO PDJB-2149: Remove this check, the else branch and the isActiveInactiveEnabled attribute when the
-        //  ACTIVE_INACTIVE feature flag is removed, and always use ACTIVE_PROPERTIES_FRAGMENT
-        val isActiveInactiveEnabled = featureFlagManager.checkFeature(ACTIVE_INACTIVE)
-        model.addAttribute("isActiveInactiveEnabled", isActiveInactiveEnabled)
-        val propertiesTabId =
-            if (isActiveInactiveEnabled) {
-                model.addAttribute("activePropertiesTabId", ACTIVE_PROPERTIES_FRAGMENT)
-                model.addAttribute("deactivatedPropertiesTabId", DEACTIVATED_PROPERTIES_FRAGMENT)
-                model.addAttribute(
-                    "deactivatedPropertiesList",
-                    propertyOwnershipService.getDeactivatedPropertiesForLandlordUser(
-                        landlord,
-                        currentUrlFragment = DEACTIVATED_PROPERTIES_FRAGMENT,
-                    ),
-                )
-                ACTIVE_PROPERTIES_FRAGMENT
-            } else {
-                model.addAttribute("registeredPropertiesTabId", REGISTERED_PROPERTIES_FRAGMENT)
-                REGISTERED_PROPERTIES_FRAGMENT
-            }
+        model.addAttribute("activePropertiesTabId", ACTIVE_PROPERTIES_FRAGMENT)
+        model.addAttribute("deactivatedPropertiesTabId", DEACTIVATED_PROPERTIES_FRAGMENT)
+        model.addAttribute(
+            "deactivatedPropertiesList",
+            propertyOwnershipService.getDeactivatedPropertiesForLandlordUser(
+                landlord,
+                currentUrlFragment = DEACTIVATED_PROPERTIES_FRAGMENT,
+            ),
+        )
 
         val activePropertiesList =
             propertyOwnershipService.getActivePropertiesForLandlordUser(
                 landlord,
-                currentUrlFragment = propertiesTabId,
+                currentUrlFragment = ACTIVE_PROPERTIES_FRAGMENT,
             )
         model.addAttribute("activePropertiesList", activePropertiesList)
 
-        val backUrlKey = backUrlStorageService.storeCurrentUrlReturningKey(propertiesTabId)
+        val backUrlKey = backUrlStorageService.storeCurrentUrlReturningKey(ACTIVE_PROPERTIES_FRAGMENT)
         model.addAttribute(
             "registerPropertyUrl",
             RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE.overrideBackLinkForUrl(backUrlKey),
         )
         model.addAttribute("backUrl", LANDLORD_DASHBOARD_URL)
-    }
-
-    // TODO PDJB-2149: Remove this function and all calls to it when the ACTIVE_INACTIVE feature flag is removed
-    private fun Model.addDeleteLandlordUrlAttributes(
-        url: String,
-        canEdit: Boolean = true,
-    ) {
-        if (!featureFlagManager.checkFeature(ACTIVE_INACTIVE) && canEdit) {
-            addAttribute("deleteLandlordRecordUrl", url)
-        }
     }
 
     @PreAuthorize("hasAnyRole('LOCAL_COUNCIL_USER', 'LOCAL_COUNCIL_ADMIN')")
