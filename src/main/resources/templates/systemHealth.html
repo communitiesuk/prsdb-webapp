@@ -8,7 +8,7 @@
         <div class="prsd-health__controls" hidden>
             <label class="govuk-label" for="hours" th:text="#{systemOperator.systemHealth.range}">systemOperator.systemHealth.range</label>
             <select id="hours" class="prsd-health__select">
-                <option th:each="hour : ${hoursOptions}" th:value="${hour}" th:selected="${hour == 3}"
+                <option th:each="hour : ${hoursOptions}" th:value="${hour}" th:selected="${hour == defaultHours}"
                         th:text="${hour == 1} ? #{systemOperator.systemHealth.hour} : #{systemOperator.systemHealth.hours(${hour})}"></option>
             </select>
             <label class="govuk-label" for="refresh" th:text="#{systemOperator.systemHealth.refresh}">systemOperator.systemHealth.refresh</label>
