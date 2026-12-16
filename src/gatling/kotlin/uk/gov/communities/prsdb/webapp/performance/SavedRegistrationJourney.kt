@@ -74,7 +74,6 @@ object SavedRegistrationJourney {
             .exec { session ->
                 val field =
                     when (URI.create(requireNotNull(session.getString("savedNextUrl"))).path) {
-                        "${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/ownership-type" -> "ownershipType"
                         "${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/has-joint-landlords" -> "hasJointLandlords"
                         else -> error("Unexpected next saved-registration step")
                     }

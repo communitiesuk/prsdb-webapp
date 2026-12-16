@@ -14,7 +14,7 @@ class RegistrationSimulation : Simulation() {
         require(config.target == PerformanceTarget.LOCAL) { "Full registration currently requires controlled loopback dependencies" }
         val selected =
             properties["gatling.registration.variants"]?.split(',')?.map { RegistrationVariant.valueOf(it.trim()) }
-                ?: RegistrationVariant.entries.filter { it.gas != "boundary" }
+                ?: RegistrationVariant.entries
         require(selected.isNotEmpty() && selected.distinct().size == selected.size) { "Registration variants must be unique" }
         val fixturePath =
             requireNotNull(properties["gatling.registration.fixturePath"]?.takeIf { it.isNotBlank() }) {
@@ -28,8 +28,7 @@ class RegistrationSimulation : Simulation() {
                 offset + (config.iterations + 1) * selected.size,
             ).drop(offset)
         val certificatePath = properties["gatling.registration.certificatePath"]
-        val gas14Months = properties["gatling.registration.gas14Months"]?.toBooleanStrict() ?: true
-        if (selected.any { it.gas == "upload" || (it.gas == "boundary" && gas14Months) || it.electrical.endsWith("upload") }) {
+        if (selected.any { it.gas == "upload" || it.gas == "boundary" || it.electrical.endsWith("upload") }) {
             require(certificatePath != null && Files.isRegularFile(Path.of(certificatePath))) {
                 "A real local PDF certificate is required before starting upload variants"
             }
@@ -53,7 +52,6 @@ class RegistrationSimulation : Simulation() {
                             paymentBase,
                             certificatePath,
                             prefix,
-                            gas14MonthExpiry = gas14Months,
                         ),
                     )
                     .injectOpen(atOnceUsers(1))

@@ -6,6 +6,12 @@ You have registered this rental property:
 
 Rental property number: ((prn))
 
+# Payment details
+
+Amount: ((payment amount))
+Payment date: ((payment date))
+Renewal date: ((renewal date))
+
 ((hasRemainingActions??# Steps left for this property))
 
 ((hasMissingDetails??## Provide any missing details))

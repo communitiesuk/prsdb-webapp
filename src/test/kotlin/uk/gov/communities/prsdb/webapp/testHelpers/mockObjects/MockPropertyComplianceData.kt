@@ -115,7 +115,6 @@ class MockPropertyComplianceData {
                 mock(),
                 mock(),
                 EicDateService(),
-                MockFeatureFlagConfig.createFeatureFlagManagerWithGas14MonthExpiryEnabled(),
             )
         }
 

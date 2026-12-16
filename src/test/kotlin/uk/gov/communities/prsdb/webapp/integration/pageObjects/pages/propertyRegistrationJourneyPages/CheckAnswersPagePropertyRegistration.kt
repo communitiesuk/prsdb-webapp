@@ -174,9 +174,6 @@ class CheckAnswersPagePropertyRegistration(
 
         val invitationsRow = getRow(Pattern.compile("^Invited joint landlords$"))
 
-        // TODO PDJB-2016: Remove when ASSOCIATED_PARTIES is removed
-        val jointLandlordsInvitationsRowBeforePdjb2146 = getRow("Joint landlord invitations")
-
         val jointLandlordsAreThereRow = getRow("Are there any joint landlords?")
 
         val anyoneInOwnershipChainRow = getRow("Is there anyone else in the property’s ownership chain?")
