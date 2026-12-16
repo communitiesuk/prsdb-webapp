@@ -8,7 +8,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.NullAndEmptySource
-import org.junit.jupiter.params.provider.NullSource
 import org.junit.jupiter.params.provider.ValueSource
 
 class ManualAddressFormModelTests {
@@ -19,7 +18,7 @@ class ManualAddressFormModelTests {
     @ValueSource(strings = ["  "])
     fun `blank country returns the missing country error`(country: String?) {
         // Arrange
-        val formModel = buildFormModel(country = country, isInternationalAddressesEnabled = true)
+        val formModel = buildFormModel(country = country)
 
         // Act
         val violations = validator.validate(formModel)
@@ -31,22 +30,7 @@ class ManualAddressFormModelTests {
     @Test
     fun `country is valid when it is provided`() {
         // Arrange
-        val formModel = buildFormModel(country = "England", isInternationalAddressesEnabled = true)
-
-        // Act
-        val violations = validator.validate(formModel)
-
-        // Assert
-        assertTrue(violations.isEmpty())
-    }
-
-    // TODO: PDJB-2259: Remove this test
-    @ParameterizedTest
-    @NullSource
-    @ValueSource(booleans = [false])
-    fun `missing country is valid when international addresses is not enabled`(isInternationalAddressesEnabled: Boolean?) {
-        // Arrange
-        val formModel = buildFormModel(country = null, isInternationalAddressesEnabled = isInternationalAddressesEnabled)
+        val formModel = buildFormModel(country = "England")
 
         // Act
         val violations = validator.validate(formModel)
@@ -87,7 +71,7 @@ class ManualAddressFormModelTests {
         assertTrue(violations.isEmpty())
     }
 
-    private fun buildValidFormModel() = buildFormModel(country = "England", isInternationalAddressesEnabled = true)
+    private fun buildValidFormModel() = buildFormModel(country = "England")
 
     private fun setField(
         formModel: ManualAddressFormModel,
@@ -105,16 +89,13 @@ class ManualAddressFormModelTests {
         }
     }
 
-    private fun buildFormModel(
-        country: String?,
-        isInternationalAddressesEnabled: Boolean?,
-    ) = ManualAddressFormModel().apply {
-        addressLineOne = "1 Example Road"
-        townOrCity = "Townville"
-        postcode = "EG1 2AB"
-        this.country = country
-        this.isInternationalAddressesEnabled = isInternationalAddressesEnabled
-    }
+    private fun buildFormModel(country: String?) =
+        ManualAddressFormModel().apply {
+            addressLineOne = "1 Example Road"
+            townOrCity = "Townville"
+            postcode = "EG1 2AB"
+            this.country = country
+        }
 
     companion object {
         @JvmStatic
