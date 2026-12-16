@@ -97,11 +97,12 @@ test('spike checks protected team access before bulk preparation and stops on pr
     }
 });
 
-test('long spike checks the approved release validity before restore and immediately before load', () => {
+test('long spike checks approved immutable release identity before restore and immediately before load', () => {
     assert.match(workflow, /NFT_SPIKE_RESTORE_CONTRACT: \$\{\{ vars\.NFT_SPIKE_RESTORE_CONTRACT \}\}/);
     assert.ok(workflow.indexOf('id: resolve_restore') < workflow.indexOf('pause-maintenance'));
-    assert.ok(workflow.indexOf('id: validateSpikeWindow') < workflow.indexOf('id: spikePhases'));
-    assert.match(workflow, /check-spike-window/);
+    assert.ok(workflow.indexOf('id: validateSpikeContract') < workflow.indexOf('id: spikePhases'));
+    assert.match(workflow, /check-spike-contract/);
+    assert.doesNotMatch(workflow, /check-spike-window|validateSpikeWindow/);
 });
 
 test('spike result remains visible when compilation, restore or recovery fails', () => {

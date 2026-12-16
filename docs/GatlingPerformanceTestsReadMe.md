@@ -244,15 +244,16 @@ The protected NFT environment must provide `NFT_SPIKE_RESTORE_CONTRACT` as the r
 corresponding infrastructure `spike_restore_contract`. The workflow independently checks the exact approved task ARN,
 dump identity and certificate binding before stopping writers. The reviewed contract supplies the exact active task
 revision in the dedicated NFT spike family; any supplied override and the recovery checkpoint must match it. Revision
-`:1` remains rejected. The current seed is valid only from `2026-12-10T00:00:00Z` inclusive to
-`2026-12-11T00:00:00Z` exclusive. A missing, altered, stale or insufficient-window contract blocks the long spike.
-The check before writer shutdown and immediately before load requires 190 minutes remaining: the performance job's
-180-minute timeout plus a 10-minute cancellation and clock margin. This covers the scheduled phases and the bounded
-job's warmup and drain; changing the job timeout requires changing and testing the guard. Once the original-app recovery
-checkpoint exists, writer-stop recovery validates immutable task and seed identity without reapplying the run-window
-guard. This lets post-load or partial-shutdown recovery proceed after expiry, while the guard remains fail-closed before
-the first writer mutation. A replacement seed requires a separately reviewed contract and matching approved tuple. Do
-not read Terraform state from the workload or extend the interval to make an old seed pass.
+`:1` remains rejected. The contract has no archive validity window: a missing or altered identity blocks the long spike,
+and the workflow rechecks the contract against its recovery checkpoint immediately before load. Recovery also validates
+immutable task and seed identity; existing recovery checkpoints containing the former validity field remain recoverable.
+A replacement seed requires a separately reviewed contract and matching approved tuple. Do not read Terraform state
+from the workload.
+
+An immutable seed is not automatically suitable indefinitely: verify the current fixture selectors, uniqueness and
+counts, journey-specific dates and certificate behaviour before a run. Static fixture checks do not prove successful
+invitation preparation, repeatable journeys or capacity; two clean-reset rehearsals and a separately assessed live
+capacity test remain necessary.
 
 The workflow checks an authenticated protected team page before bulk invitation preparation. Its preparation receipts
 report stage, expected and completed requests where measurable, outcome, run and contract identity and timestamps

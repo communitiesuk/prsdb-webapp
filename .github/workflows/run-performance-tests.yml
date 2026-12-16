@@ -719,16 +719,16 @@ jobs:
             -Dgatling.ramp.paidRegistrationsPerMinute=26 \
             -Dgatling.ramp.councilReadsPerMinute=1 \
             -Dgatling.ramp.fixtureOffset=22
-      - name: Check the approved seed remains valid for the long spike
-        id: validateSpikeWindow
+      - name: Recheck the approved long spike restore contract
+        id: validateSpikeContract
         if: env.NFT_SPIKE_FIXTURE_MODE == 'true' && env.NFT_SPIKE_PROFILE == 'long'
-        run: node scripts/performance-tests/nft-vpc-restore.mjs check-spike-window
+        run: node scripts/performance-tests/nft-vpc-restore.mjs check-spike-contract
       - name: Run the PDJB-554 spike and recovery phases
         id: spikePhases
         continue-on-error: true
         if: >-
           env.NFT_SPIKE_FIXTURE_MODE == 'true' &&
-          (env.NFT_SPIKE_PROFILE != 'long' || steps.validateSpikeWindow.outcome == 'success') &&
+          (env.NFT_SPIKE_PROFILE != 'long' || steps.validateSpikeContract.outcome == 'success') &&
           steps.prepare.outcome == 'success' &&
           steps.exportOwners.outcome == 'success' &&
           steps.exportPropertyFixtures.outcome == 'success' &&
@@ -1259,7 +1259,7 @@ jobs:
           AGENT_TOKENS: ${{ steps.exportRampAgentAccess.outcome }}
           JOINT: ${{ steps.prepareRampJoint.outcome }}
           JOINT_TOKENS: ${{ steps.exportRampJointAcceptance.outcome }}
-          WINDOW: ${{ steps.validateSpikeWindow.outcome }}
+          CONTRACT: ${{ steps.validateSpikeContract.outcome }}
           LOAD: ${{ steps.spikePhases.outcome }}
           PREPARATION_READY: ${{ steps.spikePhases.outputs.preparation_ready }}
           STARTED: ${{ steps.spikePhases.outputs.spike_started }}
@@ -1294,7 +1294,7 @@ jobs:
           if [[ "$PREFLIGHT_EXPORT" == success && "$PREFLIGHT" == success &&
                 "$TEAM" == success && "$TEAM_TOKENS" == success && "$AGENTS" == success &&
                 "$AGENT_TOKENS" == success && "$JOINT" == success && "$JOINT_TOKENS" == success &&
-                ("$NFT_SPIKE_PROFILE" != long || "$WINDOW" == success) && "$PREPARATION_READY" == true ]]; then
+                ("$NFT_SPIKE_PROFILE" != long || "$CONTRACT" == success) && "$PREPARATION_READY" == true ]]; then
             preparation=complete
           fi
           correctness=success
@@ -1316,7 +1316,7 @@ jobs:
             'PROPERTY', 'EXPORT_ORGANISATION', 'ORGANISATION', 'CERTIFICATES', 'EXPORT_TEAM_PREPARATION',
             'TEAM', 'TEAM_TOKENS', 'EXPORT_AGENT_PREPARATION', 'AGENTS', 'AGENT_TOKENS',
             'EXPORT_JOINT_PREPARATION', 'JOINT', 'JOINT_TOKENS',
-            'EXPORT_OPERATOR', 'EXPORT_PAID', 'EXPORT_COUNCIL', 'WINDOW'];
+            'EXPORT_OPERATOR', 'EXPORT_PAID', 'EXPORT_COUNCIL', 'CONTRACT'];
           for (const stage of names) {
             console.log('NFT_PREPARATION_RECEIPT ' + JSON.stringify({
               contract_id: contractId, run_id: `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`,

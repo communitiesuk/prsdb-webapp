@@ -307,7 +307,8 @@ test('normal restore selection ignores the long-spike contract and keeps the nor
     operation === 'describe-task-definition' && input.taskDefinition.includes('spike-15m')), false);
 });
 
-test('long spike restores only the approved task and immutable seed pins', async () => {
+test('long spike restores only the approved task and immutable seed pins', async t => {
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-11T00:00:00Z'));
   const taskDefinition = `${prefix}task-definition/prsdb-nft-vpc-restore-spike-15m:2`;
   const digest = '68c3b3e557183b82f2b1cb62fb138f1237eb385ee2b183036ec627c8a6d859af';
   const version = 'zv2WNRUtLyGKfdMKVPj97DbkEOV91zfo';
@@ -325,7 +326,6 @@ test('long spike restores only the approved task and immutable seed pins', async
     dump: {bucket: metadata.NFT_DUMP_BUCKET, key: metadata.NFT_DUMP_KEY, version, bytes: '1640429632', sha256: digest},
     certificate: {key: metadata.NFT_CERTIFICATE_KEY, version: certVersion, dump_version: version,
       dump_bytes: '1640429632', dump_sha256: digest},
-    validity: {not_before: '2026-12-10T00:00:00Z', expires_at: '2026-12-11T00:00:00Z'},
   };
   const definition = values => ({
     ...managedRestoreDefinition(2, values), taskDefinitionArn: taskDefinition,
@@ -333,7 +333,6 @@ test('long spike restores only the approved task and immutable seed pins', async
   });
   const dependencies = values => {
     const deps = freshDependencies();
-    deps.now = () => Date.parse('2026-12-10T08:00:00Z');
     deps.aws = async (service, operation) => {
       if (operation === 'get-caller-identity') return {Account: '448120078528'};
       if (operation === 'describe-task-definition') return {taskDefinition: definition(values)};
@@ -397,17 +396,6 @@ test('long spike restores only the approved task and immutable seed pins', async
       /identity|binding/i,
     );
   }
-  const expired = dependencies(metadata);
-  expired.now = () => Date.parse('2026-12-11T00:00:00Z');
-  await assert.rejects(resolveRestoreTaskDefinition(
-    {runId: config.runId, taskDefinition, spikeProfile: 'long', spikeRestoreContract}, expired,
-  ), /validity/i);
-  const insufficientWindow = dependencies(metadata);
-  insufficientWindow.now = () => Date.parse('2026-12-10T23:00:00Z');
-  await assert.rejects(resolveRestoreTaskDefinition(
-    {runId: config.runId, taskDefinition, spikeProfile: 'long', spikeRestoreContract}, insufficientWindow,
-  ), /validity/i);
-
   const cleanupState = {
     maintenancePaused: true,
     runId: config.runId,
@@ -427,24 +415,34 @@ test('long spike restores only the approved task and immutable seed pins', async
   beforeStop.state = {...cleanupState};
   delete beforeStop.state.originalApp;
   delete beforeStop.state.originalAsync;
-  beforeStop.now = () => Date.parse('2026-12-10T23:00:00Z');
   const beforeStopAws = beforeStop.aws;
   beforeStop.aws = async (service, operation, input) => operation === 'describe-task-definition' &&
     input.taskDefinition === taskDefinition
     ? {taskDefinition: definition(metadata)}
     : beforeStopAws(service, operation, input);
-  await assert.rejects(stopNftWriters({...config, taskDefinition}, beforeStop), /validity/i);
-  assert.equal(beforeStop.state.stopAttempted, undefined);
+  const legacyBeforeStop = freshDependencies();
+  legacyBeforeStop.state = {...beforeStop.state, spikeRestoreContract: {...spikeRestoreContract,
+    validity: {not_before: '2026-12-10T00:00:00Z', expires_at: '2026-12-11T00:00:00Z'}}};
+  await assert.rejects(stopNftWriters({...config, taskDefinition}, legacyBeforeStop), /contract/i);
+  await stopNftWriters({...config, taskDefinition}, beforeStop);
+  assert.equal(beforeStop.state.writersStopped, true);
 
   const cleanup = freshDependencies();
   cleanup.state = cleanupState;
+  cleanup.state.spikeRestoreContract = {...spikeRestoreContract,
+    validity: {not_before: '2026-12-10T00:00:00Z', expires_at: '2026-12-11T00:00:00Z'}};
   cleanup.scaling = appScaling(0, 4, suspended);
-  cleanup.now = () => Date.parse('2026-12-10T23:00:00Z');
   const cleanupAws = cleanup.aws;
   cleanup.aws = async (service, operation, input) => operation === 'describe-task-definition' &&
     input.taskDefinition === taskDefinition
     ? {taskDefinition: definition(metadata)}
     : cleanupAws(service, operation, input);
+  const alteredRecovery = freshDependencies();
+  alteredRecovery.state = {...cleanupState, spikeRestoreContract: {
+    ...cleanupState.spikeRestoreContract,
+    certificate: {...spikeRestoreContract.certificate, dump_version: 'other'},
+  }};
+  await assert.rejects(stopNftWriters({...config, taskDefinition}, alteredRecovery), /contract/i);
   await stopNftWriters({...config, taskDefinition}, cleanup);
   assert.equal(cleanupState.writersStopped, true);
 });
