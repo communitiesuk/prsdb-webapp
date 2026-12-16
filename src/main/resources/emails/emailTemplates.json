@@ -49,21 +49,6 @@
     "bodyLocation": "/emails/PropertyRegistrationConfirmation.md"
   },
   {
-    "test_id": "6d516640-de68-4ec6-b6a9-a1ef85f4b67f",
-    "prod_id": "479dd5f3-1292-4565-ba22-a99f1c1a926d",
-    "enumName": "LANDLORD_NO_PROPERTIES_DEREGISTRATION_CONFIRMATION",
-    "subject": "You’re no longer registered as a landlord",
-    "bodyLocation": "/emails/LandlordNoPropertiesDeregistrationConfirmation.md"
-  },
-  {
-    "test_id": "e89e7c12-6116-4a99-b7a5-b3cbb797b4cb",
-    "prod_id": "28d0cf62-6e1e-4731-bdac-eed169d30983",
-    "enumName": "LANDLORD_WITH_PROPERTIES_DEREGISTRATION_CONFIRMATION",
-    "subject": "You’re no longer registered as a landlord",
-    "bodyLocation": "/emails/LandlordWithPropertiesDeregistrationConfirmation.md"
-  },
-
-  {
     "test_id": "0f6855d0-c689-4391-a217-871f41ef00b4",
     "prod_id": "69afaf4b-3a54-4373-8763-7651a23b9af6",
     "enumName": "VIRUS_SCAN_UNSUCCESSFUL",
@@ -308,13 +293,6 @@
     "enumName": "ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL",
     "subject": "Registered as a landlord",
     "bodyLocation": "/emails/OrganisationalLandlordRegistrationConfirmation.md"
-  },
-  {
-    "test_id": "726180c6-c955-433f-8007-14869bdf4947",
-    "prod_id": "8baadf3a-d8b8-4ea3-b9d0-20762e766a26",
-    "enumName": "ORGANISATIONAL_LANDLORD_DEREGISTRATION_CONFIRMATION_EMAIL",
-    "subject": "Your organisation has been removed from Register your rental property",
-    "bodyLocation": "/emails/OrganisationalLandlordDeregistrationConfirmation.md"
   },
   {
     "test_id": "a51807b1-e7cb-4243-94a0-e3b995aadbca",

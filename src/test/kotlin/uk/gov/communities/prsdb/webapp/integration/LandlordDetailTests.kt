@@ -2,10 +2,8 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.PERSONAL_DETAILS_FRAGMENT
@@ -34,42 +32,6 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
             assertEquals(detailsPage.tabs.activeTabPanelId, PERSONAL_DETAILS_FRAGMENT)
         }
 
-        // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
-        @Test
-        fun `the registered properties tab contains the registered properties table when the landlord has properties`() {
-            featureFlagManager.disableFeature(ACTIVE_INACTIVE)
-            val detailsPage = navigator.goToLandlordDetails()
-
-            detailsPage.tabs.goToRegisteredProperties()
-
-            assertEquals(detailsPage.tabs.activeTabPanelId, REGISTERED_PROPERTIES_FRAGMENT)
-            assertThat(detailsPage.registeredPropertiesTable.headerRow.getCell(0)).containsText("Property address")
-            assertThat(detailsPage.registeredPropertiesTable.headerRow.getCell(1)).containsText("Property Registration Number")
-            assertThat(detailsPage.noRegisteredPropertiesMessage).isHidden()
-        }
-
-        // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
-        @Test
-        fun `in the registered properties table the property address link goes to the landlord view of the property's details`(page: Page) {
-            featureFlagManager.disableFeature(ACTIVE_INACTIVE)
-            val propertyOwnershipId = 1
-            val detailsPage = navigator.goToLandlordDetails()
-            detailsPage.tabs.goToRegisteredProperties()
-
-            detailsPage.getPropertyAddressLink("1, Example Road, EG").clickAndWait()
-
-            val propertyDetailsView =
-                assertPageIs(
-                    page,
-                    PropertyDetailsPageLandlordView::class,
-                    mapOf("propertyOwnershipId" to propertyOwnershipId.toString()),
-                )
-
-            propertyDetailsView.backLink.clickAndWait()
-            val detailsPageAfterBack = assertPageIs(page, LandlordDetailsPage::class)
-            assertEquals(REGISTERED_PROPERTIES_FRAGMENT, detailsPageAfterBack.tabs.activeTabPanelId)
-        }
-
         @Test
         fun `the personal details tab shows the landlord type row`() {
             val detailsPage = navigator.goToLandlordDetails()
@@ -87,38 +49,6 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
                 val emailRow = detailsPage.personalDetailsSummaryList.emailRow
 
                 assertThat(emailRow.value).hasText("Not provided")
-            }
-        }
-
-        @Nested
-        inner class LandlordWithoutProperties : NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-no-properties.sql") {
-            // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
-            @Test
-            fun `the registered properties table doesn't appear if the landlord has no properties`(page: Page) {
-                featureFlagManager.disableFeature(ACTIVE_INACTIVE)
-                val detailsPage = navigator.goToLandlordDetails()
-
-                detailsPage.tabs.goToRegisteredProperties()
-
-                assertEquals(detailsPage.tabs.activeTabPanelId, REGISTERED_PROPERTIES_FRAGMENT)
-                assertThat(detailsPage.registeredPropertiesTable).isHidden()
-                assertThat(detailsPage.noRegisteredPropertiesMessage).containsText("No registered properties.")
-
-                detailsPage.registerPropertyLink.clickAndWait()
-                assertPageIs(page, TaskListPagePropertyRegistration::class)
-            }
-
-            // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
-            @Test
-            fun `clicking back from register a property link returns to landlord details registered properties tab`(page: Page) {
-                featureFlagManager.disableFeature(ACTIVE_INACTIVE)
-                val detailsPage = navigator.goToLandlordDetails()
-                detailsPage.tabs.goToRegisteredProperties()
-                detailsPage.registerPropertyLink.clickAndWait()
-                val startPage = assertPageIs(page, TaskListPagePropertyRegistration::class)
-                startPage.backLink.clickAndWait()
-                val returnedDetailsPage = assertPageIs(page, LandlordDetailsPage::class)
-                assertEquals(REGISTERED_PROPERTIES_FRAGMENT, returnedDetailsPage.tabs.activeTabPanelId)
             }
         }
     }
@@ -267,11 +197,10 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
         private val orgLandlordId = 36L
 
         @Test
-        fun `the org landlord details page loads with the organisation details tab selected and no delete link`() {
+        fun `the org landlord details page loads with the organisation details tab selected`() {
             val detailsPage = navigator.goToOrgLandlordDetailsAsALocalCouncilUser(orgLandlordId)
 
             assertEquals("organisation-details", detailsPage.tabs.activeTabPanelId)
-            assertThat(detailsPage.deleteOrganisationLink).isHidden()
         }
 
         @Test
@@ -404,12 +333,6 @@ class LandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
 
     @Nested
     inner class InactiveLandlordRecord {
-        // TODO PDJB-2149: Remove this setup when the ACTIVE_INACTIVE flag is removed
-        @BeforeEach
-        fun enableActiveInactiveFlag() {
-            featureFlagManager.enableFeature(ACTIVE_INACTIVE)
-        }
-
         @Nested
         inner class WithNoDeactivatedOrIncompleteProperties :
             NestedIntegrationTestWithImmutableData("data-mockuser-inactive-landlord.sql") {

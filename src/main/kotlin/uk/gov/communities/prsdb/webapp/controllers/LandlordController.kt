@@ -8,15 +8,12 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfLandlord
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DASHBOARD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.INCOMPLETE_PROPERTIES_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.OUTSTANDING_ACTIONS_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.ACTING_AS_LANDLORD_BASE_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_BASE_URL
@@ -37,7 +34,6 @@ class LandlordController(
     private val userToLandlordService: UserToLandlordService,
     private val propertyOwnershipService: PropertyOwnershipService,
     private val usersIncompletePropertyService: UsersIncompletePropertyService,
-    private val featureFlagManager: FeatureFlagManager,
     private val backUrlStorageService: BackUrlStorageService,
 ) {
     @GetMapping
@@ -54,8 +50,7 @@ class LandlordController(
             "numberOfOutstandingActions",
             propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord),
         )
-        // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
-        val showInactiveLandlordBanner = featureFlagManager.checkFeature(ACTIVE_INACTIVE) && !landlord.isActive
+        val showInactiveLandlordBanner = !landlord.isActive
         model.addAttribute("showInactiveLandlordBanner", showInactiveLandlordBanner)
         if (showInactiveLandlordBanner) {
             model.addAttribute(
@@ -83,12 +78,8 @@ class LandlordController(
         return "landlordDashboard"
     }
 
-    private fun landlordPropertiesUrl(): String {
-        // TODO PDJB-2149: Always use ACTIVE_PROPERTIES_FRAGMENT when the ACTIVE_INACTIVE feature flag is removed
-        val propertiesFragment =
-            if (featureFlagManager.checkFeature(ACTIVE_INACTIVE)) ACTIVE_PROPERTIES_FRAGMENT else REGISTERED_PROPERTIES_FRAGMENT
-        return "${LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE}#$propertiesFragment"
-    }
+    private fun landlordPropertiesUrl(): String =
+        "${LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE}#$ACTIVE_PROPERTIES_FRAGMENT"
 
     @GetMapping("/$OUTSTANDING_ACTIONS_PATH_SEGMENT")
     fun getOutstandingActions(

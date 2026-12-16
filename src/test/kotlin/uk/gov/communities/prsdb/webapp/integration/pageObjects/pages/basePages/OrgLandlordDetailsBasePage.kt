@@ -11,7 +11,6 @@ abstract class OrgLandlordDetailsBasePage(
     urlSegment: String,
 ) : LandlordDetailsBasePage(page, urlSegment) {
     override val tabs = OrgLandlordDetailsTabs(page)
-    val deleteOrganisationLink = Link.byText(page, "Delete organisation")
     val organisationDetailsPanel: Locator = page.locator("#organisation-details")
     val organisationContactsPanel: Locator = page.locator("#organisation-contacts")
     val mainContent: Locator = page.locator("main")
