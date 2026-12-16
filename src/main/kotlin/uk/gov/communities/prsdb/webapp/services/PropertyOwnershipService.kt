@@ -98,7 +98,7 @@ class PropertyOwnershipService(
         correspondenceAddressModel: AddressDataModel,
         renewalDate: LocalDate = RenewalDateHelper.getRenewalDate(anniversary),
         paidForUntil: LocalDate = renewalDate,
-        freeholders: List<FreeholderDataModel>? = null,
+        freeholders: List<FreeholderDataModel> = emptyList(),
         superiorLandlords: List<SuperiorLandlordDataModel> = emptyList(),
         propertyManager: PropertyManager? = null,
     ): PropertyOwnership {
@@ -144,24 +144,12 @@ class PropertyOwnershipService(
             )
 
         if (ownershipType.requiresFreeholderRecords()) {
-            when {
-                // TODO PDJB-2016: delete this branch with the flag. The flag-off journey never asks who
-                //  the freeholders are, so we use createPlaceholderFreeholder to supply one if required
-                //  by the OwnershipType.
-                freeholders == null -> {
-                    freeholderService.createPlaceholderFreeholder(propertyOwnership)
-                }
-
-                freeholders.isEmpty() -> {
-                    throw IllegalArgumentException(
-                        "An ownership type requiring freeholder records cannot be registered with no freeholders",
-                    )
-                }
-
-                else -> {
-                    freeholderService.createFreeholders(propertyOwnership, freeholders)
-                }
+            if (freeholders.isEmpty()) {
+                throw IllegalArgumentException(
+                    "An ownership type requiring freeholder records cannot be registered with no freeholders",
+                )
             }
+            freeholderService.createFreeholders(propertyOwnership, freeholders)
         }
 
         // Unlike freeholders, superior landlords are not gated on the ownership type here: the caller is
