@@ -736,10 +736,6 @@ class PropertyOwnershipService(
     fun retrieveAllActivePropertiesForLandlord(landlord: Landlord): List<PropertyOwnership> =
         propertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id)
 
-    fun deletePropertyOwnership(propertyOwnershipId: Long) {
-        propertyOwnershipRepository.deleteById(propertyOwnershipId)
-    }
-
     fun deletePropertyOwnerships(propertyOwnerships: List<PropertyOwnership>) {
         propertyOwnershipRepository.deleteAll(propertyOwnerships)
     }
