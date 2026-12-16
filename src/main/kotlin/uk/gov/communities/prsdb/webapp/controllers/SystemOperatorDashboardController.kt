@@ -17,6 +17,7 @@ import uk.gov.communities.prsdb.webapp.controllers.MetricsController.Companion.M
 import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordController.Companion.ASSISTED_LANDLORD_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.SearchRegisterController.Companion.SYSTEM_OPERATOR_SEARCH_LANDLORD_URL
 import uk.gov.communities.prsdb.webapp.controllers.SearchRegisterController.Companion.SYSTEM_OPERATOR_SEARCH_PROPERTY_URL
+import uk.gov.communities.prsdb.webapp.controllers.SystemHealthController.Companion.SYSTEM_HEALTH_URL
 
 @PreAuthorize("hasRole('SYSTEM_OPERATOR')")
 @PrsdbController
@@ -42,6 +43,7 @@ class SystemOperatorDashboardController(
             model.addAttribute("registerLandlordUrl", ASSISTED_LANDLORD_REGISTRATION_ROUTE)
         }
         if (request.isUserInRole(ROLE_SYSTEM_OPERATOR_ADMIN)) {
+            model.addAttribute("systemHealthUrl", SYSTEM_HEALTH_URL)
             // TODO PDJB-1709: Remove the null check so the button always shows for admins
             MANAGE_SYSTEM_OPERATORS_URL?.let { model.addAttribute("manageSystemOperatorsUrl", it) }
         }

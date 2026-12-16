@@ -204,6 +204,7 @@ class SystemOperatorDashboardControllerTests(
     @WithMockUser(roles = ["SYSTEM_OPERATOR", "SYSTEM_OPERATOR_ADMIN"])
     fun `systemOperatorDashboard does not render the manage system operators button for an admin until the page exists`() {
         mvc.get(SYSTEM_OPERATOR_DASHBOARD_URL).andExpect {
+            content { string(containsString("/system-operator/system-health")) }
             status { isOk() }
             model { attributeDoesNotExist("manageSystemOperatorsUrl") }
             content { string(not(containsString("Manage system operators"))) }
@@ -214,6 +215,7 @@ class SystemOperatorDashboardControllerTests(
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
     fun `systemOperatorDashboard does not render the manage system operators button for a non-admin system operator`() {
         mvc.get(SYSTEM_OPERATOR_DASHBOARD_URL).andExpect {
+            content { string(not(containsString("/system-operator/system-health"))) }
             status { isOk() }
             model { attributeDoesNotExist("manageSystemOperatorsUrl") }
             content { string(not(containsString("Manage system operators"))) }
