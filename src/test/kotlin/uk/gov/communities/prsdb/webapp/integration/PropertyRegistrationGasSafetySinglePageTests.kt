@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
-import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_GAS_SAFETY_URL
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
@@ -102,9 +101,6 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
     inner class GasSafetyIssueDateStepTests {
         @Test
         fun `Issue date page displays heading`() {
-            // TODO PDJB-1926: Remove the feature flag setup when GAS_CERTIFICATE_14_MONTH_EXPIRY is removed.
-            featureFlagManager.enableFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY)
-
             val issueDatePage = navigator.skipToPropertyRegistrationGasCertIssueDatePage()
 
             assertThat(issueDatePage.heading).containsText("When was this certificate issued?")
@@ -123,19 +119,6 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
             val gasSafetyIssueDatePage = navigator.skipToPropertyRegistrationGasCertIssueDatePage()
             gasSafetyIssueDatePage.submitDate(day, month, year)
             assertThat(gasSafetyIssueDatePage.form.getErrorMessage()).containsText(expectedErrorMessage)
-        }
-    }
-
-    // TODO PDJB-1926: Remove this test class when GAS_CERTIFICATE_14_MONTH_EXPIRY is removed.
-    @Nested
-    inner class BeforePdjb1898GasSafetyIssueDateStepTests {
-        @Test
-        fun `Issue date page retains existing content without 14 month expiry enabled`() {
-            featureFlagManager.disableFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY)
-
-            val issueDatePage = navigator.skipToPropertyRegistrationGasCertIssueDatePage()
-
-            assertThat(issueDatePage.heading).containsText("What’s the issue date on the gas safety certificate?")
         }
     }
 

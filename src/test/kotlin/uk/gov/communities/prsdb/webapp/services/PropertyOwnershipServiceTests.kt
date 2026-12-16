@@ -40,10 +40,8 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.config.interceptors.BackLinkInterceptor.Companion.overrideBackLinkForUrl
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
-import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
@@ -146,10 +144,6 @@ class PropertyOwnershipServiceTests {
 
     @Mock
     private lateinit var mockActivationService: ActivationService
-
-    // TODO: PDJB-1926: Remove mockFeatureFlagManager
-    @Mock
-    private lateinit var mockFeatureFlagManager: FeatureFlagManager
 
     @Spy
     private var eicDateService: EicDateService = EicDateService()
@@ -3229,12 +3223,6 @@ class PropertyOwnershipServiceTests {
     inner class GetOutstandingActionsForLandlord {
         val landlord = MockLandlordData.createIndividualLandlord()
 
-        // TODO: PDJB-1926: Remove this stub
-        @BeforeEach
-        fun setup() {
-            whenever(mockFeatureFlagManager.checkFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY)).thenReturn(true)
-        }
-
         private fun addGasSafetyCertProvideLaterCompliance(propertyOwnership: PropertyOwnership) {
             ReflectionTestUtils.setField(
                 propertyOwnership,
@@ -3310,18 +3298,15 @@ class PropertyOwnershipServiceTests {
             // Assert
             assertEquals(
                 listOf(
-                    // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled arguments
                     OutstandingActionsDataModel.fromPropertyOwnership(
                         tenancyProvideLaterProperty,
                         eicIssueDate = null,
                         electricalSafetyExpiryDate = null,
-                        isGas14MonthExpiryEnabled = true,
                     ),
                     OutstandingActionsDataModel.fromPropertyOwnership(
                         gasProvideLaterProperty,
                         eicIssueDate = null,
                         electricalSafetyExpiryDate = null,
-                        isGas14MonthExpiryEnabled = true,
                     ),
                 ),
                 outstandingActions.content,

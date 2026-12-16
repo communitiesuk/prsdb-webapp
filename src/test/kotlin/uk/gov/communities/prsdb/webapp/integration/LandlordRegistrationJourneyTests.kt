@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.MANUAL_ADDRESS_CHOSEN
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
@@ -115,8 +114,6 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
     @BeforeEach
     fun setup() {
         whenever(absoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI(absoluteLandlordUrl))
-        // TODO PDJB-1828: Remove this setup when the MULTI_USER_ORGANISATIONS feature flag is removed
-        featureFlagManager.enableFeature(MULTI_USER_ORGANISATIONS)
         // TODO PDJB-2149: Remove this setup when the ACTIVE_INACTIVE feature flag is removed
         featureFlagManager.enableFeature(ACTIVE_INACTIVE)
     }
@@ -439,8 +436,6 @@ class LandlordRegistrationJourneyTests : IntegrationTestWithMutableData("data-mo
                 organisationName = "Test Organisation Name",
                 lrn = createdOrgLandlordRegNum.toString(),
                 prsdURL = absoluteLandlordUrl,
-                // TODO: PDJB-1828: Remove when the MULTI_USER_ORGANISATIONS flag is removed
-                isMultiUserOrganisationsEnabled = true,
                 scheduledDeactivationDate = getExpectedScheduledDeactivationDate(createdOrgLandlord.createdDate),
             ),
         )

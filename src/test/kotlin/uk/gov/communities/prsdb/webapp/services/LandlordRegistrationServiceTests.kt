@@ -7,8 +7,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mock
 import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
@@ -26,7 +24,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
 import uk.gov.communities.prsdb.webapp.constants.enums.OrgType
@@ -656,14 +653,8 @@ class LandlordRegistrationServiceTests {
             )
         }
 
-        @ParameterizedTest
-        @ValueSource(booleans = [true, false])
-        fun `registerOrganisationLandlord sends a registration confirmation email to the acting user`(
-            isMultiUserOrganisationsEnabled: Boolean,
-        ) {
-            // TODO: PDJB-1828: Remove check when the MULTI_USER_ORGANISATIONS flag is removed
-            whenever(mockFeatureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(isMultiUserOrganisationsEnabled)
-
+        @Test
+        fun `registerOrganisationLandlord sends a registration confirmation email to the acting user`() {
             registerOrganisationLandlord()
 
             verify(mockOrgRegistrationConfirmationSender).sendEmail(
@@ -674,7 +665,6 @@ class LandlordRegistrationServiceTests {
                         organisationName = "Test Org",
                         lrn = RegistrationNumberDataModel.fromRegistrationNumber(orgRegistrationNumber).toString(),
                         prsdURL = orgDashboardUri.toString(),
-                        isMultiUserOrganisationsEnabled = isMultiUserOrganisationsEnabled,
                     ),
                 ),
             )
@@ -684,7 +674,6 @@ class LandlordRegistrationServiceTests {
         fun `registerOrganisationLandlord sends the confirmation email with a scheduled deactivation date 3 months after creation`() {
             ReflectionTestUtils.setField(organisationalLandlord, "createdDate", Instant.parse("2026-11-17T10:00:00Z"))
             whenever(mockFeatureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-            whenever(mockFeatureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(false)
 
             registerOrganisationLandlord()
 

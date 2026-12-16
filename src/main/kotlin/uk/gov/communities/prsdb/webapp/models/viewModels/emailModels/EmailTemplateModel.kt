@@ -15,11 +15,7 @@ enum class EmailTemplate {
     // TODO PDJB-2149: Remove this (and its emailTemplates.json entry and .md file) when the ACTIVE_INACTIVE flag is removed
     LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844,
 
-    // TODO PDJB-1734: Remove this (and its emailTemplates.json entry and .md file) when the PAYMENTS flag is removed
     PROPERTY_REGISTRATION_CONFIRMATION,
-
-    // TODO PDJB-1734: Rename this to PROPERTY_REGISTRATION_CONFIRMATION when the PAYMENTS flag is removed
-    PROPERTY_REGISTRATION_CONFIRMATION_WITH_PAYMENT,
     AUTOMATED_PROPERTY_DEACTIVATION,
 
     // TODO PDJB-2149: Remove this entry, its emailTemplates.json entry, its .md file

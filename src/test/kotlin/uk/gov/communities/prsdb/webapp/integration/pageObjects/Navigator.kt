@@ -29,7 +29,6 @@ import uk.gov.communities.prsdb.webapp.controllers.FeatureFlagOverrideController
 import uk.gov.communities.prsdb.webapp.controllers.GeneratePassphraseController.Companion.GENERATE_PASSPHRASE_URL
 import uk.gov.communities.prsdb.webapp.controllers.InviteJointLandlordController
 import uk.gov.communities.prsdb.webapp.controllers.InviteOrganisationalLandlordUserController
-import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.COMPLIANCE_ACTIONS_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.INCOMPLETE_PROPERTIES_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.OUTSTANDING_ACTIONS_URL
@@ -67,7 +66,6 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdateSystemOperatorPropertyN
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.AccessibilityStatementPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ActingAsLandlordDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.CancelLocalCouncilAdminInvitationPage
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ComplianceActionsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.CookiesPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.DeleteIncompletePropertyRegistrationAreYouSurePage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.DeleteLocalCouncilAdminPage
@@ -813,21 +811,12 @@ class Navigator(
         return createValidPage(page, TaskListPagePropertyRegistration::class)
     }
 
-    fun goToPropertyRegistrationCheckAnswersPageWithPayments(): CheckAnswersPagePropertyRegistration {
-        val taskListPage =
-            goToPropertyRegistrationTaskList(
-                PropertyStateSessionBuilder.beforePropertyRegistrationCheckAnswers(),
-            )
-        taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
-        return createValidPage(page, CheckAnswersPagePropertyRegistration::class)
-    }
-
     fun goToPropertyRegistrationCheckAnswersPage(): CheckAnswersPagePropertyRegistration {
         val taskListPage =
             goToPropertyRegistrationTaskList(
                 PropertyStateSessionBuilder.beforePropertyRegistrationCheckAnswers(),
             )
-        taskListPage.clickSubmitYourRegistrationTaskWithName("Check and submit your answers")
+        taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
         return createValidPage(page, CheckAnswersPagePropertyRegistration::class)
     }
 
@@ -2027,12 +2016,6 @@ class Navigator(
     fun goToLandlordIncompleteProperties(): LandlordIncompletePropertiesPage {
         navigate(INCOMPLETE_PROPERTIES_URL)
         return createValidPage(page, LandlordIncompletePropertiesPage::class)
-    }
-
-    // TODO PDJB-2006: Remove when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    fun goToComplianceActions(): ComplianceActionsPage {
-        navigate(COMPLIANCE_ACTIONS_URL)
-        return createValidPage(page, ComplianceActionsPage::class)
     }
 
     fun goToOutstandingActions(): OutstandingActionsPage {

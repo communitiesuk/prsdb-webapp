@@ -40,13 +40,20 @@ class EmailTemplateModelsTests {
     }
 
     companion object {
+        private val defaultPaymentDetails =
+            PropertyRegistrationConfirmationEmail.PaymentDetails(
+                amountInPence = 1000,
+                paymentDate = LocalDate.of(2026, 10, 5),
+                renewalDate = LocalDate.of(2027, 3, 31),
+            )
+
         private fun createPropertyRegistrationConfirmationEmail(
             isOccupied: Boolean = true,
             jointLandlordEmails: List<String>? = null,
             isDelegatedToLettingAgent: Boolean = false,
             licenseProvideLater: Boolean = false,
             landlordReactivated: Boolean = false,
-            paymentDetails: PropertyRegistrationConfirmationEmail.PaymentDetails? = null,
+            paymentDetails: PropertyRegistrationConfirmationEmail.PaymentDetails = defaultPaymentDetails,
         ) = PropertyRegistrationConfirmationEmail(
             recipientName = "Alice Smith",
             singleLineAddress = "1 Street Name, AB1 2CD",
@@ -102,8 +109,6 @@ class EmailTemplateModelsTests {
                         organisationName = "Test Organisation Name",
                         lrn = "L-CCCC-CCCC",
                         prsdURL = "prsdUrl",
-                        // TODO: PDJB-1828: Remove when the MULTI_USER_ORGANISATIONS flag is removed
-                        isMultiUserOrganisationsEnabled = true,
                     ),
                     "/emails/OrganisationalLandlordRegistrationConfirmationBefore844.md",
                     allowExtraKeys = true,
@@ -114,8 +119,6 @@ class EmailTemplateModelsTests {
                         organisationName = "Test Organisation Name",
                         lrn = "L-CCCC-CCCC",
                         prsdURL = "prsdUrl",
-                        // TODO: PDJB-1828: Remove when the MULTI_USER_ORGANISATIONS flag is removed
-                        isMultiUserOrganisationsEnabled = true,
                         scheduledDeactivationDate = LocalDate.of(2027, 2, 17),
                     ),
                     "/emails/OrganisationalLandlordRegistrationConfirmation.md",
@@ -158,24 +161,11 @@ class EmailTemplateModelsTests {
                     "/emails/OrganisationalLandlordInvitationAccepted.md",
                     allowExtraKeys = true,
                 ),
-                // TODO PDJB-1734: Remove this entry when the PAYMENTS flag is removed
                 EmailTemplateTestData(
                     createPropertyRegistrationConfirmationEmail(
                         jointLandlordEmails = listOf("joint1@example.com", "joint2@example.com"),
                     ),
                     "/emails/PropertyRegistrationConfirmation.md",
-                    allowExtraKeys = true,
-                ),
-                EmailTemplateTestData(
-                    createPropertyRegistrationConfirmationEmail(
-                        paymentDetails =
-                            PropertyRegistrationConfirmationEmail.PaymentDetails(
-                                amountInPence = 1000,
-                                paymentDate = LocalDate.of(2026, 10, 5),
-                                renewalDate = LocalDate.of(2027, 3, 31),
-                            ),
-                    ),
-                    "/emails/PropertyRegistrationConfirmationWithPayment.md",
                     allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
@@ -943,19 +933,15 @@ class EmailTemplateModelsTests {
         Assertions.assertEquals("", hashMap["lettingAgentDeadlineText"])
     }
 
-    @ParameterizedTest
-    @CsvSource("true,yes", "false,no")
-    fun `organisation registration email includes the feature flag as yes or no personalisation`(
-        isMultiUserOrganisationsEnabled: Boolean,
-        expectedPersonalisation: String,
-    ) {
+    // TODO PDJB-1828: Remove once the Notify templates no longer use the isMultiUserOrganisationsEnabled conditional
+    @Test
+    fun `organisation registration email always sets isMultiUserOrganisationsEnabled personalisation to yes`() {
         val email =
             OrganisationalLandlordRegistrationConfirmationEmail(
                 registrantName = "Jill Jones",
                 organisationName = "Test Organisation Name",
                 lrn = "L-CCCC-CCCC",
                 prsdURL = "prsdUrl",
-                isMultiUserOrganisationsEnabled = isMultiUserOrganisationsEnabled,
             )
 
         Assertions.assertEquals(
@@ -964,7 +950,7 @@ class EmailTemplateModelsTests {
                 "organisation name" to "Test Organisation Name",
                 "LRN" to "L-CCCC-CCCC",
                 "PRSD URL" to "prsdUrl",
-                "isMultiUserOrganisationsEnabled" to expectedPersonalisation,
+                "isMultiUserOrganisationsEnabled" to "yes",
                 "footer" to GET_HELP_EMAIL_FOOTER,
             ),
             email.toHashMap(),
@@ -972,7 +958,7 @@ class EmailTemplateModelsTests {
     }
 
     @Test
-    fun `property registration email uses the template with payment information and formats the payment details when they are given`() {
+    fun `property registration email formats the payment details`() {
         val email =
             createPropertyRegistrationConfirmationEmail(
                 paymentDetails =
@@ -985,21 +971,10 @@ class EmailTemplateModelsTests {
 
         val hashMap = email.toHashMap()
 
-        Assertions.assertEquals(EmailTemplate.PROPERTY_REGISTRATION_CONFIRMATION_WITH_PAYMENT, email.template)
+        Assertions.assertEquals(EmailTemplate.PROPERTY_REGISTRATION_CONFIRMATION, email.template)
         Assertions.assertEquals("£25.50", hashMap["payment amount"])
         Assertions.assertEquals("5 October 2026", hashMap["payment date"])
         Assertions.assertEquals("31 March 2027", hashMap["renewal date"])
-    }
-
-    // TODO PDJB-1734: Remove this test when the PAYMENTS flag is removed
-    @Test
-    fun `property registration email uses the template without payment information when payments is disabled`() {
-        val email = createPropertyRegistrationConfirmationEmail()
-
-        val hashMap = email.toHashMap()
-
-        Assertions.assertEquals(EmailTemplate.PROPERTY_REGISTRATION_CONFIRMATION, email.template)
-        Assertions.assertFalse(hashMap.keys.any { it in listOf("payment amount", "payment date", "renewal date") })
     }
 
     @ParameterizedTest

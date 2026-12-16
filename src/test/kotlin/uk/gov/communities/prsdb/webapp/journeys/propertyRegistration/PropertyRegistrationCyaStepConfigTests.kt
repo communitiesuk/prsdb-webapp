@@ -19,7 +19,6 @@ import org.mockito.kotlin.whenever
 import org.springframework.context.MessageSource
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
-import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.enums.CorrespondenceEmailOption
 import uk.gov.communities.prsdb.webapp.constants.enums.WhoProvidesRentalDetails
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService
@@ -240,7 +239,6 @@ class PropertyRegistrationCyaStepConfigTests {
                 mockOwnershipStructureDetailsHelper,
                 PropertyManagerSummaryCardHelper(),
             )
-        lenient().`when`(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(false)
         lenient().`when`(mockState.propertyDetailsTask).thenReturn(mockPropertyDetailsTask)
         lenient().`when`(mockPropertyDetailsTask.addressTask).thenReturn(mockAddressTask)
         lenient().`when`(mockAddressTask.getAddress()).thenReturn(AddressDataModel("1 Test Street", localCouncilId = 1))
@@ -613,9 +611,9 @@ class PropertyRegistrationCyaStepConfigTests {
                 "Delegated path should hide the licensing, compliance and tenancy sections",
             )
             assertEquals(
-                "forms.buttons.completeRegistration",
+                "forms.buttons.submitAndPay",
                 content["submitButtonText"],
-                "Delegated properties should use the complete-registration message key",
+                "Delegated properties should use the submit-and-pay message key",
             )
         }
 
@@ -874,21 +872,10 @@ class PropertyRegistrationCyaStepConfigTests {
     @Nested
     inner class SubmitButtonContent {
         @Test
-        fun `getStepSpecificContent uses submit and pay button when payments is enabled`() {
-            whenever(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(true)
-
+        fun `getStepSpecificContent uses submit and pay button`() {
             val content = stepConfig.getStepSpecificContent(mockState)
 
             assertEquals("forms.buttons.submitAndPay", content["submitButtonText"])
-        }
-
-        @Test
-        fun `getStepSpecificContent uses complete registration button when payments is disabled`() {
-            whenever(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(false)
-
-            val content = stepConfig.getStepSpecificContent(mockState)
-
-            assertEquals("forms.buttons.completeRegistration", content["submitButtonText"])
         }
     }
 }
