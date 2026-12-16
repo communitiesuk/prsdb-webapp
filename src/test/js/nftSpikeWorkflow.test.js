@@ -5,57 +5,61 @@ import {test} from 'node:test';
 
 const workflow = readFileSync(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
 
-test('spike dispatch is limited to the exact open PR and matching application revision', () => {
-    assert.match(workflow, /spike-pr-number:[\s\S]*?type: number[\s\S]*?default: 0/);
-    assert.match(workflow, /github\.repository == 'communitiesuk\/prsdb-webapp'/);
-    assert.match(workflow, /github\.ref == 'refs\/heads\/richmadetech-spike-preparation-redesign'/);
-    assert.match(workflow, /case "\$EXPECTED_SPIKE_PR_NUMBER" in[\s\S]*?''\|0\*\|\*\[!0-9\]\*/);
-    assert.match(workflow, /pulls\/\$EXPECTED_SPIKE_PR_NUMBER/);
-    assert.match(workflow, /\(\.number \| tostring\) == \$expected_pr/);
-    assert.match(workflow, /\.head\.ref == "richmadetech-spike-preparation-redesign"/);
-    assert.match(workflow, /\.head\.sha == \$sha/);
-    assert.match(workflow, /\.base\.ref == "feat\/PDJB-553-nft-latency-gates-and-harness-fixes"/);
-    assert.match(workflow, /\.base\.sha == "da19176e61154f3a8325bfd924b3412d61cd538a"/);
-    assert.match(workflow, /Spike runs do not accept force or deliberate-failure inputs/);
-    assert.match(workflow, /\[\[ -n "\$REQUESTED_APP_SHA" && "\$REQUESTED_APP_SHA" != "\$GITHUB_SHA" \]\]/);
+test('NFT dispatch defaults to baseline and offers explicit baseline and spike modes', () => {
+    assert.match(workflow, /test-type:\n\s+description:.*\n\s+type: choice\n\s+default: baseline\n\s+options:\n\s+- baseline\n\s+- spike/);
+    assert.match(workflow, /spike-profile:\n[\s\S]*?type: choice\n\s+default: short\n\s+options:\n\s+- short\n\s+- long/);
     const changes = workflow.split('\n  changes:\n')[1].split('\n  compile-gatling:\n')[0];
-    assert.match(changes, /pull-requests: read/);
-    assert.doesNotMatch(changes, /pulls\/2575/);
+    assert.match(changes, /github\.event_name == 'workflow_dispatch'/);
+    assert.match(changes, /github\.repository == 'communitiesuk\/prsdb-webapp'/);
+    assert.match(changes, /github\.ref == 'refs\/heads\/nft'/);
+    assert.doesNotMatch(changes, /pull-requests: read|pulls\//);
+    assert.doesNotMatch(workflow, /spike-pr-number|EXPECTED_SPIKE_PR_NUMBER|richmadetech-spike-preparation-redesign/);
 });
 
-test('spike authorization fails closed for invalid PR, diagnostics, profile and app revision', () => {
-    const step = workflow.split('      - name: Authorise performance dispatch\n')[1].split('\n      - name:')[0];
+test('dispatch validates each application SHA and rejects invalid values or spike failure injection', () => {
+    const step = workflow.split('      - name: Validate performance dispatch\n')[1].split('\n      - name:')[0];
     const shell = step.split('        run: |\n')[1].split('\n').map(line => line.replace(/^ {10}/, '')).join('\n');
     const sha = 'a'.repeat(40);
-    const pr = {
-        number: 2607, state: 'open', merged: false, merged_at: null,
-        head: {ref: 'richmadetech-spike-preparation-redesign', sha, repo: {full_name: 'communitiesuk/prsdb-webapp'}},
-        base: {ref: 'feat/PDJB-553-nft-latency-gates-and-harness-fixes',
-            sha: 'da19176e61154f3a8325bfd924b3412d61cd538a', repo: {full_name: 'communitiesuk/prsdb-webapp'}},
-    };
-    const run = (overrides = {}, response = pr) => spawnSync('bash', ['-eu', '-c', `
-      gh() { printf '%s' "$MOCK_RESPONSE"; }
-      ${shell}
-    `], {env: {...process.env, GITHUB_REPOSITORY: 'communitiesuk/prsdb-webapp', GITHUB_SHA: sha,
-        EXPECTED_SPIKE_PR_NUMBER: '2607', DIAGNOSTIC_INPUTS: 'false', REQUESTED_APP_SHA: '',
-        REQUESTED_SPIKE_PROFILE: 'long', MOCK_RESPONSE: JSON.stringify(response), ...overrides}, encoding: 'utf8'});
+    const run = (overrides = {}) => spawnSync('bash', ['-eu', '-c', shell], {
+        env: {...process.env, TEST_TYPE: 'baseline', REQUESTED_SPIKE_PROFILE: 'short',
+            DIAGNOSTIC_INPUTS: 'false', REQUESTED_APP_SHA: '', GITHUB_SHA: sha, ...overrides}, encoding: 'utf8',
+    });
     assert.equal(run().status, 0);
-    assert.notEqual(run({DIAGNOSTIC_INPUTS: 'true'}).status, 0);
-    assert.notEqual(run({REQUESTED_SPIKE_PROFILE: 'invalid'}).status, 0);
-    assert.notEqual(run({EXPECTED_SPIKE_PR_NUMBER: '0'}).status, 0);
+    for (const profile of ['short', 'long']) {
+        assert.equal(run({TEST_TYPE: 'spike', REQUESTED_SPIKE_PROFILE: profile}).status, 0);
+    }
+    assert.equal(run({TEST_TYPE: 'baseline', REQUESTED_SPIKE_PROFILE: 'long', DIAGNOSTIC_INPUTS: 'true'}).status, 0);
+    assert.notEqual(run({TEST_TYPE: 'invalid'}).status, 0);
+    assert.notEqual(run({TEST_TYPE: 'spike', REQUESTED_SPIKE_PROFILE: 'invalid'}).status, 0);
+    assert.notEqual(run({GITHUB_SHA: 'invalid'}).status, 0);
     assert.notEqual(run({REQUESTED_APP_SHA: 'b'.repeat(40)}).status, 0);
-    assert.notEqual(run({}, {...pr, state: 'closed'}).status, 0);
-    assert.notEqual(run({}, {...pr, head: {...pr.head, sha: 'b'.repeat(40)}}).status, 0);
-    assert.notEqual(run({}, {...pr, head: {...pr.head, ref: 'richmadetech-feat/PDJB-554-spike-load-testing'}}).status, 0);
-    assert.notEqual(run({}, {...pr, base: {...pr.base, sha: 'b'.repeat(40)}}).status, 0);
+    assert.notEqual(run({TEST_TYPE: 'spike', DIAGNOSTIC_INPUTS: 'true'}).status, 0);
 });
 
-test('spike dispatch is blocked before mutation until the current workload is approved for deployment', () => {
-    const gate = workflow.indexOf('name: Block incompatible historical spike application');
-    const compile = workflow.indexOf('  compile-gatling:');
-    assert.ok(gate > 0 && gate < compile);
-    assert.match(workflow.slice(gate, compile), /if: github\.ref == 'refs\/heads\/richmadetech-spike-preparation-redesign'/);
-    assert.match(workflow.slice(gate, compile), /exit 1/);
+test('spike is on-demand, propagates its SHA, shares recovery, and never records a baseline marker', () => {
+    assert.doesNotMatch(workflow, /Block incompatible historical spike application|historical spike application/);
+    const changes = workflow.split('\n  changes:\n')[1].split('\n  compile-gatling:\n')[0];
+    assert.match(changes, /id: changes\n\s+if: inputs\.test-type == 'baseline'/);
+    assert.match(changes, /id: spike\n\s+if: inputs\.test-type == 'spike'/);
+    assert.match(changes, /run: \$\{\{ steps\.(?:spike\.outputs\.run \|\| steps\.changes\.outputs\.run|changes\.outputs\.run \|\| steps\.spike\.outputs\.run) }}/);
+    assert.match(changes, /sha: \$\{\{ steps\.(?:spike\.outputs\.sha \|\| steps\.changes\.outputs\.sha|changes\.outputs\.sha \|\| steps\.spike\.outputs\.sha) }}/);
+    assert.match(changes, /run=true\\nsha=%s\\nspike=true/);
+    const spikeStep = changes.split('      - name: Select spike run\n')[1].split('\n      - ')[0];
+    const script = spikeStep.split('        run: ')[1].trim();
+    const output = spawnSync('bash', ['-eu', '-c', script], {
+        env: {...process.env, GITHUB_SHA: 'a'.repeat(40), GITHUB_OUTPUT: '/dev/stdout'}, encoding: 'utf8',
+    });
+    assert.equal(output.status, 0);
+    assert.match(output.stdout, /run=true\nsha=a{40}\nspike=true/);
+    const marker = workflow.split('\n  marker:\n')[1];
+    assert.match(marker, /inputs\.test-type == 'baseline'/);
+    assert.match(marker, /needs\.changes\.outputs\.run == 'true'/);
+    assert.match(workflow, /needs\.changes\.outputs\.spike == 'true'/);
+    assert.match(workflow, /NFT_SPIKE_PROFILE: \$\{\{ inputs\.test-type == 'spike' && inputs\.spike-profile || 'short' \}\}/);
+    assert.match(workflow, /concurrency:\n  group: nft-app-service-operation\n/);
+    assert.match(workflow, /restore-dataset:[\s\S]*?needs: changes/);
+    assert.match(workflow, /performance-tests:[\s\S]*?needs: \[changes, compile-gatling, restore-dataset\]/);
+    assert.doesNotMatch(workflow, /workflow_call:|run-spike-tests\.yml|nft-spike-dispatch/);
 });
 
 test('spike runs through the single proven lifecycle and lock', () => {
@@ -67,9 +71,7 @@ test('spike runs through the single proven lifecycle and lock', () => {
 });
 
 test('long spike is explicit and carries its profile through preparation and both load stages', () => {
-    assert.match(workflow, /spike-profile:[\s\S]*?type: choice[\s\S]*?default: short[\s\S]*?- short[\s\S]*?- long/);
-    assert.match(workflow, /REQUESTED_SPIKE_PROFILE: \$\{\{ inputs\.spike-profile \}\}/);
-    assert.match(workflow, /NFT_SPIKE_PROFILE: \$\{\{ inputs\.spike-profile \}\}/);
+    assert.match(workflow, /NFT_SPIKE_PROFILE: \$\{\{ inputs\.test-type == 'spike' && inputs\.spike-profile \|\| 'short' \}\}/);
     assert.match(workflow, /-Dgatling\.spike\.profile="\$NFT_SPIKE_PROFILE"/);
     assert.match(workflow, /NFT_SPIKE_PROFILE == 'long' && 111 \|\|/);
     assert.match(workflow, /NFT_SPIKE_PROFILE == 'long' && 139 \|\|/);

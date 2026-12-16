@@ -221,7 +221,7 @@ Recovery must not be reported as successful unless its checks pass. Missing/corr
 or an unverified writer/restore-task shutdown blocks automatic reset and requires operator recovery. Use the retained
 checkpoints and job errors to reconcile the original services and database; do not bypass the ownership guards or
 start another load run until the QA baseline and services are verified. Private report retrieval and recovery
-instructions are in [the Gatling guide](docs/GatlingPerformanceTestsReadMe.md#nft-workflow-and-recovery).
+instructions are in [the Gatling guide](docs/GatlingPerformanceTestsReadMe.md#failed-runs-and-recovery).
 No reset or deployment is performed merely by merging these workflow changes.
 
 #### Testing a branch in integration

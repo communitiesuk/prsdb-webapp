@@ -3,6 +3,7 @@ import {spawnSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {journeyFixtures, uuidFor} from './nftJourneyFixtures.js';
+import {previousSuccessfulSha, shouldRunForNftHead} from '../../../scripts/performance-tests/nft-change-check.mjs';
 
 test('startup fixtures are reverified after the temporary task switch and before any load', async () => {
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
@@ -16,7 +17,7 @@ test('startup fixtures are reverified after the temporary task switch and before
   assert.doesNotMatch(step, /continue-on-error/);
 });
 
-test('normal performance dispatch is restricted to the NFT branch and matching application revision', async () => {
+test('baseline and spike dispatches are restricted to NFT and matching application revision', async () => {
   const {runInNewContext} = await import('node:vm');
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
   const changesJob = workflow.split('\n  changes:\n')[1].split('\n  compile-gatling:\n')[0];
@@ -25,29 +26,33 @@ test('normal performance dispatch is restricted to the NFT branch and matching a
   const github = {event_name: 'workflow_dispatch', repository: 'communitiesuk/prsdb-webapp', ref: 'refs/heads/nft'};
   assert.match(workflow, /^on:\n  workflow_dispatch:/m);
   assert.equal(allowed(github), true);
-  assert.equal(allowed({...github, ref: 'refs/heads/richmadetech-spike-preparation-redesign'}), true);
   for (const override of [
-    {ref: 'refs/heads/richmadetech-feat/PDJB-554-spike-load-testing'},
+    {ref: 'refs/heads/feature-branch'},
     {ref: 'refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes'},
     {ref: 'refs/heads/main'},
     {event_name: 'push'},
     {repository: 'someone/fork'},
   ]) assert.equal(allowed({...github, ...override}), false);
   assert.doesNotMatch(changesJob, /pulls\/2575/);
-  const guard = changesJob.split('      - name: Validate application revision\n')[1].split('\n      - name:')[0];
+  const guard = changesJob.split('      - name: Validate performance dispatch\n')[1].split('\n      - name:')[0];
   assert.doesNotMatch(guard, /continue-on-error/);
-  assert.match(guard, /EXPECTED_APP_SHA: \$\{\{ inputs.expected-app-sha }}/);
+  assert.match(guard, /REQUESTED_APP_SHA: \$\{\{ inputs.expected-app-sha }}/);
   const shell = guard.split('        run: |\n')[1].split('\n').map(line => line.replace(/^          /, '')).join('\n');
   const sha = 'a'.repeat(40);
-  const run = (expected, workflowSha = sha) => spawnSync('bash', ['-eu', '-c', shell], {
-    env: {...process.env, GITHUB_SHA: workflowSha, EXPECTED_APP_SHA: expected, REQUESTED_SPIKE_PROFILE: 'short'}, encoding: 'utf8',
-  });
-  assert.equal(run('').status, 0);
-  assert.equal(run(sha).status, 0);
-  assert.notEqual(run('b'.repeat(40)).status, 0);
-  assert.notEqual(run('invalid').status, 0);
-  assert.notEqual(run('', 'invalid').status, 0);
-  assert.ok(changesJob.indexOf('Validate application revision') < changesJob.indexOf('id: changes'));
+  const run = ({type = 'baseline', expected = '', workflowSha = sha, profile = 'short', diagnostics = 'false'} = {}) =>
+    spawnSync('bash', ['-eu', '-c', shell], {
+      env: {...process.env, GITHUB_SHA: workflowSha, REQUESTED_APP_SHA: expected,
+        TEST_TYPE: type, REQUESTED_SPIKE_PROFILE: profile, DIAGNOSTIC_INPUTS: diagnostics}, encoding: 'utf8',
+    });
+  assert.equal(run().status, 0);
+  assert.equal(run({type: 'spike', profile: 'long', expected: sha}).status, 0);
+  assert.equal(run({profile: 'long'}).status, 0);
+  assert.notEqual(run({expected: 'b'.repeat(40)}).status, 0);
+  assert.notEqual(run({expected: 'invalid'}).status, 0);
+  assert.notEqual(run({workflowSha: 'invalid'}).status, 0);
+  assert.notEqual(run({type: 'spike', diagnostics: 'true'}).status, 0);
+  assert.notEqual(run({type: 'invalid'}).status, 0);
+  assert.ok(changesJob.indexOf('Validate performance dispatch') < changesJob.indexOf('id: changes'));
   for (const name of [
     'compile-gatling', 'restore-dataset', 'performance-tests', 'stop-writers-for-reset', 'cleanup-database-sessions',
     'reset-database', 'resize-database-after-reset', 'restore-app-after-database-reset', 'restore-async-after-database-reset',
@@ -58,6 +63,7 @@ test('normal performance dispatch is restricted to the NFT branch and matching a
   }
   const marker = workflow.split('\n  marker:\n')[1].split('    runs-on:')[0];
   assert.match(marker, /always\(\) && github\.ref == 'refs\/heads\/nft' &&/);
+  assert.match(marker, /inputs\.test-type == 'baseline'/);
 });
 
 test('combined workflow requires paid and council exports and preserves full-run-only success markers', async () => {
@@ -102,6 +108,23 @@ test('combined workflow requires paid and council exports and preserves full-run
   assert.ok(markerCondition.includes("github.ref == 'refs/heads/nft'"));
   assert.ok(markerCondition.includes("needs.changes.outputs.run == 'true'"));
   assert.ok(!markerCondition.includes("== 'skipped'"));
+});
+
+test('a latest successful run without a baseline marker forces the next baseline check', async () => {
+  const calls = [];
+  const messages = [];
+  const gh = async args => {
+    calls.push(args);
+    if (args[0] === 'run') return JSON.stringify([{databaseId: 123}]);
+    return JSON.stringify({artifacts: [{name: 'spike-result', expired: false}]});
+  };
+
+  const previous = await previousSuccessfulSha(gh, message => messages.push(message));
+
+  assert.equal(previous, null);
+  assert.equal(shouldRunForNftHead({currentSha: 'a'.repeat(40), previousSuccessfulSha: previous}), true);
+  assert.equal(calls.length, 2);
+  assert.match(messages[0], /no retained NFT SHA marker/);
 });
 
 test('compile and load runners use the workflow revision without historical workload selection', async () => {

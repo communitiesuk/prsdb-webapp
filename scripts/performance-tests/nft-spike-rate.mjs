@@ -187,8 +187,8 @@ export function assessSpikeRate(data, {scenarioCount, peakMinutes}) {
       }
     }
     let status = 'indeterminate';
-    if (!unknown && lower >= 12_000) status = 'met';
-    else if (!unknown && upper < 12_000) status = 'below';
+    if (lower >= 12_000) status = 'met';
+    else if (upper < 12_000) status = 'below';
     return {minute: minute + 1, lower, upper, eligibleOkLower, eligibleKoLower, unknown, status};
   });
   return {boundaryUncertaintyMs: latest - earliest, minutes};

@@ -74,15 +74,32 @@ test('reports successful and failed eligible starts without excluding failures f
   assert.equal(minute.unknown, 1);
 });
 
-test('unknown requests and uncertain threshold-crossing boundaries are indeterminate', () => {
-  const unknown = assess(data([...records(12_000), request('Unrecognized request', 360_010)]));
-  assert.equal(unknown.minutes[0].status, 'indeterminate');
+test('unknown requests leave threshold-crossing rates indeterminate but do not invalidate proven bounds', () => {
+  const unknownBelow = assess(data([...records(11_999), request('Unrecognized request', 360_010)]));
+  assert.equal(unknownBelow.minutes[0].status, 'indeterminate');
+  const knownTarget = assess(data([...records(12_000), request('Unrecognized request', 360_010)]));
+  assert.equal(knownTarget.minutes[0].status, 'met');
   const value = data([...records(11_999), request(eligible, 360_010)]);
   value.users = marker.map(event => event.scenario === 'Spike phase anchor' ? {...event, time: event.start ? 15 : 16} : event);
   const result = assess(value);
   assert.equal(result.minutes[0].status, 'indeterminate');
   assert.equal(result.minutes[0].lower, 0);
   assert.equal(result.minutes[0].upper, 12_000);
+});
+
+test('genuine council and operator requests remain unknown without weakening the eligible-start gate', () => {
+  const requests = [
+    ...records(12_000),
+    request('Council: dashboard', 360_010),
+    request('Council search: LRN', 360_010),
+    request('Council drilldown: LRN', 360_010),
+    request('Operator: dashboard', 360_010),
+  ];
+  const minute = assess(data(requests)).minutes[0];
+  assert.equal(minute.lower, 12_000);
+  assert.equal(minute.upper, 12_004);
+  assert.equal(minute.unknown, 4);
+  assert.equal(minute.status, 'met');
 });
 
 test('missing user completion and malformed or truncated records fail closed', () => {

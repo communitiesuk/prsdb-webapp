@@ -29,12 +29,15 @@ on:
       expected-app-sha:
         description: Optional deployed app SHA (must match the workflow SHA)
         type: string
-      spike-pr-number:
-        description: Exact open spike PR number (required only for spike runs)
-        type: number
-        default: 0
+      test-type:
+        description: Run the standard NFT baseline or the on-demand spike workload
+        type: choice
+        default: baseline
+        options:
+          - baseline
+          - spike
       spike-profile:
-        description: Spike profile (long is restricted to the spike branch)
+        description: Spike profile (ignored for baseline runs)
         type: choice
         default: short
         options:
@@ -51,17 +54,16 @@ permissions:
 
 jobs:
   changes:
-    name: Check NFT changes
+    name: Select NFT performance run
     if: >-
       github.event_name == 'workflow_dispatch' &&
       github.repository == 'communitiesuk/prsdb-webapp' &&
-      (github.ref == 'refs/heads/nft' || github.ref == 'refs/heads/richmadetech-spike-preparation-redesign')
+      github.ref == 'refs/heads/nft'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       actions: read
-      pull-requests: read
     outputs:
       run: ${{ steps.changes.outputs.run || steps.spike.outputs.run }}
       sha: ${{ steps.changes.outputs.sha || steps.spike.outputs.sha }}
@@ -71,75 +73,40 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Authorise performance dispatch
-        if: github.ref == 'refs/heads/richmadetech-spike-preparation-redesign'
+      - name: Validate performance dispatch
         env:
-          GH_TOKEN: ${{ github.token }}
-          EXPECTED_SPIKE_PR_NUMBER: ${{ inputs.spike-pr-number }}
+          TEST_TYPE: ${{ inputs.test-type }}
           DIAGNOSTIC_INPUTS: ${{ inputs.force == true || inputs.fail-smoke == true || inputs.fail-gatling == true || inputs.fail-seed-verification == true }}
           REQUESTED_APP_SHA: ${{ inputs.expected-app-sha }}
           REQUESTED_SPIKE_PROFILE: ${{ inputs.spike-profile }}
         run: |
-          set -o pipefail
+          case "$TEST_TYPE" in
+            baseline|spike) ;;
+            *) echo '::error::Invalid performance test type.'; exit 1 ;;
+          esac
           case "$REQUESTED_SPIKE_PROFILE" in
             short|long) ;;
             *) echo '::error::Invalid spike profile.'; exit 1 ;;
           esac
-          case "$EXPECTED_SPIKE_PR_NUMBER" in
-            ''|0*|*[!0-9]*) echo '::error::A positive exact spike PR number is required.'; exit 1 ;;
-          esac
-          if [ "$DIAGNOSTIC_INPUTS" != 'false' ]; then
-            echo '::error::Spike runs do not accept force or deliberate-failure inputs.'
-            exit 1
-          fi
           if [[ ! "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]] ||
              [[ -n "$REQUESTED_APP_SHA" && "$REQUESTED_APP_SHA" != "$GITHUB_SHA" ]]; then
             echo '::error::The deployed app revision must match the workflow revision.'
             exit 1
           fi
-          if ! gh api "repos/$GITHUB_REPOSITORY/pulls/$EXPECTED_SPIKE_PR_NUMBER" \
-            | jq -e --arg sha "$GITHUB_SHA" --arg expected_pr "$EXPECTED_SPIKE_PR_NUMBER" '
-            (.number | tostring) == $expected_pr and
-            .state == "open" and .merged == false and .merged_at == null and
-            .head.ref == "richmadetech-spike-preparation-redesign" and
-            .head.sha == $sha and .head.repo.full_name == "communitiesuk/prsdb-webapp" and
-            .base.ref == "feat/PDJB-553-nft-latency-gates-and-harness-fixes" and
-            .base.sha == "da19176e61154f3a8325bfd924b3412d61cd538a" and
-            .base.repo.full_name == "communitiesuk/prsdb-webapp"
-          ' >/dev/null; then
-            echo '::error::The supplied spike PR must be open at this exact head and target the verified PDJB-553 branch.'
-            exit 1
-          fi
-      - name: Block incompatible historical spike application
-        if: github.ref == 'refs/heads/richmadetech-spike-preparation-redesign'
-        run: |
-          echo '::error::The current spike workload is not verified against the deployed NFT application. Approve a compatible candidate and workload before enabling spike dispatch.'
-          exit 1
-      - name: Validate application revision
-        if: github.ref != 'refs/heads/richmadetech-spike-preparation-redesign'
-        env:
-          EXPECTED_APP_SHA: ${{ inputs.expected-app-sha }}
-          REQUESTED_SPIKE_PROFILE: ${{ inputs.spike-profile }}
-        run: |
-          if [ "$REQUESTED_SPIKE_PROFILE" != 'short' ]; then
-            echo '::error::The long spike profile is restricted to the spike branch.'
-            exit 1
-          fi
-          if [[ ! "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]] ||
-             [[ -n "$EXPECTED_APP_SHA" && "$EXPECTED_APP_SHA" != "$GITHUB_SHA" ]]; then
-            echo '::error::The deployed app revision must match the workflow revision.'
+          if [ "$TEST_TYPE" = 'spike' ] && [ "$DIAGNOSTIC_INPUTS" != 'false' ]; then
+            echo '::error::Spike runs do not accept force or deliberate-failure inputs.'
             exit 1
           fi
       - name: Compare NFT head with previous success
         id: changes
-        if: github.ref != 'refs/heads/richmadetech-spike-preparation-redesign'
+        if: inputs.test-type == 'baseline'
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE_READINESS: ${{ inputs.force == true || inputs.fail-smoke == true || inputs.fail-gatling == true || inputs.fail-seed-verification == true }}
         run: node scripts/performance-tests/nft-change-check.mjs
-      - name: Run the authorised spike against the matching NFT application
+      - name: Select spike run
         id: spike
-        if: github.ref == 'refs/heads/richmadetech-spike-preparation-redesign'
+        if: inputs.test-type == 'spike'
         run: printf 'run=true\nsha=%s\nspike=true\n' "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
 
   compile-gatling:
@@ -185,7 +152,7 @@ jobs:
     timeout-minutes: 120
     env:
       NFT_RESTORE_TASK_DEFINITION: ${{ inputs.restore-task-definition }}
-      NFT_SPIKE_PROFILE: ${{ inputs.spike-profile }}
+      NFT_SPIKE_PROFILE: ${{ inputs.test-type == 'spike' && inputs.spike-profile || 'short' }}
       NFT_SPIKE_RESTORE_CONTRACT: ${{ vars.NFT_SPIKE_RESTORE_CONTRACT }}
       EXPECTED_NFT_SHA: ${{ inputs.expected-app-sha || needs.changes.outputs.sha }}
       NFT_RESET_COMPATIBLE_ASYNC_TASK_DEFINITION: ${{ vars.NFT_RESET_COMPATIBLE_ASYNC_TASK_DEFINITION || secrets.NFT_RESET_COMPATIBLE_ASYNC_TASK_DEFINITION }}
@@ -320,7 +287,7 @@ jobs:
     env:
       NFT_RESTORE_TASK_DEFINITION: ${{ needs.restore-dataset.outputs.restore-task-definition }}
       NFT_SPIKE_FIXTURE_MODE: ${{ needs.changes.outputs.spike == 'true' && 'true' || 'false' }}
-      NFT_SPIKE_PROFILE: ${{ inputs.spike-profile }}
+      NFT_SPIKE_PROFILE: ${{ inputs.test-type == 'spike' && inputs.spike-profile || 'short' }}
       NFT_SPIKE_RESTORE_CONTRACT: ${{ vars.NFT_SPIKE_RESTORE_CONTRACT }}
     steps:
       - uses: actions/checkout@v7
@@ -1751,6 +1718,7 @@ jobs:
     needs: [changes, performance-tests, reset-database, restore-app-after-database-reset, restore-async-after-database-reset, restore-maintenance-schedules]
     if: >-
       always() && github.ref == 'refs/heads/nft' &&
+      inputs.test-type == 'baseline' &&
       inputs.fail-smoke != true && inputs.fail-gatling != true && inputs.fail-seed-verification != true &&
       needs.changes.result == 'success' &&
       needs.changes.outputs.run == 'true' &&
