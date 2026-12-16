@@ -1,9 +1,7 @@
 package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
@@ -136,12 +134,6 @@ class LandlordDashboardTests : IntegrationTestWithImmutableData("data-local.sql"
 
     @Nested
     inner class InactiveLandlordNotificationBanner {
-        // TODO PDJB-2149: Remove this setup when the ACTIVE_INACTIVE flag is removed
-        @BeforeEach
-        fun enableActiveInactiveFlag() {
-            featureFlagManager.enableFeature(ACTIVE_INACTIVE)
-        }
-
         @Nested
         inner class WithNoDeactivatedOrIncompleteProperties :
             NestedIntegrationTestWithImmutableData("data-mockuser-inactive-landlord.sql") {

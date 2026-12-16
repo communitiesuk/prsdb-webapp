@@ -52,12 +52,10 @@ data class ComplianceStatusDataModel(
 
     companion object {
         // We may want to move gas/EPC date access and compliance status derivation into the service layer to follow the same pattern as EIC/EICR.
-        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled argument
         fun fromPropertyCompliance(
             propertyCompliance: PropertyCompliance,
             eicIssueDate: LocalDate?,
             electricalSafetyExpiryDate: LocalDate?,
-            isGas14MonthExpiryEnabled: Boolean,
         ): ComplianceStatusDataModel =
             ComplianceStatusDataModel(
                 propertyOwnershipId = propertyCompliance.propertyOwnership.id,
@@ -67,13 +65,13 @@ data class ComplianceStatusDataModel(
                         .fromRegistrationNumber(
                             propertyCompliance.propertyOwnership.registrationNumber,
                         ).toString(),
-                gasSafetyStatus = gasSafetyStatusOf(propertyCompliance, isGas14MonthExpiryEnabled),
+                gasSafetyStatus = gasSafetyStatusOf(propertyCompliance),
                 electricalSafetyStatus = electricalSafetyStatusOf(propertyCompliance, electricalSafetyExpiryDate),
                 epcStatus = propertyCompliance.epcStatus,
                 isComplete = true,
                 isOccupied = propertyCompliance.propertyOwnership.isOccupied,
                 provideLaterDeadline = propertyCompliance.propertyOwnership.provideLaterDeadline,
-                gasSafetyExpiryDate = propertyCompliance.getGasSafetyCertExpiryDate(isGas14MonthExpiryEnabled),
+                gasSafetyExpiryDate = propertyCompliance.gasSafetyCertExpiryDate,
                 electricalSafetyExpiryDate = electricalSafetyExpiryDate,
                 eicIssueDate = eicIssueDate,
                 epcExpiryDate = propertyCompliance.epcExpiryDate,
@@ -98,17 +96,13 @@ data class ComplianceStatusDataModel(
                 else -> throw PrsdbWebException("Electrical cert type must be EIC or EICR but was $electricalCertType")
             }
 
-        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled argument
-        internal fun gasSafetyStatusOf(
-            propertyCompliance: PropertyCompliance,
-            isGas14MonthExpiryEnabled: Boolean,
-        ): ComplianceCertStatus =
+        internal fun gasSafetyStatusOf(propertyCompliance: PropertyCompliance): ComplianceCertStatus =
             with(propertyCompliance) {
                 when {
                     this.hasGasSupply == false -> ComplianceCertStatus.NOT_REQUIRED
                     this.gasSafetyCertProvideLater == true -> ComplianceCertStatus.PROVIDE_LATER
                     this.isGasSafetyCertMissing != false -> ComplianceCertStatus.HAS_FAULTS
-                    isGasSafetyCertExpired(isGas14MonthExpiryEnabled) == true -> ComplianceCertStatus.EXPIRED
+                    isGasSafetyCertExpired == true -> ComplianceCertStatus.EXPIRED
                     else -> ComplianceCertStatus.ADDED
                 }
             }

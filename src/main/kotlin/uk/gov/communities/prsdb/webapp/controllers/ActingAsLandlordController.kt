@@ -6,9 +6,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.util.UriComponentsBuilder
 import org.springframework.web.util.UriTemplate
-import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
-import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.ACT_AS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.STOP_ACTING_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
@@ -23,7 +21,6 @@ import java.util.Optional
 class ActingAsLandlordController(
     private val actingAsLandlordService: ActingAsLandlordService,
 ) {
-    @AvailableWhenFeatureEnabled(ACT_AS_LANDLORD)
     @PostMapping(ACT_AS_LANDLORD_ROUTE)
     fun startActingAsLandlord(
         @PathVariable id: Long,
@@ -33,7 +30,6 @@ class ActingAsLandlordController(
         return "redirect:$ACTING_AS_LANDLORD_DASHBOARD_URL"
     }
 
-    @AvailableWhenFeatureEnabled(ACT_AS_LANDLORD)
     @PostMapping(STOP_ACTING_ROUTE)
     fun stopActing(): String {
         actingAsLandlordService.stopActing()

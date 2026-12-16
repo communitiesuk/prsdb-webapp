@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotNull
 import uk.gov.communities.prsdb.webapp.constants.enums.CorrespondenceEmailOption
 import uk.gov.communities.prsdb.webapp.exceptions.NotNullFormModelValueIsNullException.Companion.notNullValue
 import uk.gov.communities.prsdb.webapp.validation.ConstraintDescriptor
+import uk.gov.communities.prsdb.webapp.validation.DefaultConstraintRule
 import uk.gov.communities.prsdb.webapp.validation.DelegatedPropertyConstraintValidator
 import uk.gov.communities.prsdb.webapp.validation.EmailConstraintValidator
 import uk.gov.communities.prsdb.webapp.validation.IsValidPrioritised
@@ -25,6 +26,7 @@ class CorrespondenceEmailFormModel : FormModel {
                 messageKey = "registerProperty.correspondenceEmail.radios.option.differentEmail.input.error.invalidFormat",
                 validatorType = DelegatedPropertyConstraintValidator::class,
                 targetMethod = "isDifferentEmailAddressValidFormatIfPresent",
+                supersedes = [DefaultConstraintRule.MaxTextLengthDefaultRule::class],
             ),
         ],
     )

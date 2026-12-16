@@ -9,18 +9,25 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import software.amazon.awssdk.core.SdkBytes
 import software.amazon.awssdk.regions.Region
 import software.amazon.awssdk.services.cloudwatch.CloudWatchClient
 import software.amazon.awssdk.services.cloudwatch.model.Datapoint
 import software.amazon.awssdk.services.cloudwatch.model.Dimension
+import software.amazon.awssdk.services.cloudwatch.model.GetDashboardRequest
+import software.amazon.awssdk.services.cloudwatch.model.GetDashboardResponse
 import software.amazon.awssdk.services.cloudwatch.model.GetMetricStatisticsRequest
 import software.amazon.awssdk.services.cloudwatch.model.GetMetricStatisticsResponse
+import software.amazon.awssdk.services.cloudwatch.model.GetMetricWidgetImageRequest
+import software.amazon.awssdk.services.cloudwatch.model.GetMetricWidgetImageResponse
 import software.amazon.awssdk.services.cloudwatch.model.Statistic
 import uk.gov.communities.prsdb.webapp.models.dataModels.ReportingPeriod
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.function.Consumer
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -42,6 +49,54 @@ class AwsCloudWatchMetricsClientTests {
     private fun stubResponse(response: GetMetricStatisticsResponse) {
         whenever(sdkClient.getMetricStatistics(any<Consumer<GetMetricStatisticsRequest.Builder>>()))
             .thenReturn(response)
+    }
+
+    @Test
+    fun `getDashboard requests the named dashboard with the supplied timeout and returns its body`() {
+        val body = """{"widgets":[]}"""
+        val timeout = Duration.ofSeconds(7)
+        whenever(sdkClient.getDashboard(any<Consumer<GetDashboardRequest.Builder>>()))
+            .thenReturn(GetDashboardResponse.builder().dashboardBody(body).build())
+
+        val result = client().getDashboard("TestDashboard", timeout)
+
+        val captor = argumentCaptor<Consumer<GetDashboardRequest.Builder>>()
+        verify(sdkClient).getDashboard(captor.capture())
+        val request = GetDashboardRequest.builder().also(captor.firstValue::accept).build()
+        assertEquals("TestDashboard", request.dashboardName())
+        assertEquals(timeout, request.overrideConfiguration().get().apiCallTimeout().get())
+        assertEquals(body, result)
+    }
+
+    @Test
+    fun `getMetricWidgetImage sends the widget and timeout to the default client and returns image bytes`() {
+        val widget = """{"region":"eu-west-2"}"""
+        val timeout = Duration.ofSeconds(8)
+        val png = byteArrayOf(1, 2, 3)
+        whenever(sdkClient.getMetricWidgetImage(any<Consumer<GetMetricWidgetImageRequest.Builder>>()))
+            .thenReturn(GetMetricWidgetImageResponse.builder().metricWidgetImage(SdkBytes.fromByteArray(png)).build())
+
+        val result = client().getMetricWidgetImage(widget, "eu-west-2", timeout)
+
+        val captor = argumentCaptor<Consumer<GetMetricWidgetImageRequest.Builder>>()
+        verify(sdkClient).getMetricWidgetImage(captor.capture())
+        val request = GetMetricWidgetImageRequest.builder().also(captor.firstValue::accept).build()
+        assertEquals(widget, request.metricWidget())
+        assertEquals(timeout, request.overrideConfiguration().get().apiCallTimeout().get())
+        assertContentEquals(png, result)
+        verifyNoInteractions(cloudFrontSdkClient)
+    }
+
+    @Test
+    fun `getMetricWidgetImage uses the CloudFront client for us-east-1`() {
+        val png = byteArrayOf(1, 2, 3)
+        whenever(cloudFrontSdkClient.getMetricWidgetImage(any<Consumer<GetMetricWidgetImageRequest.Builder>>()))
+            .thenReturn(GetMetricWidgetImageResponse.builder().metricWidgetImage(SdkBytes.fromByteArray(png)).build())
+
+        val result = client().getMetricWidgetImage("{}", "us-east-1", Duration.ofSeconds(8))
+
+        assertContentEquals(png, result)
+        verifyNoInteractions(sdkClient)
     }
 
     @Test

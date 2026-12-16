@@ -38,6 +38,8 @@ radios:
       label: 'Yes'
     'no':
       label: 'No'
+error:
+  stringTooLong: This answer must be 255 characters or fewer
 contactDetails:
   email: Email
   phoneNumber: Phone number
@@ -287,30 +289,9 @@ propertyType:
           label: Enter the property type
           error:
             missing: Enter the property type
+            tooLong: The description of the property type must be 200 characters or fewer
     error:
       missing: Select the type of property
-ownershipType:
-  fieldSetHeading: Select the type of ownership you have for your property
-  radios:
-    option:
-      freehold:
-        label: Freehold
-        hint: You have ownership of a property for an indefinite time.
-      leasehold:
-        label: Leasehold
-        hint: You have a legal agreement with a landlord (sometimes known as the ‘freeholder’ for a fixed period of time) called a ‘lease’. Most flats are leasehold.
-      shareOfFreehold:
-        label: Share of freehold
-        hint: You have a lease and own some of the whole building with other owners.
-      commonhold:
-        label: Commonhold
-        hint: 'You own your property for an indefinite time and share management of the building or estate with other owners, following rules in a Commonhold Community Statement.'
-    error:
-      missing: Select the ownership type
-  details:
-    summary:
-      text: Why do I need to select the type of ownership?
-    text: This helps local councils know who is responsible for repair work on the property.
 occupancy:
   radios:
     error:
@@ -340,8 +321,6 @@ checkPropertyAnswers:
     localCouncil: Local council
     type: Property type
     bedrooms: Number of bedrooms
-  ownershipAndLandlords:
-    heading: Ownership and landlords
   peopleResponsibleForThisProperty:
     heading: People responsible
     otherPeopleInOwnershipChain:
@@ -361,8 +340,6 @@ checkPropertyAnswers:
     heading: Joint landlords
     invitations: Invitations
     invitedJointLandlords: Invited joint landlords
-    # TODO PDJB-2016: Remove jointLandlordInvitations when ASSOCIATED_PARTIES is removed
-    jointLandlordInvitations: Joint landlord invitations
     areThereJointLandlords: Are there any joint landlords?
     noJointLandlords: 'No'
   lettingAgentDelegation:
@@ -391,8 +368,6 @@ update:
     fieldSetHeading: What is your updated phone number?
   dateOfBirth:
     fieldSetHeading: Update your date of birth
-  ownershipType:
-    fieldSetHeading: Update the ownership type for your property
   freeholders:
     notificationInset: We’ll notify anyone you add.
   superiorLandlords:
@@ -459,12 +434,6 @@ update:
   cya:
     insetText: Changes made in another tab will not show here. Make all changes in one tab to continue.
 warning: Do not provide any false or misleading information. By submitting this information, you confirm it’s accurate to the best of your knowledge.
-# TODO PDJB-2149: Delete this reason block when the ACTIVE_INACTIVE feature flag is removed
-reason:
-  landlordDeregistration:
-    fieldSetHeading: Why are you deleting your account? (optional)
-    error:
-      tooLong: Your reason for deleting your account must be 200 characters or fewer.
 gasSafety:
   error:
     missing: Select whether you have a gas safety certificate

@@ -2,8 +2,6 @@ package uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps
 
 import jakarta.servlet.http.HttpServletRequest
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.WITH_BACK_URL_PARAMETER_NAME
 import uk.gov.communities.prsdb.webapp.constants.enums.TaskStatus
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
@@ -21,7 +19,6 @@ import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 
 @JourneyFrameworkComponent
 class PropertyRegistrationTaskListStepConfig(
-    private val featureFlagManager: FeatureFlagManager,
     private val httpServletRequest: HttpServletRequest,
     private val backUrlStorageService: BackUrlStorageService,
 ) : AbstractRequestableStepConfig<Complete, NoInputFormModel, PropertyRegistrationJourneyState>() {
@@ -65,18 +62,10 @@ class PropertyRegistrationTaskListStepConfig(
                         ),
                     )
                     add(
-                        // TODO PDJB-2016: use peopleResponsible and ownershipAndLandlordsTask directly once ASSOCIATED_PARTIES is released
-                        if (featureFlagManager.checkFeature(ASSOCIATED_PARTIES)) {
-                            TaskListItemViewModel.fromTask(
-                                "registerProperty.taskList.aboutYourProperty.peopleResponsible",
-                                state.ownershipAndLandlordsTask,
-                            )
-                        } else {
-                            TaskListItemViewModel.fromTask(
-                                "registerProperty.taskList.aboutYourProperty.ownershipAndLandlords",
-                                state.ownershipAndLandlordsTaskBeforeAssociatedParties,
-                            )
-                        },
+                        TaskListItemViewModel.fromTask(
+                            "registerProperty.taskList.aboutYourProperty.peopleResponsible",
+                            state.ownershipAndLandlordsTask,
+                        ),
                     )
                     add(
                         TaskListItemViewModel.fromTask(
