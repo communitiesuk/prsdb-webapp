@@ -14,7 +14,6 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-// TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled (true) arguments
 class OutstandingActionsDataModelTests {
     @Test
     fun `fromPropertyOwnership shows licensing and tenancy actions for an occupied property with both provided later`() {
@@ -26,7 +25,6 @@ class OutstandingActionsDataModelTests {
                 propertyOwnership,
                 eicIssueDate = null,
                 electricalSafetyExpiryDate = null,
-                isGas14MonthExpiryEnabled = true,
             )
 
         assertTrue(dataModel.shouldShowLicensingAction)
@@ -44,7 +42,6 @@ class OutstandingActionsDataModelTests {
                 propertyOwnership,
                 eicIssueDate = null,
                 electricalSafetyExpiryDate = null,
-                isGas14MonthExpiryEnabled = true,
             )
 
         assertFalse(dataModel.shouldShowLicensingAction)
@@ -70,7 +67,6 @@ class OutstandingActionsDataModelTests {
                 propertyOwnership,
                 eicIssueDate = null,
                 electricalSafetyExpiryDate = null,
-                isGas14MonthExpiryEnabled = true,
             )
 
         // Assert
@@ -87,7 +83,6 @@ class OutstandingActionsDataModelTests {
                 propertyOwnership,
                 eicIssueDate = null,
                 electricalSafetyExpiryDate = null,
-                isGas14MonthExpiryEnabled = true,
             )
 
         assertNull(dataModel.complianceStatus)
@@ -112,7 +107,6 @@ class OutstandingActionsDataModelTests {
                 propertyOwnership,
                 eicIssueDate = null,
                 electricalSafetyExpiryDate = null,
-                isGas14MonthExpiryEnabled = true,
             )
 
         // Assert
@@ -131,7 +125,6 @@ class OutstandingActionsDataModelTests {
                 propertyOwnership,
                 eicIssueDate = null,
                 electricalSafetyExpiryDate = propertyCompliance.eicrExpiryDate,
-                isGas14MonthExpiryEnabled = true,
             )
 
         assertFalse(dataModel.shouldShowOnOutstandingActionsPage)
@@ -151,7 +144,6 @@ class OutstandingActionsDataModelTests {
                 propertyOwnership,
                 eicIssueDate = null,
                 electricalSafetyExpiryDate = null,
-                isGas14MonthExpiryEnabled = true,
             )
 
         assertEquals(
@@ -173,7 +165,6 @@ class OutstandingActionsDataModelTests {
                 propertyOwnership,
                 eicIssueDate = null,
                 electricalSafetyExpiryDate = null,
-                isGas14MonthExpiryEnabled = true,
             )
 
         assertTrue(dataModel.shouldShowLicensingAction)
