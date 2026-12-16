@@ -38,6 +38,8 @@ radios:
       label: 'Yes'
     'no':
       label: 'No'
+error:
+  stringTooLong: This answer must be 255 characters or fewer
 contactDetails:
   email: Email
   phoneNumber: Phone number
@@ -287,6 +289,7 @@ propertyType:
           label: Enter the property type
           error:
             missing: Enter the property type
+            tooLong: The description of the property type must be 200 characters or fewer
     error:
       missing: Select the type of property
 occupancy:
