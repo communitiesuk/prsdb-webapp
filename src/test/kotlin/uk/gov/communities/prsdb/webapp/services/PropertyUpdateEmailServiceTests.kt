@@ -108,7 +108,7 @@ class PropertyUpdateEmailServiceTests {
         verify(mockUpdateEmailService).sendEmail(
             eq("current-user@example.com"),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == "Current User" && this.displayUpdater == "you" && !this.showResponsibleInset &&
+                this.recipientName == "Current User" && this.displayUpdater == "You" && !this.showResponsibleInset &&
                     this.updatedBullets == bullets && this.propertyRecordUrl == "http://property" &&
                     this.prn == expectedPrn
             },
@@ -207,7 +207,7 @@ class PropertyUpdateEmailServiceTests {
             verify(mockUpdateEmailService).sendEmail(
                 eq(landlord.email!!),
                 argThat<PropertyUpdateConfirmation> {
-                    this.recipientName == landlord.name && this.displayUpdater == "your letting agent" &&
+                    this.recipientName == landlord.name && this.displayUpdater == "Your letting agent" &&
                         this.showResponsibleInset && this.updatedBullets == bullets
                 },
             )
@@ -215,7 +215,7 @@ class PropertyUpdateEmailServiceTests {
         verify(mockUpdateEmailService).sendEmail(
             eq("agent@example.com"),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == null && this.displayUpdater == "you" && !this.showResponsibleInset
+                this.recipientName == null && this.displayUpdater == "You" && !this.showResponsibleInset
             },
         )
         verifyNoInteractions(mockUpdateEmailServiceBefore2465)
@@ -264,7 +264,7 @@ class PropertyUpdateEmailServiceTests {
             verify(mockUpdateEmailService).sendEmail(
                 eq(landlord.email!!),
                 argThat<PropertyUpdateConfirmation> {
-                    this.recipientName == landlord.name && this.displayUpdater == "your letting agent" && this.showResponsibleInset
+                    this.recipientName == landlord.name && this.displayUpdater == "Your letting agent" && this.showResponsibleInset
                 },
             )
         }

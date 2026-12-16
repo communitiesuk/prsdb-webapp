@@ -64,7 +64,11 @@ class PropertyUpdateEmailService(
                         propertyOwnership = propertyOwnership,
                         updatedBullets = updatedBullets,
                         recipientName = recipient.name,
-                        displayUpdater = PropertyNotificationMatrix.getDisplayUpdater(updater, recipientType),
+                        displayUpdater =
+                            PropertyNotificationMatrix.getDisplayUpdater(
+                                updater,
+                                recipientType,
+                            ).replaceFirstChar { it.uppercase() },
                         showResponsibleInset = false,
                     ),
                 )
@@ -99,7 +103,11 @@ class PropertyUpdateEmailService(
                         propertyOwnership = propertyOwnership,
                         updatedBullets = updatedBullets,
                         recipientName = recipient.name,
-                        displayUpdater = PropertyNotificationMatrix.getDisplayUpdater(updater, recipientType),
+                        displayUpdater =
+                            PropertyNotificationMatrix.getDisplayUpdater(
+                                updater,
+                                recipientType,
+                            ).replaceFirstChar { it.uppercase() },
                         showResponsibleInset = recipientType != PropertyNotificationMatrix.RecipientType.YOURSELF,
                     ),
                 )
