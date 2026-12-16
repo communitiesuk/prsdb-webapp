@@ -340,6 +340,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                                 ),
                             ),
                         certificateDate = compliant.eicrExpiryDate,
+                        dateHeading = "propertyDetails.complianceInformation.expiryDate",
                     ),
                 ),
                 arguments(
@@ -358,6 +359,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                                 ),
                             ),
                         certificateDate = compliantViaPluralUploads.eicrExpiryDate,
+                        dateHeading = "propertyDetails.complianceInformation.expiryDate",
                     ),
                 ),
                 arguments(
@@ -395,6 +397,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                                 ),
                             ),
                         certificateDate = compliantWithFileName.eicrExpiryDate,
+                        dateHeading = "propertyDetails.complianceInformation.expiryDate",
                     ),
                 ),
                 arguments(
@@ -412,6 +415,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                                 ),
                             ),
                         certificateDate = quarantinedUpload.eicrExpiryDate,
+                        dateHeading = "propertyDetails.complianceInformation.expiryDate",
                     ),
                 ),
                 arguments(
@@ -456,6 +460,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                             ),
                         certificateDate = expiredAfterUpload.eicrExpiryDate,
                         isValidCertificate = false,
+                        dateHeading = "propertyDetails.complianceInformation.expiryDate",
                     ),
                 ),
                 arguments(
@@ -539,7 +544,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
             uploadedFiles: List<UploadedFileUrl>,
             certificateDate: Any?,
             isValidCertificate: Boolean = true,
-            dateHeading: String = "propertyDetails.complianceInformation.expiryDate",
+            dateHeading: String,
         ): List<SummaryListRowViewModel> =
             listOfNotNull(
                 SummaryListRowViewModel(

@@ -66,9 +66,8 @@ class MockPropertyComplianceData {
             certType: CertificateType? = null,
             eicrExpiryDate: LocalDate? = null,
             eicIssueDate: LocalDate? = null,
-            eicExpiryDate: LocalDate? = null,
             uploadIds: List<Long> = emptyList(),
-        ) = ElectricalSafetyDetailsDataModel(certType, eicrExpiryDate, eicIssueDate, eicExpiryDate, uploadIds)
+        ) = ElectricalSafetyDetailsDataModel(certType, eicrExpiryDate, eicIssueDate, uploadIds)
 
         fun createEpcDetailsDataModel(
             certificateNumber: String? = null,

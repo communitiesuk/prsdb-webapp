@@ -63,41 +63,6 @@ class PropertyComplianceService(
     fun getComplianceForPropertyOrNull(propertyOwnershipId: Long): PropertyCompliance? =
         propertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId)
 
-    // TODO PDJB-1679: Remove the four public EIC date getters and setters below with legacy expiry-date support.
-    fun getEicIssueDate(propertyCompliance: PropertyCompliance): LocalDate? =
-        eicDateService.issueDateFrom(
-            requireEic(propertyCompliance),
-        )
-
-    fun getEicExpiryDate(propertyCompliance: PropertyCompliance): LocalDate? =
-        eicDateService.expiryDateFrom(
-            requireEic(propertyCompliance),
-        )
-
-    @Transactional
-    fun setEicIssueDate(
-        propertyOwnershipId: Long,
-        initialLastModifiedDate: Instant,
-        issueDate: LocalDate?,
-    ) {
-        val propertyCompliance = requireEic(getComplianceForProperty(propertyOwnershipId))
-        throwErrorIfLastModifiedDatesConflict(propertyCompliance, initialLastModifiedDate)
-        eicDateService.applyIssueDate(propertyCompliance, issueDate)
-        propertyComplianceRepository.save(propertyCompliance)
-    }
-
-    @Transactional
-    fun setEicExpiryDate(
-        propertyOwnershipId: Long,
-        initialLastModifiedDate: Instant,
-        expiryDate: LocalDate?,
-    ) {
-        val propertyCompliance = requireEic(getComplianceForProperty(propertyOwnershipId))
-        throwErrorIfLastModifiedDatesConflict(propertyCompliance, initialLastModifiedDate)
-        eicDateService.applyExpiryDate(propertyCompliance, expiryDate)
-        propertyComplianceRepository.save(propertyCompliance)
-    }
-
     fun isElectricalSafetyExpired(propertyCompliance: PropertyCompliance): Boolean? =
         when (propertyCompliance.electricalCertType) {
             CertificateType.Eic -> {
@@ -132,15 +97,6 @@ class PropertyComplianceService(
             electricalSafetyExpiryDate = getElectricalSafetyExpiryDate(propertyCompliance, eicDateService),
         )
 
-    private fun requireEic(propertyCompliance: PropertyCompliance): PropertyCompliance {
-        if (propertyCompliance.electricalCertType != CertificateType.Eic) {
-            throw PrsdbWebException(
-                "Electrical cert type must be EIC but was ${propertyCompliance.electricalCertType}",
-            )
-        }
-        return propertyCompliance
-    }
-
     @Transactional
     fun saveRegistrationComplianceData(
         registrationNumberValue: Long,
@@ -160,8 +116,6 @@ class PropertyComplianceService(
         epcMeesExemptionReason: MeesExemptionReason? = null,
         epcProvideLater: Boolean? = null,
         eicIssueDate: LocalDate? = null,
-        // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-        eicExpiryDate: LocalDate? = null,
     ) {
         val propertyOwnership =
             propertyOwnershipRepository.findByRegistrationNumber_Number(registrationNumberValue)
@@ -181,8 +135,6 @@ class PropertyComplianceService(
                     electricalSafetyFileUploadIds = electricalSafetyFileUploadIds,
                     eicrExpiryDate = eicrExpiryDate,
                     eicIssueDate = eicIssueDate,
-                    // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-                    eicExpiryDate = eicExpiryDate,
                     electricalCertType = electricalCertType,
                     electricalSafetyCertProvideLater = electricalSafetyCertProvideLater,
                 )
@@ -248,8 +200,6 @@ class PropertyComplianceService(
         electricalSafetyFileUploadIds = electricalSafety.uploadIds,
         eicrExpiryDate = electricalSafety.eicrExpiryDate,
         eicIssueDate = electricalSafety.eicIssueDate,
-        // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-        eicExpiryDate = electricalSafety.eicExpiryDate,
         electricalCertType = electricalSafety.certType,
         electricalSafetyCertProvideLater = false,
     )
@@ -289,8 +239,6 @@ class PropertyComplianceService(
         electricalSafetyFileUploadIds: List<Long>,
         eicrExpiryDate: LocalDate?,
         eicIssueDate: LocalDate?,
-        // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-        eicExpiryDate: LocalDate?,
         electricalCertType: CertificateType?,
         electricalSafetyCertProvideLater: Boolean? = null,
     ) {
@@ -300,9 +248,8 @@ class PropertyComplianceService(
                 .toMutableList()
         record.electricalCertType = electricalCertType
         when (electricalCertType) {
-            // TODO PDJB-1679: Always set the EIC issue date when the EIC_ISSUE_DATE flag is removed
             CertificateType.Eic -> {
-                if (eicIssueDate != null) setEicIssueDate(record, eicIssueDate) else setEicExpiryDate(record, eicExpiryDate)
+                setEicIssueDate(record, eicIssueDate)
             }
 
             CertificateType.Eicr -> {
@@ -331,19 +278,10 @@ class PropertyComplianceService(
 
     private fun setEicIssueDate(
         record: PropertyCompliance,
-        issueDate: LocalDate,
+        issueDate: LocalDate?,
     ) {
         record.eicrExpiryDate = null
         eicDateService.applyIssueDate(record, issueDate)
-    }
-
-    // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-    private fun setEicExpiryDate(
-        record: PropertyCompliance,
-        expiryDate: LocalDate?,
-    ) {
-        record.eicrExpiryDate = null
-        eicDateService.applyExpiryDate(record, expiryDate)
     }
 
     private fun populateEpcFields(
@@ -437,8 +375,7 @@ class PropertyComplianceService(
             electricalCertType = electricalSafety.certType,
         )
 
-        // TODO PDJB-1679: Remove the eicExpiryDate check when the EIC_ISSUE_DATE flag is removed
-        if (electricalSafety.eicrExpiryDate != null || electricalSafety.eicIssueDate != null || electricalSafety.eicExpiryDate != null) {
+        if (electricalSafety.eicrExpiryDate != null || electricalSafety.eicIssueDate != null) {
             val isEic = requireNotNull(electricalSafety.certType) == CertificateType.Eic
             sendCertificateUpdateEmail(
                 propertyCompliance,
@@ -447,7 +384,7 @@ class PropertyComplianceService(
                 certificateTypeLabel = "Electrical safety certificate (${if (isEic) "EIC" else "EICR"})",
                 certificateDate =
                     if (isEic) {
-                        getEicIssueDate(propertyCompliance)
+                        propertyCompliance.eicIssueDate
                     } else {
                         getElectricalSafetyExpiryDate(propertyCompliance, eicDateService)
                     },

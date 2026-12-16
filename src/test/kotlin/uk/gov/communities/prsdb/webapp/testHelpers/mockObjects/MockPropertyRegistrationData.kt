@@ -52,8 +52,6 @@ class MockPropertyRegistrationData {
             electricalSafetyFileUploadIds: List<Long> = emptyList(),
             eicrExpiryDate: LocalDate? = null,
             eicIssueDate: LocalDate? = null,
-            // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-            eicExpiryDate: LocalDate? = null,
             electricalCertType: CertificateType? = null,
             electricalSafetyCertProvideLater: Boolean = false,
             epcCertificateNumber: String? = null,
@@ -98,8 +96,6 @@ class MockPropertyRegistrationData {
             electricalSafetyFileUploadIds = electricalSafetyFileUploadIds,
             eicrExpiryDate = eicrExpiryDate,
             eicIssueDate = eicIssueDate,
-            // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-            eicExpiryDate = eicExpiryDate,
             electricalCertType = electricalCertType,
             electricalSafetyCertProvideLater = electricalSafetyCertProvideLater,
             epcCertificateNumber = epcCertificateNumber,

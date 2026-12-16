@@ -62,8 +62,6 @@ class CompleteElectricalSafetyUpdateStepConfigTests {
                 certType = CertificateType.Eic,
                 eicrExpiryDate = LocalDate(2026, 6, 15).toJavaLocalDate(),
                 eicIssueDate = LocalDate(2024, 3, 20).toJavaLocalDate(),
-                // TODO PDJB-1679: Remove this argument when the legacy EIC expiry-date field is removed.
-                eicExpiryDate = null,
                 uploadIds = listOf(1L, 2L),
             )
 
