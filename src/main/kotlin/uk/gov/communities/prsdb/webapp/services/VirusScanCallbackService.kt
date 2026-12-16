@@ -14,20 +14,17 @@ import uk.gov.communities.prsdb.webapp.database.repository.VirusScanCallbackRepo
 class VirusScanCallbackService(
     private val virusScanCallbackRepository: VirusScanCallbackRepository,
     private val fileUploadRepository: FileUploadRepository,
-    private val userToLandlordService: UserToLandlordService,
 ) {
     fun saveEmailForJourney(
         journeyId: String,
         fileUploadId: Long,
         certificateType: CertificateType,
-        landlordId: Long,
         userId: String,
     ): VirusScanCallback {
         val data =
             EmailNotificationData.IncompletePropertyEmailNotification(
                 journeyId = journeyId,
                 certificateType = certificateType,
-                landlordId = landlordId,
                 userId = userId,
             )
 
@@ -38,14 +35,12 @@ class VirusScanCallbackService(
         journeyId: String,
         fileUploadId: Long,
         certificateType: CertificateType,
-        landlordId: Long,
         userId: String,
     ): VirusScanCallback {
         val internalData =
             EmailNotificationData.IncompletePropertyEmailNotification(
                 journeyId = journeyId,
                 certificateType = certificateType,
-                landlordId = landlordId,
                 userId = userId,
             )
         val data = EmailNotificationData.VirusMonitoringEmailNotification(internalData)
@@ -83,7 +78,7 @@ class VirusScanCallbackService(
         return virusScanCallbackRepository.save(
             VirusScanCallback(
                 upload = fileUpload,
-                encodedCallbackData = Json.encodeToString<EmailNotificationData>(data),
+                encodedCallbackData = data.toJson(),
             ),
         )
     }
@@ -98,10 +93,9 @@ class VirusScanCallbackService(
             saveEmailForUpdateJourney(propertyOwnershipId, fileUploadId, certificateType)
             saveEmailToMonitoringTeamForUpdateJourney(propertyOwnershipId, fileUploadId, certificateType)
         } else {
-            val landlordId = userToLandlordService.getCurrentLandlordForUser().id
             val userId = SecurityContextHolder.getContext().authentication!!.name
-            saveEmailForJourney(journeyId, fileUploadId, certificateType, landlordId, userId)
-            saveEmailToMonitoringTeam(journeyId, fileUploadId, certificateType, landlordId, userId)
+            saveEmailForJourney(journeyId, fileUploadId, certificateType, userId)
+            saveEmailToMonitoringTeam(journeyId, fileUploadId, certificateType, userId)
         }
     }
 
@@ -113,16 +107,13 @@ class VirusScanCallbackService(
         virusScanCallbackRepository.findAllByFileUpload_Id(fileUploadId).forEach { callback ->
             val ownerData = EmailNotificationData.OwnerEmailNotification(propertyOwnershipId, certificateType)
             val updatedData =
-                when (Json.decodeFromString<EmailNotificationData>(callback.encodedCallbackData)) {
+                when (EmailNotificationData.fromJson(callback.encodedCallbackData)) {
                     is EmailNotificationData.VirusMonitoringEmailNotification ->
                         EmailNotificationData.VirusMonitoringEmailNotification(ownerData)
 
                     else -> ownerData
                 }
-            virusScanCallbackRepository.updateEncodedCallbackDataById(
-                callback.id,
-                Json.encodeToString<EmailNotificationData>(updatedData),
-            )
+            virusScanCallbackRepository.updateEncodedCallbackDataById(callback.id, updatedData.toJson())
         }
     }
 }
@@ -139,11 +130,6 @@ sealed class EmailNotificationData {
     data class IncompletePropertyEmailNotification(
         val journeyId: String,
         val certificateType: CertificateType,
-        // TODO PDJB-1919: Remove landlordId once this release is in production. It's only written so that the previous
-        // release can read notifications saved by this one. When removing it, also remove UserToLandlordService from
-        // this service and decode with Json { ignoreUnknownKeys = true } here and in VirusNotificationEmailHandler, so
-        // notifications saved by this release with a landlordId can still be read
-        val landlordId: Long? = null,
         val userId: String,
     ) : EmailNotificationData()
 
@@ -151,4 +137,13 @@ sealed class EmailNotificationData {
     data class VirusMonitoringEmailNotification(
         val internalEmailData: EmailNotificationData,
     ) : EmailNotificationData()
+
+    fun toJson(): String = json.encodeToString<EmailNotificationData>(this)
+
+    companion object {
+        // Callbacks saved by an earlier release may contain fields that have since been removed
+        private val json = Json { ignoreUnknownKeys = true }
+
+        fun fromJson(encodedData: String): EmailNotificationData = json.decodeFromString(encodedData)
+    }
 }

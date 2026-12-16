@@ -18,7 +18,6 @@ import org.springframework.security.core.context.SecurityContextHolder
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.FileUploadStatus
 import uk.gov.communities.prsdb.webapp.database.entity.FileUpload
-import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.VirusScanCallback
 import uk.gov.communities.prsdb.webapp.database.repository.FileUploadRepository
 import uk.gov.communities.prsdb.webapp.database.repository.VirusScanCallbackRepository
@@ -28,7 +27,6 @@ class VirusScanCallbackServiceTests {
     private lateinit var virusScanCallbackService: VirusScanCallbackService
     private lateinit var virusScanCallbackRepository: VirusScanCallbackRepository
     private lateinit var fileUploadRepository: FileUploadRepository
-    private lateinit var userToLandlordService: UserToLandlordService
 
     private val fileUpload = FileUpload(FileUploadStatus.QUARANTINED, "eicr-1", "pdf", "etag1", "v1")
 
@@ -36,12 +34,10 @@ class VirusScanCallbackServiceTests {
     fun setup() {
         virusScanCallbackRepository = mock()
         fileUploadRepository = mock()
-        userToLandlordService = mock()
         virusScanCallbackService =
             VirusScanCallbackService(
                 virusScanCallbackRepository,
                 fileUploadRepository,
-                userToLandlordService,
             )
     }
 
@@ -59,13 +55,13 @@ class VirusScanCallbackServiceTests {
         whenever(virusScanCallbackRepository.save(any())).thenAnswer { it.arguments[0] }
 
         // Act
-        virusScanCallbackService.saveEmailForJourney("journey-1", 42L, CertificateType.Eicr, 7L, "user-1")
+        virusScanCallbackService.saveEmailForJourney("journey-1", 42L, CertificateType.Eicr, "user-1")
 
         // Assert
         val captor = argumentCaptor<VirusScanCallback>()
         verify(virusScanCallbackRepository).save(captor.capture())
         assertEquals(
-            EmailNotificationData.IncompletePropertyEmailNotification("journey-1", CertificateType.Eicr, 7L, "user-1"),
+            EmailNotificationData.IncompletePropertyEmailNotification("journey-1", CertificateType.Eicr, "user-1"),
             Json.decodeFromString<EmailNotificationData>(captor.firstValue.encodedCallbackData),
         )
     }
@@ -77,14 +73,14 @@ class VirusScanCallbackServiceTests {
         whenever(virusScanCallbackRepository.save(any())).thenAnswer { it.arguments[0] }
 
         // Act
-        virusScanCallbackService.saveEmailToMonitoringTeam("journey-1", 42L, CertificateType.Eicr, 7L, "user-1")
+        virusScanCallbackService.saveEmailToMonitoringTeam("journey-1", 42L, CertificateType.Eicr, "user-1")
 
         // Assert
         val captor = argumentCaptor<VirusScanCallback>()
         verify(virusScanCallbackRepository).save(captor.capture())
         assertEquals(
             EmailNotificationData.VirusMonitoringEmailNotification(
-                EmailNotificationData.IncompletePropertyEmailNotification("journey-1", CertificateType.Eicr, 7L, "user-1"),
+                EmailNotificationData.IncompletePropertyEmailNotification("journey-1", CertificateType.Eicr, "user-1"),
             ),
             Json.decodeFromString<EmailNotificationData>(captor.firstValue.encodedCallbackData),
         )
@@ -159,13 +155,10 @@ class VirusScanCallbackServiceTests {
     }
 
     @Test
-    fun `saveVirusScanFailureEmail saves journey-targeted callbacks when there is no property ownership id but there is a landlord`() {
+    fun `saveVirusScanFailureEmail saves journey-targeted callbacks for the current user when there is no property ownership id`() {
         // Arrange
         whenever(fileUploadRepository.getReferenceById(42L)).thenReturn(fileUpload)
         whenever(virusScanCallbackRepository.save(any())).thenAnswer { it.arguments[0] }
-        val landlord = mock<Landlord>()
-        whenever(landlord.id).thenReturn(7L)
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
         setMockPrincipal("user-1")
 
         // Act
@@ -181,12 +174,12 @@ class VirusScanCallbackServiceTests {
         verify(virusScanCallbackRepository, times(2)).save(captor.capture())
         val savedData = captor.allValues.map { Json.decodeFromString<EmailNotificationData>(it.encodedCallbackData) }
         assertEquals(
-            EmailNotificationData.IncompletePropertyEmailNotification("journey-1", CertificateType.Eicr, 7L, "user-1"),
+            EmailNotificationData.IncompletePropertyEmailNotification("journey-1", CertificateType.Eicr, "user-1"),
             savedData.single { it is EmailNotificationData.IncompletePropertyEmailNotification },
         )
         assertEquals(
             EmailNotificationData.VirusMonitoringEmailNotification(
-                EmailNotificationData.IncompletePropertyEmailNotification("journey-1", CertificateType.Eicr, 7L, "user-1"),
+                EmailNotificationData.IncompletePropertyEmailNotification("journey-1", CertificateType.Eicr, "user-1"),
             ),
             savedData.single { it is EmailNotificationData.VirusMonitoringEmailNotification },
         )
@@ -200,7 +193,6 @@ class VirusScanCallbackServiceTests {
                 EmailNotificationData.IncompletePropertyEmailNotification(
                     "journey-1",
                     CertificateType.Eicr,
-                    7L,
                     "user-1",
                 ),
             )
@@ -210,7 +202,6 @@ class VirusScanCallbackServiceTests {
                     EmailNotificationData.IncompletePropertyEmailNotification(
                         "journey-1",
                         CertificateType.Eicr,
-                        7L,
                         "user-1",
                     ),
                 ),
@@ -239,7 +230,7 @@ class VirusScanCallbackServiceTests {
     }
 
     @Test
-    fun `updateCallbacksToOwner accepts a notification saved without a landlordId`() {
+    fun `updateCallbacksToOwner ignores a landlordId saved by an earlier release`() {
         // Arrange
         val callback =
             VirusScanCallback(
@@ -249,6 +240,7 @@ class VirusScanCallbackServiceTests {
                   "type": "uk.gov.communities.prsdb.webapp.services.EmailNotificationData.IncompletePropertyEmailNotification",
                   "journeyId": "journey-1",
                   "certificateType": "Eicr",
+                  "landlordId": 7,
                   "userId": "user-1"
                 }
                 """.trimIndent(),

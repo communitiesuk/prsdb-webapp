@@ -352,7 +352,6 @@ class VirusNotificationEmailHandlerTests {
             EmailNotificationData.IncompletePropertyEmailNotification(
                 "journey-1",
                 certType,
-                landlordId = 7L,
                 userId = "subject-1",
             )
 
@@ -374,7 +373,6 @@ class VirusNotificationEmailHandlerTests {
             EmailNotificationData.IncompletePropertyEmailNotification(
                 "journey-1",
                 CertificateType.Eicr,
-                landlordId = 7L,
                 userId = "subject-1",
             )
 
@@ -384,29 +382,6 @@ class VirusNotificationEmailHandlerTests {
                 VirusScanCallback(mock(), Json.encodeToString<EmailNotificationData>(data)),
             )
         }
-    }
-
-    @Test
-    fun `handleCallback for incomplete property accepts a notification saved without a landlordId`() {
-        // Arrange
-        arrangeSavedJourneyStateForUser(journeyId = "journey-1", userId = "subject-1")
-        arrangeUserDetails("subject-1", "Jane Smith", "jane@example.com")
-        val expectedEmail = expectedIncompletePropertyEmail(CertificateType.Eicr, "Jane Smith")
-        val encodedCallbackData =
-            """
-            {
-              "type": "uk.gov.communities.prsdb.webapp.services.EmailNotificationData.IncompletePropertyEmailNotification",
-              "journeyId": "journey-1",
-              "certificateType": "Eicr",
-              "userId": "subject-1"
-            }
-            """.trimIndent()
-
-        // Act
-        virusNotificationEmailHandler.handleCallback(VirusScanCallback(mock(), encodedCallbackData))
-
-        // Assert
-        verify(emailNotificationService).sendEmail(eq("jane@example.com"), eq(expectedEmail))
     }
 
     @ParameterizedTest
@@ -422,7 +397,6 @@ class VirusNotificationEmailHandlerTests {
             EmailNotificationData.IncompletePropertyEmailNotification(
                 "journey-1",
                 certType,
-                landlordId = 7L,
                 userId = "subject-1",
             )
         val data = EmailNotificationData.VirusMonitoringEmailNotification(inner)
@@ -447,7 +421,6 @@ class VirusNotificationEmailHandlerTests {
             EmailNotificationData.IncompletePropertyEmailNotification(
                 "journey-1",
                 CertificateType.Eicr,
-                landlordId = 7L,
                 userId = "subject-1",
             )
 
@@ -470,7 +443,6 @@ class VirusNotificationEmailHandlerTests {
             EmailNotificationData.IncompletePropertyEmailNotification(
                 "journey-1",
                 CertificateType.Eicr,
-                landlordId = 7L,
                 userId = "subject-1",
             )
         val data = EmailNotificationData.VirusMonitoringEmailNotification(inner)
@@ -482,6 +454,30 @@ class VirusNotificationEmailHandlerTests {
 
         // Assert
         verify(emailNotificationService).sendEmail(eq(virusMonitoringEmail), eq(expectedEmail))
+    }
+
+    @Test
+    fun `handleCallback for incomplete property ignores a landlordId saved by an earlier release`() {
+        // Arrange
+        arrangeSavedJourneyStateForUser(journeyId = "journey-1", userId = "subject-1")
+        arrangeUserDetails("subject-1", "Jane Smith", "jane@example.com")
+        val expectedEmail = expectedIncompletePropertyEmail(CertificateType.Eicr, "Jane Smith")
+        val encodedCallbackData =
+            """
+            {
+              "type": "uk.gov.communities.prsdb.webapp.services.EmailNotificationData.IncompletePropertyEmailNotification",
+              "journeyId": "journey-1",
+              "certificateType": "Eicr",
+              "landlordId": 7,
+              "userId": "subject-1"
+            }
+            """.trimIndent()
+
+        // Act
+        virusNotificationEmailHandler.handleCallback(VirusScanCallback(mock(), encodedCallbackData))
+
+        // Assert
+        verify(emailNotificationService).sendEmail(eq("jane@example.com"), eq(expectedEmail))
     }
 
     private data class OwnedPropertyCallback(

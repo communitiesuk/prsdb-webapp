@@ -1,6 +1,5 @@
 package uk.gov.communities.prsdb.webapp.services
 
-import kotlinx.serialization.json.Json
 import org.springframework.beans.factory.annotation.Value
 import uk.gov.communities.prsdb.webapp.annotations.taskAnnotations.PrsdbScanProcessingService
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
@@ -31,7 +30,7 @@ class VirusNotificationEmailHandler(
     @Value("\${notify.support-email}") private val virusMonitoringEmail: String,
 ) {
     fun handleCallback(callback: VirusScanCallback) =
-        when (val callbackData = Json.decodeFromString<EmailNotificationData>(callback.encodedCallbackData)) {
+        when (val callbackData = EmailNotificationData.fromJson(callback.encodedCallbackData)) {
             is OwnerEmailNotification -> sendAlertToOwners(callbackData)
             is VirusMonitoringEmailNotification -> sendAlertToMonitoringTeam(callbackData)
             is IncompletePropertyEmailNotification -> sendAlertForIncompleteProperty(callbackData)
