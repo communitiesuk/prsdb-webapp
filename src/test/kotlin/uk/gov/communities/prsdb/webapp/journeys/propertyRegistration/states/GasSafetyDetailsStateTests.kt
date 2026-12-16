@@ -104,9 +104,6 @@ class GasSafetyDetailsStateTests {
             override val allowProvideCertificateLaterRoute: Boolean = true
             override val isOccupied: Boolean = false
             override val propertyOwnershipId: Long? = null
-
-            // TODO: PDJB-1926: Remove this
-            override val isGas14MonthExpiryEnabled: Boolean = true
             override var gasUploadMap: Map<Int, CertificateUpload> = emptyMap()
             override var highestAssignedGasMemberId: Int? = null
             override val hasGasSupplyStep = mock<HasGasSupplyStep>()

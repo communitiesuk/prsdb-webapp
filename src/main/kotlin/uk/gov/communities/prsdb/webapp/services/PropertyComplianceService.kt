@@ -2,20 +2,13 @@ package uk.gov.communities.prsdb.webapp.services
 
 import jakarta.persistence.EntityNotFoundException
 import jakarta.transaction.Transactional
-import org.springframework.data.domain.Page
-import org.springframework.data.domain.PageImpl
-import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
-import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_COMPLIANCE_ACTIONS_PAGE
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
-import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyCompliance
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.database.repository.FileUploadRepository
@@ -50,8 +43,6 @@ class PropertyComplianceService(
     private val propertyOwnershipService: PropertyOwnershipService,
     private val currentUserService: CurrentUserService,
     private val eicDateService: EicDateService,
-    // TODO: PDJB-1926 / PDJB-1679: Remove featureFlagManager once both the 14 month gas expiry and EIC_ISSUE_DATE flags are removed
-    private val featureFlagManager: FeatureFlagManager,
 ) {
     companion object {
         private val DATE_FORMATTER = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)
@@ -139,7 +130,6 @@ class PropertyComplianceService(
             propertyCompliance = propertyCompliance,
             eicIssueDate = eicDateService.issueDateFrom(propertyCompliance),
             electricalSafetyExpiryDate = getElectricalSafetyExpiryDate(propertyCompliance, eicDateService),
-            isGas14MonthExpiryEnabled = featureFlagManager.checkFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY),
         )
 
     private fun requireEic(propertyCompliance: PropertyCompliance): PropertyCompliance {
@@ -398,32 +388,6 @@ class PropertyComplianceService(
         getComplianceForPropertyOrNull(propertyOwnershipId)
             ?: throw EntityNotFoundException("No compliance record found for property ownership ID: $propertyOwnershipId")
 
-    fun getNumberOfNonCompliantPropertiesForLandlord(landlord: Landlord) = getAllNonCompliantPropertiesForLandlord(landlord).size
-
-    // TODO PDJB-2006: Remove when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    fun getNonCompliantPropertiesForLandlord(
-        landlord: Landlord,
-        requestedPageIndex: Int,
-    ): Page<ComplianceStatusDataModel> {
-        val allNonCompliant = getAllNonCompliantPropertiesForLandlord(landlord)
-        val pageRequest = PageRequest.of(requestedPageIndex, MAX_ENTRIES_IN_COMPLIANCE_ACTIONS_PAGE)
-        val fromIndex = pageRequest.offset.toInt().coerceAtMost(allNonCompliant.size)
-        val toIndex = (fromIndex + pageRequest.pageSize).coerceAtMost(allNonCompliant.size)
-        return PageImpl(allNonCompliant.subList(fromIndex, toIndex), pageRequest, allNonCompliant.size.toLong())
-    }
-
-    private fun getAllNonCompliantPropertiesForLandlord(landlord: Landlord): List<ComplianceStatusDataModel> {
-        val compliances =
-            propertyComplianceRepository
-                .findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(
-                    landlord.id,
-                )
-
-        return compliances
-            .map { getComplianceStatus(it) }
-            .filter { it.shouldShowOnComplianceActionsPage }
-    }
-
     @Transactional
     fun updateGasSafety(
         propertyOwnershipId: Long,
@@ -443,14 +407,12 @@ class PropertyComplianceService(
         )
 
         if (gasSafety.issueDate != null) {
-            // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled and use the isGasSafetyCertExpired and gasSafetyCertExpiryDate vals again
-            val isGas14MonthExpiryEnabled = featureFlagManager.checkFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY)
             sendCertificateUpdateEmail(
                 propertyCompliance,
-                isExpired = propertyCompliance.isGasSafetyCertExpired(isGas14MonthExpiryEnabled) == true,
+                isExpired = propertyCompliance.isGasSafetyCertExpired == true,
                 certificateType = "gas safety certificate",
                 certificateTypeLabel = "Gas safety certificate",
-                certificateDate = propertyCompliance.getGasSafetyCertExpiryDate(isGas14MonthExpiryEnabled),
+                certificateDate = propertyCompliance.gasSafetyCertExpiryDate,
             )
         }
     }

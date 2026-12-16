@@ -16,10 +16,8 @@ import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
 import org.springframework.web.util.UriTemplate
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfLandlord
-import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.config.filters.MultipartFormDataFilter
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.REACTIVATE_PROPERTY_JOURNEY_URL
@@ -55,8 +53,6 @@ class ReactivatePropertyController(
     private val userToLandlordService: UserToLandlordService,
     private val paymentService: PaymentService,
 ) {
-    // TODO PDJB-2149: Remove this annotation when the ACTIVE_INACTIVE flag is removed
-    @AvailableWhenFeatureEnabled(ACTIVE_INACTIVE)
     @GetMapping("/{*stepPath}")
     fun getJourneyStep(
         @PathVariable stepPath: String,
@@ -66,8 +62,6 @@ class ReactivatePropertyController(
         return dispatchJourneyStep(stepPath, propertyOwnershipId) { getStepModelAndView() }
     }
 
-    // TODO PDJB-2149: Remove this annotation when the ACTIVE_INACTIVE flag is removed
-    @AvailableWhenFeatureEnabled(ACTIVE_INACTIVE)
     @PostMapping("/{*stepPath}")
     fun postJourneyData(
         @PathVariable stepPath: String,
@@ -78,8 +72,6 @@ class ReactivatePropertyController(
         return dispatchJourneyStep(stepPath, propertyOwnershipId) { postStepModelAndView(formData) }
     }
 
-    // TODO PDJB-2149: Remove this annotation when the ACTIVE_INACTIVE flag is removed
-    @AvailableWhenFeatureEnabled(ACTIVE_INACTIVE)
     @PostMapping("/{*stepPath}", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun postFileUploadJourneyData(
         @PathVariable stepPath: String,
@@ -115,8 +107,6 @@ class ReactivatePropertyController(
             startNewJourneyOn = { it is PropertyOwnershipMismatchException },
         )
 
-    // TODO PDJB-2149: Remove this annotation when the ACTIVE_INACTIVE flag is removed
-    @AvailableWhenFeatureEnabled(ACTIVE_INACTIVE)
     @GetMapping("/$CONFIRMATION_PATH_SEGMENT")
     fun getConfirmation(
         model: Model,

@@ -20,8 +20,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
@@ -97,10 +95,6 @@ class PropertyDetailsControllerTests(
     @MockitoBean
     private lateinit var pageViewAuditService: PageViewAuditService
 
-    // TODO PDJB-2149: remove this mock when the ACTIVE_INACTIVE flag is removed
-    @MockitoBean
-    private lateinit var featureFlagManager: FeatureFlagManager
-
     @BeforeEach
     fun setUp() {
         val propertyCompliance = PropertyComplianceBuilder.createWithInDateCerts()
@@ -133,6 +127,9 @@ class PropertyDetailsControllerTests(
         @BeforeEach
         fun setUpLandlord() {
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
+
+            val activeProperty = createPropertyOwnership()
+            whenever(propertyOwnershipService.retrievePropertyOwnershipById(activeProperty.id)).thenReturn(activeProperty)
         }
 
         @Test
@@ -412,52 +409,22 @@ class PropertyDetailsControllerTests(
 
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `getPropertyDetails shows the deactivate link and not the deregister link`() {
+        fun `getPropertyDetails shows the deactivate link`() {
             val propertyOwnership = createPropertyOwnership()
 
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-            whenever(propertyOwnershipService.retrievePropertyOwnershipById(propertyOwnership.id)).thenReturn(propertyOwnership)
             whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
                 .thenReturn(propertyOwnership)
             whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
                 .thenReturn(Pair(emptyList(), emptyList()))
 
             val deactivatePropertyLink = DeactivatePropertyController.getPropertyDeactivationPath(propertyOwnership.id)
-            val deregisterPropertyLink = DeregisterPropertyController.getPropertyDeregistrationPath(propertyOwnership.id)
 
             mvc
                 .get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
                 .andExpect {
                     status { isOk() }
-                    model { attribute("isActiveInactiveEnabled", true) }
                     model { attribute("deactivatePropertyLink", deactivatePropertyLink) }
                     content { string(containsString("href=\"$deactivatePropertyLink\"")) }
-                    content { string(not(containsString("href=\"$deregisterPropertyLink\""))) }
-                }
-        }
-
-        // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `getPropertyDetails shows the deregister link and not the deactivate link when ACTIVE_INACTIVE is disabled`() {
-            val propertyOwnership = createPropertyOwnership()
-
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
-            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
-                .thenReturn(propertyOwnership)
-            whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
-                .thenReturn(Pair(emptyList(), emptyList()))
-
-            val deactivatePropertyLink = DeactivatePropertyController.getPropertyDeactivationPath(propertyOwnership.id)
-            val deregisterPropertyLink = DeregisterPropertyController.getPropertyDeregistrationPath(propertyOwnership.id)
-
-            mvc
-                .get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
-                .andExpect {
-                    status { isOk() }
-                    model { attribute("isActiveInactiveEnabled", false) }
-                    content { string(containsString("href=\"$deregisterPropertyLink\"")) }
-                    content { string(not(containsString("href=\"$deactivatePropertyLink\""))) }
                 }
         }
 
@@ -466,8 +433,6 @@ class PropertyDetailsControllerTests(
         fun `getPropertyDetails shows the deactivation success banner when the flash attribute is present`() {
             val propertyOwnership = createPropertyOwnership()
 
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-            whenever(propertyOwnershipService.retrievePropertyOwnershipById(propertyOwnership.id)).thenReturn(propertyOwnership)
             whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
                 .thenReturn(propertyOwnership)
             whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
@@ -775,7 +740,6 @@ class PropertyDetailsControllerTests(
         @BeforeEach
         fun setUpDeactivated() {
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             whenever(propertyOwnershipService.retrievePropertyOwnershipById(inactivePropertyOwnership.id)).thenReturn(null)
         }
 
@@ -801,7 +765,7 @@ class PropertyDetailsControllerTests(
                 model {
                     attributeDoesNotExist(
                         "notificationBanner",
-                        "deregisterPropertyLink",
+                        "deactivatePropertyLink",
                         "delegatesToLettingAgent",
                         "lettingAgentPanelLink",
                         "inviteJointLandlordUrl",
@@ -853,19 +817,6 @@ class PropertyDetailsControllerTests(
             verify(pageViewAuditService, never()).recordLandlordView(any(), any())
         }
 
-        // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `getPropertyDetails does not show the deactivated view when the active inactive flag is off`() {
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
-            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(inactivePropertyOwnership.id))
-                .thenThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
-
-            mvc.get(path).andExpect { status { isNotFound() } }
-
-            verify(propertyOwnershipService, never()).getInactivePropertyOwnershipForCurrentLandlord(any())
-        }
-
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getPropertyDetails shows the normal view for an active property`() {
@@ -882,7 +833,7 @@ class PropertyDetailsControllerTests(
                 .andExpect {
                     status { isOk() }
                     model { attribute("isDeactivated", false) }
-                    model { attributeExists("deregisterPropertyLink") }
+                    model { attributeExists("deactivatePropertyLink") }
                 }
         }
     }

@@ -125,13 +125,6 @@ class EmailTemplateModelsTests {
                     allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
-                    OrganisationalLandlordDeregistrationConfirmationEmail(
-                        registrantName = "Sam Smith",
-                        organisationName = "Example Housing Association",
-                    ),
-                    "/emails/OrganisationalLandlordDeregistrationConfirmation.md",
-                ),
-                EmailTemplateTestData(
                     OrganisationalLandlordInvitationEmail(
                         inviterName = "Alex Admin",
                         organisationName = "Example Housing Association",
@@ -178,38 +171,6 @@ class EmailTemplateModelsTests {
                         landlordDeactivated = true,
                     ),
                     "/emails/AutomatedPropertyDeactivation.md",
-                    allowExtraKeys = true,
-                ),
-                EmailTemplateTestData(
-                    PropertyDeregistrationConfirmationEmail("James", "Flat 1\n11 Elm Street\nLondon\nNE1 2EB"),
-                    "/emails/PropertyDeregistrationConfirmation.md",
-                ),
-                EmailTemplateTestData(
-                    PropertyDeregistrationInviteeCancellationEmail(
-                        "Flat 1\n11 Elm Drive\nReal Town\nLondon\nNW8 2DK",
-                        "signInUrl",
-                    ),
-                    "/emails/PropertyDeregistrationInviteeCancellation.md",
-                ),
-                EmailTemplateTestData(
-                    LandlordNoPropertiesDeregistrationConfirmationEmail("Alexander Smith"),
-                    "/emails/LandlordNoPropertiesDeregistrationConfirmation.md",
-                ),
-                EmailTemplateTestData(
-                    LandlordWithPropertiesDeregistrationConfirmationEmail(
-                        fullName = "Alexander Smith",
-                        propertyListMarkdown =
-                            PropertyDetailsEmailSectionList(
-                                listOf(
-                                    PropertyDetailsEmailSection(
-                                        propertyNumber = 1,
-                                        "P-WWW-XXX",
-                                        "1 Fake Street, Mirageville",
-                                    ),
-                                ),
-                            ),
-                    ),
-                    "/emails/LandlordWithPropertiesDeregistrationConfirmation.md",
                     allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(

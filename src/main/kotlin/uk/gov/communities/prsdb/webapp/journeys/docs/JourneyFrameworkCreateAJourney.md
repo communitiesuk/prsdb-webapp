@@ -429,10 +429,10 @@ Steps added this way are registered on the outer routing map alongside everythin
 ```kotlin
 journey(state) {
     // ...
-    fromTask(journey.ownershipAndLandlordsTask) {
-        step(task.ownershipTypeStep) {
-            routeSegment(OwnershipTypeStep.ROUTE_SEGMENT)
-            parents { journey.propertyDetailsTask.propertyTypeStep.isComplete() }
+    fromTask(journey.propertyDetailsTask) {
+        step(task.propertyTypeStep) {
+            routeSegment(PropertyTypeStep.ROUTE_SEGMENT)
+            parents { journey.propertyDetailsTask.addressTask.isComplete() }
             nextStep { journey.licensingTask.firstStep }
         }
     }

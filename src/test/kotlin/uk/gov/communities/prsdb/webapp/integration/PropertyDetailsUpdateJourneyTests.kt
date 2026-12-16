@@ -2,11 +2,9 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.BillsIncluded
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
@@ -1251,12 +1249,6 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
         private val propertyWithPropertyManagerId = 37L
         private val propertyWithPropertyManagerUrlArguments =
             mapOf("propertyOwnershipId" to propertyWithPropertyManagerId.toString())
-
-        // TODO PDJB-2016: Remove this setup when the ASSOCIATED_PARTIES flag is removed
-        @BeforeEach
-        fun enableAssociatedParties() {
-            featureFlagManager.enableFeature(ASSOCIATED_PARTIES)
-        }
 
         @Test
         fun `a property manager can be added to a property without one`(page: Page) {

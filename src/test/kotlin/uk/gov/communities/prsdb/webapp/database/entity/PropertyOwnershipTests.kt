@@ -59,32 +59,6 @@ class PropertyOwnershipTests {
     }
 
     @Test
-    fun `isSolelyOwnedBy is true when the landlord is the only owner`() {
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val property = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
-
-        assertTrue(property.isSolelyOwnedBy(landlord))
-    }
-
-    @Test
-    fun `isSolelyOwnedBy is false when the only owner is a different landlord`() {
-        val owner = MockLandlordData.createIndividualLandlord()
-        val otherLandlord = MockLandlordData.createIndividualLandlord()
-        val property = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(owner))
-
-        assertFalse(property.isSolelyOwnedBy(otherLandlord))
-    }
-
-    @Test
-    fun `isSolelyOwnedBy is false when the property has multiple owners including the landlord`() {
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val coLandlord = MockLandlordData.createIndividualLandlord(name = "coLandlord")
-        val property = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord, coLandlord))
-
-        assertFalse(property.isSolelyOwnedBy(landlord))
-    }
-
-    @Test
     fun `getOwnershipStructureMostRecentlyUpdated returns the latest of the ownership, freeholder and superior landlord dates`() {
         val property = MockLandlordData.createPropertyOwnership(createdDate = Instant.parse("2025-01-01T00:00:00Z"))
         property.freeholders.add(MockLandlordData.createFreeholder(property).withCreatedDate("2025-03-01T00:00:00Z"))

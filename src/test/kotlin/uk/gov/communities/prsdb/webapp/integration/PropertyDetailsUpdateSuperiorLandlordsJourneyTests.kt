@@ -3,9 +3,7 @@ package uk.gov.communities.prsdb.webapp.integration
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.SuperiorLandlordContactType
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
@@ -23,12 +21,6 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.SuperiorLandlordNameFormPagePropertyRegistration
 
 class PropertyDetailsUpdateSuperiorLandlordsJourneyTests : IntegrationTestWithMutableData("data-local.sql") {
-    // TODO PDJB-2016: Remove ASSOCIATED_PARTIES feature flag setup once the flag is removed.
-    @BeforeEach
-    fun enableAssociatedPartiesFeature() {
-        featureFlagManager.enableFeature(ASSOCIATED_PARTIES)
-    }
-
     private val propertyWithSuperiorLandlordsId = 57L
     private val propertyWithoutSuperiorLandlordsId = 1L
     private val urlArgumentsWithSuperiorLandlords = mapOf("propertyOwnershipId" to propertyWithSuperiorLandlordsId.toString())
