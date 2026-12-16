@@ -3,11 +3,9 @@ package uk.gov.communities.prsdb.webapp.integration
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import org.junit.jupiter.api.Test
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.FreeholderContactType
 import uk.gov.communities.prsdb.webapp.constants.enums.SuperiorLandlordContactType
-import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipController
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.PropertyDetailsPageLandlordView
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
@@ -29,7 +27,6 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDet
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.SuperiorLandlordsListFormPagePropertyDetailsUpdate
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FreeholdType
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OwnershipKind
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.ownership.InitialiseOwnershipUpdateStep
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -282,20 +279,6 @@ class PropertyDetailsUpdateOwnershipJourneyTests :
         val freeholdersListPage = assertPageIs(page, FreeholdersListFormPagePropertyDetailsUpdate::class, urlArguments)
         val listCard = (0..2).map { freeholdersListPage.getSummaryCard(it) }.single { it.title.getText() == "Alex Non-Joint" }
         assertThat(listCard).containsText(POSTAL_ADDRESS_NOTE)
-    }
-
-    // TODO PDJB-2016: delete this test along with the ASSOCIATED_PARTIES flag
-    @Test
-    fun `the ownership update journey is not available when the associated parties flag is disabled`() {
-        featureFlagManager.disableFeature(ASSOCIATED_PARTIES)
-
-        val response =
-            navigator.navigate(
-                UpdateOwnershipController.getUpdateOwnershipRoute(leaseholdPropertyId) +
-                    "/${InitialiseOwnershipUpdateStep.ROUTE_SEGMENT}",
-            )
-
-        assertEquals(404, response?.status())
     }
 
     private fun urlArgumentsFor(propertyOwnershipId: Long) = mapOf("propertyOwnershipId" to propertyOwnershipId.toString())

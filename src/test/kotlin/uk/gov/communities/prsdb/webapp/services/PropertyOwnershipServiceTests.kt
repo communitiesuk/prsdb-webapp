@@ -1702,6 +1702,7 @@ class PropertyOwnershipServiceTests {
             rentAmount = null,
             correspondenceEmail = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_EMAIL,
             correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
+            freeholders = listOf(FreeholderDataModel(detailsKnown = false)),
         )
 
         // Assert
@@ -1727,7 +1728,7 @@ class PropertyOwnershipServiceTests {
 
     private fun createPropertyOwnershipWithType(
         ownershipType: OwnershipType,
-        freeholders: List<FreeholderDataModel>? = null,
+        freeholders: List<FreeholderDataModel> = emptyList(),
         superiorLandlords: List<SuperiorLandlordDataModel> = emptyList(),
         propertyManager: PropertyManager? = null,
     ) = propertyOwnershipService.createPropertyOwnership(
@@ -1767,7 +1768,7 @@ class PropertyOwnershipServiceTests {
     }
 
     @Test
-    fun `createPropertyOwnership creates the given freeholders without adding a placeholder`() {
+    fun `createPropertyOwnership creates the given freeholders`() {
         // Arrange
         arrangeCreatePropertyOwnership()
         val freeholders = listOf(FreeholderDataModel(detailsKnown = false))
@@ -1777,7 +1778,6 @@ class PropertyOwnershipServiceTests {
 
         // Assert
         verify(mockFreeholderService).createFreeholders(propertyOwnership, freeholders)
-        verify(mockFreeholderService, never()).createPlaceholderFreeholder(any())
     }
 
     @Test
@@ -1813,9 +1813,13 @@ class PropertyOwnershipServiceTests {
         val superiorLandlords = listOf(SuperiorLandlordDataModel(detailsKnown = true, name = "Sue Perior"))
 
         // Act
-        // LEASEHOLD_ONLY requires superior landlord info, so this is a state the journey can produce
+        // LEASEHOLD_ONLY requires freeholder records and superior landlord info, so this is a state the journey can produce
         val propertyOwnership =
-            createPropertyOwnershipWithType(OwnershipType.LEASEHOLD_ONLY, superiorLandlords = superiorLandlords)
+            createPropertyOwnershipWithType(
+                OwnershipType.LEASEHOLD_ONLY,
+                freeholders = listOf(FreeholderDataModel(detailsKnown = false)),
+                superiorLandlords = superiorLandlords,
+            )
 
         // Assert
         verify(mockSuperiorLandlordService).createSuperiorLandlords(propertyOwnership, superiorLandlords)
@@ -1858,48 +1862,31 @@ class PropertyOwnershipServiceTests {
         assertNull(result.propertyManager)
     }
 
-    // TODO PDJB-2016: delete this class along with the ASSOCIATED_PARTIES flag, which removes the last caller of
-    //  createPlaceholderFreeholder. The flag-off journey never asks who the freeholders are, so a placeholder is
-    //  created when the ownership type requires freeholder records.
-    @Nested
-    inner class BeforePdjb955 {
-        @Test
-        fun `createPropertyOwnership creates a placeholder freeholder when the ownership type requires one`() {
-            // Arrange
-            arrangeCreatePropertyOwnership()
-
-            // Act
-            val propertyOwnership = createPropertyOwnershipWithType(OwnershipType.LEASEHOLD_ONLY)
-
-            // Assert
-            verify(mockFreeholderService).createPlaceholderFreeholder(propertyOwnership)
-        }
-
-        @Test
-        fun `updateOwnershipStructure derives the beforePdjb955 ownership type`() {
-            // Arrange
-            val propertyOwnership =
-                MockLandlordData.createPropertyOwnership(
-                    id = 1,
-                    ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
-                )
-
-            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-                propertyOwnership,
+    // TODO PDJB-2019: delete this test along with the legacy column.
+    @Test
+    fun `updateOwnershipStructure derives the beforePdjb955 ownership type`() {
+        // Arrange
+        val propertyOwnership =
+            MockLandlordData.createPropertyOwnership(
+                id = 1,
+                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
             )
 
-            // Act
-            propertyOwnershipService.updateOwnershipStructure(
-                propertyOwnership.id,
-                OwnershipType.SHARE_OF_COMMONHOLD,
-                emptyList(),
-                emptyList(),
-                propertyOwnership.getMostRecentlyUpdated(),
-            )
+        whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
+            propertyOwnership,
+        )
 
-            // Assert
-            assertEquals(OwnershipTypeBeforePdjb955.COMMONHOLD, propertyOwnership.ownershipTypeBeforePdjb955)
-        }
+        // Act
+        propertyOwnershipService.updateOwnershipStructure(
+            propertyOwnership.id,
+            OwnershipType.SHARE_OF_COMMONHOLD,
+            emptyList(),
+            emptyList(),
+            propertyOwnership.getMostRecentlyUpdated(),
+        )
+
+        // Assert
+        assertEquals(OwnershipTypeBeforePdjb955.COMMONHOLD, propertyOwnership.ownershipTypeBeforePdjb955)
     }
 
     @Nested
@@ -2971,15 +2958,6 @@ class PropertyOwnershipServiceTests {
     }
 
     @Test
-    fun `deletePropertyOwnership calls delete on the propertyOwnershipRepository`() {
-        val propertyOwnershipId = 1L
-
-        propertyOwnershipService.deletePropertyOwnership(propertyOwnershipId)
-
-        verify(mockPropertyOwnershipRepository).deleteById(propertyOwnershipId)
-    }
-
-    @Test
     fun `deletePropertyOwnerships deletes a list from the propertyOwnershipRepository`() {
         val propertyOwnerships =
             listOf(MockLandlordData.createPropertyOwnership(), MockLandlordData.createPropertyOwnership())
@@ -2987,51 +2965,6 @@ class PropertyOwnershipServiceTests {
         propertyOwnershipService.deletePropertyOwnerships(propertyOwnerships)
 
         verify(mockPropertyOwnershipRepository).deleteAll(propertyOwnerships)
-    }
-
-    // TODO PDJB-2006: Delete this nested class when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    @Nested
-    inner class GetNumberOfIncompleteCompliancesForLandlord {
-        val landlord = MockLandlordData.createIndividualLandlord()
-
-        @Test
-        fun `returns the number of occupied properties without completed compliance`() {
-            // Arrange
-            val occupiedPropertyWithoutCompliance =
-                MockLandlordData.createOccupiedPropertyOwnership(currentNumTenants = 1)
-            val occupiedPropertyWithCompliance =
-                MockLandlordData.createOccupiedPropertyOwnership(currentNumTenants = 1, id = 2)
-            ReflectionTestUtils.setField(
-                occupiedPropertyWithCompliance,
-                "propertyCompliance",
-                mock<PropertyCompliance>(),
-            )
-            val unoccupiedProperty = MockLandlordData.createPropertyOwnership(currentNumTenants = 0)
-
-            whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(listOf(unoccupiedProperty, occupiedPropertyWithCompliance, occupiedPropertyWithoutCompliance))
-
-            // Act
-            val numberOfIncompleteCompliances = propertyOwnershipService.getNumberOfIncompleteCompliancesForLandlord(landlord)
-
-            // Assert
-            assertEquals(1, numberOfIncompleteCompliances)
-        }
-
-        @Test
-        fun `returns 0 if there are no incomplete compliances for a landlord`() {
-            // Arrange
-            whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(emptyList())
-
-            // Act
-            val numberOfIncompleteCompliances = propertyOwnershipService.getNumberOfIncompleteCompliancesForLandlord(landlord)
-
-            // Assert
-            assertEquals(0, numberOfIncompleteCompliances)
-        }
     }
 
     @Nested

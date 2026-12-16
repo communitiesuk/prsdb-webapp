@@ -181,17 +181,6 @@ class EmailTemplateModelsTests {
                     allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
-                    PropertyDeregistrationConfirmationEmail("James", "Flat 1\n11 Elm Street\nLondon\nNE1 2EB"),
-                    "/emails/PropertyDeregistrationConfirmation.md",
-                ),
-                EmailTemplateTestData(
-                    PropertyDeregistrationInviteeCancellationEmail(
-                        "Flat 1\n11 Elm Drive\nReal Town\nLondon\nNW8 2DK",
-                        "signInUrl",
-                    ),
-                    "/emails/PropertyDeregistrationInviteeCancellation.md",
-                ),
-                EmailTemplateTestData(
                     LandlordNoPropertiesDeregistrationConfirmationEmail("Alexander Smith"),
                     "/emails/LandlordNoPropertiesDeregistrationConfirmation.md",
                 ),
