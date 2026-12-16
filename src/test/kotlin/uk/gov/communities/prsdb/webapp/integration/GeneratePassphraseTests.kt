@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
-import uk.gov.communities.prsdb.webapp.constants.ASYNCHRONOUS_EMAIL_SENDING
 import uk.gov.communities.prsdb.webapp.constants.PASSPHRASE_EMAIL
 import uk.gov.communities.prsdb.webapp.constants.PASSPHRASE_SMS
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
@@ -94,7 +93,6 @@ class GeneratePassphraseTests : IntegrationTestWithImmutableData("data-local.sql
     fun `email-only sending works when ordinary emails are queued`(page: Page) {
         featureFlagManager.enableFeature(PASSPHRASE_EMAIL)
         featureFlagManager.disableFeature(PASSPHRASE_SMS)
-        featureFlagManager.enableFeature(ASYNCHRONOUS_EMAIL_SENDING)
         var generatePassphrasePage = navigator.goToGeneratePassphrasePage()
         val passphrase = generatePassphrasePage.passphrase
         assertThat(generatePassphrasePage.smsForm.submitButton).isHidden()

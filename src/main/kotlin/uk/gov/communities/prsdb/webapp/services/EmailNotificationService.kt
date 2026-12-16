@@ -1,9 +1,6 @@
 package uk.gov.communities.prsdb.webapp.services
 
 import org.springframework.stereotype.Service
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
-import uk.gov.communities.prsdb.webapp.constants.ASYNCHRONOUS_EMAIL_SENDING
 import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
@@ -15,20 +12,12 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTempla
 class EmailNotificationService<in EmailModel : EmailTemplateModel>(
     private val emailDeliveryService: EmailDeliveryService,
     private val emailQueueService: EmailQueueService,
-    private val featureFlagManager: FeatureFlagManager,
 ) {
     fun sendEmail(
         recipientAddress: String,
         email: EmailModel,
     ) {
-        if (featureFlagManager.checkFeature(ASYNCHRONOUS_EMAIL_SENDING)) {
-            emailQueueService.enqueue(recipientAddress, email)
-        } else if (recipientAddress == ADS_USER_SENTINEL_EMAIL_ADDRESS) {
-            // TODO PDJB-1952: Remove once which notifications ADS users should receive by letter has been decided
-            println("${email.template.name} email was addressed to an ADS user, who has no email address, so it has been dropped.")
-        } else {
-            emailDeliveryService.deliverEmail(recipientAddress, email)
-        }
+        emailQueueService.enqueue(recipientAddress, email)
     }
 
     fun sendEmailToLandlord(

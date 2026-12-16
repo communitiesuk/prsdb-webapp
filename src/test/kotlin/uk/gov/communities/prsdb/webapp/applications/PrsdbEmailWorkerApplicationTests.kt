@@ -19,8 +19,6 @@ import software.amazon.awssdk.services.sqs.model.CreateQueueResponse
 import uk.gov.communities.prsdb.webapp.TestcontainersConfiguration
 import uk.gov.communities.prsdb.webapp.annotations.taskAnnotations.PrsdbTaskConfiguration
 import uk.gov.communities.prsdb.webapp.annotations.taskAnnotations.PrsdbTaskService
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ASYNCHRONOUS_EMAIL_SENDING
 import uk.gov.communities.prsdb.webapp.local.services.EmailDeliveryStubService
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.VirusScanUnsuccessfulEmail
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
@@ -36,9 +34,6 @@ class PrsdbEmailWorkerApplicationTests {
     @MockitoSpyBean
     lateinit var emailDeliveryStubService: EmailDeliveryStubService
 
-    @Autowired
-    lateinit var featureFlagManager: FeatureFlagManager
-
     // This only tests the general email functionality, so any email will do. Replace it if VirusScanUnsuccessfulEmail is ever removed.
     @Autowired
     lateinit var emailNotificationService: EmailNotificationService<VirusScanUnsuccessfulEmail>
@@ -47,8 +42,7 @@ class PrsdbEmailWorkerApplicationTests {
     lateinit var context: ApplicationContext
 
     @Test
-    fun `an email sent with asynchronous sending enabled is delivered by the email queue listener`() {
-        featureFlagManager.enableFeature(ASYNCHRONOUS_EMAIL_SENDING)
+    fun `an email sent is delivered by the email queue listener`() {
         val email =
             VirusScanUnsuccessfulEmail(
                 recipientName = "Jane Smith",
