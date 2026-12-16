@@ -477,7 +477,7 @@ test('long spike accepts the complete scenario inventory and rejects incomplete 
   }
 });
 
-function spikeLog({startsPerMinute = 0, warmupOnly = false, anchorOnly = false, unknownRequest = false} = {}) {
+function spikeLog({startsPerMinute = 0, firstMinuteStarts = startsPerMinute, warmupOnly = false, anchorOnly = false, unknownRequest = false} = {}) {
   const int = n => { const b = Buffer.alloc(4); b.writeInt32BE(n); return b; };
   const str = text => text ? Buffer.concat([int(text.length), Buffer.from(text, 'latin1'), Buffer.from([0])]) : int(0);
   const scenarios = ['Baseline paid and council warmup', 'Spike phase anchor',
@@ -498,7 +498,8 @@ function spikeLog({startsPerMinute = 0, warmupOnly = false, anchorOnly = false, 
   let first = true;
   for (let minute = 0; minute < 15; minute++) {
     const time = 360_010 + 60_000 * minute;
-    for (let i = 0; i < startsPerMinute; i++) {
+    const starts = minute === 0 ? firstMinuteStarts : startsPerMinute;
+    for (let i = 0; i < starts; i++) {
       const nameIndex = unknownRequest ? 3 : 1;
       const messageIndex = nameIndex + 1;
       events.push(Buffer.concat([Buffer.from([1]), int(0), int(first ? nameIndex : -nameIndex),
@@ -570,11 +571,12 @@ test('a proven below-target minute is retained even when another minute is indet
   const state = await setup(t);
   const output = join(state.directory, 'github-output');
   const log = join(state.directory, 'simulation.log');
-  await writeFile(log, spikeLog({unknownRequest: true}));
+  await writeFile(log, spikeLog({unknownRequest: true, firstMinuteStarts: 11_999}));
   const result = runHelper(state, 'spikeLoad', [],
     {...state.env, NFT_SPIKE_PROFILE: 'long', GITHUB_OUTPUT: output, FAKE_SPIKE_LOG: log});
   assert.equal(result.status, 1);
-  assert.match(result.stdout, /minute=1 .*unknown=1 status=indeterminate/);
+  assert.match(result.stdout, /minute=1 lower=11999 upper=12000 .*unknown=1 status=indeterminate/);
+  assert.match(result.stdout, /minute=2 .*status=below/);
   assert.match(await readFile(output, 'utf8'), /spike_runtime=success\nspike_rate=below/);
 });
 

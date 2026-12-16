@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {readFileSync} from 'node:fs';
+import {mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {test} from 'node:test';
 
 const workflow = readFileSync(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
@@ -36,7 +38,7 @@ test('dispatch validates each application SHA and rejects invalid values or spik
     assert.notEqual(run({TEST_TYPE: 'spike', DIAGNOSTIC_INPUTS: 'true'}).status, 0);
 });
 
-test('spike is on-demand, propagates its SHA, shares recovery, and never records a baseline marker', () => {
+test('spike is on-demand, propagates its SHA, shares recovery, and never records a baseline marker', t => {
     assert.doesNotMatch(workflow, /Block incompatible historical spike application|historical spike application/);
     const changes = workflow.split('\n  changes:\n')[1].split('\n  compile-gatling:\n')[0];
     assert.match(changes, /id: changes\n\s+if: inputs\.test-type == 'baseline'/);
@@ -46,11 +48,14 @@ test('spike is on-demand, propagates its SHA, shares recovery, and never records
     assert.match(changes, /run=true\\nsha=%s\\nspike=true/);
     const spikeStep = changes.split('      - name: Select spike run\n')[1].split('\n      - ')[0];
     const script = spikeStep.split('        run: ')[1].trim();
+    const directory = mkdtempSync(join(tmpdir(), 'nft-spike-workflow-'));
+    t.after(() => rmSync(directory, {recursive: true, force: true}));
+    const githubOutput = join(directory, 'github-output');
     const output = spawnSync('bash', ['-eu', '-c', script], {
-        env: {...process.env, GITHUB_SHA: 'a'.repeat(40), GITHUB_OUTPUT: '/dev/stdout'}, encoding: 'utf8',
+        env: {...process.env, GITHUB_SHA: 'a'.repeat(40), GITHUB_OUTPUT: githubOutput}, encoding: 'utf8',
     });
-    assert.equal(output.status, 0);
-    assert.match(output.stdout, /run=true\nsha=a{40}\nspike=true/);
+    assert.equal(output.status, 0, output.stderr);
+    assert.match(readFileSync(githubOutput, 'utf8'), /run=true\nsha=a{40}\nspike=true/);
     const marker = workflow.split('\n  marker:\n')[1];
     assert.match(marker, /inputs\.test-type == 'baseline'/);
     assert.match(marker, /needs\.changes\.outputs\.run == 'true'/);
