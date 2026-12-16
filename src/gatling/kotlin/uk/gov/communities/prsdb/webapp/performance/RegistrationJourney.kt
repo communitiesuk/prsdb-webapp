@@ -244,7 +244,7 @@ object RegistrationJourney {
                             rows.any { it.contains("Number of bedrooms") && it.contains("3") } &&
                                 (
                                     variant.licensing == "PROVIDE_LATER" ||
-                                        rows.any { it.contains("Licensing type") && it.contains(licensingLabel(variant.licensing)) }
+                                        rows.any { it.contains("Licence type") && it.contains(licensingLabel(variant.licensing)) }
                                 ) &&
                                 rows.any { it.contains("Contact address") && it.contains("NFT correspondence ${fixture.uprn}") } &&
                                 rows.any {
@@ -255,7 +255,7 @@ object RegistrationJourney {
                                     !variant.occupied || variant.gas == "later" ||
                                         (
                                             rows.any { it.contains("Number of households") && it.contains("1") } &&
-                                                rows.any { it.contains("Number of tenants") && it.contains("2") } &&
+                                                rows.any { it.contains("Number of people") && it.contains("2") } &&
                                                 rows.any { it.contains("Rent amount") && it.contains("£950.00") }
                                         )
                                 )
