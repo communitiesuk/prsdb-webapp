@@ -11,4 +11,5 @@ annotation class ConstraintDescriptor(
     val validatorArgs: Array<String> = [],
     // Must be supplied if the validatorType is DelegatedPropertyConstraintValidator
     val targetMethod: String = "",
+    val supersedes: Array<KClass<out DefaultConstraintRule>> = [],
 )

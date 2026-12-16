@@ -1,11 +1,8 @@
 package uk.gov.communities.prsdb.webapp.controllers
 
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.never
-import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
@@ -19,25 +16,17 @@ import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.Companion.X_ROBOTS_TAG_HEADER
 import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.Companion.X_ROBOTS_TAG_VALUE
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_PHASE_THREE
-import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.ComplianceCertStatus
-import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.COMPLIANCE_ACTIONS_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.OUTSTANDING_ACTIONS_URL
 import uk.gov.communities.prsdb.webapp.models.dataModels.ComplianceStatusDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.OutstandingActionsDataModel
-import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.ComplianceActionViewModelBuilder
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.InactiveLandlordNotificationBannerViewModel
-import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.LandlordDashboardNotificationBannerViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.OutstandingActionViewModelBuilder
 import uk.gov.communities.prsdb.webapp.services.LocalCouncilService
-import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.UserToLandlordService
 import uk.gov.communities.prsdb.webapp.services.UsersIncompletePropertyService
@@ -60,19 +49,7 @@ class LandlordControllerTests(
     private lateinit var propertyOwnershipService: PropertyOwnershipService
 
     @MockitoBean
-    private lateinit var propertyComplianceService: PropertyComplianceService
-
-    @MockitoBean
     private lateinit var usersIncompletePropertyService: UsersIncompletePropertyService
-
-    @MockitoBean
-    private lateinit var featureFlagManager: FeatureFlagManager
-
-    // TODO PDJB-2006: Remove when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    @BeforeEach
-    fun enableFeatureFlag() {
-        whenever(featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)).thenReturn(true)
-    }
 
     @Test
     fun `index returns a redirect for unauthenticated user`() {
@@ -181,8 +158,6 @@ class LandlordControllerTests(
                 status { isOk() }
                 model {
                     attribute("outstandingActionsUrl", OUTSTANDING_ACTIONS_URL)
-                    attribute("outstandingActionsButtonKey", "landlord.dashboard.outstandingActions.button")
-                    attribute("outstandingActionsLinkTextKey", "landlord.dashboard.notificationBanner.outstandingActions.linkText")
                 }
             }
     }
@@ -193,7 +168,6 @@ class LandlordControllerTests(
         // Arrange
         val landlord = createIndividualLandlord()
         whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-        whenever(usersIncompletePropertyService.getCurrentUsersIncompletePropertiesCount()).thenReturn(2)
         whenever(propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord)).thenReturn(3)
 
         // Act
@@ -204,22 +178,13 @@ class LandlordControllerTests(
                 .andReturn()
 
         // Assert
-        val bannerViewModel =
-            result.modelAndView
-                ?.model
-                ?.get("landlordDashboardNotificationBannerViewModel") as LandlordDashboardNotificationBannerViewModel
-        assertEquals(3, bannerViewModel.numberOfOutstandingActions)
-        // TODO PDJB-2006: Remove these verifications when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-        verify(propertyOwnershipService, never()).getNumberOfIncompleteCompliancesForLandlord(any())
-        verify(propertyComplianceService, never()).getNumberOfNonCompliantPropertiesForLandlord(any())
+        assertEquals(3, result.modelAndView?.model?.get("numberOfOutstandingActions"))
     }
 
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
     fun `landlordDashboard links to the active properties tab`() {
         whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-        // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE feature flag is removed
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
 
         mvc
             .get(LANDLORD_DASHBOARD_URL)
@@ -229,25 +194,6 @@ class LandlordControllerTests(
                     attribute(
                         "viewPropertiesUrl",
                         "${LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE}#$ACTIVE_PROPERTIES_FRAGMENT",
-                    )
-                }
-            }
-    }
-
-    // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `landlordDashboard links to the registered properties tab when ACTIVE_INACTIVE is disabled`() {
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-
-        mvc
-            .get(LANDLORD_DASHBOARD_URL)
-            .andExpect {
-                status { isOk() }
-                model {
-                    attribute(
-                        "viewPropertiesUrl",
-                        "${LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE}#$REGISTERED_PROPERTIES_FRAGMENT",
                     )
                 }
             }
@@ -278,46 +224,6 @@ class LandlordControllerTests(
                 status { isOk() }
                 model { attribute("landlordName", landlord.name) }
             }
-    }
-
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], username = "user-123")
-    fun `landlordDashboard shows the number of incomplete properties for the requesting user, for an individual landlord`() {
-        val landlord = createIndividualLandlord()
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-        whenever(usersIncompletePropertyService.getCurrentUsersIncompletePropertiesCount()).thenReturn(3)
-
-        val result =
-            mvc
-                .get(LANDLORD_DASHBOARD_URL)
-                .andExpect { status { isOk() } }
-                .andReturn()
-
-        val bannerViewModel =
-            result.modelAndView
-                ?.model
-                ?.get("landlordDashboardNotificationBannerViewModel") as LandlordDashboardNotificationBannerViewModel
-        assertEquals(3, bannerViewModel.numberOfIncompleteProperties)
-    }
-
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], username = "org-user-123")
-    fun `landlordDashboard shows the number of incomplete properties for the requesting user, for an org landlord`() {
-        val landlord = createOrgLandlord()
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-        whenever(usersIncompletePropertyService.getCurrentUsersIncompletePropertiesCount()).thenReturn(2)
-
-        val result =
-            mvc
-                .get(LANDLORD_DASHBOARD_URL)
-                .andExpect { status { isOk() } }
-                .andReturn()
-
-        val bannerViewModel =
-            result.modelAndView
-                ?.model
-                ?.get("landlordDashboardNotificationBannerViewModel") as LandlordDashboardNotificationBannerViewModel
-        assertEquals(2, bannerViewModel.numberOfIncompleteProperties)
     }
 
     @Test
@@ -436,12 +342,6 @@ class LandlordControllerTests(
 
     @Nested
     inner class InactiveLandlordNotificationBanner {
-        // TODO PDJB-2149: Remove this setup when the ACTIVE_INACTIVE flag is removed
-        @BeforeEach
-        fun enableActiveInactiveFlag() {
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-        }
-
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `landlordDashboard adds the inactive landlord banner for an inactive individual landlord`() {
@@ -507,206 +407,6 @@ class LandlordControllerTests(
                         attribute("showInactiveLandlordBanner", false)
                         attributeDoesNotExist("inactiveLandlordNotificationBannerViewModel")
                     }
-                }
-        }
-
-        // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE flag is removed
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `landlordDashboard does not add the inactive landlord banner when ACTIVE_INACTIVE is disabled`() {
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
-            val landlord = createIndividualLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
-            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-
-            mvc
-                .get(LANDLORD_DASHBOARD_URL)
-                .andExpect {
-                    status { isOk() }
-                    model {
-                        attribute("showInactiveLandlordBanner", false)
-                        attributeDoesNotExist("inactiveLandlordNotificationBannerViewModel")
-                    }
-                }
-        }
-    }
-
-    // TODO PDJB-2006: Delete this class when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    @Nested
-    inner class LegacyComplianceActions {
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `landlordDashboard uses the legacy banner count when PROPERTY_REGISTRATION_PHASE_THREE is disabled`() {
-            // Arrange
-            val landlord = createIndividualLandlord()
-            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-            whenever(featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)).thenReturn(false)
-            whenever(usersIncompletePropertyService.getCurrentUsersIncompletePropertiesCount()).thenReturn(1)
-            whenever(propertyOwnershipService.getNumberOfIncompleteCompliancesForLandlord(landlord)).thenReturn(1)
-            whenever(propertyComplianceService.getNumberOfNonCompliantPropertiesForLandlord(landlord)).thenReturn(2)
-
-            // Act
-            val result =
-                mvc
-                    .get(LANDLORD_DASHBOARD_URL)
-                    .andExpect { status { isOk() } }
-                    .andReturn()
-
-            // Assert
-            val bannerViewModel =
-                result.modelAndView
-                    ?.model
-                    ?.get("landlordDashboardNotificationBannerViewModel") as LandlordDashboardNotificationBannerViewModel
-            assertEquals(4, bannerViewModel.numberOfOutstandingActions)
-        }
-
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `landlordDashboard links to compliance actions when PROPERTY_REGISTRATION_PHASE_THREE is disabled`() {
-            whenever(featureFlagManager.checkFeature(PROPERTY_REGISTRATION_PHASE_THREE)).thenReturn(false)
-            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-
-            mvc
-                .get(LANDLORD_DASHBOARD_URL)
-                .andExpect {
-                    status { isOk() }
-                    model {
-                        attribute("outstandingActionsUrl", COMPLIANCE_ACTIONS_URL)
-                        attribute("outstandingActionsButtonKey", "landlord.dashboard.complianceActions.button")
-                        attribute(
-                            "outstandingActionsLinkTextKey",
-                            "landlord.dashboard.notificationBanner.beforePdjb1606.complianceActions.linkText",
-                        )
-                    }
-                }
-        }
-
-        @Test
-        fun `getComplianceActions returns a redirect for unauthenticated user`() {
-            mvc
-                .get(COMPLIANCE_ACTIONS_URL)
-                .andExpect {
-                    status { is3xxRedirection() }
-                }
-        }
-
-        @Test
-        @WithMockUser
-        fun `getComplianceActions returns 403 for unauthorized user`() {
-            mvc
-                .get(COMPLIANCE_ACTIONS_URL)
-                .andExpect {
-                    status { isForbidden() }
-                }
-        }
-
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], username = "user")
-        fun `getComplianceActions returns 200 for authorised landlord user`() {
-            val nonCompliantDataModel =
-                ComplianceStatusDataModel(
-                    propertyOwnershipId = 2,
-                    singleLineAddress = "456 Example Avenue, EX",
-                    registrationNumber = "P-YYYY-YYYY",
-                    gasSafetyStatus = ComplianceCertStatus.EXPIRED,
-                    electricalSafetyStatus = ComplianceCertStatus.ADDED,
-                    epcStatus = ComplianceCertStatus.HAS_FAULTS,
-                    isComplete = false,
-                    isOccupied = true,
-                )
-            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-            whenever(propertyComplianceService.getNonCompliantPropertiesForLandlord(any(), any())).thenReturn(
-                PageImpl(listOf(nonCompliantDataModel)),
-            )
-
-            // Act and Assert
-            val expectedComplianceActions =
-                listOf(
-                    ComplianceActionViewModelBuilder.fromDataModel(nonCompliantDataModel),
-                )
-
-            mvc
-                .get(COMPLIANCE_ACTIONS_URL)
-                .andExpect {
-                    status { isOk() }
-                    model {
-                        attribute("complianceActions", expectedComplianceActions)
-                        // TODO PDJB-2149: Expect ACTIVE_PROPERTIES_FRAGMENT when the ACTIVE_INACTIVE feature flag is removed
-                        attribute(
-                            "viewRegisteredPropertiesUrl",
-                            "${LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE}#$REGISTERED_PROPERTIES_FRAGMENT",
-                        )
-                        attribute("backUrl", LANDLORD_DASHBOARD_URL)
-                    }
-                }
-        }
-
-        // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed (the test above will cover it)
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], username = "user")
-        fun `getComplianceActions links to the active properties tab`() {
-            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-            whenever(propertyComplianceService.getNonCompliantPropertiesForLandlord(any(), any())).thenReturn(
-                PageImpl(emptyList()),
-            )
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-
-            mvc
-                .get(COMPLIANCE_ACTIONS_URL)
-                .andExpect {
-                    status { isOk() }
-                    model {
-                        attribute(
-                            "viewRegisteredPropertiesUrl",
-                            "${LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE}#$ACTIVE_PROPERTIES_FRAGMENT",
-                        )
-                    }
-                }
-        }
-
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], username = "user")
-        fun `getComplianceActions returns complianceActions view`() {
-            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-            whenever(propertyComplianceService.getNonCompliantPropertiesForLandlord(any(), any())).thenReturn(
-                PageImpl(emptyList()),
-            )
-
-            mvc
-                .get(COMPLIANCE_ACTIONS_URL)
-                .andExpect {
-                    status { isOk() }
-                    view { name("complianceActions") }
-                }
-        }
-
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], username = "user")
-        fun `getComplianceActions redirects to first page when requested page exceeds total pages`() {
-            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-            whenever(propertyComplianceService.getNonCompliantPropertiesForLandlord(any(), any())).thenReturn(
-                PageImpl(emptyList(), PageRequest.of(5, 10), 10),
-            )
-
-            mvc
-                .get("$COMPLIANCE_ACTIONS_URL?page=6")
-                .andExpect {
-                    status { is3xxRedirection() }
-                }
-        }
-
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"], username = "user")
-        fun `getComplianceActions includes paginationViewModel`() {
-            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-            whenever(propertyComplianceService.getNonCompliantPropertiesForLandlord(any(), any())).thenReturn(
-                PageImpl(emptyList(), PageRequest.of(0, 10), 20),
-            )
-
-            mvc
-                .get(COMPLIANCE_ACTIONS_URL)
-                .andExpect {
-                    status { isOk() }
-                    model { attributeExists("paginationViewModel") }
                 }
         }
     }

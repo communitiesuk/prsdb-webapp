@@ -42,7 +42,7 @@ The summary list contains 37 rows, in display order:
 | 11 | 90th percentile time between registration and first property registration or joining an existing property | Database (`MetricsService`) | p90 of the same durations. |
 | 12 | 95th percentile time between registration and first property registration or joining an existing property | Database (`MetricsService`) | p95 of the same durations. |
 | 13 | Landlord registration completion rate | Plausible Stats API (`PlausibleMetricsService.getCompletionRates`) | Unique **visitors** at confirmation ÷ privacy-notice page. |
-| 14 | Property registration completion rate | Plausible Stats API (`PlausibleMetricsService.getCompletionRates`) | **Page views** at confirmation ÷ start (a landlord may register several properties). |
+| 14 | Property registration completion rate | Plausible Stats API (`PlausibleMetricsService.getCompletionRates`) | **Page views** at confirmation ÷ lookup-address page (a landlord may register several properties). |
 | 15 | Local council user registration completion rate | Plausible Stats API (`PlausibleMetricsService.getCompletionRates`) | Unique **visitors** at confirmation ÷ privacy-notice page. |
 | 16 | Uptime | Sentry (`UptimeMetricsService`) | `success ÷ (success + failureIncident)` over the reporting period, rounded down to 3 decimal places. See [Sentry uptime](#sentry-uptime). |
 | 17 | Peak memory utilisation | CloudWatch (`CloudWatchMetricsService`) | See [CloudWatch infrastructure metrics](#cloudwatch-infrastructure-metrics). |
@@ -66,7 +66,7 @@ The summary list contains 37 rows, in display order:
 
 ## Transaction counts
 
-Completed transactions — registrations, deregistrations, updates, switch-to-individual, accepting a
+Completed transactions — registrations, updates, switch-to-individual, accepting a
 joint landlord invitation, leaving a property as a joint landlord, and reactivating a property — are
 counted from a dedicated Plausible `Transaction` custom event. The event
 is fired by a button press on each journey's final commit step: the commit button is rendered from a
@@ -80,19 +80,6 @@ for details.
 Some journeys, or paths through them, are intentionally not counted. In each case there is no place to
 fire the event exactly once per completion, and the project's standing preference is to **under-count
 rather than over-count**.
-
-#### Landlord deregistration with no registered properties
-
-A landlord who has **no registered properties** deregisters via the `are-you-sure` page, which goes
-straight to the internal deregistration step and skips the `reason` page that carries the `Transaction`
-tag. There is no clean place to fire the event for this path: the `are-you-sure` page is a yes/no
-question (so its button would fire the event even when the user chooses *not* to proceed), and the
-deregistration step itself has no button to tag.
-
-**Decision:** these deregistrations are intentionally **not counted**. The volume is expected to be
-minimal (a landlord with no properties leaving the service) and there is no clean solution that avoids
-over-counting. Landlord deregistrations where the landlord *does* have properties, and all property
-deregistrations, are counted as normal.
 
 #### Cancelling a joint landlord invitation
 

@@ -16,6 +16,7 @@ interface LandlordSearchRepository {
         localCouncilUserBaseId: String,
         restrictToLocalCouncil: Boolean = false,
         pageable: Pageable,
+        includeOrganisationLandlords: Boolean = false,
     ): Page<LandlordSearchResultDataModel>
 
     fun searchMatching(
@@ -23,6 +24,7 @@ interface LandlordSearchRepository {
         localCouncilUserBaseId: String,
         restrictToLocalCouncil: Boolean = false,
         pageable: Pageable,
+        includeOrganisationLandlords: Boolean = false,
     ): Page<LandlordSearchResultDataModel>
 }
 
@@ -35,6 +37,7 @@ class LandlordSearchRepositoryImpl(
         localCouncilUserBaseId: String,
         restrictToLocalCouncil: Boolean,
         pageable: Pageable,
+        includeOrganisationLandlords: Boolean,
     ): Page<LandlordSearchResultDataModel> {
         val searchQuery =
             """
@@ -43,7 +46,7 @@ class LandlordSearchRepositoryImpl(
                 FROM landlord l
                 JOIN registration_number r ON l.registration_number_id = r.id
                 WHERE r.number = :searchTerm
-                $INDIVIDUAL_LANDLORD_FILTER
+                ${if (includeOrganisationLandlords) "" else INDIVIDUAL_LANDLORD_FILTER}
                 ${if (restrictToLocalCouncil) LOCAL_COUNCIL_FILTER else "" }
             )
             $SELECT_FROM_RESULTING_LANDLORDS;
@@ -60,6 +63,7 @@ class LandlordSearchRepositoryImpl(
         localCouncilUserBaseId: String,
         restrictToLocalCouncil: Boolean,
         pageable: Pageable,
+        includeOrganisationLandlords: Boolean,
     ): Page<LandlordSearchResultDataModel> {
         val countQuery =
             """
@@ -67,8 +71,8 @@ class LandlordSearchRepositoryImpl(
             FROM (SELECT 1
                   FROM landlord l
                   ${if (restrictToLocalCouncil) LOCAL_COUNCIL_FILTER_JOIN else "" }
-                  WHERE gin_landlord_details(l.individual_phone_number, l.individual_email, l.individual_name) %> :searchTerm
-                  $INDIVIDUAL_LANDLORD_FILTER
+                  WHERE gin_landlord_details($SEARCHABLE_LANDLORD_COLUMNS) %> :searchTerm
+                  ${if (includeOrganisationLandlords) "" else INDIVIDUAL_LANDLORD_FILTER}
                   ${if (restrictToLocalCouncil) LOCAL_COUNCIL_FILTER_GROUP_BY else "" }
                   LIMIT $MAX_ENTRIES_IN_LANDLORDS_SEARCH
                  ) subquery;
@@ -87,14 +91,14 @@ class LandlordSearchRepositoryImpl(
                 SELECT l.id
                 FROM landlord l
                 ${if (restrictToLocalCouncil) LOCAL_COUNCIL_FILTER_JOIN else "" }
-                WHERE gist_landlord_details(l.individual_phone_number, l.individual_email, l.individual_name) %> :searchTerm
-                $INDIVIDUAL_LANDLORD_FILTER
+                WHERE gist_landlord_details($SEARCHABLE_LANDLORD_COLUMNS) %> :searchTerm
+                ${if (includeOrganisationLandlords) "" else INDIVIDUAL_LANDLORD_FILTER}
                 ${if (restrictToLocalCouncil) LOCAL_COUNCIL_FILTER_GROUP_BY else "" }
-                ORDER BY gist_landlord_details(l.individual_phone_number, l.individual_email, l.individual_name) <->> :searchTerm
+                ORDER BY gist_landlord_details($SEARCHABLE_LANDLORD_COLUMNS) <->> :searchTerm
                 LIMIT :limit OFFSET :offset
             )
             $SELECT_FROM_RESULTING_LANDLORDS
-            ORDER BY gist_landlord_details(l.individual_phone_number, l.individual_email, l.individual_name) <->> :searchTerm;
+            ORDER BY gist_landlord_details($SEARCHABLE_LANDLORD_COLUMNS) <->> :searchTerm;
             """
         return entityManager.getSearchResults(
             searchQuery,
@@ -107,10 +111,14 @@ class LandlordSearchRepositoryImpl(
     }
 
     companion object {
-        // TODO PDJB-1280: Add org LL to LC search
-        // Note that this filter is only a final preventative measure. Removing it will still likely not show org LLs as they don't have
-        // the correct database cols set.
+        // TODO PDJB-1280: Add org LL to LC search, then consider removing this filter and the includeOrganisationLandlords parameter
+        // Applied unless includeOrganisationLandlords is set (currently only the system operator search sets it).
         private const val INDIVIDUAL_LANDLORD_FILTER = "AND l.landlord_type = 0"
+
+        // Must match the column list in the landlord_details_gin_idx and landlord_details_gist_idx indexes
+        private const val SEARCHABLE_LANDLORD_COLUMNS =
+            "l.individual_phone_number, l.individual_email, l.individual_name, " +
+                "l.organisation_phone_number, l.organisation_email, l.organisation_landlord_name"
 
         // Filters results to only landlords who have active property ownerships in LC user's LC
         private const val LOCAL_COUNCIL_FILTER =
@@ -135,14 +143,20 @@ class LandlordSearchRepositoryImpl(
 
         private const val SELECT_FROM_RESULTING_LANDLORDS =
             """
-            SELECT l.id, l.individual_name, l.individual_email, l.individual_phone_number, r.number, a.single_line_address, count(po.id) as property_count
+            SELECT l.id,
+                   COALESCE(l.individual_name, l.organisation_landlord_name),
+                   COALESCE(l.individual_email, l.organisation_email),
+                   COALESCE(l.individual_phone_number, l.organisation_phone_number),
+                   r.number,
+                   a.single_line_address,
+                   count(po.id) as property_count
             FROM resulting_landlords rl
             JOIN landlord l ON rl.id = l.id
             JOIN registration_number r ON l.registration_number_id = r.id
-            JOIN address a ON l.individual_address_id = a.id
+            JOIN address a ON COALESCE(l.individual_address_id, l.organisation_address_id) = a.id
             LEFT JOIN ownership_link lm ON l.id = lm.landlord_id
             LEFT JOIN property_ownership po ON lm.landlordship_id = po.id AND po.is_active
-            GROUP BY l.id, l.individual_name, l.individual_email, l.individual_phone_number, r.number, a.single_line_address
+            GROUP BY l.id, r.number, a.single_line_address
             """
 
         private fun Query.setFilterParametersAndTimeout(

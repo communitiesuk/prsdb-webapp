@@ -42,48 +42,12 @@
     "bodyLocation": "/emails/LandlordRegistrationConfirmation.md"
   },
   {
-    "test_id": "7a38db03-197b-4c6c-802d-54be40632d42",
-    "prod_id": "d3ba9bd3-0fe1-4bb1-9060-05278e3a4fe6",
+    "test_id": "a3b4668f-91f5-44f6-9443-e491d2909266",
+    "prod_id": "a3d6e43b-5575-44bb-bf5a-55e1bbb0a7bc",
     "enumName": "PROPERTY_REGISTRATION_CONFIRMATION",
     "subject": "You have registered ((single line address))",
     "bodyLocation": "/emails/PropertyRegistrationConfirmation.md"
   },
-  {
-    "test_id": "a3b4668f-91f5-44f6-9443-e491d2909266",
-    "prod_id": "a3d6e43b-5575-44bb-bf5a-55e1bbb0a7bc",
-    "enumName": "PROPERTY_REGISTRATION_CONFIRMATION_WITH_PAYMENT",
-    "subject": "You have registered ((single line address))",
-    "bodyLocation": "/emails/PropertyRegistrationConfirmationWithPayment.md"
-  },
-  {
-    "test_id": "1ff837d1-47ed-4ae3-b6b5-7435275b271a",
-    "prod_id": "d66b4055-49f7-45ea-9e32-cb59bc171399",
-    "enumName": "PROPERTY_DEREGISTRATION_CONFIRMATION",
-    "subject": "Your rental property has been deregistered",
-    "bodyLocation": "/emails/PropertyDeregistrationConfirmation.md"
-  },
-  {
-    "test_id": "41ea8121-b8f1-4517-bc81-09ee31a50be4",
-    "prod_id": "ea077980-a809-4fdc-ac00-eaf83b4b66de",
-    "enumName": "PROPERTY_DEREGISTRATION_INVITEE_CANCELLATION",
-    "subject": "Your invitation to join a rental property has been cancelled",
-    "bodyLocation": "/emails/PropertyDeregistrationInviteeCancellation.md"
-  },
-  {
-    "test_id": "6d516640-de68-4ec6-b6a9-a1ef85f4b67f",
-    "prod_id": "479dd5f3-1292-4565-ba22-a99f1c1a926d",
-    "enumName": "LANDLORD_NO_PROPERTIES_DEREGISTRATION_CONFIRMATION",
-    "subject": "You’re no longer registered as a landlord",
-    "bodyLocation": "/emails/LandlordNoPropertiesDeregistrationConfirmation.md"
-  },
-  {
-    "test_id": "e89e7c12-6116-4a99-b7a5-b3cbb797b4cb",
-    "prod_id": "28d0cf62-6e1e-4731-bdac-eed169d30983",
-    "enumName": "LANDLORD_WITH_PROPERTIES_DEREGISTRATION_CONFIRMATION",
-    "subject": "You’re no longer registered as a landlord",
-    "bodyLocation": "/emails/LandlordWithPropertiesDeregistrationConfirmation.md"
-  },
-
   {
     "test_id": "0f6855d0-c689-4391-a217-871f41ef00b4",
     "prod_id": "69afaf4b-3a54-4373-8763-7651a23b9af6",
@@ -324,18 +288,11 @@
     "bodyLocation": "/emails/OrganisationalLandlordRegistrationConfirmationBefore844.md"
   },
   {
-    "test_id": "ac8a16fa-1cbf-490d-8da8-2790837327cc",
-    "prod_id": "82f61bfe-cd0b-4df4-a872-742ec2168555",
+    "test_id": "24776cb8-20b1-4d83-9076-a3d665190f93",
+    "prod_id": "5a1e3805-70d2-4fe0-a46c-536f89a96a19",
     "enumName": "ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL",
     "subject": "Registered as a landlord",
     "bodyLocation": "/emails/OrganisationalLandlordRegistrationConfirmation.md"
-  },
-  {
-    "test_id": "726180c6-c955-433f-8007-14869bdf4947",
-    "prod_id": "8baadf3a-d8b8-4ea3-b9d0-20762e766a26",
-    "enumName": "ORGANISATIONAL_LANDLORD_DEREGISTRATION_CONFIRMATION_EMAIL",
-    "subject": "Your organisation has been removed from Register your rental property",
-    "bodyLocation": "/emails/OrganisationalLandlordDeregistrationConfirmation.md"
   },
   {
     "test_id": "a51807b1-e7cb-4243-94a0-e3b995aadbca",

@@ -6,8 +6,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
-import uk.gov.communities.prsdb.webapp.constants.PASSPHRASE_EMAIL
-import uk.gov.communities.prsdb.webapp.constants.PASSPHRASE_SMS
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.GeneratePassphrasePage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
@@ -16,14 +14,12 @@ import kotlin.test.assertEquals
 class GeneratePassphraseTests : IntegrationTestWithImmutableData("data-local.sql") {
     @Test
     fun `system operator can access generate passphrase page`() {
-        featureFlagManager.disableFeature(PASSPHRASE_SMS)
-        featureFlagManager.disableFeature(PASSPHRASE_EMAIL)
         val generatePassphrasePage = navigator.goToGeneratePassphrasePage()
 
         assertThat(generatePassphrasePage.heading).containsText("New passphrase")
         assertEquals(3, generatePassphrasePage.passphrase.split(" ").size)
-        assertThat(generatePassphrasePage.smsForm.submitButton).isHidden()
-        assertThat(generatePassphrasePage.emailForm.submitButton).isHidden()
+        assertThat(generatePassphrasePage.smsForm.submitButton).isVisible()
+        assertThat(generatePassphrasePage.emailForm.submitButton).isVisible()
         assertThat(generatePassphrasePage.letterGuidance).isVisible()
     }
 
@@ -40,7 +36,6 @@ class GeneratePassphraseTests : IntegrationTestWithImmutableData("data-local.sql
 
     @Test
     fun `system operator can send the displayed passphrase by SMS`(page: Page) {
-        featureFlagManager.enableFeature(PASSPHRASE_SMS)
         var generatePassphrasePage = navigator.goToGeneratePassphrasePage()
         val passphrase = generatePassphrasePage.passphrase
         assertThat(generatePassphrasePage.letterGuidance).isVisible()
@@ -71,7 +66,6 @@ class GeneratePassphraseTests : IntegrationTestWithImmutableData("data-local.sql
 
     @Test
     fun `invalid SMS number keeps the displayed passphrase for correction`(page: Page) {
-        featureFlagManager.enableFeature(PASSPHRASE_SMS)
         var generatePassphrasePage = navigator.goToGeneratePassphrasePage()
         val passphrase = generatePassphrasePage.passphrase
 
@@ -90,34 +84,7 @@ class GeneratePassphraseTests : IntegrationTestWithImmutableData("data-local.sql
     }
 
     @Test
-    fun `email-only sending works when ordinary emails are queued`(page: Page) {
-        featureFlagManager.enableFeature(PASSPHRASE_EMAIL)
-        featureFlagManager.disableFeature(PASSPHRASE_SMS)
-        var generatePassphrasePage = navigator.goToGeneratePassphrasePage()
-        val passphrase = generatePassphrasePage.passphrase
-        assertThat(generatePassphrasePage.smsForm.submitButton).isHidden()
-        assertThat(generatePassphrasePage.letterGuidance).isVisible()
-
-        generatePassphrasePage.emailForm.emailAddress.fill("recipient@example.com")
-        generatePassphrasePage.emailForm.submit()
-
-        generatePassphrasePage = assertPageIs(page, GeneratePassphrasePage::class)
-        assertEquals(passphrase, generatePassphrasePage.passphrase)
-        assertThat(generatePassphrasePage.successBanner.content).hasText("The email has been submitted to recipient@example.com.")
-        assertThat(generatePassphrasePage.emailForm.submitButton).isHidden()
-        assertThat(generatePassphrasePage.letterGuidance).isHidden()
-
-        generatePassphrasePage.generateAnotherButton.clickAndWait()
-        generatePassphrasePage = assertPageIs(page, GeneratePassphrasePage::class)
-        assertThat(generatePassphrasePage.successBanner).isHidden()
-        assertThat(generatePassphrasePage.emailForm.submitButton).isVisible()
-        assertThat(generatePassphrasePage.letterGuidance).isVisible()
-    }
-
-    @Test
     fun `invalid submissions keep both channels available until an email attempt`(page: Page) {
-        featureFlagManager.enableFeature(PASSPHRASE_EMAIL)
-        featureFlagManager.enableFeature(PASSPHRASE_SMS)
         var generatePassphrasePage = navigator.goToGeneratePassphrasePage()
         val passphrase = generatePassphrasePage.passphrase
 
@@ -167,8 +134,6 @@ class GeneratePassphraseTests : IntegrationTestWithImmutableData("data-local.sql
         recipient: String,
         page: Page,
     ) {
-        featureFlagManager.enableFeature(PASSPHRASE_EMAIL)
-        featureFlagManager.enableFeature(PASSPHRASE_SMS)
         var generatePassphrasePage = navigator.goToGeneratePassphrasePage()
         val passphrase = generatePassphrasePage.passphrase
 
@@ -203,7 +168,6 @@ class GeneratePassphraseTests : IntegrationTestWithImmutableData("data-local.sql
         guidance: String,
         page: Page,
     ) {
-        featureFlagManager.enableFeature(PASSPHRASE_SMS)
         var generatePassphrasePage = navigator.goToGeneratePassphrasePage()
         val passphrase = generatePassphrasePage.passphrase
 

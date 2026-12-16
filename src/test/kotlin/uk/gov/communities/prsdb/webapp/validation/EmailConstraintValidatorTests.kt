@@ -62,10 +62,16 @@ class EmailConstraintValidatorTests {
     }
 
     @Test
-    fun `isValid returns false for email longer than 320 characters`() {
-        val longLocal = "a".repeat(310)
-        val email = "$longLocal@example.com"
-        assertTrue(email.length > 320)
+    fun `isValid returns true for email of 254 characters`() {
+        val domainPart = "@example.com"
+        val email = "a".repeat(254 - domainPart.length) + domainPart
+        assertTrue(EmailConstraintValidator().isValid(email))
+    }
+
+    @Test
+    fun `isValid returns false for email longer than 254 characters`() {
+        val domainPart = "@example.com"
+        val email = "a".repeat(255 - domainPart.length) + domainPart
         assertFalse(EmailConstraintValidator().isValid(email))
     }
 

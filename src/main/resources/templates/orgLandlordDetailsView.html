@@ -10,12 +10,6 @@
 
     <h1 class="govuk-heading-l" th:text="${orgLandlord.name}">orgLandlord.name</h1>
 
-    <!--/* TODO PDJB-2149: Remove this link and the th:if when the ACTIVE_INACTIVE feature flag is removed */-->
-    <p class="govuk-body" th:if="${deleteLandlordRecordUrl}">
-        <a id="delete-record-link" class="govuk-link" th:href="${deleteLandlordRecordUrl}"
-           th:text="#{landlordDetails.org.removeRecord}">landlordDetails.org.removeRecord</a>
-    </p>
-
     <p class="govuk-body" th:if="${teamMembersUrl != null}">
         <a id="view-team-members-link" class="govuk-link" th:href="${teamMembersUrl}"
            th:text="#{landlordDetails.systemOperatorView.viewTeamMembersLink}">landlordDetails.systemOperatorView.viewTeamMembersLink</a>
@@ -25,12 +19,10 @@
         <ul id="tab-headings" th:replace="~{fragments/tabs/tabsHeadingList :: tabsHeadingList(~{::#tab-headings/content()})}">
             <li th:replace="~{fragments/tabs/tabsListItem :: tabsListItem('organisation-details', #{landlordDetails.org.tabs.organisationDetails})}"></li>
             <li th:replace="~{fragments/tabs/tabsListItem :: tabsListItem('organisation-contacts', #{landlordDetails.org.tabs.organisationContacts})}"></li>
-            <!--/* TODO PDJB-2149: Change this condition to ${isLandlordView} when the ACTIVE_INACTIVE feature flag is removed */-->
-            <th:block th:if="${isLandlordView && isActiveInactiveEnabled}">
+            <th:block th:if="${isLandlordView}">
                 <th:block th:replace="~{fragments/tabs/landlordPropertiesTabs :: landlordPropertiesTabListItems}"></th:block>
             </th:block>
-            <!--/* TODO PDJB-2149: Change this condition to th:unless="${isLandlordView}" when the ACTIVE_INACTIVE feature flag is removed */-->
-            <th:block th:unless="${isLandlordView && isActiveInactiveEnabled}">
+            <th:block th:unless="${isLandlordView}">
                 <li th:replace="~{fragments/tabs/tabsListItem :: tabsListItem(${registeredPropertiesTabId}, #{landlordDetails.registeredProperties.heading})}"></li>
             </th:block>
         </ul>
@@ -44,19 +36,12 @@
             <th:block th:replace="~{fragments/tabs/organisationContactsPanel :: organisationContactsPanelContent}"></th:block>
         </div>
 
-        <!--/* TODO PDJB-2149: Change this condition to ${isLandlordView} when the ACTIVE_INACTIVE feature flag is removed */-->
-        <th:block th:if="${isLandlordView && isActiveInactiveEnabled}">
+        <th:block th:if="${isLandlordView}">
             <th:block th:replace="~{fragments/tabs/landlordPropertiesTabs :: landlordPropertiesTabPanels}"></th:block>
         </th:block>
-        <!--/* TODO PDJB-2149: Change this condition to th:unless="${isLandlordView}" and keep only the local council panel content when the ACTIVE_INACTIVE feature flag is removed */-->
-        <th:block th:unless="${isLandlordView && isActiveInactiveEnabled}">
+        <th:block th:unless="${isLandlordView}">
             <div id="registered-properties-panel" th:replace="~{fragments/tabs/tabsPanel :: tabsPanel(${registeredPropertiesTabId}, ~{::#registered-properties-panel/content()})}">
-                <th:block th:if="${isLandlordView}">
-                    <th:block th:replace="~{fragments/tabs/registeredPropertiesPanel :: registeredPropertiesPanelContent}"></th:block>
-                </th:block>
-                <th:block th:unless="${isLandlordView}">
-                    <th:block th:replace="~{fragments/tabs/localCouncilRegisteredPropertiesPanel :: localCouncilRegisteredPropertiesPanelContent}"></th:block>
-                </th:block>
+                <th:block th:replace="~{fragments/tabs/localCouncilRegisteredPropertiesPanel :: localCouncilRegisteredPropertiesPanelContent}"></th:block>
             </div>
         </th:block>
     </div>

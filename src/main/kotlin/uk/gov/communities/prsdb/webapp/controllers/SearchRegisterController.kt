@@ -7,9 +7,7 @@ import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.ui.Model
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestParam
-import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
-import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_PATH_SEGMENT
@@ -49,8 +47,6 @@ class SearchRegisterController(
         @RequestParam(value = "page", required = false) @Min(1) page: Int = 1,
     ): String = renderLandlordSearch(SearchRegisterViewType.LocalCouncilView, model, principal, httpServletRequest, searchRequest, page)
 
-    // TODO PDJB-2288: Remove the feature flag annotation when the ACT_AS_LANDLORD flag is removed
-    @AvailableWhenFeatureEnabled(ACT_AS_LANDLORD)
     @PreAuthorize("hasRole('SYSTEM_OPERATOR')")
     @GetMapping(SYSTEM_OPERATOR_SEARCH_LANDLORD_URL)
     fun searchForLandlordsAsSystemOperator(
@@ -71,8 +67,6 @@ class SearchRegisterController(
         @RequestParam(value = "page", required = false) @Min(1) page: Int = 1,
     ): String = renderPropertySearch(SearchRegisterViewType.LocalCouncilView, model, principal, httpServletRequest, searchRequest, page)
 
-    // TODO PDJB-2288: Remove the feature flag annotation when the ACT_AS_LANDLORD flag is removed
-    @AvailableWhenFeatureEnabled(ACT_AS_LANDLORD)
     @PreAuthorize("hasRole('SYSTEM_OPERATOR')")
     @GetMapping(SYSTEM_OPERATOR_SEARCH_PROPERTY_URL)
     fun searchForPropertiesAsSystemOperator(

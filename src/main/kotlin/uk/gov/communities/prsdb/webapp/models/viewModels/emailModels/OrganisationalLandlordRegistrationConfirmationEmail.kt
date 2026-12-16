@@ -9,8 +9,6 @@ data class OrganisationalLandlordRegistrationConfirmationEmail(
     val organisationName: String,
     val lrn: String,
     val prsdURL: String,
-    // TODO: PDJB-1828: Remove when the MULTI_USER_ORGANISATIONS flag is removed
-    val isMultiUserOrganisationsEnabled: Boolean = false,
     // TODO PDJB-2149: Make non-nullable when the ACTIVE_INACTIVE flag is removed
     val scheduledDeactivationDate: LocalDate? = null,
 ) : EmailTemplateModel {
@@ -37,7 +35,8 @@ data class OrganisationalLandlordRegistrationConfirmationEmail(
                 organisationNameKey to organisationName,
                 lrnKey to lrn,
                 prsdURLKey to prsdURL,
-                isMultiUserOrganisationsEnabledKey to isMultiUserOrganisationsEnabled.toNotifyYesNo(),
+                // TODO PDJB-2149: Remove when OrganisationalLandlordRegistrationConfirmationBefore844 is deleted
+                isMultiUserOrganisationsEnabledKey to "yes",
                 footerKey to GET_HELP_EMAIL_FOOTER,
             )
 

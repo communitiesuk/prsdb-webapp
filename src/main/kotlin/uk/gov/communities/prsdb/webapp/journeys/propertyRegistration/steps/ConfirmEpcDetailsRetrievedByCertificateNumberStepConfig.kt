@@ -34,7 +34,7 @@ class ConfirmEpcDetailsRetrievedByCertificateNumberStepConfig(
                     listOf(
                         SummaryListRowViewModel(
                             fieldHeading = "propertyCompliance.epcTask.confirmEpcDetailsFromCertificateNumber.summaryCard.address",
-                            fieldValue = epcDetails.singleLineAddress,
+                            fieldValue = epcDetails.addressLines,
                         ),
                         SummaryListRowViewModel(
                             fieldHeading =

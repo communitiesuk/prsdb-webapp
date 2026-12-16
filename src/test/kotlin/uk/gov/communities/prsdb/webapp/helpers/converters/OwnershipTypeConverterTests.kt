@@ -3,7 +3,6 @@ package uk.gov.communities.prsdb.webapp.helpers.converters
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
-import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipTypeBeforePdjb955
@@ -12,28 +11,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipTypeBeforePdjb95
 class OwnershipTypeConverterTests {
     @ParameterizedTest
     @MethodSource("provideLegacyToCurrentMappings")
-    fun `convert maps each legacy ownership type to its replacement`(
-        legacy: OwnershipTypeBeforePdjb955,
-        expected: OwnershipType,
-    ) {
-        // Act
-        val result = OwnershipTypeConverter.convert(legacy)
-
-        // Assert
-        assertEquals(expected, result)
-    }
-
-    @ParameterizedTest
-    @EnumSource(OwnershipTypeBeforePdjb955::class)
-    fun `convert returns a value for every legacy ownership type`(legacy: OwnershipTypeBeforePdjb955) {
-        // Act, Assert - an exhaustive when means this cannot throw, but it guards against
-        // a future legacy value being added without a mapping
-        OwnershipTypeConverter.convert(legacy)
-    }
-
-    @ParameterizedTest
-    @MethodSource("provideLegacyToCurrentMappings")
-    fun `convert maps to the ordinals the V1_62_0 migration backfills`(
+    fun `legacy ownership types map to the ordinals the V1_62_0 migration and seed scripts backfill`(
         legacy: OwnershipTypeBeforePdjb955,
         expected: OwnershipType,
     ) {
@@ -56,17 +34,6 @@ class OwnershipTypeConverterTests {
 
         // Assert
         assertEquals(expected, result)
-    }
-
-    @ParameterizedTest
-    @EnumSource(OwnershipTypeBeforePdjb955::class)
-    fun `every beforePdjb955 ownership type round-trips through the current enum unchanged`(beforePdjb955: OwnershipTypeBeforePdjb955) {
-        // Act
-        val result = OwnershipTypeConverter.convertToBeforePdjb955(OwnershipTypeConverter.convert(beforePdjb955))
-
-        // Assert - this is what keeps the flag-off path's behaviour unchanged, despite the
-        // conversion being lossy in the other direction
-        assertEquals(beforePdjb955, result)
     }
 
     companion object {

@@ -27,9 +27,8 @@ class PropertyComplianceTests {
                 .withElectricalSafety(arbitraryElectricalSafetyExpiryDate)
                 .build()
 
-        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled argument
         val expectedGasExpiryDate = arbitraryIssueDate.plusMonths(GAS_SAFETY_CERT_VALIDITY_MONTHS.toLong())
-        assertEquals(expectedGasExpiryDate, propertyCompliance.getGasSafetyCertExpiryDate(isGas14MonthExpiryEnabled = true))
+        assertEquals(expectedGasExpiryDate, propertyCompliance.gasSafetyCertExpiryDate)
         assertEquals(arbitraryElectricalSafetyExpiryDate, propertyCompliance.eicrExpiryDate)
     }
 
@@ -37,8 +36,7 @@ class PropertyComplianceTests {
     fun `Calculated expiryDate values are null when issue dates do not exist`() {
         val propertyCompliance = PropertyComplianceBuilder().build()
 
-        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled argument
-        assertNull(propertyCompliance.getGasSafetyCertExpiryDate(isGas14MonthExpiryEnabled = true))
+        assertNull(propertyCompliance.gasSafetyCertExpiryDate)
         assertNull(propertyCompliance.eicrExpiryDate)
     }
 
@@ -61,8 +59,7 @@ class PropertyComplianceTests {
         )
 
         val propertyCompliance = PropertyComplianceBuilder().withGasSafetyCert(issueDate).build()
-        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled argument
-        assertEquals(expectedIsExpired, propertyCompliance.isGasSafetyCertExpired(isGas14MonthExpiryEnabled = true))
+        assertEquals(expectedIsExpired, propertyCompliance.isGasSafetyCertExpired)
     }
 
     @ParameterizedTest(name = "{1} when expiry date {0}")
@@ -81,8 +78,7 @@ class PropertyComplianceTests {
         propertyCompliance: PropertyCompliance,
         expectedIsXExpired: Boolean?,
     ) {
-        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled argument
-        assertEquals(expectedIsXExpired, propertyCompliance.isGasSafetyCertExpired(isGas14MonthExpiryEnabled = true))
+        assertEquals(expectedIsXExpired, propertyCompliance.isGasSafetyCertExpired)
         assertEquals(expectedIsXExpired, propertyCompliance.isEpcExpired)
     }
 

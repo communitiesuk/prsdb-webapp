@@ -7,8 +7,6 @@ import uk.gov.communities.prsdb.webapp.database.entity.PropertyCompliance
 interface PropertyComplianceRepository : JpaRepository<PropertyCompliance, Long> {
     fun findByPropertyOwnership_Id(propertyOwnershipId: Long): PropertyCompliance?
 
-    fun findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(landlordId: Long): List<PropertyCompliance>
-
     fun deleteByPropertyOwnership_IdIn(propertyOwnershipIds: List<Long>)
 
     fun deleteByPropertyOwnership_Id(propertyOwnershipId: Long)

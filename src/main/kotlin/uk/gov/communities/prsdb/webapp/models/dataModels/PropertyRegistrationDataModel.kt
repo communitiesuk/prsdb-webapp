@@ -38,8 +38,6 @@ data class PropertyRegistrationDataModel(
     val electricalSafetyFileUploadIds: List<Long>,
     val eicrExpiryDate: LocalDate?,
     val eicIssueDate: LocalDate?,
-    // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-    val eicExpiryDate: LocalDate?,
     val electricalCertType: CertificateType?,
     val electricalSafetyCertProvideLater: Boolean,
     val epcCertificateNumber: String?,
@@ -55,7 +53,7 @@ data class PropertyRegistrationDataModel(
     val correspondenceEmail: String,
     val correspondenceAddressModel: AddressDataModel,
     val renewalDate: LocalDate? = null,
-    val freeholders: List<FreeholderDataModel>? = null,
+    val freeholders: List<FreeholderDataModel> = emptyList(),
     val superiorLandlords: List<SuperiorLandlordDataModel> = emptyList(),
     val propertyManager: PropertyManagerDataModel? = null,
 )

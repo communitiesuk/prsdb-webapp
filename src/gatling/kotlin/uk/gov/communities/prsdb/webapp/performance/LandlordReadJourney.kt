@@ -24,7 +24,7 @@ object LandlordReadJourney {
                 .check(css("a[href*='#registered-properties']", "href").find().saveAs("readRecordsUrl"))
                 .check(css("a[href='/landlord/incomplete-properties']", "href").find().saveAs("readIncompleteUrl"))
                 .check(
-                    css("a[href='/landlord/compliance-actions'], a[href='/landlord/outstanding-actions']", "href")
+                    css("a[href='/landlord/outstanding-actions']", "href")
                         .find().saveAs("readActionsUrl"),
                 ),
         ).exitHereIfFailed()
@@ -45,7 +45,7 @@ object LandlordReadJourney {
             ).exitHereIfFailed()
             .exec(
                 readLink("$prefix${requestNames[3]}", "readActionsUrl", config)
-                    .check(css("h1").transform { it.trim() }.`in`("Compliance actions", "Outstanding actions")),
+                    .check(css("h1").transform { it.trim() }.`is`("Outstanding actions")),
             ).exitHereIfFailed()
             .exec(
                 readLink("$prefix${requestNames[4]}", "readIncompleteUrl", config)
