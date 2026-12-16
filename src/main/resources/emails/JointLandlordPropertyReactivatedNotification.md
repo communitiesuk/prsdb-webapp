@@ -21,8 +21,8 @@ You must remove yourself from this registration.
 To do this:
 
 1. Go to this property’s registration.
-2. Select ‘People and contacts’.
-3. In the ‘Joint landlords’ section, select ‘Remove me’.
+2. Select ‘People responsible for this property’.
+3. In the ‘Landlords’ section, select ‘Remove me’.
 
 [Go to property registration](((property record url)))
 

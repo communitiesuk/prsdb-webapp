@@ -15,7 +15,7 @@ This has happened because:
 
 Everyone who is a joint landlord must be registered on this property.
 
-You can send new invitations on the ‘People and contacts’ section of the property registration.
+You can send new invitations on the ‘People responsible for this property’ section of the property registration.
 
 If any landlords cannot access the service online, they can phone us instead. Our contact details are at the end of this email.
 
@@ -23,8 +23,8 @@ If any landlords cannot access the service online, they can phone us instead. Ou
 
 Confirm that you’re now the only landlord for this property. To do this:
 
-1. Go to the ‘People and contacts’ section of the property registration.
-2. Select ‘confirm that you’re the only landlord’.
+1. Go to the ‘People responsible for this property’ section of the property registration.
+2. Select ‘I am the only landlord for this property’.
 
 [Go to property](((property record url)))
 
