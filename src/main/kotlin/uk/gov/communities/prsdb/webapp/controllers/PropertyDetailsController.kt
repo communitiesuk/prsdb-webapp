@@ -12,8 +12,6 @@ import org.springframework.web.util.UriTemplate
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfLandlord
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.config.interceptors.BackLinkInterceptor.Companion.overrideBackLinkForUrl
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.COMPLIANCE_INFO_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LOCAL_COUNCIL_PATH_SEGMENT
@@ -81,28 +79,19 @@ class PropertyDetailsController(
     private val userToLandlordService: UserToLandlordService,
     private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
     private val pageViewAuditService: PageViewAuditService,
-    // TODO PDJB-2149: remove this once the ACTIVE_INACTIVE flag is removed
-    private val featureFlagManager: FeatureFlagManager,
 ) {
     @AllowIfLandlord
     @GetMapping(LANDLORD_PROPERTY_DETAILS_ROUTE, "/$SYSTEM_OPERATOR_PATH_SEGMENT$LANDLORD_PROPERTY_DETAILS_ROUTE")
     fun getPropertyDetails(
         @PathVariable propertyOwnershipId: Long,
     ): ModelAndView {
-        // TODO PDJB-2149: Remove the ACTIVE_INACTIVE feature flag check when the flag is removed
-        if (featureFlagManager.checkFeature(ACTIVE_INACTIVE) &&
-            propertyOwnershipService.retrievePropertyOwnershipById(propertyOwnershipId) == null
-        ) {
+        if (propertyOwnershipService.retrievePropertyOwnershipById(propertyOwnershipId) == null) {
             return getDeactivatedPropertyDetails(propertyOwnershipId)
         }
 
         val propertyOwnership = propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(propertyOwnershipId)
         val modelAndView = buildLandlordPropertyDetailsModelAndView(propertyOwnership, PropertyDetailsViewType.LANDLORD)
 
-        // TODO PDJB-2149: Remove the deregisterPropertyLink and flag attribute when the ACTIVE_INACTIVE flag is removed
-        val deregisterPropertyLink = DeregisterPropertyController.getPropertyDeregistrationPath(propertyOwnershipId)
-        modelAndView.addObject("deregisterPropertyLink", deregisterPropertyLink)
-        modelAndView.addObject("isActiveInactiveEnabled", featureFlagManager.checkFeature(ACTIVE_INACTIVE))
         modelAndView.addObject(
             "deactivatePropertyLink",
             DeactivatePropertyController.getPropertyDeactivationPath(propertyOwnershipId),

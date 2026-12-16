@@ -10,7 +10,6 @@ import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.OrgType
-import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipTypeBeforePdjb955
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FreeholdType
@@ -29,8 +28,6 @@ class MessageKeyConverter {
         fun convert(enum: Enum<*>): String =
             when (enum) {
                 is PropertyType -> convertPropertyType(enum)
-
-                is OwnershipTypeBeforePdjb955 -> convertOwnershipType(enum)
 
                 is LicensingType -> convertLicensingType(enum)
 
@@ -162,14 +159,6 @@ class MessageKeyConverter {
                 LicensingType.HMO_ADDITIONAL_LICENCE -> "licensing.licensingType.summary.hmoAdditional"
                 LicensingType.NO_LICENSING -> "licensing.checkAnswers.noLicensing"
                 LicensingType.PROVIDE_LATER -> "licensing.checkAnswers.licensingProvideLater"
-            }
-
-        private fun convertOwnershipType(ownershipType: OwnershipTypeBeforePdjb955): String =
-            when (ownershipType) {
-                OwnershipTypeBeforePdjb955.FREEHOLD -> "forms.ownershipType.radios.option.freehold.label"
-                OwnershipTypeBeforePdjb955.LEASEHOLD -> "forms.ownershipType.radios.option.leasehold.label"
-                OwnershipTypeBeforePdjb955.SHARE_OF_FREEHOLD -> "forms.ownershipType.radios.option.shareOfFreehold.label"
-                OwnershipTypeBeforePdjb955.COMMONHOLD -> "forms.ownershipType.radios.option.commonhold.label"
             }
 
         private fun convertPropertyType(propertyType: PropertyType): String =

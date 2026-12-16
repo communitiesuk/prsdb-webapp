@@ -29,6 +29,7 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.occu
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.rentFrequencyAndAmount.UpdateRentFrequencyAndAmountCyaStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.rentIncludesBills.UpdateRentIncludesBillsCyaStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.updateLicensing.UpdateLicensingCyaStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.LookupAddressStep
 import uk.gov.communities.prsdb.webapp.models.dataModels.JourneyCompletionRatesDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.ReportingPeriod
 import uk.gov.communities.prsdb.webapp.models.dataModels.plausible.PlausibleQuery
@@ -59,7 +60,7 @@ class PlausibleMetricsService(
                 landlordRegistration =
                     completionRate(visitorsByPage, LANDLORD_REGISTRATION_PRIVACY_NOTICE_ROUTE, LANDLORD_REGISTRATION_CONFIRMATION_ROUTE),
                 propertyRegistration =
-                    completionRate(pageViewsByPage, PROPERTY_REGISTRATION_ROUTE, PROPERTY_REGISTRATION_CONFIRMATION_ROUTE),
+                    completionRate(pageViewsByPage, PROPERTY_REGISTRATION_LOOKUP_ADDRESS_ROUTE, PROPERTY_REGISTRATION_CONFIRMATION_ROUTE),
                 localCouncilUserRegistration =
                     completionRate(
                         visitorsByPage,
@@ -202,6 +203,7 @@ class PlausibleMetricsService(
         private const val PAGE_VIEWS_INDEX = 1
 
         const val LANDLORD_REGISTRATION_PRIVACY_NOTICE_ROUTE = "$LANDLORD_REGISTRATION_ROUTE/${PrivacyNoticeStep.ROUTE_SEGMENT}"
+        const val PROPERTY_REGISTRATION_LOOKUP_ADDRESS_ROUTE = "$PROPERTY_REGISTRATION_ROUTE/${LookupAddressStep.ROUTE_SEGMENT}"
         const val PROPERTY_REGISTRATION_CONFIRMATION_ROUTE = "$PROPERTY_REGISTRATION_ROUTE/$CONFIRMATION_PATH_SEGMENT"
         const val LOCAL_COUNCIL_USER_REGISTRATION_PRIVACY_NOTICE_ROUTE =
             "$LOCAL_COUNCIL_USER_REGISTRATION_ROUTE/$PRIVACY_NOTICE_PATH_SEGMENT"
@@ -212,7 +214,7 @@ class PlausibleMetricsService(
             listOf(
                 LANDLORD_REGISTRATION_PRIVACY_NOTICE_ROUTE,
                 LANDLORD_REGISTRATION_CONFIRMATION_ROUTE,
-                PROPERTY_REGISTRATION_ROUTE,
+                PROPERTY_REGISTRATION_LOOKUP_ADDRESS_ROUTE,
                 PROPERTY_REGISTRATION_CONFIRMATION_ROUTE,
                 LOCAL_COUNCIL_USER_REGISTRATION_PRIVACY_NOTICE_ROUTE,
                 LOCAL_COUNCIL_USER_REGISTRATION_CONFIRMATION_ROUTE,

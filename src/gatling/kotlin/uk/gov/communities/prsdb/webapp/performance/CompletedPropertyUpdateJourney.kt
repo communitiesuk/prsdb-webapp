@@ -30,11 +30,6 @@ object CompletedPropertyUpdateJourney {
 
     private val updates =
         listOf(
-            Update(
-                "update-ownership-type",
-                listOf(mapOf("ownershipType" to "LEASEHOLD")),
-                mapOf("How do you own this property?" to "Leasehold"),
-            ),
             Update("update-bedrooms", listOf(mapOf("numberOfBedrooms" to "4")), mapOf("Number of bedrooms" to "4")),
             Update(
                 "update-furnished-status",

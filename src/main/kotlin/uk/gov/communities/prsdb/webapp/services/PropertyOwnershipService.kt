@@ -9,8 +9,6 @@ import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_OUTSTANDING_ACTIONS_PAGE
 import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_PROPERTIES_SEARCH_PAGE
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
@@ -71,8 +69,6 @@ class PropertyOwnershipService(
     private val eicDateService: EicDateService,
     private val landlordRepository: LandlordRepository,
     private val activationService: ActivationService,
-    // TODO: PDJB-1926: Remove featureFlagManager
-    private val featureFlagManager: FeatureFlagManager,
 ) {
     // TODO PDJB-2019: stop populating ownershipTypeBeforePdjb955 and delete the legacy column.
     @Transactional
@@ -102,7 +98,7 @@ class PropertyOwnershipService(
         correspondenceAddressModel: AddressDataModel,
         renewalDate: LocalDate = RenewalDateHelper.getRenewalDate(anniversary),
         paidForUntil: LocalDate = renewalDate,
-        freeholders: List<FreeholderDataModel>? = null,
+        freeholders: List<FreeholderDataModel> = emptyList(),
         superiorLandlords: List<SuperiorLandlordDataModel> = emptyList(),
         propertyManager: PropertyManager? = null,
     ): PropertyOwnership {
@@ -148,24 +144,12 @@ class PropertyOwnershipService(
             )
 
         if (ownershipType.requiresFreeholderRecords()) {
-            when {
-                // TODO PDJB-2016: delete this branch with the flag. The flag-off journey never asks who
-                //  the freeholders are, so we use createPlaceholderFreeholder to supply one if required
-                //  by the OwnershipType.
-                freeholders == null -> {
-                    freeholderService.createPlaceholderFreeholder(propertyOwnership)
-                }
-
-                freeholders.isEmpty() -> {
-                    throw IllegalArgumentException(
-                        "An ownership type requiring freeholder records cannot be registered with no freeholders",
-                    )
-                }
-
-                else -> {
-                    freeholderService.createFreeholders(propertyOwnership, freeholders)
-                }
+            if (freeholders.isEmpty()) {
+                throw IllegalArgumentException(
+                    "An ownership type requiring freeholder records cannot be registered with no freeholders",
+                )
             }
+            freeholderService.createFreeholders(propertyOwnership, freeholders)
         }
 
         // Unlike freeholders, superior landlords are not gated on the ownership type here: the caller is
@@ -411,30 +395,6 @@ class PropertyOwnershipService(
         propertyOwnership.license =
             licenseService.updateLicence(propertyOwnership.license, licensing.licensingType, licensing.licenceNumber)
         propertyOwnership.licenseProvideLater = false
-    }
-
-    // TODO PDJB-2016: delete this with the flag-off journey, which never asks who the freeholders are and so falls
-    //  back on a placeholder freeholder.
-    @Transactional
-    fun updateOwnershipType(
-        id: Long,
-        ownershipType: OwnershipType,
-        initialLastModifiedDate: Instant,
-    ) {
-        val propertyOwnership = getPropertyOwnership(id)
-        throwErrorIfLastModifiedDatesConflict(propertyOwnership, initialLastModifiedDate)
-        propertyOwnership.ownershipType = ownershipType
-        // TODO PDJB-2019: delete this line with the legacy column.
-        propertyOwnership.ownershipTypeBeforePdjb955 = OwnershipTypeConverter.convertToBeforePdjb955(ownershipType)
-        propertyOwnershipRepository.save(propertyOwnership)
-
-        if (ownershipType.requiresFreeholderRecords()) {
-            if (propertyOwnership.freeholders.isEmpty()) {
-                freeholderService.createPlaceholderFreeholder(propertyOwnership)
-            }
-        } else if (propertyOwnership.freeholders.isNotEmpty()) {
-            freeholderService.clearFreeholders(propertyOwnership)
-        }
     }
 
     @Transactional
@@ -764,10 +724,6 @@ class PropertyOwnershipService(
     fun retrieveAllActivePropertiesForLandlord(landlord: Landlord): List<PropertyOwnership> =
         propertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id)
 
-    fun deletePropertyOwnership(propertyOwnershipId: Long) {
-        propertyOwnershipRepository.deleteById(propertyOwnershipId)
-    }
-
     fun deletePropertyOwnerships(propertyOwnerships: List<PropertyOwnership>) {
         propertyOwnershipRepository.deleteAll(propertyOwnerships)
     }
@@ -807,8 +763,6 @@ class PropertyOwnershipService(
     }
 
     private fun getAllOutstandingActionsForLandlord(landlord: Landlord): List<OutstandingActionsDataModel> {
-        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled
-        val isGas14MonthExpiryEnabled = featureFlagManager.checkFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY)
         return retrieveAllActivePropertiesForLandlord(landlord)
             .map { propertyOwnership ->
                 val propertyCompliance = propertyOwnership.propertyCompliance
@@ -819,7 +773,6 @@ class PropertyOwnershipService(
                         propertyCompliance?.let {
                             PropertyComplianceService.getElectricalSafetyExpiryDate(it, eicDateService)
                         },
-                    isGas14MonthExpiryEnabled = isGas14MonthExpiryEnabled,
                 )
             }.filter { it.shouldShowOnOutstandingActionsPage }
     }

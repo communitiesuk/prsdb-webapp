@@ -36,7 +36,7 @@ export async function createPageViewCSV() {
     const pageViewsCSV = await readCSV(path.resolve('outputs/pageViews/page_views.csv'));
     const llDashboard = await getValueFromCSV(pageViewsCSV, '/landlord/dashboard', metric);
     const llRegStart = await getValueFromCSV(pageViewsCSV, '/landlord/register-as-a-landlord/privacy-notice', metric);
-    const propRegStart = await getValueFromCSV(pageViewsCSV, '/landlord/register-property', metric);
+    const propRegStart = await getValueFromCSV(pageViewsCSV, '/landlord/register-property/lookup-address', metric);
     const lcDashboard = await getValueFromCSV(pageViewsCSV, '/local-council/dashboard', metric);
     const lcUserRegStart = await getValueFromCSV(pageViewsCSV, '/local-council/register-local-council-user/landing-page', metric);
     const propSearch = await getValueFromCSV(pageViewsCSV, '/local-council/search/property', metric);
@@ -73,7 +73,7 @@ export async function createCompletionRateCSV() {
     const llRegRate = (llRegStart === 0 || llRegStart === null) ? null : (llRegConf === 0 || llRegConf === null) ? 0 : ((llRegConf / llRegStart) * 100).toFixed(2);
 
     const propRegCSV = await readCSV(path.resolve('processed_journey_data/outputs/visitors/visitors/landlord_register_property.csv'));
-    const propRegStart = await getValueFromCSV(propRegCSV, '/landlord/register-property', metric);
+    const propRegStart = await getValueFromCSV(propRegCSV, '/landlord/register-property/lookup-address', metric);
     const propRegConf = await getValueFromCSV(propRegCSV, '/landlord/register-property/confirmation', metric);
     const propRegRate = (propRegStart === 0 || propRegStart === null) ? null : (propRegConf === 0 || propRegConf === null) ? 0 : ((propRegConf / propRegStart) * 100).toFixed(2);
 

@@ -11,7 +11,6 @@ buttons:
   back: Back
   confirm: Confirm
   confirmAndContinue: Confirm and continue
-  completeRegistration: Complete registration
   submitAndPay: Submit and pay
   useThisAddress: Use this address
   submit: Submit
@@ -290,28 +289,6 @@ propertyType:
             missing: Enter the property type
     error:
       missing: Select the type of property
-ownershipType:
-  fieldSetHeading: Select the type of ownership you have for your property
-  radios:
-    option:
-      freehold:
-        label: Freehold
-        hint: You have ownership of a property for an indefinite time.
-      leasehold:
-        label: Leasehold
-        hint: You have a legal agreement with a landlord (sometimes known as the ‘freeholder’ for a fixed period of time) called a ‘lease’. Most flats are leasehold.
-      shareOfFreehold:
-        label: Share of freehold
-        hint: You have a lease and own some of the whole building with other owners.
-      commonhold:
-        label: Commonhold
-        hint: 'You own your property for an indefinite time and share management of the building or estate with other owners, following rules in a Commonhold Community Statement.'
-    error:
-      missing: Select the ownership type
-  details:
-    summary:
-      text: Why do I need to select the type of ownership?
-    text: This helps local councils know who is responsible for repair work on the property.
 occupancy:
   radios:
     error:
@@ -341,8 +318,6 @@ checkPropertyAnswers:
     localCouncil: Local council
     type: Property type
     bedrooms: Number of bedrooms
-  ownershipAndLandlords:
-    heading: Ownership and landlords
   peopleResponsibleForThisProperty:
     heading: People responsible
     otherPeopleInOwnershipChain:
@@ -362,8 +337,6 @@ checkPropertyAnswers:
     heading: Joint landlords
     invitations: Invitations
     invitedJointLandlords: Invited joint landlords
-    # TODO PDJB-2016: Remove jointLandlordInvitations when ASSOCIATED_PARTIES is removed
-    jointLandlordInvitations: Joint landlord invitations
     areThereJointLandlords: Are there any joint landlords?
     noJointLandlords: 'No'
   lettingAgentDelegation:
@@ -392,8 +365,6 @@ update:
     fieldSetHeading: What is your updated phone number?
   dateOfBirth:
     fieldSetHeading: Update your date of birth
-  ownershipType:
-    fieldSetHeading: Update the ownership type for your property
   freeholders:
     notificationInset: We’ll notify anyone you add.
   superiorLandlords:

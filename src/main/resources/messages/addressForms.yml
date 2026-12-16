@@ -126,19 +126,27 @@ manualAddress:
     label: Address line 1
     error:
       missing: 'Enter the first line of an address, typically the building and street'
+      tooLong: The first line of the address must be 255 characters or fewer
   addressLineTwo:
     label: Address line 2 (optional)
+    error:
+      tooLong: The second line of the address must be 255 characters or fewer
   townOrCity:
     label: Town or city
     error:
       missing: Enter town or city
+      tooLong: The town or city must be 100 characters or fewer
   county:
     label: County or region (optional)
+    error:
+      tooLong: The county or region must be 100 characters or fewer
   postcode:
     label: Postcode
     error:
       missing: 'Enter postcode — if your address does not have a postcode, enter ‘none’'
+      tooLong: The postcode must be 15 characters or fewer
   country:
     label: Country
     error:
       missing: Enter country
+      tooLong: The country must be 100 characters or fewer

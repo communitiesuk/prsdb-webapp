@@ -5,7 +5,6 @@
 <!--/*@thymesVar id="propertyDetails" type="java.lang.Object"*/-->
 <!--/*@thymesVar id="peopleResponsibleForThisPropertyHeadingKey" type="java.lang.String"*/-->
 <!--/*@thymesVar id="jointLandlordsRows" type="java.util.List"*/-->
-<!--/*@thymesVar id="peopleResponsibleForThisPropertyRows" type="java.util.List"*/-->
 <!--/*@thymesVar id="freeholdersHeadingKey" type="java.lang.String"*/-->
 <!--/*@thymesVar id="freeholdersChangeLinkKey" type="java.lang.String"*/-->
 <!--/*@thymesVar id="freeholdersChangeUrl" type="java.lang.String"*/-->
@@ -58,20 +57,12 @@
         <dl th:replace="~{fragments/summaryList :: summaryList(${propertyDetails})}"></dl>
         <h3 class="govuk-heading-m"
             th:text="#{${peopleResponsibleForThisPropertyHeadingKey}}">peopleResponsibleForThisPropertyHeadingKey</h3>
-        <th:block th:if="${jointLandlordsRows != null}">
-            <h4 class="govuk-heading-s"
-                th:text="#{forms.checkPropertyAnswers.jointLandlordsDetails.heading}">forms.checkPropertyAnswers.jointLandlordsDetails.heading</h4>
-            <dl th:replace="~{fragments/summaryList :: summaryList(${jointLandlordsRows})}"></dl>
-        </th:block>
-        <th:block th:if="${!#lists.isEmpty(peopleResponsibleForThisPropertyRows)}">
-            <dl th:replace="~{fragments/summaryList :: summaryList(${peopleResponsibleForThisPropertyRows})}"></dl>
-        </th:block>
-        <!--/* TODO PDJB-2016: This section no longer needs to be optional once ASSOCIATED_PARTIES is released */-->
-        <th:block th:if="${ownershipRows != null}">
-            <h4 class="govuk-heading-s"
-                th:text="#{propertyDetails.peopleResponsible.ownership.heading}">propertyDetails.peopleResponsible.ownership.heading</h4>
-            <dl th:replace="~{fragments/summaryList :: summaryList(${ownershipRows})}"></dl>
-        </th:block>
+        <h4 class="govuk-heading-s"
+            th:text="#{forms.checkPropertyAnswers.jointLandlordsDetails.heading}">forms.checkPropertyAnswers.jointLandlordsDetails.heading</h4>
+        <dl th:replace="~{fragments/summaryList :: summaryList(${jointLandlordsRows})}"></dl>
+        <h4 class="govuk-heading-s"
+            th:text="#{propertyDetails.peopleResponsible.ownership.heading}">propertyDetails.peopleResponsible.ownership.heading</h4>
+        <dl th:replace="~{fragments/summaryList :: summaryList(${ownershipRows})}"></dl>
         <th:block th:if="${freeholdersCards != null}">
             <h4 class="govuk-heading-s" th:text="#{${freeholdersHeadingKey}}">freeholdersHeadingKey</h4>
             <p th:if="${freeholdersChangeUrl != null}" class="govuk-body">

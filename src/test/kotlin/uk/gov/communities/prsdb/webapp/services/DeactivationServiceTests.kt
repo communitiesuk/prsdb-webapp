@@ -24,8 +24,6 @@ import org.springframework.transaction.support.SimpleTransactionStatus
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_WITHOUT_PROPERTY_DEACTIVATION_PERIOD_IN_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
@@ -65,15 +63,11 @@ class DeactivationServiceTests {
     @Mock
     private lateinit var transactionTemplate: TransactionTemplate
 
-    // TODO PDJB-2149: Remove this mock when the ACTIVE_INACTIVE flag is removed
-    @Mock
-    private lateinit var featureFlagManager: FeatureFlagManager
-
     @InjectMocks
     private lateinit var deactivationService: DeactivationService
 
     @Test
-    fun `deactivateLandlord marks an active landlord inactive and saves it without emailing them when ACTIVE_INACTIVE is disabled`() {
+    fun `deactivateLandlord marks an active landlord inactive and sends a deactivation email`() {
         val landlord = MockLandlordData.createIndividualLandlord()
 
         deactivationService.deactivateLandlord(landlord, LandlordDeactivationReason.NO_PROPERTIES_REGISTERED, sendEmail = true)
@@ -81,22 +75,11 @@ class DeactivationServiceTests {
         assertFalse(landlord.isActive)
         assertEquals(today(), landlord.lastDeactivatedDate)
         verify(landlordRepository).save(landlord)
-        verifyNoInteractions(deactivationEmailService)
-    }
-
-    @Test
-    fun `deactivateLandlord emails the landlord that their account is deactivated when ACTIVE_INACTIVE is enabled`() {
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-        val landlord = MockLandlordData.createIndividualLandlord()
-
-        deactivationService.deactivateLandlord(landlord, LandlordDeactivationReason.NO_PROPERTIES_REGISTERED, sendEmail = true)
-
         verify(deactivationEmailService).sendLandlordDeactivatedEmail(landlord, LandlordDeactivationReason.NO_PROPERTIES_REGISTERED)
     }
 
     @Test
     fun `deactivateLandlord does not email the landlord when sendEmail is false`() {
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
         val landlord = MockLandlordData.createIndividualLandlord()
 
         deactivationService.deactivateLandlord(landlord, LandlordDeactivationReason.NO_PROPERTIES_REGISTERED, sendEmail = false)
@@ -224,8 +207,6 @@ class DeactivationServiceTests {
         whenever(propertyOwnershipRepository.existsByOwnershipLinks_Landlord_IdAndIsActiveTrueAndIdNot(landlord.id, PROPERTY_ID))
             .thenReturn(true)
         whenever(lettingAgentAccessService.getDelegationByPropertyOwnershipIdOrNull(PROPERTY_ID)).thenReturn(delegation)
-        // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE flag is removed
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
 
         deactivationService.deactivateProperty(PROPERTY_ID)
 
@@ -242,8 +223,6 @@ class DeactivationServiceTests {
         whenever(propertyOwnershipRepository.existsByOwnershipLinks_Landlord_IdAndIsActiveTrueAndIdNot(landlord.id, PROPERTY_ID))
             .thenReturn(true)
         whenever(lettingAgentAccessService.getDelegationByPropertyOwnershipIdOrNull(PROPERTY_ID)).thenReturn(delegation)
-        // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE flag is removed
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
         TransactionSynchronizationManager.initSynchronization()
         try {
             deactivationService.deactivateProperty(PROPERTY_ID)
@@ -270,24 +249,6 @@ class DeactivationServiceTests {
         verifyNoInteractions(deactivationEmailService)
     }
 
-    // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-    @Test
-    fun `deactivateProperty does not email the letting agent when ACTIVE_INACTIVE is disabled`() {
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val property = MockLandlordData.createPropertyOwnership(id = PROPERTY_ID, landlords = mutableSetOf(landlord))
-        val delegation =
-            MockLettingAgentData.createLettingAgentAccess(invitedEmail = LETTING_AGENT_EMAIL, propertyOwnership = property)
-        whenever(propertyOwnershipRepository.findById(PROPERTY_ID)).thenReturn(Optional.of(property))
-        whenever(propertyOwnershipRepository.existsByOwnershipLinks_Landlord_IdAndIsActiveTrueAndIdNot(landlord.id, PROPERTY_ID))
-            .thenReturn(true)
-        whenever(lettingAgentAccessService.getDelegationByPropertyOwnershipIdOrNull(PROPERTY_ID)).thenReturn(delegation)
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
-
-        deactivationService.deactivateProperty(PROPERTY_ID)
-
-        verifyNoInteractions(deactivationEmailService)
-    }
-
     @Test
     fun `deactivateProperty emails only the pending joint landlord invitees`() {
         val landlord = MockLandlordData.createIndividualLandlord()
@@ -297,8 +258,6 @@ class DeactivationServiceTests {
             .thenReturn(true)
         whenever(jointLandlordInvitationRepository.findByRegisteredOwnership_Id(PROPERTY_ID))
             .thenReturn(invitationsWithEachStatus(property))
-        // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE flag is removed
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
 
         deactivationService.deactivateProperty(PROPERTY_ID)
 
@@ -318,8 +277,6 @@ class DeactivationServiceTests {
             .thenReturn(true)
         whenever(jointLandlordInvitationRepository.findByRegisteredOwnership_Id(PROPERTY_ID))
             .thenReturn(invitationsWithEachStatus(property))
-        // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE flag is removed
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
         TransactionSynchronizationManager.initSynchronization()
         try {
             deactivationService.deactivateProperty(PROPERTY_ID)
@@ -331,23 +288,6 @@ class DeactivationServiceTests {
         } finally {
             TransactionSynchronizationManager.clearSynchronization()
         }
-    }
-
-    // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-    @Test
-    fun `deactivateProperty does not email the joint landlord invitees when ACTIVE_INACTIVE is disabled`() {
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val property = MockLandlordData.createPropertyOwnership(id = PROPERTY_ID, landlords = mutableSetOf(landlord))
-        whenever(propertyOwnershipRepository.findById(PROPERTY_ID)).thenReturn(Optional.of(property))
-        whenever(propertyOwnershipRepository.existsByOwnershipLinks_Landlord_IdAndIsActiveTrueAndIdNot(landlord.id, PROPERTY_ID))
-            .thenReturn(true)
-        whenever(jointLandlordInvitationRepository.findByRegisteredOwnership_Id(PROPERTY_ID))
-            .thenReturn(invitationsWithEachStatus(property))
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
-
-        deactivationService.deactivateProperty(PROPERTY_ID)
-
-        verifyNoInteractions(deactivationEmailService)
     }
 
     @Test
@@ -517,8 +457,7 @@ class DeactivationServiceTests {
     }
 
     @Test
-    fun `deactivateLandlordIfNoActiveProperties by id emails the landlord when ACTIVE_INACTIVE is enabled`() {
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
+    fun `deactivateLandlordIfNoActiveProperties by id emails the landlord`() {
         val landlord = MockLandlordData.createIndividualLandlord()
         whenever(landlordRepository.findById(landlord.id)).thenReturn(Optional.of(landlord))
         whenever(propertyOwnershipRepository.existsByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id)).thenReturn(false)
@@ -579,40 +518,6 @@ class DeactivationServiceTests {
 
     @Test
     fun `batch property deactivation schedules emails after transaction commit`() {
-        // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE flag is removed
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val property =
-            MockLandlordData.createPropertyOwnership(
-                id = PROPERTY_ID,
-                landlords = mutableSetOf(landlord),
-                isOccupied = true,
-                tenancyProvideLater = true,
-            )
-        whenever(
-            propertyOwnershipRepository.findActivePropertyIdsWithAnyProvideLaterTaskCreatedBefore(cutoff()),
-        ).thenReturn(listOf(PROPERTY_ID))
-        whenever(propertyOwnershipRepository.findById(PROPERTY_ID)).thenReturn(Optional.of(property))
-        doAnswer { invocation -> invocation.getArgument<Consumer<TransactionStatus>>(0).accept(SimpleTransactionStatus()) }
-            .whenever(transactionTemplate)
-            .executeWithoutResult(any())
-
-        TransactionSynchronizationManager.initSynchronization()
-        try {
-            deactivationService.deactivateMissingDetailPropertiesPastDueDateReturningFailureCount()
-            verifyNoInteractions(deactivationEmailService)
-            TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
-            verify(deactivationEmailService).sendPropertyDeactivatedEmail(property, listOf(landlord to true), REASONS)
-        } finally {
-            TransactionSynchronizationManager.clearSynchronization()
-        }
-    }
-
-    // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-    @Test
-    fun `batch property deactivation doesn't send an email when ACTIVE_INACTIVE is disabled`() {
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
         val landlord = MockLandlordData.createIndividualLandlord()
         val property =
             MockLandlordData.createPropertyOwnership(
@@ -632,12 +537,13 @@ class DeactivationServiceTests {
         TransactionSynchronizationManager.initSynchronization()
         try {
             assertEquals(0, deactivationService.deactivateMissingDetailPropertiesPastDueDateReturningFailureCount())
+            verifyNoInteractions(deactivationEmailService)
             TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
 
             assertFalse(property.isActive)
             assertFalse(landlord.isActive)
             verify(propertyOwnershipRepository).save(property)
-            verify(deactivationEmailService, never()).sendPropertyDeactivatedEmail(any(), any(), any())
+            verify(deactivationEmailService).sendPropertyDeactivatedEmail(property, listOf(landlord to true), REASONS)
         } finally {
             TransactionSynchronizationManager.clearSynchronization()
         }

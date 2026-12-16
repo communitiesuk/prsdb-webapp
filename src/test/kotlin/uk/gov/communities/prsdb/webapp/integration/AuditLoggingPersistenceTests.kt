@@ -31,7 +31,6 @@ import uk.gov.communities.prsdb.webapp.services.DeactivationService
 import uk.gov.communities.prsdb.webapp.services.LandlordDeregistrationService
 import uk.gov.communities.prsdb.webapp.services.LettingAgentPasswordService
 import uk.gov.communities.prsdb.webapp.services.OrganisationalLandlordUserService
-import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import java.util.UUID
 
 class AuditLoggingPersistenceTests : IntegrationTestWithMutableData("data-local.sql") {
@@ -49,9 +48,6 @@ class AuditLoggingPersistenceTests : IntegrationTestWithMutableData("data-local.
 
     @Autowired
     private lateinit var propertyOwnershipRepository: PropertyOwnershipRepository
-
-    @Autowired
-    private lateinit var propertyOwnershipService: PropertyOwnershipService
 
     @Autowired
     private lateinit var propertyComplianceRepository: PropertyComplianceRepository
@@ -203,8 +199,8 @@ class AuditLoggingPersistenceTests : IntegrationTestWithMutableData("data-local.
     }
 
     @Test
-    fun `deregistering a property records its final values and the removal of its letting agent`() {
-        propertyOwnershipService.deletePropertyOwnership(1L)
+    fun `deleting a property records its final values and the removal of its letting agent`() {
+        propertyOwnershipRepository.deleteById(1L)
 
         val property =
             jdbcTemplate.queryForMap("SELECT correspondence_email FROM property_ownership_aud WHERE id = 1 AND revtype = 2")

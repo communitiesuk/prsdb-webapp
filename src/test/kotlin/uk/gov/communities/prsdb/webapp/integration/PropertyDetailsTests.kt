@@ -4,7 +4,6 @@ import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.COMPLIANCE_INFO_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipController
@@ -16,7 +15,6 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCounci
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDeactivationJourneyPages.ConfirmPagePropertyDeactivation
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDeregistrationJourneyPages.DeregisterPropertyInfoPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.InfoFormPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.ownership.InitialiseOwnershipUpdateStep
 import java.time.LocalDate
@@ -202,26 +200,10 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             assertPageIs(page, LandlordDashboardPage::class)
         }
 
-        // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-        @Test
-        fun `the delete button redirects to the delete record page`(page: Page) {
-            featureFlagManager.disable(ACTIVE_INACTIVE)
-            val propertyOwnershipId = 1
-            val detailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId.toLong())
-            assertThat(detailsPage.deactivatePropertyLink).isHidden()
-            detailsPage.deregisterPropertyLink.clickAndWait()
-            assertPageIs(
-                page,
-                DeregisterPropertyInfoPage::class,
-                mapOf("propertyOwnershipId" to propertyOwnershipId.toString()),
-            )
-        }
-
         @Test
         fun `the deactivate link redirects to the deactivation confirm page`(page: Page) {
             val propertyOwnershipId = 1
             val detailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId.toLong())
-            assertThat(detailsPage.deregisterPropertyLink).isHidden()
             detailsPage.deactivatePropertyLink.clickAndWait()
             assertPageIs(
                 page,
@@ -533,13 +515,12 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             }
 
             @Test
-            fun `the property tab has no change links, letting agent panel, deactivate link or deregister link`() {
+            fun `the property tab has no change links, letting agent panel or deactivate link`() {
                 val detailsPage = navigator.goToPropertyDetailsLandlordView(inactivePropertyOwnershipId)
 
                 assertThat(detailsPage.propertyDetailsSummaryList.actionLinks).hasCount(0)
                 assertThat(detailsPage.delegateToLettingAgentLink).isHidden()
                 assertThat(detailsPage.deactivatePropertyLink).isHidden()
-                assertThat(detailsPage.deregisterPropertyLink).isHidden()
             }
 
             @Test

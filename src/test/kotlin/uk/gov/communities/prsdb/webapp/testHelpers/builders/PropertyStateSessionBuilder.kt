@@ -9,14 +9,12 @@ import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.FreeholderContactType
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
-import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipTypeBeforePdjb955
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.constants.enums.SuperiorLandlordContactType
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.CorrespondenceEmailStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FreeholdType
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OwnershipKind
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OwnershipTypeStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PropertyRegistrationCyaStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PropertyTypeStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.LookupAddressStep
@@ -29,7 +27,6 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.SuperiorLandlordDataMod
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.CheckAnswersFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.CorrespondenceEmailFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.LookupAddressFormModel
-import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.OwnershipTypeFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PropertyTypeFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.SelectAddressFormModel
 import uk.gov.communities.prsdb.webapp.services.LocalCouncilService
@@ -70,15 +67,6 @@ class PropertyStateSessionBuilder(
                 }
             }
         withSubmittedValue(PropertyTypeStep.ROUTE_SEGMENT, propertyTypeFormModel)
-        return this
-    }
-
-    fun withOwnershipType(ownershipType: OwnershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD): PropertyStateSessionBuilder {
-        val ownershipTypeFormModel =
-            OwnershipTypeFormModel().apply {
-                this.ownershipType = ownershipType
-            }
-        withSubmittedValue(OwnershipTypeStep.ROUTE_SEGMENT, ownershipTypeFormModel)
         return this
     }
 
@@ -135,7 +123,6 @@ class PropertyStateSessionBuilder(
             beforePropertyRegistrationPropertyType()
                 .withPropertyType()
                 .withBedrooms()
-                .withOwnershipType()
                 .withHasNoJointLandlords()
                 .withOwnershipStructure()
                 .withNoPropertyManager()
@@ -150,12 +137,11 @@ class PropertyStateSessionBuilder(
                 .withHasNoJointLandlords()
                 .withOwnershipStructure()
 
-        fun beforePropertyRegistrationLicensingType() = beforePropertyRegistrationOwnershipType().withOwnershipType()
+        fun beforePropertyRegistrationLicensingType() = beforePropertyRegistrationOwnershipType()
 
         fun beforePropertyRegistrationOccupiedLicensingType() =
             beforePropertyRegistrationOwnershipType()
                 .withBedrooms()
-                .withOwnershipType()
                 .withHasNoJointLandlords()
                 .withOwnershipStructure()
                 .withNoPropertyManager()
@@ -165,7 +151,6 @@ class PropertyStateSessionBuilder(
         fun beforePropertyRegistrationOccupancy() =
             beforePropertyRegistrationOwnershipType()
                 .withBedrooms()
-                .withOwnershipType()
                 .withHasNoJointLandlords()
                 .withOwnershipStructure()
                 .withNoPropertyManager()
@@ -654,7 +639,6 @@ class PropertyStateSessionBuilder(
         fun beforePropertyRegistrationCheckAnswersDelegatedToLettingAgent() =
             beforePropertyRegistrationOwnershipType()
                 .withBedrooms()
-                .withOwnershipType()
                 .withHasNoJointLandlords()
                 .withOwnershipStructure()
                 .withNoPropertyManager()
