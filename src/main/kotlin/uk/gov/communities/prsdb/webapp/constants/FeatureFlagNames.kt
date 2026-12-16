@@ -22,9 +22,6 @@ const val ASYNCHRONOUS_EMAIL_SENDING = "pdjb-973-asynchronous-email-sending"
 
 const val ACTIVE_INACTIVE = "pdjb-844-active-inactive"
 
-// TODO PDJB-2288: Remove this flag once acting as a landlord has been released
-const val ACT_AS_LANDLORD = "pdjb-1899-act-as-landlord"
-
 val featureFlagNames =
     listOf(
         FAILOVER_TEST_ENDPOINTS,
@@ -34,5 +31,4 @@ val featureFlagNames =
         GATLING_POST_ENDPOINT,
         ASYNCHRONOUS_EMAIL_SENDING,
         ACTIVE_INACTIVE,
-        ACT_AS_LANDLORD,
     )

@@ -11,11 +11,9 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
-import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
-import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.REGISTER_ASSISTED_LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
@@ -32,7 +30,6 @@ import uk.gov.communities.prsdb.webapp.services.AssistedLandlordRegistrationConf
 import uk.gov.communities.prsdb.webapp.services.LandlordService
 import java.security.Principal
 
-// TODO PDJB-2288: Remove references to ACT_AS_LANDLORD flag once this feature has been released
 @PrsdbController
 @PreAuthorize("hasRole('SYSTEM_OPERATOR')")
 @RequestMapping(ASSISTED_LANDLORD_REGISTRATION_ROUTE)
@@ -43,18 +40,15 @@ class RegisterAssistedLandlordController(
     private val featureFlagManager: FeatureFlagManager,
 ) {
     @GetMapping
-    @AvailableWhenFeatureEnabled(ACT_AS_LANDLORD)
     fun index(): String = "redirect:$ASSISTED_LANDLORD_REGISTRATION_ROUTE/${PrivacyNoticeStep.ROUTE_SEGMENT}"
 
     @GetMapping("/{*stepPath}")
-    @AvailableWhenFeatureEnabled(ACT_AS_LANDLORD)
     fun getJourneyStep(
         @PathVariable stepPath: String,
         principal: Principal,
     ): ModelAndView = dispatch(stepPath, principal) { getStepModelAndView() }
 
     @PostMapping("/{*stepPath}")
-    @AvailableWhenFeatureEnabled(ACT_AS_LANDLORD)
     fun postJourneyData(
         @PathVariable stepPath: String,
         @RequestParam formData: FormData,
@@ -63,7 +57,6 @@ class RegisterAssistedLandlordController(
 
     // This follows very similar logic to RegisterLandlordController, and must be kept in sync with it.
     @GetMapping("/$CONFIRMATION_PATH_SEGMENT")
-    @AvailableWhenFeatureEnabled(ACT_AS_LANDLORD)
     fun getConfirmation(model: Model): String {
         val landlordId =
             confirmationService.getLastLandlordRegisteredThisSession()
