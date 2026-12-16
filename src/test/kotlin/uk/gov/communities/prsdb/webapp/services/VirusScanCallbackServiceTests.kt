@@ -230,6 +230,36 @@ class VirusScanCallbackServiceTests {
     }
 
     @Test
+    fun `updateCallbacksToOwner ignores a landlordId saved by an earlier release`() {
+        // Arrange
+        val callback =
+            VirusScanCallback(
+                fileUpload,
+                """
+                {
+                  "type": "uk.gov.communities.prsdb.webapp.services.EmailNotificationData.IncompletePropertyEmailNotification",
+                  "journeyId": "journey-1",
+                  "certificateType": "Eicr",
+                  "landlordId": 7,
+                  "userId": "user-1"
+                }
+                """.trimIndent(),
+            )
+        whenever(virusScanCallbackRepository.findAllByFileUpload_Id(42L)).thenReturn(listOf(callback))
+
+        // Act
+        virusScanCallbackService.updateCallbacksToOwner(42L, 99L, CertificateType.Eicr)
+
+        // Assert
+        val captor = argumentCaptor<String>()
+        verify(virusScanCallbackRepository).updateEncodedCallbackDataById(any(), captor.capture())
+        assertEquals(
+            EmailNotificationData.OwnerEmailNotification(99L, CertificateType.Eicr),
+            Json.decodeFromString<EmailNotificationData>(captor.firstValue),
+        )
+    }
+
+    @Test
     fun `updateCallbacksToOwner does nothing when the file upload has no callbacks`() {
         // Arrange
         whenever(virusScanCallbackRepository.findAllByFileUpload_Id(42L)).thenReturn(emptyList())

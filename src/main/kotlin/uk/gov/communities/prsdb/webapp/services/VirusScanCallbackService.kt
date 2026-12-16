@@ -78,7 +78,7 @@ class VirusScanCallbackService(
         return virusScanCallbackRepository.save(
             VirusScanCallback(
                 upload = fileUpload,
-                encodedCallbackData = Json.encodeToString<EmailNotificationData>(data),
+                encodedCallbackData = data.toJson(),
             ),
         )
     }
@@ -107,16 +107,13 @@ class VirusScanCallbackService(
         virusScanCallbackRepository.findAllByFileUpload_Id(fileUploadId).forEach { callback ->
             val ownerData = EmailNotificationData.OwnerEmailNotification(propertyOwnershipId, certificateType)
             val updatedData =
-                when (Json.decodeFromString<EmailNotificationData>(callback.encodedCallbackData)) {
+                when (EmailNotificationData.fromJson(callback.encodedCallbackData)) {
                     is EmailNotificationData.VirusMonitoringEmailNotification ->
                         EmailNotificationData.VirusMonitoringEmailNotification(ownerData)
 
                     else -> ownerData
                 }
-            virusScanCallbackRepository.updateEncodedCallbackDataById(
-                callback.id,
-                Json.encodeToString<EmailNotificationData>(updatedData),
-            )
+            virusScanCallbackRepository.updateEncodedCallbackDataById(callback.id, updatedData.toJson())
         }
     }
 }
@@ -140,4 +137,13 @@ sealed class EmailNotificationData {
     data class VirusMonitoringEmailNotification(
         val internalEmailData: EmailNotificationData,
     ) : EmailNotificationData()
+
+    fun toJson(): String = json.encodeToString<EmailNotificationData>(this)
+
+    companion object {
+        // Callbacks saved by an earlier release may contain fields that have since been removed
+        private val json = Json { ignoreUnknownKeys = true }
+
+        fun fromJson(encodedData: String): EmailNotificationData = json.decodeFromString(encodedData)
+    }
 }
