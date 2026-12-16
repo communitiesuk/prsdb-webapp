@@ -1,7 +1,6 @@
 package uk.gov.communities.prsdb.webapp.models.requestModels.formModels
 
 import uk.gov.communities.prsdb.webapp.validation.ConstraintDescriptor
-import uk.gov.communities.prsdb.webapp.validation.DelegatedPropertyConstraintValidator
 import uk.gov.communities.prsdb.webapp.validation.IsValidPrioritised
 import uk.gov.communities.prsdb.webapp.validation.LengthConstraintValidator
 import uk.gov.communities.prsdb.webapp.validation.NotBlankConstraintValidator
@@ -79,14 +78,12 @@ class ManualAddressFormModel : FormModel {
     )
     var postcode: String? = null
 
-    // TODO: PDJB-2259: Replace this with a normal is null check and reword the below message.
-    // TODO: PDJB-2273: Update the constraint with case where country is assumed and reword the above message.
+    // TODO: PDJB-2273: Update the constraint with case where country is assumed
     @ValidatedBy(
         constraints = [
             ConstraintDescriptor(
                 messageKey = "addressForms.manualAddress.country.error.missing",
-                validatorType = DelegatedPropertyConstraintValidator::class,
-                targetMethod = "isCountryPresentIfRequired",
+                validatorType = NotBlankConstraintValidator::class,
             ),
 
             // The United Kingdom of Great Britain and Northern Ireland - 56 Characters
@@ -98,9 +95,4 @@ class ManualAddressFormModel : FormModel {
         ],
     )
     var country: String? = null
-
-    // TODO: PDJB-2259: Remove this
-    var isInternationalAddressesEnabled: Boolean? = null
-
-    fun isCountryPresentIfRequired(): Boolean = isInternationalAddressesEnabled != true || !country.isNullOrBlank()
 }

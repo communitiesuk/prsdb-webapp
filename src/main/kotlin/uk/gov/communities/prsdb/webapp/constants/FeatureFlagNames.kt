@@ -18,13 +18,9 @@ const val MULTI_USER_ORGANISATIONS = "pdjb-1210-multi-user-organisations"
 
 const val GATLING_POST_ENDPOINT = "pdjb-238-gatling-post-endpoint"
 
-const val ASSOCIATED_PARTIES = "pdjb-955-associated-parties"
-
 const val ASYNCHRONOUS_EMAIL_SENDING = "pdjb-973-asynchronous-email-sending"
 
 const val ACTIVE_INACTIVE = "pdjb-844-active-inactive"
-
-const val INTERNATIONAL_ADDRESSES = "pdjb-1878-international-addresses"
 
 val featureFlagNames =
     listOf(
@@ -33,8 +29,6 @@ val featureFlagNames =
         PASSWORD_BENCHMARK_ENDPOINT,
         MULTI_USER_ORGANISATIONS,
         GATLING_POST_ENDPOINT,
-        ASSOCIATED_PARTIES,
         ASYNCHRONOUS_EMAIL_SENDING,
         ACTIVE_INACTIVE,
-        INTERNATIONAL_ADDRESSES,
     )

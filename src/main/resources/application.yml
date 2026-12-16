@@ -205,16 +205,10 @@ features:
     - name: "pdjb-1210-multi-user-organisations"
       enabled: true
       expiry-date: "2027-01-01"
-    - name: "pdjb-955-associated-parties"
-      enabled: true
-      expiry-date: "2027-01-01"
     - name: "pdjb-973-asynchronous-email-sending"
       enabled: true
       expiry-date: "2027-01-01"
     - name: "pdjb-844-active-inactive"
-      enabled: true
-      expiry-date: "2027-01-01"
-    - name: "pdjb-1878-international-addresses"
       enabled: true
       expiry-date: "2027-01-01"
 
