@@ -34,7 +34,6 @@ class ComplianceStatusDataModelTests {
                 propertyCompliance = propertyCompliance,
                 eicIssueDate = null,
                 electricalSafetyExpiryDate = propertyCompliance.eicrExpiryDate,
-                isGas14MonthExpiryEnabled = true,
             )
         }
     }

@@ -72,13 +72,11 @@ class PropertyCompliance() : ModifiableAuditableEntity() {
     val hasEpcExemption: Boolean
         get() = epcExemptionReason != null
 
-    // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled and make this a val again (gasSafetyCertExpiryDate)
-    fun getGasSafetyCertExpiryDate(isGas14MonthExpiryEnabled: Boolean): LocalDate? =
-        gasSafetyCertIssueDate?.let { CertificateExpiryHelper.getGasExpiryDate(it, isGas14MonthExpiryEnabled) }
+    val gasSafetyCertExpiryDate: LocalDate?
+        get() = gasSafetyCertIssueDate?.let { CertificateExpiryHelper.getGasExpiryDate(it) }
 
-    // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled and make this a val again
-    fun isGasSafetyCertExpired(isGas14MonthExpiryEnabled: Boolean): Boolean? =
-        gasSafetyCertIssueDate?.let { CertificateExpiryHelper.isGasIssueDateExpired(it, isGas14MonthExpiryEnabled) }
+    val isGasSafetyCertExpired: Boolean?
+        get() = gasSafetyCertIssueDate?.let { CertificateExpiryHelper.isGasIssueDateExpired(it) }
 
     val isGasSafetyCertMissing: Boolean?
         get() = hasGasSupply?.let { it && gasSafetyCertIssueDate == null }

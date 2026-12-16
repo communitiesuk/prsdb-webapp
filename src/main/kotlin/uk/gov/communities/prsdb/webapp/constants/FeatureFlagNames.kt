@@ -14,13 +14,9 @@ const val SUBJECT_IDENTIFIER_PAGE = "subject-identifier-page"
 
 const val PASSWORD_BENCHMARK_ENDPOINT = "pdjb-1664-password-benchmark-endpoint"
 
-const val PAYMENTS = "pdjb-1009-payments"
-
 const val MULTI_USER_ORGANISATIONS = "pdjb-1210-multi-user-organisations"
 
 const val GATLING_POST_ENDPOINT = "pdjb-238-gatling-post-endpoint"
-
-const val GAS_CERTIFICATE_14_MONTH_EXPIRY = "pdjb-1894-gas-certificate-14-month-expiry"
 
 const val ASSOCIATED_PARTIES = "pdjb-955-associated-parties"
 
@@ -38,10 +34,8 @@ val featureFlagNames =
         FAILOVER_TEST_ENDPOINTS,
         SUBJECT_IDENTIFIER_PAGE,
         PASSWORD_BENCHMARK_ENDPOINT,
-        PAYMENTS,
         MULTI_USER_ORGANISATIONS,
         GATLING_POST_ENDPOINT,
-        GAS_CERTIFICATE_14_MONTH_EXPIRY,
         ASSOCIATED_PARTIES,
         ASYNCHRONOUS_EMAIL_SENDING,
         ACTIVE_INACTIVE,

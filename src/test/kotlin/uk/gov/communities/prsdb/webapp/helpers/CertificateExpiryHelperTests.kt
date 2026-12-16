@@ -14,17 +14,7 @@ class CertificateExpiryHelperTests {
         issueDate: LocalDate,
         expectedExpiryDate: LocalDate,
     ) {
-        assertEquals(expectedExpiryDate, CertificateExpiryHelper.getGasExpiryDate(issueDate, isGas14MonthExpiryEnabled = true))
-    }
-
-    // TODO: PDJB-1926: Remove this test
-    @ParameterizedTest(name = "{1} when issued on {0}")
-    @MethodSource("provideBefore14MonthsReworkGasIssueAndExpiryDates")
-    fun `getGasExpiryDate returns the anniversary of the issue date when 14 month expiry is disabled`(
-        issueDate: LocalDate,
-        expectedExpiryDate: LocalDate,
-    ) {
-        assertEquals(expectedExpiryDate, CertificateExpiryHelper.getGasExpiryDate(issueDate, isGas14MonthExpiryEnabled = false))
+        assertEquals(expectedExpiryDate, CertificateExpiryHelper.getGasExpiryDate(issueDate))
     }
 
     @ParameterizedTest(name = "{1} when the current date {0}")
@@ -35,20 +25,7 @@ class CertificateExpiryHelperTests {
     ) {
         assertEquals(
             expectedIsExpired,
-            CertificateExpiryHelper.isGasIssueDateExpired(GAS_ISSUE_DATE, isGas14MonthExpiryEnabled = true, currentDate),
-        )
-    }
-
-    // TODO: PDJB-1926: Remove this test
-    @ParameterizedTest(name = "{1} when the current date {0}")
-    @MethodSource("provideBefore14MonthsReworkCurrentDatesForGas")
-    fun `isGasIssueDateExpired with 14 month expiry disabled is`(
-        currentDate: LocalDate,
-        expectedIsExpired: Boolean,
-    ) {
-        assertEquals(
-            expectedIsExpired,
-            CertificateExpiryHelper.isGasIssueDateExpired(GAS_ISSUE_DATE, isGas14MonthExpiryEnabled = false, currentDate),
+            CertificateExpiryHelper.isGasIssueDateExpired(GAS_ISSUE_DATE, currentDate),
         )
     }
 
@@ -125,14 +102,6 @@ class CertificateExpiryHelperTests {
                 arguments(LocalDate.of(2024, 7, 31), LocalDate.of(2025, 9, 30)),
             )
 
-        // TODO: PDJB-1926: Remove this provider
-        @JvmStatic
-        private fun provideBefore14MonthsReworkGasIssueAndExpiryDates() =
-            listOf(
-                arguments(LocalDate.of(2024, 1, 15), LocalDate.of(2025, 1, 15)),
-                arguments(LocalDate.of(2024, 2, 29), LocalDate.of(2025, 2, 28)),
-            )
-
         @JvmStatic
         private fun provideCurrentDatesForGas() =
             listOf(
@@ -140,16 +109,6 @@ class CertificateExpiryHelperTests {
                 arguments(named("is the day before the expiry date", LocalDate.of(2025, 3, 14)), false),
                 arguments(named("is the expiry date", LocalDate.of(2025, 3, 15)), false),
                 arguments(named("is the day after the expiry date", LocalDate.of(2025, 3, 16)), true),
-            )
-
-        // TODO: PDJB-1926: Remove this provider
-        @JvmStatic
-        private fun provideBefore14MonthsReworkCurrentDatesForGas() =
-            listOf(
-                arguments(named("is the day before the expiry date", LocalDate.of(2025, 1, 14)), false),
-                arguments(named("is the expiry date", LocalDate.of(2025, 1, 15)), false),
-                arguments(named("is the day after the expiry date", LocalDate.of(2025, 1, 16)), true),
-                arguments(named("is 13 months after the issue date", LocalDate.of(2025, 2, 15)), true),
             )
 
         @JvmStatic
