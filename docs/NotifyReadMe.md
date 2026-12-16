@@ -84,33 +84,28 @@ Use this method when the user requires realtime feedback on submitting the email
 if a retry is needed.
 
 ### Choosing who to email with a notification matrix
-A notification matrix encodes for a given event type, who to email, and what to email them in a reusable way.
-For example `PropertyNotificationMatrix` for property updates.
+A notification matrix works out everyone who should be emailed about an event, such as `PropertyNotificationMatrix` for property updates.
 They live in `models/dataModels/notificationMatrix`. See `PropertyUpdateEmailService` for an example.
 
 1. **Work out who is sending the email.**
    For a landlord, use `getSender(actingLandlord, actingOrgLandlordUser, currentUser)`.
    For a letting agent, create a `LettingAgentSender(lettingAgentAccess.invitedEmail)`.
-2. **Get the recipient types to send to.**
-   `getDefaultRecipientTypesFor(sender)` returns the recipient types emailed by default.
-   `getPossibleRecipientTypesFor(sender)` returns every type that could apply.
-3. **Get the recipients for each type.**
-   `getRecipientsForRecipientType(sender, recipientType, propertyOwnership, lettingAgentAccess)` returns each `Recipient`'s name and email.
-   The name is null when there isn't one, such as a shared organisation email.
-4. **Send the emails.**
+2. **Get the recipients.**
+   `getRecipients(sender, propertyOwnership, lettingAgentAccess)` returns each recipient, paired with its `RecipientType`.
+   Letting agents and organisation editors are left out unless you pass `includeLettingAgentRecipients = true` or `includeOrgEditorRecipients = true`.
+   A recipient's name is null when there isn't one, such as a shared organisation email.
+3. **Send the emails.**
    Use `getUpdaterName(sender, recipientType)` for the name of the person who made the change, as shown to that recipient.
    Then call `EmailNotificationService.sendEmail(recipient.email, email)`.
 
 ```kotlin
 val sender = PropertyNotificationMatrix.getSender(actingLandlord, actingOrgLandlordUser, currentUser)
-PropertyNotificationMatrix.getDefaultRecipientTypesFor(sender).forEach { recipientType ->
-    PropertyNotificationMatrix
-        .getRecipientsForRecipientType(sender, recipientType, propertyOwnership, lettingAgentAccess)
-        .forEach { recipient ->
-            val updaterName = PropertyNotificationMatrix.getUpdaterName(sender, recipientType)
-            emailService.sendEmail(recipient.email, buildEmail(recipient.name, updaterName))
-        }
-}
+PropertyNotificationMatrix
+    .getRecipients(sender, propertyOwnership, lettingAgentAccess)
+    .forEach { (recipientType, recipient) ->
+        val updaterName = PropertyNotificationMatrix.getUpdaterName(sender, recipientType)
+        emailService.sendEmail(recipient.email, buildEmail(recipient.name, updaterName))
+    }
 ```
 
 Personalisation can't be used inside Notify's conditional text, so a template that greets the recipient by name needs a variant without the greeting.

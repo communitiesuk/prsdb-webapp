@@ -56,12 +56,8 @@ class PropertyUpdateEmailService(
         val sender = PropertyNotificationMatrix.getSender(actingLandlord, actingOrgLandlordUser, currentUser)
 
         PropertyNotificationMatrix
-            .getDefaultRecipientTypesFor(sender)
-            .flatMap { recipientType ->
-                PropertyNotificationMatrix
-                    .getRecipientsForRecipientType(sender, recipientType, propertyOwnership, lettingAgentAccess)
-                    .map { recipientType to it }
-            }.forEach { (recipientType, recipient) ->
+            .getRecipients(sender, propertyOwnership, lettingAgentAccess, includeLettingAgentRecipients = true)
+            .forEach { (recipientType, recipient) ->
                 updateEmailService.sendEmail(
                     recipient.email,
                     buildUpdateEmail(
@@ -95,12 +91,8 @@ class PropertyUpdateEmailService(
         val sender = PropertyNotificationMatrix.LettingAgentSender(lettingAgentAccess.invitedEmail)
 
         PropertyNotificationMatrix
-            .getDefaultRecipientTypesFor(sender)
-            .flatMap { recipientType ->
-                PropertyNotificationMatrix
-                    .getRecipientsForRecipientType(sender, recipientType, propertyOwnership, lettingAgentAccess)
-                    .map { recipientType to it }
-            }.forEach { (recipientType, recipient) ->
+            .getRecipients(sender, propertyOwnership, lettingAgentAccess)
+            .forEach { (recipientType, recipient) ->
                 updateEmailService.sendEmail(
                     recipient.email,
                     buildUpdateEmail(

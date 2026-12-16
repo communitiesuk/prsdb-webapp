@@ -46,7 +46,7 @@ class PropertyNotificationMatrix {
          * This method returns every possible recipient type, eg an individual landlord could email everyone
          * except another user in their org, since they are not in an org.
          */
-        fun getPossibleRecipientTypesFor(sender: Sender): List<RecipientType> =
+        private fun getPossibleRecipientTypesFor(sender: Sender): List<RecipientType> =
             RecipientType.entries.filterNot { recipientType ->
                 when (sender) {
                     is IndividualLandlordSender -> {
@@ -66,25 +66,35 @@ class PropertyNotificationMatrix {
                 }
             }
 
-        /**
-         * Given a sender of an email, determine what types of recipient this email should go to.
-         * This method applies some sensible defaults, eg in most cases we don't email an org editor.
-         */
-        fun getDefaultRecipientTypesFor(sender: Sender): List<RecipientType> {
-            val possibleRecipients = getPossibleRecipientTypesFor(sender)
+        fun recipientIsLettingAgent(recipientType: RecipientType): Boolean = recipientType == RecipientType.OTHER_LETTING_AGENT
 
-            return possibleRecipients.filterNot { recipientType ->
-                recipientType == RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG ||
-                    recipientType == RecipientType.ORG_EDITOR_OTHER_LANDLORD ||
-                    // TODO: PDJB-2422: Decide whether we email letting agents by default
-                    recipientType == RecipientType.OTHER_LETTING_AGENT
-            }
-        }
+        fun recipientIsOrgEditor(recipientType: RecipientType): Boolean =
+            recipientType == RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG ||
+                recipientType == RecipientType.ORG_EDITOR_OTHER_LANDLORD
+
+        /**
+         * Given a sender, get every recipient to message, paired with the recipient type they were found for.
+         * Letting agents and org editors are left out unless they're included.
+         */
+        fun getRecipients(
+            sender: Sender,
+            propertyOwnership: PropertyOwnership,
+            lettingAgentAccess: LettingAgentAccess?,
+            includeLettingAgentRecipients: Boolean = false,
+            includeOrgEditorRecipients: Boolean = false,
+        ): List<Pair<RecipientType, Recipient>> =
+            getPossibleRecipientTypesFor(sender)
+                .filterNot { !includeLettingAgentRecipients && recipientIsLettingAgent(it) }
+                .filterNot { !includeOrgEditorRecipients && recipientIsOrgEditor(it) }
+                .flatMap { recipientType ->
+                    getRecipientsForRecipientType(sender, recipientType, propertyOwnership, lettingAgentAccess)
+                        .map { recipientType to it }
+                }
 
         /**
          * Given a recipient type and the sender, get a list of name/emails to message.
          */
-        fun getRecipientsForRecipientType(
+        private fun getRecipientsForRecipientType(
             sender: Sender,
             recipientType: RecipientType,
             propertyOwnership: PropertyOwnership,

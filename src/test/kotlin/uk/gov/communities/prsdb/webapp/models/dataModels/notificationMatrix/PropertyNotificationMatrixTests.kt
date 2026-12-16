@@ -1,6 +1,7 @@
 package uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
@@ -104,36 +105,6 @@ class PropertyNotificationMatrixTests {
         assertThrows<IllegalStateException> { PropertyNotificationMatrix.getSender(actingOrg, null, currentUser) }
     }
 
-    @ParameterizedTest(name = "{0} -> {1}: possible = {2}")
-    @MethodSource("recipientTypeMatrix")
-    fun `getPossibleRecipientTypesFor includes exactly the possible recipients for each updater`(
-        senderType: SenderType,
-        recipientType: RecipientType,
-        isPossible: Boolean,
-        isDefault: Boolean,
-    ) {
-        // Act
-        val recipientTypes = PropertyNotificationMatrix.getPossibleRecipientTypesFor(senderFor(senderType))
-
-        // Assert
-        assertEquals(isPossible, recipientType in recipientTypes)
-    }
-
-    @ParameterizedTest(name = "{0} -> {1}: default = {3}")
-    @MethodSource("recipientTypeMatrix")
-    fun `getDefaultRecipientTypesFor includes exactly the default recipients for each updater`(
-        senderType: SenderType,
-        recipientType: RecipientType,
-        isPossible: Boolean,
-        isDefault: Boolean,
-    ) {
-        // Act
-        val recipientTypes = PropertyNotificationMatrix.getDefaultRecipientTypesFor(senderFor(senderType))
-
-        // Assert
-        assertEquals(isDefault, recipientType in recipientTypes)
-    }
-
     @ParameterizedTest(name = "{0} -> {1}: updater name = {2}")
     @CsvSource(
         "INDIVIDUAL_LANDLORD, YOURSELF, you",
@@ -187,7 +158,7 @@ class PropertyNotificationMatrixTests {
 
     @ParameterizedTest(name = "{0} -> {1}")
     @MethodSource("recipientsMatrix")
-    fun `getRecipientsForRecipientType returns the expected recipients for each updater and recipient type`(
+    fun `getRecipients with all recipients included returns the expected recipients for each updater and recipient type`(
         senderType: SenderType,
         recipientType: RecipientType,
         expectedRecipients: List<Pair<String?, String>>,
@@ -200,18 +171,71 @@ class PropertyNotificationMatrixTests {
 
         // Act
         val recipients =
-            PropertyNotificationMatrix.getRecipientsForRecipientType(
+            PropertyNotificationMatrix.getRecipients(
                 sender,
-                recipientType,
                 propertyOwnership,
                 lettingAgentAccess,
+                includeLettingAgentRecipients = true,
+                includeOrgEditorRecipients = true,
             )
 
         // Assert
         assertEquals(
             expectedRecipients.map { (name, email) -> Recipient(name, email) }.sortedBy { it.email },
-            recipients.sortedBy { it.email },
+            recipients.filter { it.first == recipientType }.map { it.second }.sortedBy { it.email },
         )
+    }
+
+    @Test
+    fun `getRecipients leaves out letting agents unless they are included`() {
+        // Arrange
+        val sender = senderFor(SenderType.ORG_LANDLORD_ADMIN)
+        val propertyOwnership = propertyOwnershipFor(sender)
+        val lettingAgentAccess =
+            MockLettingAgentData.createLettingAgentAccess(invitedEmail = lettingAgentEmail, propertyOwnership = propertyOwnership)
+        val allRecipients =
+            PropertyNotificationMatrix.getRecipients(
+                sender,
+                propertyOwnership,
+                lettingAgentAccess,
+                includeLettingAgentRecipients = true,
+                includeOrgEditorRecipients = true,
+            )
+
+        // Act
+        val recipients =
+            PropertyNotificationMatrix.getRecipients(sender, propertyOwnership, lettingAgentAccess, includeOrgEditorRecipients = true)
+
+        // Assert
+        assertTrue(allRecipients.any { it.first == RecipientType.OTHER_LETTING_AGENT })
+        assertEquals(allRecipients.filterNot { it.first == RecipientType.OTHER_LETTING_AGENT }, recipients)
+    }
+
+    @Test
+    fun `getRecipients leaves out org editors unless they are included`() {
+        // Arrange
+        val sender = senderFor(SenderType.ORG_LANDLORD_ADMIN)
+        val propertyOwnership = propertyOwnershipFor(sender)
+        val lettingAgentAccess =
+            MockLettingAgentData.createLettingAgentAccess(invitedEmail = lettingAgentEmail, propertyOwnership = propertyOwnership)
+        val orgEditorRecipientTypes =
+            listOf(RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG, RecipientType.ORG_EDITOR_OTHER_LANDLORD)
+        val allRecipients =
+            PropertyNotificationMatrix.getRecipients(
+                sender,
+                propertyOwnership,
+                lettingAgentAccess,
+                includeLettingAgentRecipients = true,
+                includeOrgEditorRecipients = true,
+            )
+
+        // Act
+        val recipients =
+            PropertyNotificationMatrix.getRecipients(sender, propertyOwnership, lettingAgentAccess, includeLettingAgentRecipients = true)
+
+        // Assert
+        assertTrue(orgEditorRecipientTypes.all { type -> allRecipients.any { it.first == type } })
+        assertEquals(allRecipients.filterNot { it.first in orgEditorRecipientTypes }, recipients)
     }
 
     private fun senderFor(senderType: SenderType): Sender =
@@ -319,50 +343,6 @@ class PropertyNotificationMatrixTests {
             Arguments.of(SenderType.LETTING_AGENT, RecipientType.ORG_ADMIN_OTHER_LANDLORD, listOf(jointAdminRecipient)),
             Arguments.of(SenderType.LETTING_AGENT, RecipientType.ORG_EDITOR_OTHER_LANDLORD, listOf(jointEditorRecipient)),
             Arguments.of(SenderType.LETTING_AGENT, RecipientType.ORG_SHARED_EMAIL_OTHER_LANDLORD, listOf(jointOrgRecipient)),
-            Arguments.of(SenderType.LETTING_AGENT, RecipientType.OTHER_LETTING_AGENT, listOf(lettingAgentRecipient)),
+            Arguments.of(SenderType.LETTING_AGENT, RecipientType.OTHER_LETTING_AGENT, emptyList<Pair<String?, String>>()),
         )
-
-    companion object {
-        @JvmStatic
-        fun recipientTypeMatrix() =
-            listOf(
-                // sender, recipientType, isPossible, isDefault
-                Arguments.of(SenderType.INDIVIDUAL_LANDLORD, RecipientType.YOURSELF, true, true),
-                Arguments.of(SenderType.INDIVIDUAL_LANDLORD, RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG, false, false),
-                Arguments.of(SenderType.INDIVIDUAL_LANDLORD, RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG, false, false),
-                Arguments.of(SenderType.INDIVIDUAL_LANDLORD, RecipientType.ORG_SHARED_EMAIL_ADDRESS, true, true),
-                Arguments.of(SenderType.INDIVIDUAL_LANDLORD, RecipientType.INDIVIDUAL_OTHER_LANDLORD, true, true),
-                Arguments.of(SenderType.INDIVIDUAL_LANDLORD, RecipientType.ORG_ADMIN_OTHER_LANDLORD, true, true),
-                Arguments.of(SenderType.INDIVIDUAL_LANDLORD, RecipientType.ORG_EDITOR_OTHER_LANDLORD, true, false),
-                Arguments.of(SenderType.INDIVIDUAL_LANDLORD, RecipientType.ORG_SHARED_EMAIL_OTHER_LANDLORD, true, true),
-                Arguments.of(SenderType.INDIVIDUAL_LANDLORD, RecipientType.OTHER_LETTING_AGENT, true, false),
-                Arguments.of(SenderType.ORG_LANDLORD_ADMIN, RecipientType.YOURSELF, true, true),
-                Arguments.of(SenderType.ORG_LANDLORD_ADMIN, RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG, true, true),
-                Arguments.of(SenderType.ORG_LANDLORD_ADMIN, RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG, true, false),
-                Arguments.of(SenderType.ORG_LANDLORD_ADMIN, RecipientType.ORG_SHARED_EMAIL_ADDRESS, true, true),
-                Arguments.of(SenderType.ORG_LANDLORD_ADMIN, RecipientType.INDIVIDUAL_OTHER_LANDLORD, true, true),
-                Arguments.of(SenderType.ORG_LANDLORD_ADMIN, RecipientType.ORG_ADMIN_OTHER_LANDLORD, true, true),
-                Arguments.of(SenderType.ORG_LANDLORD_ADMIN, RecipientType.ORG_EDITOR_OTHER_LANDLORD, true, false),
-                Arguments.of(SenderType.ORG_LANDLORD_ADMIN, RecipientType.ORG_SHARED_EMAIL_OTHER_LANDLORD, true, true),
-                Arguments.of(SenderType.ORG_LANDLORD_ADMIN, RecipientType.OTHER_LETTING_AGENT, true, false),
-                Arguments.of(SenderType.ORG_LANDLORD_EDITOR, RecipientType.YOURSELF, true, true),
-                Arguments.of(SenderType.ORG_LANDLORD_EDITOR, RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG, true, true),
-                Arguments.of(SenderType.ORG_LANDLORD_EDITOR, RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG, true, false),
-                Arguments.of(SenderType.ORG_LANDLORD_EDITOR, RecipientType.ORG_SHARED_EMAIL_ADDRESS, true, true),
-                Arguments.of(SenderType.ORG_LANDLORD_EDITOR, RecipientType.INDIVIDUAL_OTHER_LANDLORD, true, true),
-                Arguments.of(SenderType.ORG_LANDLORD_EDITOR, RecipientType.ORG_ADMIN_OTHER_LANDLORD, true, true),
-                Arguments.of(SenderType.ORG_LANDLORD_EDITOR, RecipientType.ORG_EDITOR_OTHER_LANDLORD, true, false),
-                Arguments.of(SenderType.ORG_LANDLORD_EDITOR, RecipientType.ORG_SHARED_EMAIL_OTHER_LANDLORD, true, true),
-                Arguments.of(SenderType.ORG_LANDLORD_EDITOR, RecipientType.OTHER_LETTING_AGENT, true, false),
-                Arguments.of(SenderType.LETTING_AGENT, RecipientType.YOURSELF, true, true),
-                Arguments.of(SenderType.LETTING_AGENT, RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG, false, false),
-                Arguments.of(SenderType.LETTING_AGENT, RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG, false, false),
-                Arguments.of(SenderType.LETTING_AGENT, RecipientType.ORG_SHARED_EMAIL_ADDRESS, true, true),
-                Arguments.of(SenderType.LETTING_AGENT, RecipientType.INDIVIDUAL_OTHER_LANDLORD, true, true),
-                Arguments.of(SenderType.LETTING_AGENT, RecipientType.ORG_ADMIN_OTHER_LANDLORD, true, true),
-                Arguments.of(SenderType.LETTING_AGENT, RecipientType.ORG_EDITOR_OTHER_LANDLORD, true, false),
-                Arguments.of(SenderType.LETTING_AGENT, RecipientType.ORG_SHARED_EMAIL_OTHER_LANDLORD, true, true),
-                Arguments.of(SenderType.LETTING_AGENT, RecipientType.OTHER_LETTING_AGENT, false, false),
-            )
-    }
 }
