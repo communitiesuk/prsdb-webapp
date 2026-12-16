@@ -10,7 +10,6 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
@@ -24,11 +23,8 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.PropertyDet
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.TeamMembersPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.changeOrgTeamMemberAccessLevelPages.AccessLevelPage
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.organisationalLandlordDeregistrationJourneyPages.AreYouSureFormPageOrganisationalLandlordDeregistration
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.organisationalLandlordDeregistrationJourneyPages.ConfirmationPageOrganisationalLandlordDeregistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDeactivationJourneyPages.ConfirmPagePropertyDeactivation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.updateLandlordDetailsPages.OrgPhoneNumberFormPageUpdateLandlordDetails
-import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.OrganisationalLandlordDeregistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyDeactivationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyDeactivationInviteeCancellationEmail
 import uk.gov.communities.prsdb.webapp.services.DeactivationService
@@ -49,9 +45,6 @@ ActingAsOrganisationMemberJourneyTests : IntegrationTestWithMutableData("data-lo
 
     @Autowired
     private lateinit var deactivationService: DeactivationService
-
-    @MockitoBean
-    private lateinit var deregistrationEmailSender: EmailNotificationService<OrganisationalLandlordDeregistrationConfirmationEmail>
 
     @MockitoBean
     private lateinit var propertyDeactivationEmailSender: EmailNotificationService<PropertyDeactivationConfirmationEmail>
@@ -101,27 +94,6 @@ ActingAsOrganisationMemberJourneyTests : IntegrationTestWithMutableData("data-lo
             OrganisationalLandlordUserRole.ADMIN,
             organisationalLandlordUserRepository.findByBaseUser_Id(EDITOR_USER_ID).single().role,
         )
-    }
-
-    // TODO PDJB-2149: Delete this test along with the organisational landlord deregistration journey when the ACTIVE_INACTIVE flag is removed
-    @Test
-    fun `a system operator acting as an organisation admin can deregister the organisation`(page: Page) {
-        featureFlagManager.disableFeature(ACTIVE_INACTIVE)
-        navigator.startActingAsOrganisationAdministrator(ORGANISATION_ID, ADMIN_NAME)
-
-        val orgLandlordDetailsPage = navigator.goToOrgLandlordDetails()
-        assertInActingArea(page)
-        orgLandlordDetailsPage.deleteOrganisationLink.clickAndWait()
-
-        val areYouSurePage = assertPageIs(page, AreYouSureFormPageOrganisationalLandlordDeregistration::class)
-        assertInActingArea(page)
-        areYouSurePage.submitYesDelete()
-
-        val confirmationPage = assertPageIs(page, ConfirmationPageOrganisationalLandlordDeregistration::class)
-        assertInActingArea(page)
-        assertThat(confirmationPage.confirmationBanner.title).containsText("Organisation deleted")
-        verify(deregistrationEmailSender).sendEmail(eq(ADMIN_EMAIL), any())
-        verify(deregistrationEmailSender, never()).sendEmail(eq(SIGNED_IN_USER_EMAIL), any())
     }
 
     @Test

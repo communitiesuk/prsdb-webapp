@@ -31,8 +31,6 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.util.ReflectionTestUtils
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
@@ -100,10 +98,6 @@ class PropertyComplianceServiceTests {
     @Mock
     private lateinit var mockCurrentUserService: CurrentUserService
 
-    // TODO: PDJB-1926 / PDJB-1679: Remove mockFeatureFlagManager once both the 14 month gas expiry and EIC_ISSUE_DATE flags are removed
-    @Mock
-    private lateinit var mockFeatureFlagManager: FeatureFlagManager
-
     private lateinit var propertyComplianceService: PropertyComplianceService
 
     private val propertyOwnershipId = 1L
@@ -139,12 +133,7 @@ class PropertyComplianceServiceTests {
                 mockPropertyOwnershipService,
                 mockCurrentUserService,
                 EicDateService(),
-                mockFeatureFlagManager,
             )
-        // TODO: PDJB-1926: Remove this stub
-        lenient()
-            .`when`(mockFeatureFlagManager.checkFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY))
-            .thenReturn(true)
         lenient()
             .`when`(mockAbsoluteUrlProvider.buildLandlordDashboardUri())
             .thenReturn(URI("https://test.example.com"))
@@ -186,196 +175,6 @@ class PropertyComplianceServiceTests {
         val returnedPropertyCompliance = propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnershipId)
 
         assertNull(returnedPropertyCompliance)
-    }
-
-    @Test
-    fun `getNumberOfNonCompliantPropertiesForLandlord returns a count of the landlord's non-compliant occupied properties`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val nonCompliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithMissingCerts(propertyIsOccupied = true),
-                PropertyComplianceBuilder.createWithExpiredCerts(propertyIsOccupied = true),
-                PropertyComplianceBuilder.createWithInDateCertsAndLowEpcRating(propertyIsOccupied = true),
-            )
-        val compliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithInDateCerts(propertyIsOccupied = true),
-                PropertyComplianceBuilder.createWithCertExemptions(propertyIsOccupied = true),
-            )
-        val compliances = nonCompliantProperties + compliantProperties
-
-        whenever(
-            mockPropertyComplianceRepository.findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(
-                landlord.id,
-            ),
-        ).thenReturn(compliances)
-
-        // Act
-        val returnedCount = propertyComplianceService.getNumberOfNonCompliantPropertiesForLandlord(landlord)
-
-        // Assert
-        assertEquals(nonCompliantProperties.size, returnedCount)
-    }
-
-    @Test
-    fun `getNumberOfNonCompliantPropertiesForLandlord only includes non-compliant unoccupied properties if they are expired`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val nonCompliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithMissingCerts(propertyIsOccupied = false),
-                PropertyComplianceBuilder.createWithExpiredCerts(propertyIsOccupied = false),
-                PropertyComplianceBuilder.createWithInDateCertsAndLowEpcRating(propertyIsOccupied = false),
-            )
-        val compliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithInDateCerts(propertyIsOccupied = false),
-                PropertyComplianceBuilder.createWithCertExemptions(propertyIsOccupied = false),
-            )
-        val compliances = nonCompliantProperties + compliantProperties
-
-        whenever(
-            mockPropertyComplianceRepository.findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(
-                landlord.id,
-            ),
-        ).thenReturn(compliances)
-
-        // Act
-        val returnedCount = propertyComplianceService.getNumberOfNonCompliantPropertiesForLandlord(landlord)
-
-        // Assert
-        assertEquals(1, returnedCount)
-    }
-
-    // TODO PDJB-2006: Delete the getNonCompliantPropertiesForLandlord tests when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    @Test
-    fun `getNonCompliantPropertiesForLandlord returns the landlord's non-compliant occupied properties`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val nonCompliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithMissingCerts(propertyIsOccupied = true),
-                PropertyComplianceBuilder.createWithExpiredCerts(propertyIsOccupied = true),
-                PropertyComplianceBuilder.createWithInDateCertsAndLowEpcRating(propertyIsOccupied = true),
-            )
-        val compliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithInDateCerts(propertyIsOccupied = true),
-                PropertyComplianceBuilder.createWithCertExemptions(propertyIsOccupied = true),
-            )
-        val compliances = nonCompliantProperties + compliantProperties
-
-        whenever(
-            mockPropertyComplianceRepository.findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(
-                landlord.id,
-            ),
-        ).thenReturn(compliances)
-
-        val expectedNonCompliantProperties =
-            nonCompliantProperties.map { propertyComplianceService.getComplianceStatus(it) }
-
-        // Act
-        val returnedNonCompliantProperties =
-            propertyComplianceService.getNonCompliantPropertiesForLandlord(
-                landlord,
-                0,
-            )
-
-        // Assert
-        assertEquals(expectedNonCompliantProperties, returnedNonCompliantProperties.content)
-    }
-
-    @Test
-    fun `getNonCompliantPropertiesForLandlord returns the only expired non-compliant unoccupied properties`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val nonCompliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithMissingCerts(propertyIsOccupied = false),
-                PropertyComplianceBuilder.createWithExpiredCerts(propertyIsOccupied = false),
-                PropertyComplianceBuilder.createWithInDateCertsAndLowEpcRating(propertyIsOccupied = false),
-            )
-        val compliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithInDateCerts(propertyIsOccupied = false),
-                PropertyComplianceBuilder.createWithCertExemptions(propertyIsOccupied = false),
-            )
-        val compliances = nonCompliantProperties + compliantProperties
-
-        whenever(
-            mockPropertyComplianceRepository.findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(
-                landlord.id,
-            ),
-        ).thenReturn(compliances)
-
-        val expectedNonCompliantProperties =
-            listOf(propertyComplianceService.getComplianceStatus(nonCompliantProperties[1]))
-
-        // Act
-        val returnedNonCompliantProperties =
-            propertyComplianceService.getNonCompliantPropertiesForLandlord(
-                landlord,
-                0,
-            )
-
-        // Assert
-        assertEquals(expectedNonCompliantProperties, returnedNonCompliantProperties.content)
-    }
-
-    @Suppress("ktlint:standard:max-line-length")
-    @Test
-    fun `getNonCompliantPropertiesForLandlord anchors the provide-later deadline to the registration date when the property was occupied since registration`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val registrationInstant = LocalDate.of(2025, 3, 1).atStartOfDay(DateTimeHelper.UK_ZONE).toInstant()
-        val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(createdDate = registrationInstant)
-        val compliance =
-            PropertyComplianceBuilder()
-                .withPropertyOwnership(propertyOwnership)
-                .withHasGasSupply()
-                .withGasSafetyCertProvideLater()
-                .build()
-
-        whenever(
-            mockPropertyComplianceRepository.findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(
-                landlord.id,
-            ),
-        ).thenReturn(listOf(compliance))
-
-        // Act
-        val returnedProperties = propertyComplianceService.getNonCompliantPropertiesForLandlord(landlord, 0)
-
-        // Assert
-        assertEquals(
-            registrationInstant.atZone(DateTimeHelper.UK_ZONE).toLocalDate().plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()),
-            returnedProperties.content.single().provideLaterDeadline,
-        )
-    }
-
-    @Test
-    fun `getNonCompliantPropertiesForLandlord leaves the provide-later deadline null when the property was occupied after registration`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(hasOccupancyBeenUpdated = true)
-        val compliance =
-            PropertyComplianceBuilder()
-                .withPropertyOwnership(propertyOwnership)
-                .withHasGasSupply()
-                .withGasSafetyCertProvideLater()
-                .build()
-
-        whenever(
-            mockPropertyComplianceRepository.findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(
-                landlord.id,
-            ),
-        ).thenReturn(listOf(compliance))
-
-        // Act
-        val returnedProperties = propertyComplianceService.getNonCompliantPropertiesForLandlord(landlord, 0)
-
-        // Assert
-        assertNull(returnedProperties.content.single().provideLaterDeadline)
     }
 
     private fun createOccupiedPropertyOwnership() =

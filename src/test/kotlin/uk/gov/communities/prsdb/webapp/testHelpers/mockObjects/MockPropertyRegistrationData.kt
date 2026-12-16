@@ -68,7 +68,7 @@ class MockPropertyRegistrationData {
             isDelegatedToLettingAgent: Boolean = false,
             correspondenceEmail: String = DEFAULT_CORRESPONDENCE_EMAIL,
             correspondenceAddressModel: AddressDataModel = DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
-            freeholders: List<FreeholderDataModel>? = null,
+            freeholders: List<FreeholderDataModel> = emptyList(),
             superiorLandlords: List<SuperiorLandlordDataModel> = emptyList(),
             propertyManager: PropertyManagerDataModel? = null,
         ) = PropertyRegistrationDataModel(

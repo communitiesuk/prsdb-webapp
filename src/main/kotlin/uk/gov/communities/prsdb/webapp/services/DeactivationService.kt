@@ -6,8 +6,6 @@ import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_WITHOUT_PROPERTY_DEACTIVATION_PERIOD_IN_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.enums.JointLandlordInvitationStatus
@@ -30,8 +28,6 @@ class DeactivationService(
     private val deactivationEmailService: DeactivationEmailService,
     private val jointLandlordInvitationRepository: JointLandlordInvitationRepository,
     private val transactionTemplate: TransactionTemplate,
-    // TODO PDJB-2149: Remove the feature flag manager when the ACTIVE_INACTIVE flag is removed
-    private val featureFlagManager: FeatureFlagManager,
 ) {
     @Transactional
     fun deactivateProperty(propertyOwnershipId: Long) {
@@ -53,14 +49,12 @@ class DeactivationService(
                 .filter { it.status == JointLandlordInvitationStatus.PENDING }
                 .map { it.invitedEmail }
         jointLandlordInvitationRepository.deleteAll(jointLandlordInvitations)
-        // TODO PDJB-2149: Remove the ACTIVE_INACTIVE feature flag check
-        if (lettingAgentDelegation != null && featureFlagManager.checkFeature(ACTIVE_INACTIVE)) {
+        if (lettingAgentDelegation != null) {
             TransactionHelper.runAfterTransactionCommits {
                 deactivationEmailService.sendLettingAgentPropertyDeactivatedEmail(propertyOwnership, lettingAgentDelegation.invitedEmail)
             }
         }
-        // TODO PDJB-2149: Remove the ACTIVE_INACTIVE feature flag check
-        if (pendingInviteeEmails.isNotEmpty() && featureFlagManager.checkFeature(ACTIVE_INACTIVE)) {
+        if (pendingInviteeEmails.isNotEmpty()) {
             TransactionHelper.runAfterTransactionCommits {
                 pendingInviteeEmails.forEach { deactivationEmailService.sendInviteeCancellationEmail(propertyOwnership, it) }
             }
@@ -95,11 +89,8 @@ class DeactivationService(
                     val deactivationReasons = ReactivationTaskType.requiredFor(property)
                     if (deactivationReasons.isNotEmpty()) {
                         val landlordStatuses = deactivatePropertyReturningLandlordDeactivationStatuses(property.id)
-                        // TODO PDJB-2149: Remove the ACTIVE_INACTIVE feature flag check
-                        if (featureFlagManager.checkFeature(ACTIVE_INACTIVE)) {
-                            TransactionHelper.runAfterTransactionCommits {
-                                deactivationEmailService.sendPropertyDeactivatedEmail(property, landlordStatuses, deactivationReasons)
-                            }
+                        TransactionHelper.runAfterTransactionCommits {
+                            deactivationEmailService.sendPropertyDeactivatedEmail(property, landlordStatuses, deactivationReasons)
                         }
                     }
                 }
@@ -155,8 +146,7 @@ class DeactivationService(
         }
         markLandlordAsInactive(landlord, LocalDate.now(DateTimeHelper.UK_ZONE))
 
-        // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
-        if (featureFlagManager.checkFeature(ACTIVE_INACTIVE) && sendEmail) {
+        if (sendEmail) {
             deactivationEmailService.sendLandlordDeactivatedEmail(landlord, reason)
         }
     }

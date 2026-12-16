@@ -170,8 +170,6 @@ complianceInformation:
     missingAndExpired:
       mainText: There are problems with this property's compliance certificates.
 
-deregisterPropertyLink:
-  text: Deregister property
 deactivatePropertyLink:
   text: Deactivate this property
 deactivationSuccessBanner:
@@ -187,8 +185,6 @@ propertyRecord:
   propertyDetails:
     heading: Property details
     address: Address
-  ownership:
-    ownershipType: How do you own this property?
   correspondence:
     heading: Who the council should contact
     emailAddress: Contact email address

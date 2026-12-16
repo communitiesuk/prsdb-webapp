@@ -674,7 +674,6 @@ object NftDataFaker {
         issueDate?.let {
             !CertificateExpiryHelper.isGasIssueDateExpired(
                 it.toLocalDate(),
-                isGas14MonthExpiryEnabled = true,
                 currentDate = referenceDate(),
             )
         } == true

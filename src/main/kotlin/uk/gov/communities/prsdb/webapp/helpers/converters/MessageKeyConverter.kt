@@ -2,7 +2,6 @@ package uk.gov.communities.prsdb.webapp.helpers.converters
 
 import uk.gov.communities.prsdb.webapp.constants.enums.BillsIncluded
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
-import uk.gov.communities.prsdb.webapp.constants.enums.ComplianceCertStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.FileUploadStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
@@ -10,7 +9,6 @@ import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.OrgType
-import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipTypeBeforePdjb955
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FreeholdType
@@ -30,8 +28,6 @@ class MessageKeyConverter {
             when (enum) {
                 is PropertyType -> convertPropertyType(enum)
 
-                is OwnershipTypeBeforePdjb955 -> convertOwnershipType(enum)
-
                 is LicensingType -> convertLicensingType(enum)
 
                 is FurnishedStatus -> convertFurnishedStatus(enum)
@@ -45,8 +41,6 @@ class MessageKeyConverter {
                 is EpcExemptionReason -> convertEpcExemptionReason(enum)
 
                 is MeesExemptionReason -> convertMeesExemptionReason(enum)
-
-                is ComplianceCertStatus -> convertComplianceCertStatus(enum)
 
                 is FileUploadStatus -> convertUploadStatus(enum)
 
@@ -164,14 +158,6 @@ class MessageKeyConverter {
                 LicensingType.PROVIDE_LATER -> "licensing.checkAnswers.licensingProvideLater"
             }
 
-        private fun convertOwnershipType(ownershipType: OwnershipTypeBeforePdjb955): String =
-            when (ownershipType) {
-                OwnershipTypeBeforePdjb955.FREEHOLD -> "forms.ownershipType.radios.option.freehold.label"
-                OwnershipTypeBeforePdjb955.LEASEHOLD -> "forms.ownershipType.radios.option.leasehold.label"
-                OwnershipTypeBeforePdjb955.SHARE_OF_FREEHOLD -> "forms.ownershipType.radios.option.shareOfFreehold.label"
-                OwnershipTypeBeforePdjb955.COMMONHOLD -> "forms.ownershipType.radios.option.commonhold.label"
-            }
-
         private fun convertPropertyType(propertyType: PropertyType): String =
             when (propertyType) {
                 PropertyType.OTHER -> "forms.propertyType.radios.option.other.label"
@@ -233,21 +219,6 @@ class MessageKeyConverter {
                 MeesExemptionReason.NEW_LANDLORD -> {
                     "propertyCompliance.epcTask.meesExemptionReason.radios.newLandlord.label"
                 }
-            }
-
-        // TODO PDJB-2006: Remove this function and the ComplianceCertStatus branch in convert() when the
-        //  PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-        private fun convertComplianceCertStatus(complianceCertStatus: ComplianceCertStatus): String =
-            when (complianceCertStatus) {
-                ComplianceCertStatus.HAS_FAULTS -> "complianceActions.status.hasFaults"
-
-                ComplianceCertStatus.PROVIDE_LATER -> "complianceActions.status.provideLater"
-
-                ComplianceCertStatus.EXPIRED -> "complianceActions.status.expired"
-
-                else -> throw IllegalStateException(
-                    "${complianceCertStatus.name} should not be shown on the page and hence should not be converted to a message key",
-                )
             }
 
         private fun convertUploadStatus(uploadStatus: FileUploadStatus): String =

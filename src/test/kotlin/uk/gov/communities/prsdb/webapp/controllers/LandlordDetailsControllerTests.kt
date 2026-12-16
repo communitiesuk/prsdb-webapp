@@ -18,7 +18,6 @@ import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
 import uk.gov.communities.prsdb.webapp.config.MessageSourceConfig
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
@@ -73,7 +72,6 @@ class LandlordDetailsControllerTests(
     @MockitoBean
     private lateinit var usersIncompletePropertyService: UsersIncompletePropertyService
 
-    // TODO PDJB-2149: Remove this mock when the ACTIVE_INACTIVE feature flag is removed
     @MockitoBean
     private lateinit var featureFlagManager: FeatureFlagManager
 
@@ -107,7 +105,6 @@ class LandlordDetailsControllerTests(
             }
         }
 
-        // TODO PDJB-2149: Update to stub ACTIVE_PROPERTIES_FRAGMENT when the ACTIVE_INACTIVE feature flag is removed
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getUserLandlordDetails returns 200 with the current view for a valid request from a landlord`() {
@@ -116,7 +113,7 @@ class LandlordDetailsControllerTests(
             whenever(
                 propertyOwnershipService.getActivePropertiesForLandlordUser(
                     landlord,
-                    currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
+                    currentUrlFragment = ACTIVE_PROPERTIES_FRAGMENT,
                 ),
             ).thenReturn(emptyList())
 
@@ -135,7 +132,7 @@ class LandlordDetailsControllerTests(
             whenever(
                 propertyOwnershipService.getActivePropertiesForLandlordUser(
                     landlord,
-                    currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
+                    currentUrlFragment = ACTIVE_PROPERTIES_FRAGMENT,
                 ),
             ).thenReturn(emptyList())
 
@@ -154,7 +151,7 @@ class LandlordDetailsControllerTests(
             whenever(
                 propertyOwnershipService.getActivePropertiesForLandlordUser(
                     landlord,
-                    currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
+                    currentUrlFragment = ACTIVE_PROPERTIES_FRAGMENT,
                 ),
             ).thenReturn(emptyList())
 
@@ -170,8 +167,6 @@ class LandlordDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getUserLandlordDetails adds active and deactivated properties attributes`() {
-            // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE feature flag is removed
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             val landlord = MockLandlordData.createIndividualLandlord()
             val deactivatedProperties =
                 listOf(DeactivatedPropertyLandlordViewModel("6 Mythical Place", "P-XXXX-XXXX", "/landlord/property/6"))
@@ -192,7 +187,6 @@ class LandlordDetailsControllerTests(
             mvc.get(LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE).andExpect {
                 status { isOk() }
                 model {
-                    attribute("isActiveInactiveEnabled", true)
                     attribute("activePropertiesTabId", ACTIVE_PROPERTIES_FRAGMENT)
                     attribute("deactivatedPropertiesTabId", DEACTIVATED_PROPERTIES_FRAGMENT)
                     attribute("deactivatedPropertiesList", deactivatedProperties)
@@ -202,34 +196,6 @@ class LandlordDetailsControllerTests(
             verify(backLinkStorageService).storeCurrentUrlReturningKey(ACTIVE_PROPERTIES_FRAGMENT)
         }
 
-        // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `getUserLandlordDetails keeps the registered properties attributes when ACTIVE_INACTIVE is disabled`() {
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
-            val landlord = MockLandlordData.createIndividualLandlord()
-            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-            whenever(
-                propertyOwnershipService.getActivePropertiesForLandlordUser(
-                    landlord,
-                    currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
-                ),
-            ).thenReturn(emptyList())
-
-            mvc.get(LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE).andExpect {
-                status { isOk() }
-                model {
-                    attribute("isActiveInactiveEnabled", false)
-                    attribute("registeredPropertiesTabId", REGISTERED_PROPERTIES_FRAGMENT)
-                    attributeDoesNotExist("deactivatedPropertiesList", "activePropertiesTabId", "deactivatedPropertiesTabId")
-                }
-            }
-            verify(propertyOwnershipService, never()).getDeactivatedPropertiesForLandlordUser(any(), anyOrNull())
-            verify(backLinkStorageService).storeCurrentUrlReturningKey(REGISTERED_PROPERTIES_FRAGMENT)
-        }
-
-        // TODO PDJB-2149: Update to stub ACTIVE_PROPERTIES_FRAGMENT and assert activePropertiesTabId when the
-        //  ACTIVE_INACTIVE feature flag is removed
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getUserLandlordDetails returns the org details view with shell attributes for an organisation landlord`() {
@@ -238,7 +204,7 @@ class LandlordDetailsControllerTests(
             whenever(
                 propertyOwnershipService.getActivePropertiesForLandlordUser(
                     orgLandlord,
-                    currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
+                    currentUrlFragment = ACTIVE_PROPERTIES_FRAGMENT,
                 ),
             ).thenReturn(emptyList())
 
@@ -246,13 +212,14 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 view { name("orgLandlordDetailsView") }
                 model {
-                    attributeDoesNotExist("deleteLandlordRecordUrl")
-                    attribute("registeredPropertiesTabId", REGISTERED_PROPERTIES_FRAGMENT)
+                    attribute("activePropertiesTabId", ACTIVE_PROPERTIES_FRAGMENT)
+                    attribute("deactivatedPropertiesTabId", DEACTIVATED_PROPERTIES_FRAGMENT)
                     attribute("isLandlordView", true)
                     attributeExists(
                         "orgLandlord",
                         "orgLandlordContacts",
                         "activePropertiesList",
+                        "deactivatedPropertiesList",
                         "registerPropertyUrl",
                         "backUrl",
                     )
@@ -260,16 +227,15 @@ class LandlordDetailsControllerTests(
             }
         }
 
-        // TODO PDJB-2149: Update to stub ACTIVE_PROPERTIES_FRAGMENT when the ACTIVE_INACTIVE feature flag is removed
         @Test
         @WithMockUser(roles = ["ORG_ADMIN"])
-        fun `getUserLandlordDetails shows change links and the delete link for an org admin`() {
+        fun `getUserLandlordDetails shows change links for an org admin`() {
             val orgLandlord = MockLandlordData.createOrgLandlord(registrantRole = OrganisationalLandlordUserRole.ADMIN)
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(orgLandlord)
             whenever(
                 propertyOwnershipService.getActivePropertiesForLandlordUser(
                     orgLandlord,
-                    currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
+                    currentUrlFragment = ACTIVE_PROPERTIES_FRAGMENT,
                 ),
             ).thenReturn(emptyList())
             whenever(organisationPermissionsProvider.canCurrentUserPerformOrgAdminActions()).thenReturn(true)
@@ -278,7 +244,6 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 view { name("orgLandlordDetailsView") }
                 model {
-                    attributeExists("deleteLandlordRecordUrl")
                     attribute(
                         "orgLandlord",
                         Matchers.hasProperty<OrgLandlordViewModel>(
@@ -299,16 +264,15 @@ class LandlordDetailsControllerTests(
             }
         }
 
-        // TODO PDJB-2149: Update to stub ACTIVE_PROPERTIES_FRAGMENT when the ACTIVE_INACTIVE feature flag is removed
         @Test
         @WithMockUser(roles = ["ORG_EDITOR"])
-        fun `getUserLandlordDetails hides change links and the delete link for an org editor`() {
+        fun `getUserLandlordDetails hides change links for an org editor`() {
             val orgLandlord = MockLandlordData.createOrgLandlord(registrantRole = OrganisationalLandlordUserRole.EDITOR)
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(orgLandlord)
             whenever(
                 propertyOwnershipService.getActivePropertiesForLandlordUser(
                     orgLandlord,
-                    currentUrlFragment = REGISTERED_PROPERTIES_FRAGMENT,
+                    currentUrlFragment = ACTIVE_PROPERTIES_FRAGMENT,
                 ),
             ).thenReturn(emptyList())
             whenever(organisationPermissionsProvider.canCurrentUserPerformOrgAdminActions()).thenReturn(false)
@@ -317,7 +281,6 @@ class LandlordDetailsControllerTests(
                 status { isOk() }
                 view { name("orgLandlordDetailsView") }
                 model {
-                    attributeDoesNotExist("deleteLandlordRecordUrl")
                     attribute(
                         "orgLandlord",
                         Matchers.hasProperty<OrgLandlordViewModel>(
@@ -345,73 +308,9 @@ class LandlordDetailsControllerTests(
             }
         }
 
-        // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `getUserLandlordDetails does not add a delete record url for an individual landlord when ACTIVE_INACTIVE is enabled`() {
-            // Arrange
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-            val landlord = MockLandlordData.createIndividualLandlord()
-            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-            whenever(
-                propertyOwnershipService.getActivePropertiesForLandlordUser(
-                    landlord,
-                    currentUrlFragment = ACTIVE_PROPERTIES_FRAGMENT,
-                ),
-            ).thenReturn(emptyList())
-            whenever(
-                propertyOwnershipService.getDeactivatedPropertiesForLandlordUser(
-                    landlord,
-                    currentUrlFragment = DEACTIVATED_PROPERTIES_FRAGMENT,
-                ),
-            ).thenReturn(emptyList())
-
-            // Act, Assert
-            mvc.get(LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE).andExpect {
-                status { isOk() }
-                model {
-                    attributeDoesNotExist("deleteLandlordRecordUrl")
-                }
-            }
-        }
-
-        // TODO PDJB-2149: Delete this test when the ACTIVE_INACTIVE feature flag is removed
-        @Test
-        @WithMockUser(roles = ["ORG_ADMIN"])
-        fun `getUserLandlordDetails hides the delete link for an org admin when ACTIVE_INACTIVE is enabled`() {
-            // Arrange
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-            val orgLandlord = MockLandlordData.createOrgLandlord(registrantRole = OrganisationalLandlordUserRole.ADMIN)
-            whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(orgLandlord)
-            whenever(
-                propertyOwnershipService.getActivePropertiesForLandlordUser(
-                    orgLandlord,
-                    currentUrlFragment = ACTIVE_PROPERTIES_FRAGMENT,
-                ),
-            ).thenReturn(emptyList())
-            whenever(
-                propertyOwnershipService.getDeactivatedPropertiesForLandlordUser(
-                    orgLandlord,
-                    currentUrlFragment = DEACTIVATED_PROPERTIES_FRAGMENT,
-                ),
-            ).thenReturn(emptyList())
-            whenever(organisationPermissionsProvider.canCurrentUserPerformOrgAdminActions()).thenReturn(true)
-
-            // Act, Assert
-            mvc.get(LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE).andExpect {
-                status { isOk() }
-                view { name("orgLandlordDetailsView") }
-                model {
-                    attributeDoesNotExist("deleteLandlordRecordUrl")
-                }
-            }
-        }
-
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getUserLandlordDetails hides change links and shows the inactive banner for an inactive individual landlord`() {
-            // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE feature flag is removed
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             val landlord = MockLandlordData.createIndividualLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
             whenever(landlordActiveStatusService.isLandlordInactive(landlord)).thenReturn(true)
@@ -442,8 +341,6 @@ class LandlordDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getUserLandlordDetails shows change links and no inactive banner for an active landlord`() {
-            // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE feature flag is removed
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             val landlord = MockLandlordData.createIndividualLandlord()
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
             whenever(
@@ -477,8 +374,6 @@ class LandlordDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["ORG_ADMIN"])
         fun `getUserLandlordDetails hides change links for an inactive org landlord admin`() {
-            // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE feature flag is removed
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             val orgLandlord =
                 MockLandlordData
                     .createOrgLandlord(registrantRole = OrganisationalLandlordUserRole.ADMIN)
@@ -528,8 +423,6 @@ class LandlordDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getUserLandlordDetails adds the inactive landlord banner attributes for an inactive landlord`() {
-            // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE feature flag is removed
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             val landlord = MockLandlordData.createIndividualLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
             whenever(landlordActiveStatusService.isLandlordInactive(landlord)).thenReturn(true)
@@ -568,8 +461,6 @@ class LandlordDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["ORG_ADMIN"])
         fun `getUserLandlordDetails uses the organisation banner for an inactive org landlord with no other properties`() {
-            // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE feature flag is removed
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             val orgLandlord = MockLandlordData.createOrgLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(orgLandlord)
             whenever(landlordActiveStatusService.isLandlordInactive(orgLandlord)).thenReturn(true)
@@ -599,8 +490,6 @@ class LandlordDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getUserLandlordDetails is not blocked by the inactive landlord interceptor for an inactive landlord`() {
-            // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE feature flag is removed
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             val landlord = MockLandlordData.createIndividualLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
             whenever(landlordActiveStatusService.isLandlordInactive(landlord)).thenReturn(true)
@@ -808,7 +697,7 @@ class LandlordDetailsControllerTests(
                     attribute("registeredPropertiesTabId", REGISTERED_PROPERTIES_FRAGMENT)
                     attribute("isLandlordView", false)
                     attributeExists("orgLandlord", "orgLandlordContacts", "registeredPropertiesList", "backUrl")
-                    attributeDoesNotExist("deleteLandlordRecordUrl", "lastModifiedDate")
+                    attributeDoesNotExist("activePropertiesTabId", "deactivatedPropertiesTabId", "lastModifiedDate")
                 }
             }
         }
@@ -909,7 +798,8 @@ class LandlordDetailsControllerTests(
                 view { name("orgLandlordDetailsView") }
                 model {
                     attribute("isLandlordView", false)
-                    attributeDoesNotExist("deleteLandlordRecordUrl")
+                    attribute("registeredPropertiesTabId", REGISTERED_PROPERTIES_FRAGMENT)
+                    attributeDoesNotExist("activePropertiesTabId", "deactivatedPropertiesTabId")
                     attribute("backUrl", SYSTEM_OPERATOR_DASHBOARD_URL)
                 }
             }
@@ -1070,8 +960,6 @@ class LandlordDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["SYSTEM_OPERATOR"])
         fun `getLandlordDetailsAsSystemOperator shows the notes row with a change link when an individual landlord is inactive`() {
-            // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE feature flag is removed
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             val landlord = MockLandlordData.createIndividualLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
             landlord.updateSystemOperatorNotes("Some notes")
             whenever(landlordService.retrieveLandlordById(individualLandlordId)).thenReturn(landlord)
@@ -1085,8 +973,6 @@ class LandlordDetailsControllerTests(
         @Test
         @WithMockUser(roles = ["SYSTEM_OPERATOR"])
         fun `getLandlordDetailsAsSystemOperator shows the notes row with a change link when an organisational landlord is inactive`() {
-            // TODO PDJB-2149: Remove this stub when the ACTIVE_INACTIVE feature flag is removed
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             val orgLandlord = MockLandlordData.createOrgLandlord().apply { deactivate(LocalDate.of(2026, 1, 1)) }
             orgLandlord.updateSystemOperatorNotes("Some notes")
             whenever(landlordService.retrieveLandlordById(orgLandlordId)).thenReturn(orgLandlord)

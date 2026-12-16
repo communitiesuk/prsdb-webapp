@@ -180,7 +180,7 @@ class PropertyRegistrationService(
             sendConfirmationEmail(registrationData, landlord, propertyOwnership, landlordReactivated)
         }
 
-        sendAddedToPropertyNotifications("freeholder", registrationData.freeholders.orEmpty(), propertyOwnership.id) { freeholder ->
+        sendAddedToPropertyNotifications("freeholder", registrationData.freeholders, propertyOwnership.id) { freeholder ->
             associatedPartyNotificationService.sendNotificationToFreeholderAddedToProperty(freeholder, propertyOwnership)
         }
 

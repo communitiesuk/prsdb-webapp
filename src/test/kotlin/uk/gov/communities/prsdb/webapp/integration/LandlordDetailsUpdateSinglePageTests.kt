@@ -1,10 +1,8 @@
 package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.controllers.UpdateLandlordPhoneNumberController
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ErrorPage
@@ -83,12 +81,6 @@ class LandlordDetailsUpdateSinglePageTests : IntegrationTestWithImmutableData("d
 
     @Nested
     inner class InactiveLandlord : NestedIntegrationTestWithImmutableData("data-mockuser-inactive-landlord.sql") {
-        // TODO PDJB-2149: Remove this setup when the ACTIVE_INACTIVE flag is removed
-        @BeforeEach
-        fun enableActiveInactiveFlag() {
-            featureFlagManager.enableFeature(ACTIVE_INACTIVE)
-        }
-
         @Test
         fun `An inactive landlord cannot reach a landlord record update page`(page: Page) {
             val response =
