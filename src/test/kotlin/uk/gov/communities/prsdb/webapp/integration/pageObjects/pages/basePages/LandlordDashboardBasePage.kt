@@ -27,8 +27,6 @@ abstract class LandlordDashboardBasePage(
     val viewPropertyRecordsButton = Button.byText(page, "View your property records")
     val viewLandlordRecordButton = Button.byText(page, "View your landlord record")
 
-    // TODO PDJB-2006: Remove addComplianceInformationButton when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    val addComplianceInformationButton = Button.byText(page, "Compliance actions")
     val outstandingActionsButton = Button.byText(page, "Outstanding actions")
     val notificationBanner = DashboardNotificationBanner(page)
     val inactiveLandlordNotificationBanner = InactiveLandlordNotificationBanner(page)
@@ -38,21 +36,6 @@ abstract class LandlordDashboardBasePage(
     class DashboardNotificationBanner(
         page: Page,
     ) : NotificationBanner(page) {
-        // TODO PDJB-2006: Remove incompletePropertiesLink when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-        val incompletePropertiesLink =
-            Link.byText(
-                page,
-                "View incomplete property details",
-                selectorOrLocator = ".govuk-notification-banner__link",
-            )
-
-        // TODO PDJB-2006: Remove complianceActionsLink when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-        val complianceActionsLink =
-            Link.byText(
-                page,
-                "View compliance actions",
-                selectorOrLocator = ".govuk-notification-banner__link",
-            )
         val outstandingActionsLink =
             Link.byText(
                 page,

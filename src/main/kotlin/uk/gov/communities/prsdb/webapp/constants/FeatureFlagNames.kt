@@ -22,8 +22,6 @@ const val GATLING_POST_ENDPOINT = "pdjb-238-gatling-post-endpoint"
 
 const val ASSOCIATED_PARTIES = "pdjb-955-associated-parties"
 
-const val PROPERTY_REGISTRATION_PHASE_THREE = "pdjb-939-property-registration-phase-three"
-
 const val ASYNCHRONOUS_EMAIL_SENDING = "pdjb-973-asynchronous-email-sending"
 
 const val ACTIVE_INACTIVE = "pdjb-844-active-inactive"
@@ -42,7 +40,6 @@ val featureFlagNames =
         MULTI_USER_ORGANISATIONS,
         GATLING_POST_ENDPOINT,
         ASSOCIATED_PARTIES,
-        PROPERTY_REGISTRATION_PHASE_THREE,
         ASYNCHRONOUS_EMAIL_SENDING,
         ACTIVE_INACTIVE,
         INTERNATIONAL_ADDRESSES,
