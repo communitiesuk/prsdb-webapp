@@ -4,14 +4,9 @@ import kotlinx.serialization.json.Json
 import org.springframework.beans.factory.annotation.Value
 import uk.gov.communities.prsdb.webapp.annotations.taskAnnotations.PrsdbScanProcessingService
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
-import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
-import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
-import uk.gov.communities.prsdb.webapp.database.entity.SavedJourneyState
 import uk.gov.communities.prsdb.webapp.database.entity.VirusScanCallback
-import uk.gov.communities.prsdb.webapp.database.repository.LandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.LettingAgentAccessRepository
-import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepository
 import uk.gov.communities.prsdb.webapp.database.repository.SavedJourneyStateRepository
 import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper.Companion.sendNotificationAndLogFailures
@@ -29,9 +24,7 @@ import uk.gov.communities.prsdb.webapp.services.EmailNotificationData.VirusMonit
 class VirusNotificationEmailHandler(
     private val emailNotificationService: EmailNotificationService<EmailTemplateModel>,
     private val propertyOwnershipRepository: PropertyOwnershipRepository,
-    private val landlordRepository: LandlordRepository,
     private val lettingAgentAccessRepository: LettingAgentAccessRepository,
-    private val organisationalLandlordUserRepository: OrganisationalLandlordUserRepository,
     private val savedJourneyStateRepository: SavedJourneyStateRepository,
     private val landlordUserEmailService: LandlordUserEmailService,
     private val absoluteUrlProvider: AbsoluteUrlProvider,
@@ -83,7 +76,7 @@ class VirusNotificationEmailHandler(
         monitoringEmailAddress: String? = null,
     ) {
         val savedJourneyState =
-            findSavedJourneyState(notification)
+            savedJourneyStateRepository.findByJourneyIdAndUser_Id(notification.journeyId, notification.userId)
                 ?: throw IllegalStateException("No saved journey state found for journeyId: ${notification.journeyId}")
         val userDetails = landlordUserEmailService.getUserDetailsByBaseUserId(savedJourneyState.user.id)
         val buildEmail = { recipientName: String ->
@@ -96,34 +89,6 @@ class VirusNotificationEmailHandler(
             // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
             sendEmailAfterCommit(userDetails.email.orAdsUserSentinel(), buildEmail(userDetails.name))
         }
-    }
-
-    private fun findSavedJourneyState(notification: IncompletePropertyEmailNotification): SavedJourneyState? {
-        // TODO PDJB-1919: The findByJourneyIdAndUser_Id call can be inlined as notification.userId != null will always be true
-        // then we can remove findSavedJourneyState
-        if (notification.userId != null) {
-            return savedJourneyStateRepository.findByJourneyIdAndUser_Id(notification.journeyId, notification.userId)
-        }
-
-        // TODO PDJB-1919: Remove this fallback code (the rest of this method) once all saved notifications have a userId
-        val landlord =
-            landlordRepository.findById(notification.landlordId).orElse(null)
-                ?: throw IllegalStateException("No landlord found for id: ${notification.landlordId}")
-        val baseUserIds =
-            when (landlord) {
-                is IndividualLandlord -> {
-                    listOf(landlord.baseUser.id)
-                }
-
-                is OrganisationalLandlord -> {
-                    organisationalLandlordUserRepository.findByOrganisationalLandlord(landlord).map { it.baseUser.id }
-                }
-
-                else -> {
-                    throw IllegalStateException("Unexpected landlord type for id ${landlord.id}: ${landlord.landlordType}")
-                }
-            }
-        return savedJourneyStateRepository.findFirstByJourneyIdAndUser_IdIn(notification.journeyId, baseUserIds)
     }
 
     private fun sendAlertToMonitoringTeam(notification: VirusMonitoringEmailNotification) =
