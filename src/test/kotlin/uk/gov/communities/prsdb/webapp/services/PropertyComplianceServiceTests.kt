@@ -31,8 +31,6 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.util.ReflectionTestUtils
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
@@ -100,10 +98,6 @@ class PropertyComplianceServiceTests {
     @Mock
     private lateinit var mockCurrentUserService: CurrentUserService
 
-    // TODO: PDJB-1926 / PDJB-1679: Remove mockFeatureFlagManager once both the 14 month gas expiry and EIC_ISSUE_DATE flags are removed
-    @Mock
-    private lateinit var mockFeatureFlagManager: FeatureFlagManager
-
     private lateinit var propertyComplianceService: PropertyComplianceService
 
     private val propertyOwnershipId = 1L
@@ -139,12 +133,7 @@ class PropertyComplianceServiceTests {
                 mockPropertyOwnershipService,
                 mockCurrentUserService,
                 EicDateService(),
-                mockFeatureFlagManager,
             )
-        // TODO: PDJB-1926: Remove this stub
-        lenient()
-            .`when`(mockFeatureFlagManager.checkFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY))
-            .thenReturn(true)
         lenient()
             .`when`(mockAbsoluteUrlProvider.buildLandlordDashboardUri())
             .thenReturn(URI("https://test.example.com"))

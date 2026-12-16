@@ -14,7 +14,6 @@ import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.OrgType
-import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipTypeBeforePdjb955
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.FreeholdType
@@ -42,12 +41,6 @@ class MessageKeyConverterTests {
     @ParameterizedTest
     @EnumSource(PropertyType::class)
     fun `convert returns a resolvable message key for every PropertyType`(value: PropertyType) {
-        assertMessageKeyResolves(MessageKeyConverter.convert(value))
-    }
-
-    @ParameterizedTest
-    @EnumSource(OwnershipTypeBeforePdjb955::class)
-    fun `convert returns a resolvable message key for every OwnershipType`(value: OwnershipTypeBeforePdjb955) {
         assertMessageKeyResolves(MessageKeyConverter.convert(value))
     }
 
