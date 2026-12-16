@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.Response
+import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import com.microsoft.playwright.options.RequestOptions
 import org.junit.jupiter.api.Test
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
@@ -18,9 +19,12 @@ import kotlin.test.assertEquals
 class ContentHeadersTests : IntegrationTestWithImmutableData("data-local.sql") {
     @Test
     fun `the landlord dashboard has the expected content headers`(page: Page) {
+        val healthAssets = mutableListOf<String>()
+        page.onRequest { if (it.url().contains("/systemHealth.")) healthAssets.add(it.url()) }
         val response = page.responseFor(LANDLORD_DASHBOARD_URL) { navigator.goToLandlordDashboard() }
 
         assertExpectedContentHeaders(response.allHeaders())
+        assertEquals(emptyList(), healthAssets)
     }
 
     @Test
@@ -35,6 +39,28 @@ class ContentHeadersTests : IntegrationTestWithImmutableData("data-local.sql") {
         val response = page.responseFor(SYSTEM_OPERATOR_DASHBOARD_URL) { navigator.goToSystemOperatorDashboard() }
 
         assertExpectedContentHeaders(response.allHeaders())
+    }
+
+    @Test
+    fun `system health allows fullscreen while refreshing charts`(page: Page) {
+        navigator.goToSystemOperatorDashboard()
+        val images = "**/system-health/images/*"
+        val first = page.waitForResponse(images) { page.getByText("View system health").click() }
+        assertEquals("image/png", first.headerValue("content-type"))
+        val warning = page.getByText("Unable to refresh the dashboard")
+        assertThat(warning).isHidden()
+        val fullscreen = page.locator("#fullscreen")
+        assertThat(fullscreen).hasText("Fullscreen")
+        fullscreen.click()
+        assertThat(fullscreen).hasText("Exit fullscreen")
+        page.locator("#refresh").selectOption("0")
+        page.waitForLoadState()
+        val refreshed = page.waitForResponse(images) { page.locator("#hours").selectOption("6") }
+        assertEquals("image/png", refreshed.headerValue("content-type"))
+        assertThat(warning).isHidden()
+        assertThat(page.locator("#system-health:fullscreen")).isVisible()
+        fullscreen.click()
+        assertThat(fullscreen).hasText("Fullscreen")
     }
 
     @Test

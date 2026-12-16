@@ -40,6 +40,7 @@ import uk.gov.communities.prsdb.webapp.controllers.FeatureFlagOverrideController
 import uk.gov.communities.prsdb.webapp.controllers.HealthCheckController.Companion.HEALTHCHECK_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.PerformanceTestFormSubmissionController
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController
+import uk.gov.communities.prsdb.webapp.controllers.SystemHealthController.Companion.SYSTEM_HEALTH_URL
 import uk.gov.communities.prsdb.webapp.services.UserRolesService
 
 @PrsdbWebConfiguration
@@ -168,8 +169,14 @@ fun HttpSecurity.applySecurityHeaders(): HttpSecurity =
             headers
                 .contentSecurityPolicy { csp ->
                     csp.policyDirectives(CONTENT_SECURITY_POLICY_DIRECTIVES)
-                }.permissionsPolicyHeader { permissions ->
-                    permissions.policy(PERMISSIONS_POLICY_DIRECTIVES)
+                }.addHeaderWriter { request, response ->
+                    val policy =
+                        if (request.requestURI == SYSTEM_HEALTH_URL && response.status == 200) {
+                            PERMISSIONS_POLICY_DIRECTIVES.replace("fullscreen=()", "fullscreen=(self)")
+                        } else {
+                            PERMISSIONS_POLICY_DIRECTIVES
+                        }
+                    response.setHeader("Permissions-Policy", policy)
                 }.crossOriginOpenerPolicy { coop ->
                     coop.policy(CROSS_ORIGIN_OPENER_POLICY)
                 }.crossOriginResourcePolicy { corp ->

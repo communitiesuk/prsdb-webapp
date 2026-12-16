@@ -43,6 +43,11 @@
                         systemOperator.dashboard.registerLandlord.button
                     </a>
                 </div>
+                <div th:if="${systemHealthUrl}" class="govuk-grid-column-one-quarter prsd-dashboard__stretched-button-container">
+                    <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(${systemHealthUrl}, #{systemOperator.dashboard.systemHealth.button})}">
+                        systemOperator.dashboard.systemHealth.button
+                    </a>
+                </div>
                 <div th:if="${manageSystemOperatorsUrl}" class="govuk-grid-column-one-quarter prsd-dashboard__stretched-button-container">
                     <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(${manageSystemOperatorsUrl}, #{systemOperator.dashboard.manageSystemOperators.button})}">
                         systemOperator.dashboard.manageSystemOperators.button
