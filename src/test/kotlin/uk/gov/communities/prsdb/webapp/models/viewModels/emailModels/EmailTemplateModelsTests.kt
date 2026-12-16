@@ -1029,6 +1029,23 @@ class EmailTemplateModelsTests {
     }
 
     @Test
+    fun `organisation registration email maps the registrant name, organisation name, LRN, PRSD URL and footer`() {
+        val hashMap =
+            OrganisationalLandlordRegistrationConfirmationEmail(
+                registrantName = "Jill Jones",
+                organisationName = "Test Organisation Name",
+                lrn = "L-CCCC-CCCC",
+                prsdURL = "prsdUrl",
+            ).toHashMap()
+
+        Assertions.assertEquals("Jill Jones", hashMap["registrant name"])
+        Assertions.assertEquals("Test Organisation Name", hashMap["organisation name"])
+        Assertions.assertEquals("L-CCCC-CCCC", hashMap["LRN"])
+        Assertions.assertEquals("prsdUrl", hashMap["PRSD URL"])
+        Assertions.assertEquals(GET_HELP_EMAIL_FOOTER, hashMap["footer"])
+    }
+
+    @Test
     fun `organisation registration email uses the template with the scheduled deactivation date and formats it when it is given`() {
         val email =
             OrganisationalLandlordRegistrationConfirmationEmail(
