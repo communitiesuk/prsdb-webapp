@@ -444,26 +444,6 @@ class PropertyComplianceServiceTests {
             assertNull(captor.value.eicrExpiryDate)
         }
 
-        // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-        @Test
-        fun `stores an issue date 5 years before the EIC expiry date when an EIC expiry date is provided`() {
-            whenever(mockPropertyOwnershipRepository.findByRegistrationNumber_Number(registrationNumberValue))
-                .thenReturn(mockPropertyOwnership)
-            whenever(mockPropertyComplianceRepository.save(any<PropertyCompliance>()))
-                .thenAnswer { it.arguments[0] }
-
-            propertyComplianceService.saveRegistrationComplianceData(
-                registrationNumberValue = registrationNumberValue,
-                electricalCertType = CertificateType.Eic,
-                eicExpiryDate = LocalDate.of(2029, 3, 20),
-            )
-
-            val captor = captor<PropertyCompliance>()
-            verify(mockPropertyComplianceRepository).save(captor.capture())
-            assertEquals(LocalDate.of(2024, 3, 20), captor.value.eicIssueDate)
-            assertNull(captor.value.eicrExpiryDate)
-        }
-
         @Test
         fun `sets gasSafetyCertProvideLater when provided`() {
             whenever(mockPropertyOwnershipRepository.findByRegistrationNumber_Number(registrationNumberValue))
@@ -725,7 +705,6 @@ class PropertyComplianceServiceTests {
                         certType = CertificateType.Eicr,
                         eicrExpiryDate = eicrExpiryDate,
                         eicIssueDate = null,
-                        eicExpiryDate = null,
                         uploadIds = listOf(20L),
                     ),
                 epc =
@@ -1554,31 +1533,6 @@ class PropertyComplianceServiceTests {
             assertEquals(LocalDate.of(2024, 3, 20), captor.value.eicIssueDate)
             assertNull(captor.value.eicrExpiryDate)
             assertEquals(CertificateType.Eic, captor.value.electricalCertType)
-        }
-
-        // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-        @Test
-        fun `stores an issue date 5 years before the EIC expiry date when an EIC expiry date is provided`() {
-            setMockPrincipal()
-            val compliance = createComplianceWithLastModifiedDate()
-            compliance.eicrExpiryDate = LocalDate.of(2027, 1, 1)
-            whenever(mockPropertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId)).thenReturn(compliance)
-            whenever(mockPropertyComplianceRepository.save(any<PropertyCompliance>())).thenAnswer { it.arguments[0] }
-
-            propertyComplianceService.updateElectricalSafety(
-                propertyOwnershipId = propertyOwnershipId,
-                initialLastModifiedDate = initialLastModifiedDate,
-                electricalSafety =
-                    MockPropertyComplianceData.createElectricalSafetyDetailsDataModel(
-                        certType = CertificateType.Eic,
-                        eicExpiryDate = LocalDate.of(2030, 3, 20),
-                    ),
-            )
-
-            val captor = captor<PropertyCompliance>()
-            verify(mockPropertyComplianceRepository).save(captor.capture())
-            assertEquals(LocalDate.of(2025, 3, 20), captor.value.eicIssueDate)
-            assertNull(captor.value.eicrExpiryDate)
         }
 
         @Test
@@ -2614,104 +2568,6 @@ class PropertyComplianceServiceTests {
 
     @Nested
     inner class EicDateTests {
-        private fun eicComplianceWithIssueDate(issueDate: LocalDate): PropertyCompliance =
-            PropertyComplianceBuilder().withElectricalCertType(CertificateType.Eic).build().apply {
-                eicIssueDate = issueDate
-            }
-
-        @Test
-        fun `getEicIssueDate returns the stored issue date`() {
-            val propertyCompliance = eicComplianceWithIssueDate(LocalDate.of(2025, 6, 1))
-
-            assertEquals(LocalDate.of(2025, 6, 1), propertyComplianceService.getEicIssueDate(propertyCompliance))
-        }
-
-        @Test
-        fun `getEicExpiryDate derives the expiry date from the stored issue date`() {
-            val propertyCompliance = eicComplianceWithIssueDate(LocalDate.of(2025, 6, 1))
-
-            assertEquals(LocalDate.of(2030, 6, 1), propertyComplianceService.getEicExpiryDate(propertyCompliance))
-        }
-
-        @Test
-        fun `getEicIssueDate throws when the record is not an EIC`() {
-            val propertyCompliance =
-                PropertyComplianceBuilder().withElectricalSafety(certType = CertificateType.Eicr).build()
-
-            assertThrows<PrsdbWebException> { propertyComplianceService.getEicIssueDate(propertyCompliance) }
-        }
-
-        private fun eicComplianceWithLastModifiedDate(): PropertyCompliance {
-            val propertyCompliance =
-                PropertyComplianceBuilder().withElectricalSafety(certType = CertificateType.Eic).build()
-            ReflectionTestUtils.setField(propertyCompliance, "createdDate", Instant.EPOCH)
-            ReflectionTestUtils.setField(propertyCompliance, "lastModifiedDate", initialLastModifiedDate)
-            whenever(mockPropertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId))
-                .thenReturn(propertyCompliance)
-            return propertyCompliance
-        }
-
-        @Test
-        fun `setEicIssueDate stores the issue date and saves`() {
-            val propertyCompliance = eicComplianceWithLastModifiedDate()
-
-            propertyComplianceService.setEicIssueDate(propertyOwnershipId, initialLastModifiedDate, LocalDate.of(2025, 6, 1))
-
-            assertEquals(LocalDate.of(2025, 6, 1), propertyCompliance.eicIssueDate)
-            verify(mockPropertyComplianceRepository).save(propertyCompliance)
-        }
-
-        @Test
-        fun `setEicExpiryDate stores the derived issue date and saves`() {
-            val propertyCompliance = eicComplianceWithLastModifiedDate()
-
-            propertyComplianceService.setEicExpiryDate(propertyOwnershipId, initialLastModifiedDate, LocalDate.of(2030, 6, 1))
-
-            assertEquals(LocalDate.of(2025, 6, 1), propertyCompliance.eicIssueDate)
-            verify(mockPropertyComplianceRepository).save(propertyCompliance)
-        }
-
-        @Test
-        fun `setEicExpiryDate throws when the record was modified after the update session started`() {
-            eicComplianceWithLastModifiedDate()
-
-            assertThrows<UpdateConflictException> {
-                propertyComplianceService.setEicExpiryDate(
-                    propertyOwnershipId,
-                    initialLastModifiedDate.plusSeconds(1),
-                    LocalDate.of(2030, 6, 1),
-                )
-            }
-            verify(mockPropertyComplianceRepository, never()).save(any<PropertyCompliance>())
-        }
-
-        @Test
-        fun `setEicIssueDate throws when the record was modified after the update session started`() {
-            eicComplianceWithLastModifiedDate()
-
-            assertThrows<UpdateConflictException> {
-                propertyComplianceService.setEicIssueDate(
-                    propertyOwnershipId,
-                    initialLastModifiedDate.plusSeconds(1),
-                    LocalDate.of(2025, 6, 1),
-                )
-            }
-            verify(mockPropertyComplianceRepository, never()).save(any<PropertyCompliance>())
-        }
-
-        @Test
-        fun `setEicExpiryDate throws when the record is not an EIC`() {
-            val propertyCompliance =
-                PropertyComplianceBuilder().withElectricalSafety(certType = CertificateType.Eicr).build()
-            whenever(mockPropertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId))
-                .thenReturn(propertyCompliance)
-
-            assertThrows<PrsdbWebException> {
-                propertyComplianceService.setEicExpiryDate(propertyOwnershipId, initialLastModifiedDate, LocalDate.of(2030, 6, 1))
-            }
-            verify(mockPropertyComplianceRepository, never()).save(any<PropertyCompliance>())
-        }
-
         @Test
         fun `getElectricalSafetyExpiryDate derives the expiry date through the EIC date service for an EIC`() {
             val derivedExpiryDate = LocalDate.of(2030, 6, 1)

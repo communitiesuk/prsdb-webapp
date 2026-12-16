@@ -451,8 +451,6 @@ class PropertyRegistrationDataModelFactoryTests {
         val result = factory.fromJourneyState(mockState)
 
         assertEquals(eicIssueDate.toJavaLocalDate(), result.eicIssueDate)
-        // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-        assertNull(result.eicExpiryDate)
         assertNull(result.eicrExpiryDate)
     }
 

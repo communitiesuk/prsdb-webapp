@@ -159,7 +159,7 @@ class PropertyReactivationServiceTests {
             stubFreeReactivation()
             val licensing = LicensingDetailsDataModel(LicensingType.NO_LICENSING, null)
             val gasSafety = GasSafetyDetailsDataModel(hasGasSupply = false, issueDate = null, uploadIds = emptyList())
-            val electricalSafety = ElectricalSafetyDetailsDataModel(CertificateType.Eicr, LocalDate.of(2030, 1, 1), null, null, listOf(2L))
+            val electricalSafety = ElectricalSafetyDetailsDataModel(CertificateType.Eicr, LocalDate.of(2030, 1, 1), null, listOf(2L))
             val epc = EpcDetailsDataModel("https://epc.example/cert", LocalDate.of(2031, 1, 1), "C", null, null, null)
             val tenancyDetails =
                 TenancyDetailsDataModel(1, 2, null, null, FurnishedStatus.FURNISHED, RentFrequency.MONTHLY, null, BigDecimal("400"))
