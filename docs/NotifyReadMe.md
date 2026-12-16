@@ -87,24 +87,24 @@ if a retry is needed.
 A notification matrix works out everyone who should be emailed about an event, such as `PropertyNotificationMatrix` for property updates.
 They live in `models/dataModels/notificationMatrix`. See `PropertyUpdateEmailService` for an example.
 
-1. **Work out who is sending the email.**
-   For a landlord, use `getSender(actingLandlord, actingOrgLandlordUser, currentUser)`.
-   For a letting agent, create a `LettingAgentSender(lettingAgentAccess.invitedEmail)`.
+1. **Work out who made the update.**
+   For a landlord, use `getUpdater(actingLandlord, actingOrgLandlordUser, currentUser)`.
+   For a letting agent, create a `LettingAgentUpdater(lettingAgentAccess.invitedEmail)`.
 2. **Get the recipients.**
-   `getRecipients(sender, propertyOwnership, lettingAgentAccess)` returns each recipient, paired with its `RecipientType`.
+   `getRecipients(updater, propertyOwnership, lettingAgentAccess)` returns each recipient, paired with its `RecipientType`.
    Letting agents and organisation editors are left out unless you pass `includeLettingAgentRecipients = true` or `includeOrgEditorRecipients = true`.
    A recipient's name is null when there isn't one, such as a shared organisation email.
 3. **Send the emails.**
-   Use `getUpdaterName(sender, recipientType)` for the name of the person who made the change, as shown to that recipient.
+   Use `getDisplayUpdater(updater, recipientType)` for the name of the person who made the change, as shown to that recipient.
    Then call `EmailNotificationService.sendEmail(recipient.email, email)`.
 
 ```kotlin
-val sender = PropertyNotificationMatrix.getSender(actingLandlord, actingOrgLandlordUser, currentUser)
+val updater = PropertyNotificationMatrix.getUpdater(actingLandlord, actingOrgLandlordUser, currentUser)
 PropertyNotificationMatrix
-    .getRecipients(sender, propertyOwnership, lettingAgentAccess)
+    .getRecipients(updater, propertyOwnership, lettingAgentAccess)
     .forEach { (recipientType, recipient) ->
-        val updaterName = PropertyNotificationMatrix.getUpdaterName(sender, recipientType)
-        emailService.sendEmail(recipient.email, buildEmail(recipient.name, updaterName))
+        val displayUpdater = PropertyNotificationMatrix.getDisplayUpdater(updater, recipientType)
+        emailService.sendEmail(recipient.email, buildEmail(recipient.name, displayUpdater))
     }
 ```
 

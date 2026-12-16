@@ -5,7 +5,7 @@ data class PropertyUpdateConfirmation(
     val singleLineAddress: String,
     val propertyAddress: String,
     val prn: String,
-    val updaterName: String,
+    val displayUpdater: String,
     val showResponsibleInset: Boolean,
     val updatedBullets: List<String>,
     val propertyRecordUrl: String,
@@ -14,7 +14,7 @@ data class PropertyUpdateConfirmation(
     private val singleLineAddressKey = "single line address"
     private val propertyAddressKey = "property address"
     private val prnKey = "prn"
-    private val updaterKey = "updater"
+    private val displayUpdaterKey = "display updater"
     private val showResponsibleInsetKey = "show responsible inset"
     private val updatedBulletsKey = "updated bullets"
     private val propertyRecordUrlKey = "property record url"
@@ -32,7 +32,7 @@ data class PropertyUpdateConfirmation(
             singleLineAddressKey to singleLineAddress,
             propertyAddressKey to propertyAddress,
             prnKey to prn,
-            updaterKey to updaterName,
+            displayUpdaterKey to displayUpdater,
             showResponsibleInsetKey to showResponsibleInset.toNotifyYesNo(),
             updatedBulletsKey to formatAsBulletList(updatedBullets),
             propertyRecordUrlKey to propertyRecordUrl,

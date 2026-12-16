@@ -13,16 +13,16 @@ import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUse
 class PropertyNotificationMatrix {
     companion object {
         /**
-         * Given the response from current acting user services, determine who the sender of this email should be.
+         * Given the response from current acting user services, determine who made the update.
          */
-        fun getSender(
+        fun getUpdater(
             actingLandlord: Landlord,
             actingOrgLandlordUser: OrganisationalLandlordUser?,
             currentUser: RegisteredUserDetails,
-        ): Sender =
+        ): Updater =
             when (actingLandlord) {
                 is IndividualLandlord -> {
-                    IndividualLandlordSender(actingLandlord, currentUser)
+                    IndividualLandlordUpdater(actingLandlord, currentUser)
                 }
 
                 is OrganisationalLandlord -> {
@@ -30,9 +30,9 @@ class PropertyNotificationMatrix {
                         "No organisational landlord user found for acting organisational landlord ${actingLandlord.id}"
                     }
                     if (actingOrgLandlordUser.role == OrganisationalLandlordUserRole.ADMIN) {
-                        OrgLandlordAdminSender(actingLandlord, actingOrgLandlordUser, currentUser)
+                        OrgLandlordAdminUpdater(actingLandlord, actingOrgLandlordUser, currentUser)
                     } else {
-                        OrgLandlordEditorSender(actingLandlord, actingOrgLandlordUser, currentUser)
+                        OrgLandlordEditorUpdater(actingLandlord, actingOrgLandlordUser, currentUser)
                     }
                 }
 
@@ -42,19 +42,19 @@ class PropertyNotificationMatrix {
             }
 
         /**
-         * Given a sender of an email, determine what types of recipient this email should go to.
+         * Given an updater, determine what types of recipient the email should go to.
          * This method returns every possible recipient type, eg an individual landlord could email everyone
          * except another user in their org, since they are not in an org.
          */
-        private fun getPossibleRecipientTypesFor(sender: Sender): List<RecipientType> =
+        private fun getPossibleRecipientTypesFor(updater: Updater): List<RecipientType> =
             RecipientType.entries.filterNot { recipientType ->
-                when (sender) {
-                    is IndividualLandlordSender -> {
+                when (updater) {
+                    is IndividualLandlordUpdater -> {
                         recipientType == RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG ||
                             recipientType == RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG
                     }
 
-                    is LettingAgentSender -> {
+                    is LettingAgentUpdater -> {
                         recipientType == RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG ||
                             recipientType == RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG ||
                             recipientType == RecipientType.OTHER_LETTING_AGENT
@@ -73,44 +73,44 @@ class PropertyNotificationMatrix {
                 recipientType == RecipientType.ORG_EDITOR_OTHER_LANDLORD
 
         /**
-         * Given a sender, get every recipient to message, paired with the recipient type they were found for.
+         * Given an updater, get every recipient to message, paired with the recipient type they were found for.
          * Letting agents and org editors are left out unless they're included.
          */
         fun getRecipients(
-            sender: Sender,
+            updater: Updater,
             propertyOwnership: PropertyOwnership,
             lettingAgentAccess: LettingAgentAccess?,
             includeLettingAgentRecipients: Boolean = false,
             includeOrgEditorRecipients: Boolean = false,
         ): List<Pair<RecipientType, Recipient>> =
-            getPossibleRecipientTypesFor(sender)
+            getPossibleRecipientTypesFor(updater)
                 .filterNot { !includeLettingAgentRecipients && recipientIsLettingAgent(it) }
                 .filterNot { !includeOrgEditorRecipients && recipientIsOrgEditor(it) }
                 .flatMap { recipientType ->
-                    getRecipientsForRecipientType(sender, recipientType, propertyOwnership, lettingAgentAccess)
+                    getRecipientsForRecipientType(updater, recipientType, propertyOwnership, lettingAgentAccess)
                         .map { recipientType to it }
                 }
 
         /**
-         * Given a recipient type and the sender, get a list of name/emails to message.
+         * Given a recipient type and the updater, get a list of name/emails to message.
          */
         private fun getRecipientsForRecipientType(
-            sender: Sender,
+            updater: Updater,
             recipientType: RecipientType,
             propertyOwnership: PropertyOwnership,
             lettingAgentAccess: LettingAgentAccess?,
         ): List<Recipient> {
             val actingLandlord: Landlord? =
-                when (sender) {
-                    is IndividualLandlordSender -> sender.landlord
-                    is OrgLandlordAdminSender -> sender.landlord
-                    is OrgLandlordEditorSender -> sender.landlord
-                    is LettingAgentSender -> null
+                when (updater) {
+                    is IndividualLandlordUpdater -> updater.landlord
+                    is OrgLandlordAdminUpdater -> updater.landlord
+                    is OrgLandlordEditorUpdater -> updater.landlord
+                    is LettingAgentUpdater -> null
                 }
             val actingOrgLandlordUser: OrganisationalLandlordUser? =
-                when (sender) {
-                    is OrgLandlordAdminSender -> sender.orgLandlordUser
-                    is OrgLandlordEditorSender -> sender.orgLandlordUser
+                when (updater) {
+                    is OrgLandlordAdminUpdater -> updater.orgLandlordUser
+                    is OrgLandlordEditorUpdater -> updater.orgLandlordUser
                     else -> null
                 }
             val otherLandlords =
@@ -125,22 +125,22 @@ class PropertyNotificationMatrix {
             val recipients: List<Recipient> =
                 when (recipientType) {
                     RecipientType.YOURSELF -> {
-                        when (sender) {
+                        when (updater) {
                             // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-                            is IndividualLandlordSender -> {
-                                listOf(Recipient(sender.currentUser.name, sender.currentUser.email.orAdsUserSentinel()))
+                            is IndividualLandlordUpdater -> {
+                                listOf(Recipient(updater.currentUser.name, updater.currentUser.email.orAdsUserSentinel()))
                             }
 
-                            is OrgLandlordAdminSender -> {
-                                listOf(Recipient(sender.currentUser.name, sender.currentUser.email.orAdsUserSentinel()))
+                            is OrgLandlordAdminUpdater -> {
+                                listOf(Recipient(updater.currentUser.name, updater.currentUser.email.orAdsUserSentinel()))
                             }
 
-                            is OrgLandlordEditorSender -> {
-                                listOf(Recipient(sender.currentUser.name, sender.currentUser.email.orAdsUserSentinel()))
+                            is OrgLandlordEditorUpdater -> {
+                                listOf(Recipient(updater.currentUser.name, updater.currentUser.email.orAdsUserSentinel()))
                             }
 
-                            is LettingAgentSender -> {
-                                listOf(Recipient(null, sender.email))
+                            is LettingAgentUpdater -> {
+                                listOf(Recipient(null, updater.email))
                             }
                         }
                     }
@@ -194,8 +194,8 @@ class PropertyNotificationMatrix {
             return recipients
         }
 
-        fun getUpdaterName(
-            sender: Sender,
+        fun getDisplayUpdater(
+            updater: Updater,
             recipientType: RecipientType,
         ): String {
             if (recipientType == RecipientType.YOURSELF) {
@@ -206,11 +206,11 @@ class PropertyNotificationMatrix {
                 recipientType == RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG ||
                     recipientType == RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG
 
-            return when (sender) {
-                is IndividualLandlordSender -> sender.landlord.name
-                is OrgLandlordAdminSender -> if (isInYourOrg) sender.currentUser.name else sender.landlord.name
-                is OrgLandlordEditorSender -> if (isInYourOrg) sender.currentUser.name else sender.landlord.name
-                is LettingAgentSender -> "your letting agent"
+            return when (updater) {
+                is IndividualLandlordUpdater -> updater.landlord.name
+                is OrgLandlordAdminUpdater -> if (isInYourOrg) updater.currentUser.name else updater.landlord.name
+                is OrgLandlordEditorUpdater -> if (isInYourOrg) updater.currentUser.name else updater.landlord.name
+                is LettingAgentUpdater -> "your letting agent"
             }
         }
 
@@ -235,28 +235,28 @@ class PropertyNotificationMatrix {
         fun OrganisationalLandlord.orgEmailRecipients(): List<Recipient> = listOf(Recipient(name, wholeOrgEmail))
     }
 
-    sealed class Sender
+    sealed class Updater
 
-    data class IndividualLandlordSender(
+    data class IndividualLandlordUpdater(
         val landlord: IndividualLandlord,
         val currentUser: RegisteredUserDetails,
-    ) : Sender()
+    ) : Updater()
 
-    data class OrgLandlordAdminSender(
+    data class OrgLandlordAdminUpdater(
         val landlord: OrganisationalLandlord,
         val orgLandlordUser: OrganisationalLandlordUser,
         val currentUser: RegisteredUserDetails,
-    ) : Sender()
+    ) : Updater()
 
-    data class OrgLandlordEditorSender(
+    data class OrgLandlordEditorUpdater(
         val landlord: OrganisationalLandlord,
         val orgLandlordUser: OrganisationalLandlordUser,
         val currentUser: RegisteredUserDetails,
-    ) : Sender()
+    ) : Updater()
 
-    data class LettingAgentSender(
+    data class LettingAgentUpdater(
         val email: String,
-    ) : Sender()
+    ) : Updater()
 
     enum class RecipientType {
         YOURSELF,

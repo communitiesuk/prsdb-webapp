@@ -53,10 +53,10 @@ class PropertyUpdateEmailService(
         val currentUser = currentUserService.getRegisteredUserDetails()
         val actingOrgLandlordUser = userToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser()
 
-        val sender = PropertyNotificationMatrix.getSender(actingLandlord, actingOrgLandlordUser, currentUser)
+        val updater = PropertyNotificationMatrix.getUpdater(actingLandlord, actingOrgLandlordUser, currentUser)
 
         PropertyNotificationMatrix
-            .getRecipients(sender, propertyOwnership, lettingAgentAccess, includeLettingAgentRecipients = true)
+            .getRecipients(updater, propertyOwnership, lettingAgentAccess, includeLettingAgentRecipients = true)
             .forEach { (recipientType, recipient) ->
                 updateEmailService.sendEmail(
                     recipient.email,
@@ -64,7 +64,7 @@ class PropertyUpdateEmailService(
                         propertyOwnership = propertyOwnership,
                         updatedBullets = updatedBullets,
                         recipientName = recipient.name,
-                        updaterName = PropertyNotificationMatrix.getUpdaterName(sender, recipientType),
+                        displayUpdater = PropertyNotificationMatrix.getDisplayUpdater(updater, recipientType),
                         showResponsibleInset = false,
                     ),
                 )
@@ -88,10 +88,10 @@ class PropertyUpdateEmailService(
                     "No letting agent was found for the update to property ownership $propertyId",
                 )
 
-        val sender = PropertyNotificationMatrix.LettingAgentSender(lettingAgentAccess.invitedEmail)
+        val updater = PropertyNotificationMatrix.LettingAgentUpdater(lettingAgentAccess.invitedEmail)
 
         PropertyNotificationMatrix
-            .getRecipients(sender, propertyOwnership, lettingAgentAccess)
+            .getRecipients(updater, propertyOwnership, lettingAgentAccess)
             .forEach { (recipientType, recipient) ->
                 updateEmailService.sendEmail(
                     recipient.email,
@@ -99,7 +99,7 @@ class PropertyUpdateEmailService(
                         propertyOwnership = propertyOwnership,
                         updatedBullets = updatedBullets,
                         recipientName = recipient.name,
-                        updaterName = PropertyNotificationMatrix.getUpdaterName(sender, recipientType),
+                        displayUpdater = PropertyNotificationMatrix.getDisplayUpdater(updater, recipientType),
                         showResponsibleInset = recipientType != PropertyNotificationMatrix.RecipientType.YOURSELF,
                     ),
                 )
@@ -247,14 +247,14 @@ class PropertyUpdateEmailService(
         propertyOwnership: PropertyOwnership,
         updatedBullets: List<String>,
         recipientName: String?,
-        updaterName: String,
+        displayUpdater: String,
         showResponsibleInset: Boolean,
     ) = PropertyUpdateConfirmation(
         recipientName = recipientName,
         singleLineAddress = propertyOwnership.address.singleLineAddress,
         propertyAddress = propertyOwnership.address.toMultiLineAddress(),
         prn = propertyOwnership.prn(),
-        updaterName = updaterName,
+        displayUpdater = displayUpdater,
         showResponsibleInset = showResponsibleInset,
         updatedBullets = updatedBullets,
         propertyRecordUrl = propertyOwnership.propertyRecordUrl(),

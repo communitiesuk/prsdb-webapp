@@ -1,4 +1,4 @@
-((updater)) updated a property registration.
+((display updater)) updated a property registration.
 
 # Rental property
 
