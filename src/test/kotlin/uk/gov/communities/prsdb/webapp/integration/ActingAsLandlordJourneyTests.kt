@@ -110,7 +110,7 @@ class ActingAsLandlordJourneyTests : IntegrationTestWithMutableData("data-local.
 
     @Test
     fun `a system operator acting as a landlord can register a property up to the payment page`(page: Page) {
-        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPageWithPayments()
+        val checkAnswersPage = navigator.goToPropertyRegistrationCheckAnswersPage()
         assertInActingArea(page)
         checkAnswersPage.confirm()
 

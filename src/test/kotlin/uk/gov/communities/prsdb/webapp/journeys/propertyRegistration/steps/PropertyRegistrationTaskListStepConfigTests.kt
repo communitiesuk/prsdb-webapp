@@ -15,7 +15,6 @@ import org.mockito.quality.Strictness
 import org.springframework.mock.web.MockHttpServletRequest
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
-import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.enums.TaskStatus
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.PropertyRegistrationJourneyState
@@ -211,10 +210,7 @@ class PropertyRegistrationTaskListStepConfigTests {
         }
 
         @Test
-        fun `getTaskListViewModel labels the submit task 'Check and submit your answers' when PAYMENTS is disabled`() {
-            // Arrange
-            whenever(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(false)
-
+        fun `getTaskListViewModel shows a 'Submit and pay' task under the 'Submit your registration' heading`() {
             // Act
             val submitSection = stepConfig.getTaskListViewModel(mockState).taskSections[2]
 
@@ -222,22 +218,6 @@ class PropertyRegistrationTaskListStepConfigTests {
             assertEquals("registerProperty.taskList.submitYourRegistration.heading", submitSection.headingKey)
             assertEquals(
                 listOf("registerProperty.taskList.checkAndSubmit.checkAnswers"),
-                submitSection.tasks.map { it.nameKey },
-            )
-        }
-
-        @Test
-        fun `getTaskListViewModel labels the submit task 'Submit and pay' but keeps the section heading when PAYMENTS is enabled`() {
-            // Arrange
-            whenever(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(true)
-
-            // Act
-            val submitSection = stepConfig.getTaskListViewModel(mockState).taskSections[2]
-
-            // Assert
-            assertEquals("registerProperty.taskList.submitYourRegistration.heading", submitSection.headingKey)
-            assertEquals(
-                listOf("registerProperty.taskList.checkAndSubmit.checkAnswersWithPayment"),
                 submitSection.tasks.map { it.nameKey },
             )
         }

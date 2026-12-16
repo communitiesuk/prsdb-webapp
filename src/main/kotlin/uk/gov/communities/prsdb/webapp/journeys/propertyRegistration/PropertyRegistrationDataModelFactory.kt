@@ -170,11 +170,8 @@ class PropertyRegistrationDataModelFactory(
                 state.electricalSafetyTask.electricalSafetyDetailsTask
                     .getEicIssueDateIfReachable()
                     ?.toJavaLocalDate(),
-            // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-            eicExpiryDate =
-                state.electricalSafetyTask.electricalSafetyDetailsTask
-                    .getEicExpiryDateIfReachable()
-                    ?.toJavaLocalDate(),
+            // TODO PDJB-1679: Remove this argument when the legacy EIC expiry-date field is removed.
+            eicExpiryDate = null,
             electricalCertType =
                 state.electricalSafetyTask.electricalSafetyDetailsTask
                     .mapElectricalCertificateTypeToGlobalCertificateType(),

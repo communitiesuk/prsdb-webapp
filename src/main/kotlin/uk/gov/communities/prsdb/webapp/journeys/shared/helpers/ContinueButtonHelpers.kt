@@ -63,8 +63,6 @@ fun JourneyBuilder<*>.useContinueButtons(task: GasSafetyTask) {
 fun JourneyBuilder<*>.useContinueButtons(task: ElectricalSafetyDetailsTask) {
     useContinueButtons(
         task.hasElectricalCertStep,
-        // TODO PDJB-1679: Remove eicExpiryDateStep when the EIC_ISSUE_DATE flag is removed
-        task.eicExpiryDateStep,
         task.eicIssueDateStep,
         task.checkEicUploadsStep,
         task.eicrExpiryDateStep,
