@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.config.MessageSourceConfig
 import uk.gov.communities.prsdb.webapp.services.SystemHealthService
 import java.time.Instant
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @WebMvcTest(SystemHealthController::class)
 @Import(MessageSourceConfig::class)
@@ -59,7 +60,10 @@ class SystemHealthControllerTests(
         whenever(service.getDashboardWidgets(3)).thenThrow(SdkClientException.create("offline"))
         mvc.get(url).andExpect {
             status { isOk() }
-            content { string(containsString("Unable to refresh the dashboard")) }
+            match { result ->
+                val error = Regex("Unable to refresh the dashboard")
+                assertEquals(1, error.findAll(result.response.contentAsString).count())
+            }
         }
         mvc.get("$url/grid").andExpect { status { isServiceUnavailable() } }
     }

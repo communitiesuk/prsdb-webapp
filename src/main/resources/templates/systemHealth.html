@@ -22,27 +22,26 @@
                     th:data-exit-label="#{systemOperator.systemHealth.exitFullscreen}"
                     th:text="#{systemOperator.systemHealth.fullscreen}">systemOperator.systemHealth.fullscreen</button>
         </div>
-        <p id="health-error" role="alert" class="govuk-error-message" hidden
+        <p id="health-error" role="alert" class="govuk-error-message" th:hidden="${!widgets.isEmpty()}"
            th:data-access-error="#{systemOperator.systemHealth.accessError}"
            th:text="#{systemOperator.systemHealth.error}">systemOperator.systemHealth.error</p>
         <p id="health-stale" role="alert" class="govuk-error-message" hidden
            th:text="#{systemOperator.systemHealth.pausedWarning}">systemOperator.systemHealth.pausedWarning</p>
-        <div th:fragment="grid" id="health-grid">
-            <p th:if="${widgets.isEmpty()}" class="govuk-error-message"
-               th:text="#{systemOperator.systemHealth.error}">systemOperator.systemHealth.error</p>
+        <div th:fragment="grid" id="health-grid" th:data-empty="${widgets.isEmpty()}">
             <p th:if="${lastUpdated != null}" class="govuk-body-s">
                 <span th:text="#{systemOperator.systemHealth.updated}">systemOperator.systemHealth.updated</span>
                 <time th:text="${#temporals.format(lastUpdated, 'dd MMM yyyy HH:mm:ss', 'UTC')}"></time>
             </p>
             <div class="prsd-health__charts">
                 <div th:each="widget : ${widgets}">
-                    <p class="govuk-body-s" th:if="${widget.stale}">
-                        <strong th:text="#{systemOperator.systemHealth.stale}">systemOperator.systemHealth.stale</strong>
-                        <time th:text="${#temporals.format(widget.fetchedAt, 'HH:mm:ss', 'UTC')}"></time>
-                    </p>
-                    <img th:if="${widget.fetchedAt != null}" th:alt="${widget.title}"
-                         th:data-fetched="${widget.fetchedAt.toEpochMilli()}"
-                         th:src="@{${healthUrl + '/images/' + widget.id}(v=${widget.fetchedAt.toEpochMilli()})}">
+                    <div th:if="${widget.fetchedAt != null}">
+                        <p class="govuk-body-s" th:if="${widget.stale}">
+                            <strong th:text="#{systemOperator.systemHealth.stale}">systemOperator.systemHealth.stale</strong>
+                            <time th:text="${#temporals.format(widget.fetchedAt, 'HH:mm:ss', 'UTC')}"></time>
+                        </p>
+                        <img th:alt="${widget.title}" th:data-fetched="${widget.fetchedAt.toEpochMilli()}"
+                             th:src="@{${healthUrl + '/images/' + widget.id}(v=${widget.fetchedAt.toEpochMilli()})}">
+                    </div>
                     <p class="govuk-body-s" th:hidden="${widget.fetchedAt != null}">
                         <span th:text="${widget.title}"></span>:
                         <span th:text="#{systemOperator.systemHealth.unavailable}">systemOperator.systemHealth.unavailable</span>

@@ -22,6 +22,12 @@ export function initSystemHealth(fetchGrid = fetch) {
     refreshInterval.addEventListener('change', onRefreshIntervalChange);
     // Image errors don't bubble. Capture them on the dashboard so this survives grid replacement.
     dashboard.addEventListener('error', onImageError, { capture: true });
+    // Initial images may have failed before this module ran.
+    for (const image of grid.querySelectorAll('img[data-fetched]')) {
+        if (image.complete && image.naturalWidth === 0) {
+            showChartUnavailable(image);
+        }
+    }
     setInterval(checkChartAge, MINUTE_MS);
     scheduleNextRefresh();
 
@@ -72,7 +78,7 @@ export function initSystemHealth(fetchGrid = fetch) {
                 grid = newGrid;
                 displayedHours = requestedHours;
                 staleWarning.hidden = true;
-                refreshError.hidden = true;
+                refreshError.hidden = grid.dataset.empty !== 'true';
             }
         } catch {
             // A temporary failure leaves the last successful grid in place.
@@ -99,7 +105,7 @@ export function initSystemHealth(fetchGrid = fetch) {
     }
 
     function checkChartAge() {
-        const expiredCharts = [...grid.querySelectorAll('img[data-fetched]:not([hidden])')]
+        const expiredCharts = [...grid.querySelectorAll(':not([hidden]) > img[data-fetched]')]
             .filter(image => Date.now() - Number(image.dataset.fetched) >= IMAGE_EXPIRY_MS);
 
         // Keep an intentionally paused snapshot, but don't present expired charts as live data.
@@ -129,8 +135,9 @@ function onImageError(event) {
 }
 
 function showChartUnavailable(image) {
-    const unavailableMessage = image.nextElementSibling;
-    image.hidden = true;
+    const chart = image.parentElement;
+    const unavailableMessage = chart.nextElementSibling;
+    chart.hidden = true;
     unavailableMessage.hidden = false;
 }
 
