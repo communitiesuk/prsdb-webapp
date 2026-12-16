@@ -24,7 +24,7 @@ class CompletedPropertyHttpContractTests {
                 setOf("SELECTIVE_LICENCE"),
                 server.posts.mapNotNull { it["licensingType"] }.toSet(),
             )
-            assertEquals(34, server.posts.size)
+            assertEquals(32, server.posts.size)
             assertTrue(server.posts.all { it["_csrf"] == "property-csrf" && it["version"] == "property-version" })
         }
     }
@@ -75,7 +75,6 @@ class CompletedPropertyHttpContractTests {
         private val licenceTypes = mutableMapOf<String, String>()
         private val steps =
             linkedMapOf(
-                "update-ownership-type" to listOf(mapOf("ownershipType" to "LEASEHOLD")),
                 "update-bedrooms" to listOf(mapOf("numberOfBedrooms" to "4")),
                 "update-furnished-status" to listOf(mapOf("furnishedStatus" to "PART_FURNISHED")),
                 "update-households-and-tenants" to listOf(mapOf("numberOfHouseholds" to "2"), mapOf("numberOfPeople" to "3")),
@@ -86,7 +85,6 @@ class CompletedPropertyHttpContractTests {
             )
         private val summaries =
             mapOf(
-                "update-ownership-type" to mapOf("How do you own this property?" to "Leasehold"),
                 "update-bedrooms" to mapOf("Number of bedrooms" to "4"),
                 "update-furnished-status" to mapOf("Furniture provided" to "Partly furnished"),
                 "update-households-and-tenants" to mapOf("Number of households" to "2", "Number of tenants" to "3"),

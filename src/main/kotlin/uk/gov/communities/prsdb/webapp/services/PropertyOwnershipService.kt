@@ -409,30 +409,6 @@ class PropertyOwnershipService(
         propertyOwnership.licenseProvideLater = false
     }
 
-    // TODO PDJB-2016: delete this with the flag-off journey, which never asks who the freeholders are and so falls
-    //  back on a placeholder freeholder.
-    @Transactional
-    fun updateOwnershipType(
-        id: Long,
-        ownershipType: OwnershipType,
-        initialLastModifiedDate: Instant,
-    ) {
-        val propertyOwnership = getPropertyOwnership(id)
-        throwErrorIfLastModifiedDatesConflict(propertyOwnership, initialLastModifiedDate)
-        propertyOwnership.ownershipType = ownershipType
-        // TODO PDJB-2019: delete this line with the legacy column.
-        propertyOwnership.ownershipTypeBeforePdjb955 = OwnershipTypeConverter.convertToBeforePdjb955(ownershipType)
-        propertyOwnershipRepository.save(propertyOwnership)
-
-        if (ownershipType.requiresFreeholderRecords()) {
-            if (propertyOwnership.freeholders.isEmpty()) {
-                freeholderService.createPlaceholderFreeholder(propertyOwnership)
-            }
-        } else if (propertyOwnership.freeholders.isNotEmpty()) {
-            freeholderService.clearFreeholders(propertyOwnership)
-        }
-    }
-
     @Transactional
     fun updateOwnershipStructure(
         id: Long,
