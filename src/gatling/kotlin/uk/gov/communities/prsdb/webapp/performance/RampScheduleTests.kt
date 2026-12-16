@@ -7,6 +7,14 @@ import kotlin.test.assertTrue
 
 class RampScheduleTests {
     @Test
+    fun `spike and baseline cover the same current journey families`() {
+        val baseline = BaselineFamily.entries.map { it.name }.toSet()
+        val spike = SpikeFamily.entries.map { it.name }.toSet()
+        assertEquals(baseline, spike)
+        assertTrue("OFFBOARDING" !in spike)
+    }
+
+    @Test
     fun `baseline schedules all supported families at their approved rates`() {
         val counts = BaselineLoadProfile.schedules(emptyMap()).mapValues { it.value.arrivalTimesMillis().size }
         assertEquals(

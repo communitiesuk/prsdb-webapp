@@ -340,7 +340,6 @@ internal object SpikeFixtureManifest {
                 SpikeFixturePool.JOINT_OWNER_PROPERTY to SpikeFamily.JOINT,
                 SpikeFixturePool.JOINT_INVITEE_SUBJECTS to SpikeFamily.JOINT,
                 SpikeFixturePool.JOINT_ACCEPT_TOKENS to SpikeFamily.JOINT,
-                SpikeFixturePool.OFFBOARDING_OWNER_PROPERTY to SpikeFamily.OFFBOARDING,
                 SpikeFixturePool.OPERATOR_TARGET_PAIRS to SpikeFamily.OPERATOR,
                 SpikeFixturePool.COUNCIL_READ_ACTOR_TARGETS to SpikeFamily.COUNCIL_READ,
             )

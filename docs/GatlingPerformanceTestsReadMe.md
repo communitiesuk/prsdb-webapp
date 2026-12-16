@@ -223,3 +223,87 @@ the previous seed until the new one is verified.
 - The email and scan-result worker checks do not prove the real virus-scanning path works.
 - NFT uses a production-sized database during the run, but its data and storage history differ from
   production.
+
+## Spike preparation and validation
+
+The spike uses journeys and messages from its workflow revision and requires the application revision to match.
+Record the workflow and selected workload SHAs and deployed application and worker image digests separately.
+The previously investigated NFT run used application `d90b9f2bdbc2ac47835bb08ccd38231bfc41eddd`.
+
+These are shared journey sources: a normal run on this branch that selects the current workflow SHA also checks the
+One Login callback destination and resolves the organisation landlord-number label from the message bundle. This is
+stricter than the previous normal callback check.
+
+The merged main-baseline journeys expect a redirect at the landlord registration start route; the historical
+application pin above serves an HTML page instead. Spike dispatch is deliberately blocked before AWS operations until
+a compatible candidate application and workload are reviewed and pinned. Do not remove the guard while keeping the
+old application pin. Main's GOV.UK Pay mock stores payment state in memory per application task, so paid journeys
+cannot be assumed reliable when mock requests reach different tasks; assess this limitation before a live test.
+
+The protected NFT environment must provide `NFT_SPIKE_RESTORE_CONTRACT` as the reviewed JSON output of the
+corresponding infrastructure `spike_restore_contract`. The workflow independently checks the exact approved task ARN,
+dump identity and certificate binding before stopping writers. The reviewed contract supplies the exact active task
+revision in the dedicated NFT spike family; any supplied override and the recovery checkpoint must match it. Revision
+`:1` remains rejected. The current seed is valid only from `2026-12-10T00:00:00Z` inclusive to
+`2026-12-11T00:00:00Z` exclusive. A missing, altered, stale or insufficient-window contract blocks the long spike.
+The check before writer shutdown and immediately before load requires 190 minutes remaining: the performance job's
+180-minute timeout plus a 10-minute cancellation and clock margin. This covers the scheduled phases and the bounded
+job's warmup and drain; changing the job timeout requires changing and testing the guard. Once the original-app recovery
+checkpoint exists, writer-stop recovery validates immutable task and seed identity without reapplying the run-window
+guard. This lets post-load or partial-shutdown recovery proceed after expiry, while the guard remains fail-closed before
+the first writer mutation. A replacement seed requires a separately reviewed contract and matching approved tuple. Do
+not read Terraform state from the workload or extend the interval to make an old seed pass.
+
+The workflow checks an authenticated protected team page before bulk invitation preparation. Its preparation receipts
+report stage, expected and completed requests where measurable, outcome, run and contract identity and timestamps
+without invitation tokens or URL queries. Fields unavailable from a report, including counts for workflow-only steps,
+route, HTTP status and HTTP correlation ID, are explicitly unknown rather than guessed. A failed stage blocks its
+dependent token exports and load. The summary separately labels
+preparation failure, invalid or insufficient load, failed runtime or correctness checks, inconclusive attribution and
+QA recovery failure, allowing multiple labels. A failed correctness check does not establish whether the application,
+simulator or harness caused it. Recovery includes app, worker, QA and schedule outcomes and never erases the original
+failure.
+
+For the long profile, the Gatling event log provides bounds on eligible request starts in each peak minute, including
+failed requests. The phase anchor bounds the minute boundaries; unknown request names or uncertain boundaries can
+make the comparison indeterminate. The `eligible_ok_lower` and `eligible_ko_lower` counts are only the known eligible
+requests guaranteed to lie inside that minute, not totals or attribution of failures. A recorded request start is
+generator-side evidence, not proof the application received it. Missing, incomplete or unsupported logs leave the
+rate unproven. The existing comparison uses 12,000 eligible starts per minute for the proposed 200/second target;
+that target and latency/business acceptance criteria still require agreement, and meeting it alone proves no capacity.
+Short-profile rate is not assessed against this long-profile target.
+
+The spike-start result uses the scheduled phase's anchor or a measured-scenario start, not warmup alone. A failed
+process without such evidence leaves start unknown. A prepared run confirmed not to have started is reported as
+`load_not_started`; a false or unknown start fails the spike stage even when the process exits successfully. Runtime
+describes the Gatling process and report capture, not a proven application cause.
+
+For focused local checks (Java 25 and installed project dependencies):
+
+```bash
+./gradlew performanceTest --tests '*OneLoginAuthenticationTests' --tests '*AuthenticationCacheHttpContractTests' \
+  --tests '*OrganisationRegistrationHttpContractTests' --tests '*OrganisationOperationsHttpContractTests' \
+  --tests '*OrganisationHttpContractTests' --tests '*RampScheduleTests' -x buildFrontendAssets --console=plain
+node --test src/test/js/nftSpikeRestoreContract.test.js src/test/js/nftVpcRestore.test.js \
+  src/test/js/nftPreparationReceipt.test.js \
+  src/test/js/nftSpikeFixtures.test.js src/test/js/nftSpikeWorkflow.test.js src/test/js/nftGatlingOutput.test.js \
+  src/test/js/nftSpikeRate.test.js src/test/js/nftSpikeResult.test.js
+./gradlew ktlintGatlingSourceSetCheck --console=plain
+actionlint .github/workflows/run-performance-tests.yml
+```
+
+These checks do not prove that the selected workload works against a deployed application or that fixtures
+can be prepared twice. Before a live run, perform **two independent clean-reset rehearsals** against a
+disposable restore of the exact approved seed: verify migrations and fixture/address consistency, export fresh
+profile-sized unique fixture pools, run the authentication and protected-page preflight, prepare invitations, then
+export and reconcile same-run tokens and counts. Reset from the immutable seed again before the second rehearsal; do
+not reuse its mutated database. Retain sanitized receipts and separate recovery results. A full 15-minute emulation is
+not required for this focused gate.
+
+The long schedule contains 32 scheduled minutes excluding warmup, drain, preparation and restore, with 7,840
+scheduled spike-plus-recovery journey starts and 70 to 420 starts per minute. Those figures are neither concurrent
+users nor page requests per second. Two clean rehearsals establish neither NFT capacity nor live-provider capacity:
+an authorized live run still needs measured eligible per-minute load, generator and service health, functional
+outcomes and independently verified QA recovery. Authentication simulator transport failures remain unattributed until
+investigated.
+

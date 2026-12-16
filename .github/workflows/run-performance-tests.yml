@@ -1275,7 +1275,6 @@ jobs:
           EXPORT_TEAM_PREPARATION: ${{ steps.exportRampTeamPreparation.outcome }}
           EXPORT_AGENT_PREPARATION: ${{ steps.exportRampAgents.outcome }}
           EXPORT_JOINT_PREPARATION: ${{ steps.exportRampJoint.outcome }}
-          EXPORT_OFFBOARDING: ${{ steps.exportRampOffboarding.outcome }}
           EXPORT_OPERATOR: ${{ steps.exportOperatorFixtures.outcome }}
           EXPORT_PAID: ${{ steps.exportPaidRegistrationFixtures.outcome }}
           EXPORT_COUNCIL: ${{ steps.exportCouncilReadFixtures.outcome }}
@@ -1285,7 +1284,6 @@ jobs:
           CORRECTNESS_OPERATOR: ${{ steps.operatorJourneys.outcome }}
           CORRECTNESS_AGENT: ${{ steps.agentAccessJourneys.outcome }}
           CORRECTNESS_JOINT: ${{ steps.jointAcceptanceJourneys.outcome }}
-          CORRECTNESS_OFFBOARDING: ${{ steps.offboardingJourneys.outcome }}
         run: |
           if [[ "$LOAD" == "skipped" || "$PREPARATION_READY" != true ]]; then
             started=false
@@ -1301,7 +1299,7 @@ jobs:
           fi
           correctness=success
           for outcome in "$CORRECTNESS_ORGANISATION" "$CORRECTNESS_TEAM" "$CORRECTNESS_ACCESS" \
-              "$CORRECTNESS_OPERATOR" "$CORRECTNESS_AGENT" "$CORRECTNESS_JOINT" "$CORRECTNESS_OFFBOARDING"; do
+              "$CORRECTNESS_OPERATOR" "$CORRECTNESS_AGENT" "$CORRECTNESS_JOINT"; do
             if [[ "$outcome" == failure || "$outcome" == cancelled ]]; then
               correctness=failure
               break
@@ -1318,7 +1316,7 @@ jobs:
             'PROPERTY', 'EXPORT_ORGANISATION', 'ORGANISATION', 'CERTIFICATES', 'EXPORT_TEAM_PREPARATION',
             'TEAM', 'TEAM_TOKENS', 'EXPORT_AGENT_PREPARATION', 'AGENTS', 'AGENT_TOKENS',
             'EXPORT_JOINT_PREPARATION', 'JOINT', 'JOINT_TOKENS',
-            'EXPORT_OFFBOARDING', 'EXPORT_OPERATOR', 'EXPORT_PAID', 'EXPORT_COUNCIL', 'WINDOW'];
+            'EXPORT_OPERATOR', 'EXPORT_PAID', 'EXPORT_COUNCIL', 'WINDOW'];
           for (const stage of names) {
             console.log('NFT_PREPARATION_RECEIPT ' + JSON.stringify({
               contract_id: contractId, run_id: `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`,
