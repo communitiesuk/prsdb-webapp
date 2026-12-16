@@ -8,7 +8,7 @@ import uk.gov.communities.prsdb.webapp.constants.EMAILS_INTERNAL_AUDIT
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrices.PropertyNotificationMatrix
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmationBefore2465
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateWithLettingAgentRemovedConfirmation

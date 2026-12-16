@@ -1,4 +1,4 @@
-package uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix
+package uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrices
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -15,12 +15,12 @@ import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlordUser
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix.IndividualLandlordUpdater
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix.LettingAgentUpdater
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix.OrgLandlordAdminUpdater
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix.OrgLandlordEditorUpdater
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix.RecipientType
-import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix.PropertyNotificationMatrix.Updater
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrices.PropertyNotificationMatrix.IndividualLandlordUpdater
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrices.PropertyNotificationMatrix.LettingAgentUpdater
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrices.PropertyNotificationMatrix.OrgLandlordAdminUpdater
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrices.PropertyNotificationMatrix.OrgLandlordEditorUpdater
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrices.PropertyNotificationMatrix.RecipientType
+import uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrices.PropertyNotificationMatrix.Updater
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUserDetails
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLettingAgentData

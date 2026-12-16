@@ -1,4 +1,4 @@
-package uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix
+package uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrices
 
 // TODO: PDJB-1952: Right now these are assumed to be emails, we'll need to support this method being able to possible return a mail contact too.
 // May need a base class and two implementors, one with email and one with address.

@@ -85,7 +85,7 @@ if a retry is needed.
 
 ### Choosing who to email with a notification matrix
 A notification matrix works out everyone who should be emailed about an event, such as `PropertyNotificationMatrix` for property updates.
-They live in `models/dataModels/notificationMatrix`. See `PropertyUpdateEmailService` for an example.
+They live in `models/dataModels/notificationMatrices`. See `PropertyUpdateEmailService` for an example.
 
 1. **Work out who made the update.**
    For a landlord, use `getUpdater(actingLandlord, actingOrgLandlordUser, currentUser)`.

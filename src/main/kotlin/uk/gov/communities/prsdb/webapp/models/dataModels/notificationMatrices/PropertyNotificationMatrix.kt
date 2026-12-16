@@ -1,4 +1,4 @@
-package uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrix
+package uk.gov.communities.prsdb.webapp.models.dataModels.notificationMatrices
 
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
 import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
