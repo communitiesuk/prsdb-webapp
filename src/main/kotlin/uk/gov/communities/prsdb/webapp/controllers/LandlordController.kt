@@ -21,7 +21,6 @@ import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.PaginationViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.InactiveLandlordNotificationBannerViewModel
-import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.LandlordDashboardNotificationBannerViewModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.OutstandingActionViewModelBuilder
 import uk.gov.communities.prsdb.webapp.services.BackUrlStorageService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
@@ -47,12 +46,10 @@ class LandlordController(
         val numberOfIncompleteProperties =
             usersIncompletePropertyService.getCurrentUsersIncompletePropertiesCount()
 
-        val landlordDashboardNotificationBannerViewModel =
-            LandlordDashboardNotificationBannerViewModel(
-                numberOfOutstandingActions = propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord),
-            )
-
-        model.addAttribute("landlordDashboardNotificationBannerViewModel", landlordDashboardNotificationBannerViewModel)
+        model.addAttribute(
+            "numberOfOutstandingActions",
+            propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord),
+        )
         val showInactiveLandlordBanner = !landlord.isActive
         model.addAttribute("showInactiveLandlordBanner", showInactiveLandlordBanner)
         if (showInactiveLandlordBanner) {

@@ -1,0 +1,53 @@
+$govuk-include-default-font-face: false;
+@import "govuk/base";
+@import "govuk/components/select/index";
+
+.prsd-health {
+  // Use the GOV.UK styles without opting into the shared .govuk-select autocomplete.
+  &__select {
+    @extend .govuk-select;
+  }
+
+  [hidden] {
+    display: none;
+  }
+
+  &:fullscreen {
+    background: govuk-colour("white");
+    overflow: auto;
+    padding: govuk-spacing(3);
+
+    @include govuk-media-query($from: desktop) {
+      img {
+        max-height: max(140px, calc((100vh - 220px) / 4));
+        object-fit: contain;
+      }
+    }
+  }
+
+  &__controls:not([hidden]) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: govuk-spacing(2);
+    margin-bottom: govuk-spacing(3);
+  }
+
+  &__charts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: govuk-spacing(1);
+
+    @include govuk-media-query($until: desktop) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @include govuk-media-query($until: tablet) {
+      grid-template-columns: 1fr;
+    }
+
+    img {
+      width: 100%;
+    }
+  }
+}

@@ -6,8 +6,8 @@
             <th:block th:replace="~{fragments/banners/inactiveLandlordNotificationBanner :: inactiveLandlordNotificationBanner(${inactiveLandlordNotificationBannerViewModel}, ${deactivatedPropertiesUrl}, ${viewIncompletePropertiesUrl}, ${registerPropertyUrl})}"></th:block>
         </th:block>
         <th:block th:unless="${showInactiveLandlordBanner}">
-            <th:block th:if="${landlordDashboardNotificationBannerViewModel.numberOfOutstandingActions != 0}">
-                <th:block th:replace="~{fragments/banners/landlordDashboardNotificationBanner :: landlordDashboardNotificationBanner(${landlordDashboardNotificationBannerViewModel}, ${outstandingActionsUrl})}"></th:block>
+            <th:block th:if="${numberOfOutstandingActions != 0}">
+                <th:block th:replace="~{fragments/banners/landlordDashboardNotificationBanner :: landlordDashboardNotificationBanner(${numberOfOutstandingActions}, ${outstandingActionsUrl})}"></th:block>
             </th:block>
         </th:block>
         <div id="dashboard-banner"
