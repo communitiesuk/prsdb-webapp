@@ -2971,15 +2971,6 @@ class PropertyOwnershipServiceTests {
     }
 
     @Test
-    fun `deletePropertyOwnership calls delete on the propertyOwnershipRepository`() {
-        val propertyOwnershipId = 1L
-
-        propertyOwnershipService.deletePropertyOwnership(propertyOwnershipId)
-
-        verify(mockPropertyOwnershipRepository).deleteById(propertyOwnershipId)
-    }
-
-    @Test
     fun `deletePropertyOwnerships deletes a list from the propertyOwnershipRepository`() {
         val propertyOwnerships =
             listOf(MockLandlordData.createPropertyOwnership(), MockLandlordData.createPropertyOwnership())
