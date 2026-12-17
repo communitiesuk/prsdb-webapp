@@ -1,6 +1,7 @@
 package uk.gov.communities.prsdb.webapp.testHelpers.builders
 
 import org.springframework.test.util.ReflectionTestUtils
+import uk.gov.communities.prsdb.webapp.constants.EIC_VALIDITY_YEARS
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
@@ -9,7 +10,6 @@ import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
 import uk.gov.communities.prsdb.webapp.database.entity.FileUpload
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyCompliance
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
-import uk.gov.communities.prsdb.webapp.services.EicDateService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import java.time.LocalDate
 
@@ -149,7 +149,7 @@ class PropertyComplianceBuilder {
         propertyCompliance.electricalCertType = certType
         if (certType == CertificateType.Eic) {
             propertyCompliance.eicrExpiryDate = null
-            EicDateService().applyExpiryDate(propertyCompliance, expiryDate)
+            propertyCompliance.eicIssueDate = expiryDate?.minusYears(EIC_VALIDITY_YEARS.toLong())
         } else {
             propertyCompliance.eicIssueDate = null
             propertyCompliance.eicrExpiryDate = expiryDate

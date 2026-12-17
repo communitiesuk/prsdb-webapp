@@ -19,6 +19,7 @@ class RemoveJointLandlordAreYouSureStepConfig(
         mapOf(
             "fieldSetHeading" to "jointLandlords.removeJointLandlord.fieldSetHeading",
             "fieldSetHint" to "jointLandlords.removeJointLandlord.fieldSetHint",
+            "submitButtonText" to "forms.buttons.saveAndContinue",
             "radioOptions" to RadiosViewModel.yesOrNoRadios(),
             "optionalFieldSetHeadingParam" to getLandlordEmailToRemove(state),
         )

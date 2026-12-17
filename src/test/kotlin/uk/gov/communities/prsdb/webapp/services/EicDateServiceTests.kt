@@ -46,23 +46,4 @@ class EicDateServiceTests {
 
         assertNull(propertyCompliance.eicIssueDate)
     }
-
-    @Test
-    fun `applyExpiryDate stores an issue date five years earlier`() {
-        val propertyCompliance = PropertyComplianceBuilder().build()
-
-        service.applyExpiryDate(propertyCompliance, LocalDate.of(2030, 6, 1))
-
-        assertEquals(LocalDate.of(2025, 6, 1), propertyCompliance.eicIssueDate)
-        assertNull(propertyCompliance.eicrExpiryDate)
-    }
-
-    @Test
-    fun `applyExpiryDate stores null when given null`() {
-        val propertyCompliance = eicWithIssueDate(LocalDate.of(2025, 6, 1))
-
-        service.applyExpiryDate(propertyCompliance, null)
-
-        assertNull(propertyCompliance.eicIssueDate)
-    }
 }

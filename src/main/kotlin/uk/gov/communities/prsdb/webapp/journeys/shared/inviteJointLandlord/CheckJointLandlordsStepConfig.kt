@@ -21,7 +21,7 @@ class CheckJointLandlordsStepConfig(
         mapOf(
             "addAnotherTitle" to "jointLandlords.checkJointLandlords.heading",
             "optionalAddAnotherTitleParam" to getJointLandlordsCount(state),
-            "summaryText" to "jointLandlords.checkJointLandlords.paragraph",
+            "insetText" to "jointLandlords.checkJointLandlords.insetText",
             "showWarning" to false,
             "submitButtonText" to "forms.buttons.saveAndContinue",
             "addAnotherButtonText" to "jointLandlords.checkJointLandlords.buttons.addAnother",
