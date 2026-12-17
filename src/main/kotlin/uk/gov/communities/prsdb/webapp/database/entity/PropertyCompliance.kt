@@ -40,7 +40,7 @@ class PropertyCompliance() : ModifiableAuditableEntity() {
     @JoinTable(name = "electrical_safety_uploads")
     var electricalSafetyFileUploads: MutableList<FileUpload> = mutableListOf()
 
-    // Only used for EICRs (and legacy records with no cert type). Set through PropertyComplianceService,
+    // Only used for EICRs. Set through PropertyComplianceService,
     // which keeps eicrExpiryDate/eicIssueDate mutually exclusive.
     var eicrExpiryDate: LocalDate? = null
 
@@ -86,10 +86,8 @@ class PropertyCompliance() : ModifiableAuditableEntity() {
         get() =
             when (electricalCertType) {
                 CertificateType.Eic -> eicIssueDate?.let { CertificateExpiryHelper.getEicExpiryDate(it) }
-
-                // Any other cert type, including none, reads the stored column so that records predating the cert
-                // type column keep working.
-                else -> eicrExpiryDate
+                CertificateType.Eicr -> eicrExpiryDate
+                else -> noElectricalCertificate()
             }
 
     val isElectricalSafetyExpired: Boolean?
@@ -103,19 +101,22 @@ class PropertyCompliance() : ModifiableAuditableEntity() {
                     eicrExpiryDate?.let { CertificateExpiryHelper.isEicrExpiryDateExpired(it) }
                 }
 
-                // A record holding an electrical date without a usable cert type is inconsistent, so it is rejected
-                // rather than reported as having no certificate.
                 else -> {
-                    if (eicrExpiryDate == null && eicIssueDate == null) {
-                        null
-                    } else {
-                        throw PrsdbWebException("Electrical cert type must be EIC or EICR but was $electricalCertType")
-                    }
+                    noElectricalCertificate()
                 }
             }
 
     val isElectricalSafetyMissing: Boolean
         get() = electricalSafetyExpiryDate == null
+
+    // A record holding an electrical date without a usable cert type is inconsistent, so it is rejected
+    // rather than reported as having no certificate.
+    private fun noElectricalCertificate(): Nothing? {
+        if (eicrExpiryDate != null || eicIssueDate != null) {
+            throw PrsdbWebException("Electrical cert type must be EIC or EICR but was $electricalCertType")
+        }
+        return null
+    }
 
     val isEpcExpired: Boolean?
         get() = epcExpiryDate?.let { CertificateExpiryHelper.isEpcExpiryDateExpired(it) }

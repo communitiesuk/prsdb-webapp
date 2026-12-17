@@ -68,7 +68,7 @@ class PropertyComplianceTests {
 
     @ParameterizedTest(name = "{1} when expiry date {0}")
     @MethodSource("provideElectricalSafetyExpiryDates")
-    fun `isElectricalSafetyExpired is`(
+    fun `isElectricalSafetyExpired is true only once the EIC or EICR expiry date has passed`(
         expiryDate: LocalDate,
         expectedIsExpired: Boolean,
     ) {
@@ -82,18 +82,15 @@ class PropertyComplianceTests {
     }
 
     @Test
-    fun `isElectricalSafetyExpired throws when the electrical cert type is missing`() {
-        val propertyCompliance = PropertyComplianceBuilder().withElectricalSafety(currentDate.minusYears(1), certType = null).build()
+    fun `electrical safety getters throw when an electrical date is stored without a cert type`() {
+        val withEicrExpiryDate = PropertyComplianceBuilder().withElectricalSafety(currentDate.minusYears(1), certType = null).build()
+        val withEicIssueDate = PropertyComplianceBuilder().build().apply { eicIssueDate = currentDate.minusYears(1) }
 
-        assertThrows<PrsdbWebException> { propertyCompliance.isElectricalSafetyExpired }
-    }
-
-    @Test
-    fun `isElectricalSafetyExpired throws when the electrical cert type is missing but an EIC issue date is stored`() {
-        val propertyCompliance = PropertyComplianceBuilder().build()
-        propertyCompliance.eicIssueDate = currentDate.minusYears(1)
-
-        assertThrows<PrsdbWebException> { propertyCompliance.isElectricalSafetyExpired }
+        listOf(withEicrExpiryDate, withEicIssueDate).forEach { propertyCompliance ->
+            assertThrows<PrsdbWebException> { propertyCompliance.electricalSafetyExpiryDate }
+            assertThrows<PrsdbWebException> { propertyCompliance.isElectricalSafetyExpired }
+            assertThrows<PrsdbWebException> { propertyCompliance.isElectricalSafetyMissing }
+        }
     }
 
     @Test
@@ -117,15 +114,6 @@ class PropertyComplianceTests {
         assertFalse(propertyCompliance.isElectricalSafetyMissing)
     }
 
-    // Records created between the migrations that added the expiry date and the cert type columns hold a date
-    // with no cert type. They must keep reporting the stored date rather than appearing to have no certificate.
-    @Test
-    fun `isElectricalSafetyMissing is false when a date is stored without a cert type`() {
-        val propertyCompliance = PropertyComplianceBuilder().withElectricalSafety(currentDate.plusYears(1), certType = null).build()
-
-        assertFalse(propertyCompliance.isElectricalSafetyMissing)
-    }
-
     @Test
     fun `electricalSafetyExpiryDate is five years after the stored issue date for an EIC`() {
         val propertyCompliance = PropertyComplianceBuilder().withEicIssueDate(LocalDate.of(2025, 6, 1)).build()
@@ -145,15 +133,6 @@ class PropertyComplianceTests {
         val storedExpiryDate = LocalDate.of(2030, 6, 1)
         val propertyCompliance =
             PropertyComplianceBuilder().withElectricalSafety(expiryDate = storedExpiryDate, certType = CertificateType.Eicr).build()
-
-        assertEquals(storedExpiryDate, propertyCompliance.electricalSafetyExpiryDate)
-    }
-
-    @Test
-    fun `electricalSafetyExpiryDate is the stored expiry date when there is no cert type`() {
-        val storedExpiryDate = LocalDate.of(2030, 6, 1)
-        val propertyCompliance =
-            PropertyComplianceBuilder().withElectricalSafety(expiryDate = storedExpiryDate, certType = null).build()
 
         assertEquals(storedExpiryDate, propertyCompliance.electricalSafetyExpiryDate)
     }
