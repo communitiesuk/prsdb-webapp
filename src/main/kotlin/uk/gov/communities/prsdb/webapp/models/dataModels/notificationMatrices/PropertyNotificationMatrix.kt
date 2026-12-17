@@ -281,20 +281,57 @@ class PropertyNotificationMatrix {
      * If you are the updater, we can email yourself, admins in your org, joint (other) landlords etc.
      */
     enum class RecipientType {
+        /**
+         * The updater.
+         */
         YOURSELF,
 
+        /**
+         * An admin in the same organisation as the updater, if applicable.
+         */
         ORG_LANDLORD_ADMIN_IN_YOUR_ORG,
+
+        /**
+         * An editor in the same organisation as the updater, if applicable.
+         */
         ORG_LANDLORD_EDITOR_IN_YOUR_ORG,
+
+        /**
+         * The contact email of the organisation associated with the updater, if applicable.
+         */
         YOUR_ORG_SHARED_EMAIL_ADDRESS,
 
-        // Any individual landlord that isn't the person making the change.
-        // Normally their joint landlords, but if the change is made by a letting agent this'll just be any landlord.
-        // If this is a service email, all landlords are 'other'
+        /**
+         * An individual landlord that is not the updater.
+         * If the updater is a landlord, this will be joint landlords.
+         * If the updater is a letting agent or the service, this will be any landlord on the property.
+         */
         INDIVIDUAL_OTHER_LANDLORD,
+
+        /**
+         * An organisation landlord admin that is part of a landlord that is not the updater's landlord.
+         * If the updater is a landlord, this will be joint organisation landlord admins.
+         * If the updater is a letting agent or the service, this will be any organisational landlord admin on the property.
+         */
         ORG_ADMIN_OTHER_LANDLORD,
+
+        /**
+         * An organisation landlord editor that is part of a landlord that is not the updater's landlord.
+         * If the updater is a landlord, this will be joint organisation landlord editors.
+         * If the updater is a letting agent or the service, this will be any organisational landlord editor on the property.
+         */
         ORG_EDITOR_OTHER_LANDLORD,
+
+        /**
+         * The contact email of any organisational admin that is not the updater's landlord.
+         * If the updater is a landlord, this will be joint organisation landlord contact emails.
+         * If the updater is a letting agent or the service, this will be any organisational contact email on the property.
+         */
         ORG_SHARED_EMAIL_OTHER_LANDLORD,
 
+        /**
+         * The letting agent of the property, used when the updater is not the letting agent and we want to notify the letting agent.
+         */
         OTHER_LETTING_AGENT,
     }
 }
