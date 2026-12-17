@@ -28,13 +28,6 @@
     "bodyLocation": "/emails/LocalCouncilAdminInvitation.md"
   },
   {
-    "test_id": "52b635dd-2a57-4f90-a2ca-f2c3f84bd36c",
-    "prod_id": "b04f9192-3c44-4877-b174-d396b658d493",
-    "enumName": "LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844",
-    "subject": "You have registered as a landlord",
-    "bodyLocation": "/emails/LandlordRegistrationConfirmationBefore844.md"
-  },
-  {
     "test_id": "1c9aa650-ae82-434b-b48d-0950ef01bc08",
     "prod_id": "9215bbe6-ba23-4216-b4fb-39aaf3120a2d",
     "enumName": "LANDLORD_REGISTRATION_CONFIRMATION_EMAIL",
@@ -279,13 +272,6 @@
     "enumName": "PROPERTY_REACTIVATION_CONFIRMATION_WITH_PAYMENT",
     "subject": "Property reactivated",
     "bodyLocation": "/emails/PropertyReactivationConfirmationWithPayment.md"
-  },
-  {
-    "test_id": "64ef660b-54b8-4c3d-a11f-8440aee5244c",
-    "prod_id": "591e2252-1c40-4d0b-8f5d-49356db8c029",
-    "enumName": "ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844",
-    "subject": "Confirmation of landlord registration",
-    "bodyLocation": "/emails/OrganisationalLandlordRegistrationConfirmationBefore844.md"
   },
   {
     "test_id": "24776cb8-20b1-4d83-9076-a3d665190f93",

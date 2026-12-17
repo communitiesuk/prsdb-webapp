@@ -14,8 +14,6 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_CONFIRMATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_ROUTE
@@ -39,9 +37,6 @@ class RegisterLandlordControllerTests(
 
     @MockitoBean
     private lateinit var userToLandlordService: UserToLandlordService
-
-    @MockitoBean
-    private lateinit var featureFlagManager: FeatureFlagManager
 
     @Test
     fun `index redirects to start page for unauthenticated user`() {
@@ -264,13 +259,11 @@ class RegisterLandlordControllerTests(
             }
     }
 
-    // TODO PDJB-2149: Remove the feature flag checks from these tests and remove mention of the flag in the test names
     @Test
     @WithMockUser
     fun `getConfirmation includes scheduled deactivation date 3 months after landlord creation`() {
         val landlord = MockLandlordData.createIndividualLandlord(createdDate = Instant.parse("2026-08-31T12:00:00Z"))
         whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
 
         mvc
             .get(LANDLORD_REGISTRATION_CONFIRMATION_ROUTE)
@@ -278,23 +271,6 @@ class RegisterLandlordControllerTests(
                 status { isOk() }
                 model {
                     attribute("scheduledDeactivationDate", LocalDate.of(2026, 11, 30))
-                }
-            }
-    }
-
-    @Test
-    @WithMockUser
-    fun `getConfirmation does not include scheduled deactivation date when active inactive disabled`() {
-        val landlord = MockLandlordData.createIndividualLandlord()
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
-
-        mvc
-            .get(LANDLORD_REGISTRATION_CONFIRMATION_ROUTE)
-            .andExpect {
-                status { isOk() }
-                model {
-                    attributeDoesNotExist("scheduledDeactivationDate")
                 }
             }
     }
