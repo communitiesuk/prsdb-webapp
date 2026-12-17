@@ -12,8 +12,6 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.REGISTER_ASSISTED_LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
@@ -37,7 +35,6 @@ class RegisterAssistedLandlordController(
     private val journeyFactory: AssistedLandlordRegistrationJourneyFactory,
     private val confirmationService: AssistedLandlordRegistrationConfirmationService,
     private val landlordService: LandlordService,
-    private val featureFlagManager: FeatureFlagManager,
 ) {
     @GetMapping
     fun index(): String = "redirect:$ASSISTED_LANDLORD_REGISTRATION_ROUTE/${PrivacyNoticeStep.ROUTE_SEGMENT}"
@@ -72,12 +69,9 @@ class RegisterAssistedLandlordController(
         )
         model.addAttribute("dashboardUrl", SYSTEM_OPERATOR_DASHBOARD_URL)
 
-        // TODO PDJB-2149: Remove the ACTIVE_INACTIVE feature flag check and always add the scheduled deactivation date
-        if (featureFlagManager.checkFeature(ACTIVE_INACTIVE)) {
-            val scheduledDeactivationDate =
-                LandlordScheduledDeactivationDateHelper.getScheduledDeactivationDateFromCreatedDate(landlord.createdDate)
-            model.addAttribute("scheduledDeactivationDate", scheduledDeactivationDate.toJavaLocalDate())
-        }
+        val scheduledDeactivationDate =
+            LandlordScheduledDeactivationDateHelper.getScheduledDeactivationDateFromCreatedDate(landlord.createdDate)
+        model.addAttribute("scheduledDeactivationDate", scheduledDeactivationDate.toJavaLocalDate())
 
         model.addAttribute("isOrganisation", false)
         model.addAttribute("showOrgAdminContent", false)
