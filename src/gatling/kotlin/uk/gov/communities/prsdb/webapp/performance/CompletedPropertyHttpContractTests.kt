@@ -86,10 +86,10 @@ class CompletedPropertyHttpContractTests {
         private val summaries =
             mapOf(
                 "update-bedrooms" to mapOf("Number of bedrooms" to "4"),
-                "update-furnished-status" to mapOf("Furniture provided" to "Partly furnished"),
-                "update-households-and-tenants" to mapOf("Number of households" to "2", "Number of tenants" to "3"),
-                "update-rent-frequency-and-amount" to mapOf("When rent is paid" to "Weekly", "Rent amount" to "£200.00"),
-                "update-rent-includes-bills" to mapOf("Rent includes bills" to "Yes", "Which bills are included" to "Water"),
+                "update-furnished-status" to mapOf("Furnishing type" to "Partly furnished"),
+                "update-households-and-tenants" to mapOf("Number of households" to "2", "Number of people" to "3"),
+                "update-rent-frequency-and-amount" to mapOf("Rent frequency" to "Weekly", "Rent amount" to "£200.00"),
+                "update-rent-includes-bills" to mapOf("Does the rent include bills?" to "Yes", "Bills included" to "Water"),
                 "update-correspondence-email" to mapOf("Contact email address" to "property@example.com"),
             )
 
@@ -104,16 +104,16 @@ class CompletedPropertyHttpContractTests {
 
                 fun licenceSummary(): Map<String, String> =
                     when (licenceTypes[id]) {
-                        "NO_LICENSING" -> mapOf("Licensing type" to "This property does not need a licence")
+                        "NO_LICENSING" -> mapOf("Licence type" to "This property does not need a licence")
                         else ->
                             mapOf(
-                                "Licensing type" to
+                                "Licence type" to
                                     when (licenceTypes[id]) {
                                         "SELECTIVE_LICENCE" -> "Selective licence"
                                         "HMO_MANDATORY_LICENCE" -> "HMO mandatory licence"
                                         else -> "HMO additional licence"
                                     },
-                                "Licensing number" to "PERF-123",
+                                "Licence number" to "PERF-123",
                             )
                     }
                 val details = "/landlord/property-details/$id"
