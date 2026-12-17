@@ -25,11 +25,7 @@ data class OutstandingActionsDataModel(
         get() = isOccupied && (hasPropertyDetailsAction || complianceStatus?.shouldShowOnComplianceActionsPage == true)
 
     companion object {
-        fun fromPropertyOwnership(
-            propertyOwnership: PropertyOwnership,
-            eicIssueDate: LocalDate?,
-            electricalSafetyExpiryDate: LocalDate?,
-        ): OutstandingActionsDataModel =
+        fun fromPropertyOwnership(propertyOwnership: PropertyOwnership): OutstandingActionsDataModel =
             OutstandingActionsDataModel(
                 propertyOwnershipId = propertyOwnership.id,
                 singleLineAddress = propertyOwnership.address.singleLineAddress,
@@ -38,13 +34,7 @@ data class OutstandingActionsDataModel(
                 isTenancyProvideLater = propertyOwnership.tenancyProvideLater == true,
                 provideLaterDeadline = propertyOwnership.provideLaterDeadline,
                 complianceStatus =
-                    propertyOwnership.propertyCompliance?.let {
-                        ComplianceStatusDataModel.fromPropertyCompliance(
-                            propertyCompliance = it,
-                            eicIssueDate = eicIssueDate,
-                            electricalSafetyExpiryDate = electricalSafetyExpiryDate,
-                        )
-                    },
+                    propertyOwnership.propertyCompliance?.let { ComplianceStatusDataModel.fromPropertyCompliance(it) },
             )
     }
 }

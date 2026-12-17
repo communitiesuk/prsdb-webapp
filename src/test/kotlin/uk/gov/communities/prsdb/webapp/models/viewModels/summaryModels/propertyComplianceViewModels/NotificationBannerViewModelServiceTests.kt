@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Nested
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyDetailsNotificationBannerViewModel.NotificationBannerLink
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyDetailsNotificationBannerViewModel.NotificationMessage
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
-import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData.Companion.statusDerivingService
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData.Companion.createComplianceStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -48,7 +48,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 expected,
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -66,7 +66,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 expected,
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -84,7 +84,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 expected,
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -102,7 +102,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 expected,
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -123,7 +123,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 expected,
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -144,7 +144,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 expected,
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -165,7 +165,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 expected,
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -175,7 +175,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 emptyList(),
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -185,7 +185,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 emptyList(),
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -195,7 +195,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 emptyList(),
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -205,7 +205,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 emptyList(),
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -215,7 +215,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 emptyList(),
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -225,7 +225,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 emptyList(),
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -235,7 +235,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 emptyList(),
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -253,7 +253,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 expected,
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -271,7 +271,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 expected,
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -296,7 +296,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 expected,
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -314,7 +314,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 expected,
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
 
@@ -338,7 +338,7 @@ class NotificationBannerViewModelServiceTests {
 
             assertEquals(
                 expected,
-                service.getComplianceNotificationMessageKeys(statusDerivingService.getComplianceStatus(propertyCompliance), landlordView),
+                service.getComplianceNotificationMessageKeys(createComplianceStatus(propertyCompliance), landlordView),
             )
         }
     }
@@ -363,7 +363,7 @@ class NotificationBannerViewModelServiceTests {
 
             val banner =
                 service.getPropertyDetailsNotificationBanner(
-                    complianceStatus = statusDerivingService.getComplianceStatus(propertyCompliance),
+                    complianceStatus = createComplianceStatus(propertyCompliance),
                     isLandlordView = true,
                     isOccupied = false,
                     isLicensingProvideLater = false,

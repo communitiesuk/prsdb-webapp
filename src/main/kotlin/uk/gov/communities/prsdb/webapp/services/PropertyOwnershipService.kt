@@ -65,7 +65,6 @@ class PropertyOwnershipService(
     private val lettingAgentSessionService: LettingAgentSessionService,
     private val lettingAgentAccessRepository: LettingAgentAccessRepository,
     private val addressService: AddressService,
-    private val eicDateService: EicDateService,
     private val landlordRepository: LandlordRepository,
     private val activationService: ActivationService,
 ) {
@@ -749,15 +748,7 @@ class PropertyOwnershipService(
     private fun getAllOutstandingActionsForLandlord(landlord: Landlord): List<OutstandingActionsDataModel> {
         return retrieveAllActivePropertiesForLandlord(landlord)
             .map { propertyOwnership ->
-                val propertyCompliance = propertyOwnership.propertyCompliance
-                OutstandingActionsDataModel.fromPropertyOwnership(
-                    propertyOwnership,
-                    eicIssueDate = propertyCompliance?.let(eicDateService::issueDateFrom),
-                    electricalSafetyExpiryDate =
-                        propertyCompliance?.let {
-                            PropertyComplianceService.getElectricalSafetyExpiryDate(it, eicDateService)
-                        },
-                )
+                OutstandingActionsDataModel.fromPropertyOwnership(propertyOwnership)
             }.filter { it.shouldShowOnOutstandingActionsPage }
     }
 

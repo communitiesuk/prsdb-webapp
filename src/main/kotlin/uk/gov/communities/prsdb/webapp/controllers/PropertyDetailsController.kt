@@ -167,7 +167,7 @@ class PropertyDetailsController(
         val propertyCompliance =
             propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnership.id)
                 ?: throw PrsdbWebException("Property ownership ${propertyOwnership.id} does not have a compliance record")
-        val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
+        val complianceStatus = ComplianceStatusDataModel.fromPropertyCompliance(propertyCompliance)
 
         pageViewAuditService.recordLandlordView(PageViewRecordType.PROPERTY, propertyOwnership.id)
 
@@ -273,7 +273,7 @@ class PropertyDetailsController(
         val propertyCompliance =
             propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnershipId)
                 ?: throw PrsdbWebException("Property ownership $propertyOwnershipId does not have a compliance record")
-        val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
+        val complianceStatus = ComplianceStatusDataModel.fromPropertyCompliance(propertyCompliance)
 
         when (viewType) {
             PropertyDetailsNonLandlordViewType.LocalCouncilView -> {
