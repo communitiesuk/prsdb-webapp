@@ -14,6 +14,7 @@ import uk.gov.communities.prsdb.webapp.constants.EPC_ACCEPTABLE_RATING_RANGE
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
+import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import uk.gov.communities.prsdb.webapp.helpers.CertificateExpiryHelper
 import java.time.LocalDate
 
@@ -80,6 +81,41 @@ class PropertyCompliance() : ModifiableAuditableEntity() {
 
     val isGasSafetyCertMissing: Boolean?
         get() = hasGasSupply?.let { it && gasSafetyCertIssueDate == null }
+
+    val electricalSafetyExpiryDate: LocalDate?
+        get() =
+            when (electricalCertType) {
+                CertificateType.Eic -> eicIssueDate?.let { CertificateExpiryHelper.getEicExpiryDate(it) }
+
+                // Any other cert type, including none, reads the stored column so that records predating the cert
+                // type column keep working.
+                else -> eicrExpiryDate
+            }
+
+    val isElectricalSafetyExpired: Boolean?
+        get() =
+            when (electricalCertType) {
+                CertificateType.Eic -> {
+                    eicIssueDate?.let { CertificateExpiryHelper.isEicIssueDateExpired(it) }
+                }
+
+                CertificateType.Eicr -> {
+                    eicrExpiryDate?.let { CertificateExpiryHelper.isEicrExpiryDateExpired(it) }
+                }
+
+                // A record holding an electrical date without a usable cert type is inconsistent, so it is rejected
+                // rather than reported as having no certificate.
+                else -> {
+                    if (eicrExpiryDate == null && eicIssueDate == null) {
+                        null
+                    } else {
+                        throw PrsdbWebException("Electrical cert type must be EIC or EICR but was $electricalCertType")
+                    }
+                }
+            }
+
+    val isElectricalSafetyMissing: Boolean
+        get() = electricalSafetyExpiryDate == null
 
     val isEpcExpired: Boolean?
         get() = epcExpiryDate?.let { CertificateExpiryHelper.isEpcExpiryDateExpired(it) }

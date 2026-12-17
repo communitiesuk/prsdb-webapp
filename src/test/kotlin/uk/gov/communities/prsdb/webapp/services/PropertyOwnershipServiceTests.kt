@@ -3081,11 +3081,8 @@ class PropertyOwnershipServiceTests {
             // Assert
             assertEquals(
                 listOf(
-                    OutstandingActionsDataModel.fromPropertyOwnership(tenancyProvideLaterProperty, complianceStatus = null),
-                    OutstandingActionsDataModel.fromPropertyOwnership(
-                        gasProvideLaterProperty,
-                        complianceStatus = MockPropertyComplianceData.createComplianceStatus(gasProvideLaterProperty.propertyCompliance!!),
-                    ),
+                    OutstandingActionsDataModel.fromPropertyOwnership(tenancyProvideLaterProperty),
+                    OutstandingActionsDataModel.fromPropertyOwnership(gasProvideLaterProperty),
                 ),
                 outstandingActions.content,
             )

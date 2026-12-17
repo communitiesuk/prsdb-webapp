@@ -758,11 +758,7 @@ class PropertyOwnershipService(
     private fun getAllOutstandingActionsForLandlord(landlord: Landlord): List<OutstandingActionsDataModel> {
         return retrieveAllActivePropertiesForLandlord(landlord)
             .map { propertyOwnership ->
-                OutstandingActionsDataModel.fromPropertyOwnership(
-                    propertyOwnership,
-                    complianceStatus =
-                        propertyOwnership.propertyCompliance?.let { PropertyComplianceService.getComplianceStatus(it) },
-                )
+                OutstandingActionsDataModel.fromPropertyOwnership(propertyOwnership)
             }.filter { it.shouldShowOnOutstandingActionsPage }
     }
 
