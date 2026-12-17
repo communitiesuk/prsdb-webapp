@@ -221,7 +221,8 @@ class PropertyNotificationMatrix {
 
             val isInYourOrg =
                 recipientType == RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG ||
-                    recipientType == RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG
+                    recipientType == RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG ||
+                    recipientType == RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS
 
             return when (updater) {
                 is IndividualLandlordUpdater -> updater.landlord.name

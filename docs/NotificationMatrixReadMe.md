@@ -32,6 +32,6 @@ This is done so, for example, we don't leak names of members of an organisations
 | Updater \ Recipient         | `YOURSELF` | `..._IN_YOUR_ORG` (admin, editor) | `YOUR_ORG_SHARED_EMAIL_ADDRESS` | `..._OTHER_LANDLORD` (all) | `OTHER_LETTING_AGENT`      |
 |-----------------------------|------------|-----------------------------------|---------------------------------|----------------------------|----------------------------|
 | `IndividualLandlordUpdater` | You        |                                   |                                 | Individual landlord's name | Individual landlord's name |
-| `OrgLandlordAdminUpdater`   | You        | Admin user's name                 | Organisation's name             | Organisation's name        | Organisation's name        |
-| `OrgLandlordEditorUpdater`  | You        | Editor user's name                | Organisation's name             | Organisation's name        | Organisation's name        |
+| `OrgLandlordAdminUpdater`   | You        | Admin user's name                 | Admin user's name               | Organisation's name        | Organisation's name        |
+| `OrgLandlordEditorUpdater`  | You        | Editor user's name                | Editor user's name              | Organisation's name        | Organisation's name        |
 | `LettingAgentUpdater`       | You        |                                   |                                 | Your letting agent         |                            |
