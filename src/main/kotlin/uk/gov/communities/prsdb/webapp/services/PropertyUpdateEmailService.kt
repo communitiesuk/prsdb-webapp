@@ -53,7 +53,12 @@ class PropertyUpdateEmailService(
         val currentUser = currentUserService.getRegisteredUserDetails()
         val actingOrgLandlordUser = userToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser()
 
-        val updater = PropertyNotificationMatrix.getUpdater(actingLandlord, actingOrgLandlordUser, currentUser)
+        val updater =
+            PropertyNotificationMatrix.Updater.getUpdaterFromCurrentRegisteredLandlord(
+                actingLandlord,
+                actingOrgLandlordUser,
+                currentUser,
+            )
 
         PropertyNotificationMatrix
             .getRecipients(updater, propertyOwnership, lettingAgentAccess, includeLettingAgentRecipients = true)
@@ -88,7 +93,7 @@ class PropertyUpdateEmailService(
                     "No letting agent was found for the update to property ownership $propertyId",
                 )
 
-        val updater = PropertyNotificationMatrix.LettingAgentUpdater(lettingAgentAccess.invitedEmail)
+        val updater = PropertyNotificationMatrix.Updater.getUpdaterFromLettingAgentAccess(lettingAgentAccess)
 
         PropertyNotificationMatrix
             .getRecipients(updater, propertyOwnership, lettingAgentAccess)

@@ -89,8 +89,8 @@ They live in `models/dataModels/notificationMatrices`. See `PropertyUpdateEmailS
 [NotificationMatrixReadMe](NotificationMatrixReadMe.md) shows who the property notification matrix emails.
 
 1. **Work out who made the update.**
-   For a request being made by a landlord, use `getUpdater(actingLandlord, actingOrgLandlordUser, currentUser)`.
-   For a letting agent, create a `LettingAgentUpdater(lettingAgentAccess.invitedEmail)`.
+   For a request being made by a landlord, use `Updater.getUpdaterFromCurrentRegisteredLandlord(actingLandlord, actingOrgLandlordUser, currentUser)`.
+   For a letting agent, use `Updater.getUpdaterFromLettingAgentAccess(lettingAgentAccess)`.
 2. **Get the recipients.**
    `getRecipients(updater, propertyOwnership, lettingAgentAccess)` returns each recipient, paired with its `RecipientType`.
    Letting agents and organisation editors are left out unless you pass `includeLettingAgentRecipients = true` or `includeOrgEditorRecipients = true`.
@@ -100,7 +100,7 @@ They live in `models/dataModels/notificationMatrices`. See `PropertyUpdateEmailS
    Then call `EmailNotificationService.sendEmail(recipient.email, email)`.
 
 ```kotlin
-val updater = PropertyNotificationMatrix.getUpdater(actingLandlord, actingOrgLandlordUser, currentUser)
+val updater = PropertyNotificationMatrix.Updater.getUpdaterFromCurrentRegisteredLandlord(actingLandlord, actingOrgLandlordUser, currentUser)
 PropertyNotificationMatrix
     .getRecipients(updater, propertyOwnership, lettingAgentAccess)
     .forEach { (recipientType, recipient) ->

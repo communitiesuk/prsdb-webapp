@@ -73,36 +73,36 @@ class PropertyNotificationMatrixTests {
     private val lettingAgentEmail = "letting.agent@example.com"
 
     @Test
-    fun `getUpdater returns IndividualLandlordUpdater for an individual landlord`() {
+    fun `getUpdaterFromCurrentRegisteredLandlord returns IndividualLandlordUpdater for an individual landlord`() {
         // Act
-        val updater = PropertyNotificationMatrix.getUpdater(actingIndividual, null, currentUser)
+        val updater = Updater.getUpdaterFromCurrentRegisteredLandlord(actingIndividual, null, currentUser)
 
         // Assert
         assertEquals(IndividualLandlordUpdater(actingIndividual, currentUser), updater)
     }
 
     @Test
-    fun `getUpdater returns OrgLandlordAdminUpdater for an organisational landlord admin`() {
+    fun `getUpdaterFromCurrentRegisteredLandlord returns OrgLandlordAdminUpdater for an organisational landlord admin`() {
         // Act
-        val updater = PropertyNotificationMatrix.getUpdater(actingOrg, actingAdmin, currentUser)
+        val updater = Updater.getUpdaterFromCurrentRegisteredLandlord(actingOrg, actingAdmin, currentUser)
 
         // Assert
         assertEquals(OrgLandlordAdminUpdater(actingOrg, actingAdmin, currentUser), updater)
     }
 
     @Test
-    fun `getUpdater returns OrgLandlordEditorUpdater for an organisational landlord editor`() {
+    fun `getUpdaterFromCurrentRegisteredLandlord returns OrgLandlordEditorUpdater for an organisational landlord editor`() {
         // Act
-        val updater = PropertyNotificationMatrix.getUpdater(actingOrg, actingEditor, currentUser)
+        val updater = Updater.getUpdaterFromCurrentRegisteredLandlord(actingOrg, actingEditor, currentUser)
 
         // Assert
         assertEquals(OrgLandlordEditorUpdater(actingOrg, actingEditor, currentUser), updater)
     }
 
     @Test
-    fun `getUpdater throws for an organisational landlord with no organisational landlord user`() {
+    fun `getUpdaterFromCurrentRegisteredLandlord throws for an organisational landlord with no organisational landlord user`() {
         // Act, Assert
-        assertThrows<IllegalStateException> { PropertyNotificationMatrix.getUpdater(actingOrg, null, currentUser) }
+        assertThrows<IllegalStateException> { Updater.getUpdaterFromCurrentRegisteredLandlord(actingOrg, null, currentUser) }
     }
 
     @ParameterizedTest(name = "{0} -> {1}: display updater = {2}")

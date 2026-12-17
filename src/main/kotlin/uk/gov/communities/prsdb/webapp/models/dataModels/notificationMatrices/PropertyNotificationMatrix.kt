@@ -13,35 +13,6 @@ import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUse
 class PropertyNotificationMatrix {
     companion object {
         /**
-         * Given the response from current acting user services, determine who made the update.
-         */
-        fun getUpdater(
-            actingLandlord: Landlord,
-            actingOrgLandlordUser: OrganisationalLandlordUser?,
-            currentUser: RegisteredUserDetails,
-        ): Updater =
-            when (actingLandlord) {
-                is IndividualLandlord -> {
-                    IndividualLandlordUpdater(actingLandlord, currentUser)
-                }
-
-                is OrganisationalLandlord -> {
-                    checkNotNull(actingOrgLandlordUser) {
-                        "No organisational landlord user found for acting organisational landlord ${actingLandlord.id}"
-                    }
-                    if (actingOrgLandlordUser.role == OrganisationalLandlordUserRole.ADMIN) {
-                        OrgLandlordAdminUpdater(actingLandlord, actingOrgLandlordUser, currentUser)
-                    } else {
-                        OrgLandlordEditorUpdater(actingLandlord, actingOrgLandlordUser, currentUser)
-                    }
-                }
-
-                else -> {
-                    throw IllegalStateException("Unsupported landlord type ${actingLandlord::class.simpleName}")
-                }
-            }
-
-        /**
          * Given an updater, determine what types of recipient the email should go to.
          * This method returns every possible recipient type, eg an individual landlord could email everyone
          * except another user in their org, since they are not in an org.
@@ -266,7 +237,44 @@ class PropertyNotificationMatrix {
         fun OrganisationalLandlord.orgEmailRecipients(): List<Recipient> = listOf(Recipient(name, wholeOrgEmail))
     }
 
-    sealed class Updater
+    sealed class Updater {
+        companion object {
+            /**
+             * Given the response from current acting user services, construct an updater from this information.
+             */
+            fun getUpdaterFromCurrentRegisteredLandlord(
+                actingLandlord: Landlord,
+                actingOrgLandlordUser: OrganisationalLandlordUser?,
+                currentUser: RegisteredUserDetails,
+            ): Updater =
+                when (actingLandlord) {
+                    is IndividualLandlord -> {
+                        IndividualLandlordUpdater(actingLandlord, currentUser)
+                    }
+
+                    is OrganisationalLandlord -> {
+                        checkNotNull(actingOrgLandlordUser) {
+                            "No organisational landlord user found for acting organisational landlord ${actingLandlord.id}"
+                        }
+                        if (actingOrgLandlordUser.role == OrganisationalLandlordUserRole.ADMIN) {
+                            OrgLandlordAdminUpdater(actingLandlord, actingOrgLandlordUser, currentUser)
+                        } else {
+                            OrgLandlordEditorUpdater(actingLandlord, actingOrgLandlordUser, currentUser)
+                        }
+                    }
+
+                    else -> {
+                        throw IllegalStateException("Unsupported landlord type ${actingLandlord::class.simpleName}")
+                    }
+                }
+
+            /**
+             * Given you know a letting agent made the change, construct an updater from their access
+             */
+            fun getUpdaterFromLettingAgentAccess(lettingAgentAccess: LettingAgentAccess): Updater =
+                LettingAgentUpdater(lettingAgentAccess.invitedEmail)
+        }
+    }
 
     data class IndividualLandlordUpdater(
         val landlord: IndividualLandlord,
