@@ -29,7 +29,6 @@ data class PropertyUpdateConfirmationBefore2465(
             propertyAddressKey to propertyAddress,
             prnKey to prn,
             updaterKey to updater.text,
-            // TODO PDJB-2422: Make sure not to show this inset text if we send this email to letting agents
             updaterIsLettingAgentKey to (updater == PropertyUpdater.LETTING_AGENT).toNotifyYesNo(),
             updatedBulletsKey to formatAsBulletList(updatedBullets),
             propertyRecordUrlKey to propertyRecordUrl,
