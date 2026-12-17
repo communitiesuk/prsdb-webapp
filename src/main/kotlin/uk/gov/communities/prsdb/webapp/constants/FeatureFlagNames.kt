@@ -14,30 +14,9 @@ const val SUBJECT_IDENTIFIER_PAGE = "subject-identifier-page"
 
 const val PASSWORD_BENCHMARK_ENDPOINT = "pdjb-1664-password-benchmark-endpoint"
 
-const val PAYMENTS = "pdjb-1009-payments"
-
-const val MULTI_USER_ORGANISATIONS = "pdjb-1210-multi-user-organisations"
-
 const val GATLING_POST_ENDPOINT = "pdjb-238-gatling-post-endpoint"
 
-const val GAS_CERTIFICATE_14_MONTH_EXPIRY = "pdjb-1894-gas-certificate-14-month-expiry"
-
-const val ASSOCIATED_PARTIES = "pdjb-955-associated-parties"
-
-const val PROPERTY_REGISTRATION_PHASE_THREE = "pdjb-939-property-registration-phase-three"
-
 const val ASYNCHRONOUS_EMAIL_SENDING = "pdjb-973-asynchronous-email-sending"
-
-const val ACTIVE_INACTIVE = "pdjb-844-active-inactive"
-
-const val INTERNATIONAL_ADDRESSES = "pdjb-1878-international-addresses"
-
-const val PASSPHRASE_SMS = "pdjb-2227-passphrase-sms"
-
-const val PASSPHRASE_EMAIL = "pdjb-2227-passphrase-email"
-
-// TODO PDJB-2288: Remove this flag once acting as a landlord has been released
-const val ACT_AS_LANDLORD = "pdjb-1899-act-as-landlord"
 
 const val EMAILS_INTERNAL_AUDIT = "pdjb-2465-emails-internal-audit"
 
@@ -46,17 +25,7 @@ val featureFlagNames =
         FAILOVER_TEST_ENDPOINTS,
         SUBJECT_IDENTIFIER_PAGE,
         PASSWORD_BENCHMARK_ENDPOINT,
-        PAYMENTS,
-        MULTI_USER_ORGANISATIONS,
         GATLING_POST_ENDPOINT,
-        GAS_CERTIFICATE_14_MONTH_EXPIRY,
-        ASSOCIATED_PARTIES,
-        PROPERTY_REGISTRATION_PHASE_THREE,
         ASYNCHRONOUS_EMAIL_SENDING,
-        ACTIVE_INACTIVE,
-        INTERNATIONAL_ADDRESSES,
-        PASSPHRASE_SMS,
-        PASSPHRASE_EMAIL,
-        ACT_AS_LANDLORD,
         EMAILS_INTERNAL_AUDIT,
     )

@@ -1,4 +1,4 @@
-heading: Property record
+heading: Property registration
 deactivated:
   caption: Deactivated property
   panel:
@@ -17,7 +17,7 @@ lettingAgentPanel:
     heading: If you’re using a letting agent or property manager
     body: Once your property’s occupied, they can keep details updated for you.
   cancelDelegation:
-    heading: Your letting agent or property manager can provide details for this property record
+    heading: Your letting agent or property manager can provide details for this property registration
     body: They can keep this property’s licensing, compliance certificates and tenancy details up to date.
     link: Remove your letting agent or property manager
 lettingAgentView:
@@ -30,7 +30,7 @@ lettingAgentView:
   complianceCertificates:
     heading: Compliance certificates
 peopleResponsible:
-  heading: People responsible for this property
+  heading: People and contacts
   ownership:
     heading: Ownership
     ownsProperty: Do you own this property?
@@ -43,7 +43,6 @@ peopleResponsible:
     postalAddressNote: A <strong>postal address</strong> was provided for this person in the ownership chain. We’ve used this to tell them that they’re named on this registration.
     councilUnknownDetails: There’s someone else in the property’s ownership chain, but the landlord cannot currently provide their details.
 landlordDetails:
-  heading: Landlords
   registeredLandlords:
     heading: 'Registered landlords ({0})'
     currentUserCardTitle: '{0} (you)'
@@ -83,7 +82,7 @@ landlordDetails:
         title: Success
         content: Expired invitation removed.
 complianceInformation:
-  heading: Compliance information
+  heading: Compliance certificates
   certificateStatus: Certificate status
   issueDate: Issue date
   expiryDate: Expiry date
@@ -108,6 +107,7 @@ complianceInformation:
     certificate: Electrical safety certificate
     whichCertificate: Which electrical safety certificate do you have for this property?
     whichCertificateDoes: Which electrical safety certificate does this property have?
+    certificateType: Certificate type
     yourCertificate: Your certificate
     eicr:
       certificate: Electrical Installation Condition Report (EICR)
@@ -171,8 +171,6 @@ complianceInformation:
     missingAndExpired:
       mainText: There are problems with this property's compliance certificates.
 
-deregisterPropertyLink:
-  text: Deregister property
 deactivatePropertyLink:
   text: Deactivate this property
 deactivationSuccessBanner:
@@ -182,13 +180,12 @@ propertyRecord:
   registrationNumber: Rental property number
   localCouncil: Local council
   propertyType: Property type
-  heading: Property and tenancy details
+  heading: Property and tenancy
+  registrationDetails:
+    heading: Registration details
   propertyDetails:
     heading: Property details
     address: Address
-  ownership:
-    heading: Ownership
-    ownershipType: How do you own this property?
   correspondence:
     heading: Who the council should contact
     emailAddress: Contact email address
@@ -197,7 +194,7 @@ propertyRecord:
     heading: Occupied by tenants
     isOccupied: Is this property occupied by tenants?
   licensing:
-    heading: Property licensing
+    heading: Licence
     rowName: Licensing
     provideLaterWithDeadline: Provide this later (before {0})
     provideLaterNoDeadline: Provide this later (within 28 days of the property being occupied)
@@ -245,23 +242,19 @@ propertyRecord:
         middleText: ' and valid '
         complianceLinkText: compliance certificates
   licensingInformation:
-    licensingType: Licensing type
-    licensingNumber: Licensing number
+    licensingType: Licence type
+    licensingNumber: Licence number
   tenancyAndRentalInformation:
     numberOfHouseholds:
       rowName: Number of households
-      changeLinkAriaLabel: Change number of households and tenants
-    numberOfPeople: Number of tenants
+      changeLinkAriaLabel: Change number of households and people
+    numberOfPeople: Number of people
     numberOfBedrooms: Number of bedrooms
     'numberOfBedrooms.notAdded': Not added
-    rentIncludesBills:
-      rowName: Rent includes bills
-      changeLinkAriaLabel: Change whether rent includes bills or which bills are included
-    billsIncluded: Which bills are included
-    furnishedStatus: Furniture provided
-    rentFrequency:
-      rowName: When rent is paid
-      changeLinkAriaLabel: Change rent frequency or rent amount
+    rentIncludesBills: Does the rent include bills?
+    billsIncluded: Bills included
+    furnishedStatus: Furnishing type
+    rentFrequency: Rent frequency
     rentAmount: Rent amount
 resendInvitation:
   successBanner:

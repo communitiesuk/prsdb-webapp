@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.models.requestModels.formModels
 import uk.gov.communities.prsdb.webapp.constants.CUSTOM_BILLS_INCLUDED_MAX_LENGTH
 import uk.gov.communities.prsdb.webapp.constants.enums.BillsIncluded
 import uk.gov.communities.prsdb.webapp.validation.ConstraintDescriptor
+import uk.gov.communities.prsdb.webapp.validation.DefaultConstraintRule
 import uk.gov.communities.prsdb.webapp.validation.DelegatedPropertyConstraintValidator
 import uk.gov.communities.prsdb.webapp.validation.IsValidPrioritised
 import uk.gov.communities.prsdb.webapp.validation.LengthConstraintValidator
@@ -32,6 +33,7 @@ class BillsIncludedFormModel : FormModel {
                 messageKey = "tenancyDetails.billsIncluded.error.other.tooLong",
                 validatorType = DelegatedPropertyConstraintValidator::class,
                 targetMethod = "isCustomBillsIncludedNotTooLong",
+                supersedes = [DefaultConstraintRule.MaxTextLengthDefaultRule::class],
             ),
         ],
     )

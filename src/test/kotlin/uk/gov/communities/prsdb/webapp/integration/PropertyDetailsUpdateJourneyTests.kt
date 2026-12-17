@@ -2,16 +2,13 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.BillsIncluded
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
-import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipTypeBeforePdjb955
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOccupancyController
 import uk.gov.communities.prsdb.webapp.database.entity.LettingAgentAccess
@@ -43,7 +40,6 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDet
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.NumberOfHouseholdsFormPagePropertyDetailsUpdate
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.OccupancyFormPagePropertyDetailsUpdate
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.OccupancyLettingAgentInterruptionPagePropertyDetailsUpdate
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.OwnershipTypeFormPagePropertyDetailsUpdate
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.PropertyManagerDetailsFormPagePropertyDetailsUpdate
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.PropertyManagerFormPagePropertyDetailsUpdate
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.RemovePropertyManagerFormPagePropertyDetailsUpdate
@@ -72,33 +68,6 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
 
     private val propertyOwnershipId = 1L
     private val urlArguments = mapOf("propertyOwnershipId" to propertyOwnershipId.toString())
-
-    @Nested
-    // TODO PDJB-2016: delete this class along with the ASSOCIATED_PARTIES flag - it covers the legacy
-    //  single-question ownership type update, whose change link is only shown while the flag is off.
-    //  PDJB-1992 replaces it with the flag-on ownership update journey.
-    inner class OwnershipTypeBeforePdjb955Updates {
-        @BeforeEach
-        fun disableAssociatedParties() {
-            featureFlagManager.disableFeature(ASSOCIATED_PARTIES)
-        }
-
-        @Test
-        fun `A property can have its ownership type updated`(page: Page) {
-            // Details page
-            var propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId)
-            propertyDetailsPage.propertyDetailsSummaryList.ownershipTypeRow.clickFirstActionLinkAndWait()
-            val updateOwnershipTypePage =
-                assertPageIs(page, OwnershipTypeFormPagePropertyDetailsUpdate::class, urlArguments)
-
-            // Update Ownership Type page
-            updateOwnershipTypePage.submitOwnershipType(OwnershipTypeBeforePdjb955.LEASEHOLD)
-            propertyDetailsPage = assertPageIs(page, PropertyDetailsPageLandlordView::class, urlArguments)
-
-            // Check changes have occurred
-            assertThat(propertyDetailsPage.propertyDetailsSummaryList.ownershipTypeRow.value).containsText("Leasehold")
-        }
-    }
 
     @Nested
     inner class ResumingAbandonedUpdateAfterCompletingAnother {
@@ -333,9 +302,18 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
     @Nested
     inner class LicenceUpdates {
         // Property 1 is licensing-provide-later, so the standard layout shows a "Provide this later" row rather than an
-        // editable "Licensing type" row. These update-an-existing-licence tests use property 7, which has a real licence.
+        // editable "Licence type" row. These update-an-existing-licence tests use property 7, which has a real licence.
         private val propertyOwnershipId = 7L
         private val urlArguments = mapOf("propertyOwnershipId" to propertyOwnershipId.toString())
+
+        @Test
+        fun `The licence number change link starts the licensing update journey`(page: Page) {
+            val propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId)
+
+            propertyDetailsPage.propertyDetailsSummaryList.licensingNumberRow.clickFirstActionLinkAndWait()
+
+            assertPageIs(page, LicensingTypeFormPagePropertyDetailsUpdate::class, urlArguments)
+        }
 
         @Test
         fun `A property can have its licensing updated to a selective licence`(page: Page) {
@@ -903,6 +881,31 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
         @Nested
         inner class RentIncludesBills {
             @Test
+            fun `The bills included change link starts the rent includes bills update journey`(page: Page) {
+                // Arrange: set the rent to include bills so the bills included row is shown
+                navigator
+                    .goToPropertyDetailsLandlordView(occupiedPropertyOwnershipId)
+                    .propertyDetailsSummaryList.rentIncludesBillsRow
+                    .clickFirstActionLinkAndWait()
+                assertPageIs(page, RentIncludesBillsFormPagePropertyDetailsUpdate::class, occupiedPropertyUrlArguments)
+                    .submitIsIncluded()
+                val billsIncludedPage =
+                    assertPageIs(page, BillsIncludedFormPagePropertyDetailsUpdate::class, occupiedPropertyUrlArguments)
+                billsIncludedPage.selectGasElectricityWater()
+                billsIncludedPage.form.submit()
+                assertPageIs(page, CheckRentIncludesBillsAnswersPagePropertyDetailsUpdate::class, occupiedPropertyUrlArguments)
+                    .confirm()
+                val propertyDetailsPage =
+                    assertPageIs(page, PropertyDetailsPageLandlordView::class, occupiedPropertyUrlArguments)
+
+                // Act
+                propertyDetailsPage.propertyDetailsSummaryList.billsIncludedRow.clickFirstActionLinkAndWait()
+
+                // Assert
+                assertPageIs(page, RentIncludesBillsFormPagePropertyDetailsUpdate::class, occupiedPropertyUrlArguments)
+            }
+
+            @Test
             fun `A property can have its rent includes bills status updated`(page: Page) {
                 // Details page
                 var propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(occupiedPropertyOwnershipId)
@@ -1105,6 +1108,15 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
         @Nested
         inner class RentFrequencyAndAmountUpdates {
             @Test
+            fun `The rent amount change link starts the rent frequency and amount update journey`(page: Page) {
+                val propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(occupiedPropertyOwnershipId)
+
+                propertyDetailsPage.propertyDetailsSummaryList.rentAmountRow.clickFirstActionLinkAndWait()
+
+                assertPageIs(page, RentFrequencyFormPagePropertyDetailsUpdate::class, occupiedPropertyUrlArguments)
+            }
+
+            @Test
             fun `A property can have its rentFrequency and amount updated`(page: Page) {
                 val newRentFrequency = RentFrequency.WEEKLY
                 val newRentFrequencyDisplayName = "Weekly"
@@ -1200,12 +1212,6 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
         private val propertyWithPropertyManagerId = 37L
         private val propertyWithPropertyManagerUrlArguments =
             mapOf("propertyOwnershipId" to propertyWithPropertyManagerId.toString())
-
-        // TODO PDJB-2016: Remove this setup when the ASSOCIATED_PARTIES flag is removed
-        @BeforeEach
-        fun enableAssociatedParties() {
-            featureFlagManager.enableFeature(ASSOCIATED_PARTIES)
-        }
 
         @Test
         fun `a property manager can be added to a property without one`(page: Page) {

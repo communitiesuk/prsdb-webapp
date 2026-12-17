@@ -13,8 +13,6 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.servlet.ModelAndView
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.controllers.ChangeOrgTeamMemberAccessLevelController.Companion.getChangeAccessLevelBasePath
 import uk.gov.communities.prsdb.webapp.controllers.ChangeOrgTeamMemberAccessLevelController.Companion.getChangeAccessLevelPath
 import uk.gov.communities.prsdb.webapp.journeys.StepLifecycleOrchestrator
@@ -35,15 +33,11 @@ class ChangeOrgTeamMemberAccessLevelControllerTests(
     @MockitoBean
     private lateinit var mockStepLifecycleOrchestrator: StepLifecycleOrchestrator.VisitableStepLifecycleOrchestrator
 
-    @MockitoBean
-    private lateinit var featureFlagManager: FeatureFlagManager
-
     private val testUserId = 1L
     private val placeholderModelAndView = ModelAndView("placeholder", mapOf("title" to "placeholder"))
 
     @BeforeEach
-    fun enableFeatureFlagAndAuthoriseMember() {
-        whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(true)
+    fun authoriseMember() {
         whenever(organisationalLandlordUserService.getCurrentUserIsAuthorizedToEditRecordOfOtherUser(testUserId)).thenReturn(true)
     }
 
@@ -64,16 +58,6 @@ class ChangeOrgTeamMemberAccessLevelControllerTests(
     fun `getJourneyStep returns 403 for a user who is not an org admin`() {
         mvc.get(getChangeAccessLevelPath(testUserId)).andExpect {
             status { isForbidden() }
-        }
-    }
-
-    @Test
-    @WithMockUser(roles = ["ORG_ADMIN"], username = "user-123")
-    fun `getJourneyStep returns 404 when the feature flag is disabled`() {
-        whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(false)
-
-        mvc.get(getChangeAccessLevelPath(testUserId)).andExpect {
-            status { isNotFound() }
         }
     }
 

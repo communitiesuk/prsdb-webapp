@@ -4,6 +4,7 @@ import jakarta.servlet.ServletException
 import kotlinx.datetime.toJavaLocalDate
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
@@ -25,11 +26,8 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers
 import org.springframework.web.context.WebApplicationContext
 import uk.gov.communities.prsdb.webapp.config.MessageSourceConfig
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS
-import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_NUMBER
 import uk.gov.communities.prsdb.webapp.constants.RESUME_PAGE_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
@@ -87,13 +85,15 @@ class RegisterPropertyControllerTests(
     private lateinit var userToLandlordService: UserToLandlordService
 
     @MockitoBean
-    private lateinit var featureFlagManager: FeatureFlagManager
-
-    @MockitoBean
     private lateinit var paymentService: PaymentService
 
     @MockitoBean
     private lateinit var jointLandlordInvitationService: JointLandlordInvitationService
+
+    @BeforeEach
+    fun setUp() {
+        whenever(paymentService.getLatestSucceededPaymentForProperty(any())).thenReturn(createPayment(status = PaymentStatus.SUCCEEDED))
+    }
 
     @Test
     fun `index returns a redirect for unauthenticated user`() {
@@ -381,7 +381,6 @@ class RegisterPropertyControllerTests(
                 registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
             )
 
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
         whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
         whenever(propertyConfirmationService.wasLandlordReactivatedByLastRegistration()).thenReturn(true)
         whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
@@ -408,7 +407,6 @@ class RegisterPropertyControllerTests(
                 registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
             )
 
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
         whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
         whenever(propertyConfirmationService.wasLandlordReactivatedByLastRegistration()).thenReturn(true)
         whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
@@ -437,36 +435,8 @@ class RegisterPropertyControllerTests(
                 registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
             )
 
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
         whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
         whenever(propertyConfirmationService.wasLandlordReactivatedByLastRegistration()).thenReturn(false)
-        whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-        whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
-
-        mvc
-            .perform(
-                MockMvcRequestBuilders
-                    .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
-                    .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
-            ).andExpect(MockMvcResultMatchers.status().isOk)
-            .andExpect(MockMvcResultMatchers.model().attribute("landlordReactivated", false))
-            .andExpect(MockMvcResultMatchers.content().string(not(containsString("Your landlord account"))))
-    }
-
-    // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `getConfirmation does not show the landlord account section when the active inactive feature flag is disabled`() {
-        val propertyRegistrationNumber = 0L
-        val propertyOwnership =
-            createPropertyOwnership(
-                registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
-            )
-
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
-        whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
-        whenever(propertyConfirmationService.wasLandlordReactivatedByLastRegistration()).thenReturn(true)
         whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
         whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
         whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
@@ -659,7 +629,6 @@ class RegisterPropertyControllerTests(
         whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
         whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
         whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
-        whenever(featureFlagManager.checkFeature(PAYMENTS)).thenReturn(true)
         whenever(paymentService.getLatestSucceededPaymentForProperty(propertyOwnership)).thenReturn(payment)
 
         mvc
@@ -676,33 +645,6 @@ class RegisterPropertyControllerTests(
             )
     }
 
-    // TODO PDJB-1734: Remove this test when we remove the PAYMENTS flag
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `getConfirmation does not include the payment summary when payments is disabled`() {
-        val propertyRegistrationNumber = 0L
-        val propertyOwnership =
-            createPropertyOwnership(
-                registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, propertyRegistrationNumber),
-            )
-
-        whenever(propertyConfirmationService.getLastPrnRegisteredThisSession()).thenReturn(propertyRegistrationNumber)
-        whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
-        whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
-        whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
-        whenever(featureFlagManager.checkFeature(PAYMENTS)).thenReturn(false)
-
-        mvc
-            .perform(
-                MockMvcRequestBuilders
-                    .get("${RegisterPropertyController.PROPERTY_REGISTRATION_ROUTE}/$CONFIRMATION_PATH_SEGMENT")
-                    .sessionAttr(PROPERTY_REGISTRATION_NUMBER, propertyRegistrationNumber),
-            ).andExpect(MockMvcResultMatchers.status().isOk)
-            .andExpect(MockMvcResultMatchers.model().attributeDoesNotExist("paymentSummaryViewModel"))
-
-        verify(paymentService, never()).getLatestSucceededPaymentForProperty(any())
-    }
-
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
     fun `getConfirmation throws when the property has no succeeded payment`() {
@@ -716,7 +658,6 @@ class RegisterPropertyControllerTests(
         whenever(propertyOwnershipService.retrievePropertyOwnership(propertyRegistrationNumber)).thenReturn(propertyOwnership)
         whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
         whenever(propertyOwnershipService.getPropertyCountForLandlord(any())).thenReturn(1)
-        whenever(featureFlagManager.checkFeature(PAYMENTS)).thenReturn(true)
         whenever(paymentService.getLatestSucceededPaymentForProperty(propertyOwnership)).thenReturn(null)
 
         assertThrows<ServletException> {

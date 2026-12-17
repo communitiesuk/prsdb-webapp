@@ -51,7 +51,11 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
     private val mockState: EpcDetailState = mock()
 
     private val epcUrl = "https://find-energy-certificate.service.gov.uk/energy-certificate/0000-0000-0000-0892-1563"
-    private val validEpc = MockEpcData.createEpcDataModel(energyRating = "C")
+    private val validEpc =
+        MockEpcData.createEpcDataModel(
+            singleLineAddress = "1 Example Street, Example Estate, Example Town, EX1 1EX",
+            energyRating = "C",
+        )
     private val lowRatingEpc = MockEpcData.createEpcDataModel(energyRating = "F")
 
     @BeforeEach
@@ -224,7 +228,7 @@ class EpcRegistrationCyaSummaryRowsFactoryTests {
             listOf(
                 SummaryListRowViewModel.forCheckYourAnswersPage(
                     "propertyCompliance.epcTask.checkEpcAnswers.epc.address",
-                    validEpc.singleLineAddress,
+                    listOf("1 Example Street", "Example Estate", "Example Town", "EX1 1EX"),
                     null as String?,
                 ),
                 SummaryListRowViewModel.forCheckYourAnswersPage(

@@ -40,13 +40,20 @@ class EmailTemplateModelsTests {
     }
 
     companion object {
+        private val defaultPaymentDetails =
+            PropertyRegistrationConfirmationEmail.PaymentDetails(
+                amountInPence = 1000,
+                paymentDate = LocalDate.of(2026, 10, 5),
+                renewalDate = LocalDate.of(2027, 3, 31),
+            )
+
         private fun createPropertyRegistrationConfirmationEmail(
             isOccupied: Boolean = true,
             jointLandlordEmails: List<String>? = null,
             isDelegatedToLettingAgent: Boolean = false,
             licenseProvideLater: Boolean = false,
             landlordReactivated: Boolean = false,
-            paymentDetails: PropertyRegistrationConfirmationEmail.PaymentDetails? = null,
+            paymentDetails: PropertyRegistrationConfirmationEmail.PaymentDetails = defaultPaymentDetails,
         ) = PropertyRegistrationConfirmationEmail(
             recipientName = "Alice Smith",
             singleLineAddress = "1 Street Name, AB1 2CD",
@@ -80,12 +87,6 @@ class EmailTemplateModelsTests {
                     LocalCouncilAdminInvitationEmail(MockLocalCouncilData.createLocalCouncil(), URI("invitationUri")),
                     "/emails/LocalCouncilAdminInvitation.md",
                 ),
-                // TODO PDJB-2149: Remove this entry when the ACTIVE_INACTIVE flag is removed
-                EmailTemplateTestData(
-                    LandlordRegistrationConfirmationEmail("Jane Smith", "L-CCCC_CCCC", "prsdUrl"),
-                    "/emails/LandlordRegistrationConfirmationBefore844.md",
-                    allowExtraKeys = true,
-                ),
                 EmailTemplateTestData(
                     LandlordRegistrationConfirmationEmail(
                         "Jane Smith",
@@ -95,38 +96,16 @@ class EmailTemplateModelsTests {
                     ),
                     "/emails/LandlordRegistrationConfirmation.md",
                 ),
-                // TODO PDJB-2149: Remove this entry when the ACTIVE_INACTIVE flag is removed
                 EmailTemplateTestData(
                     OrganisationalLandlordRegistrationConfirmationEmail(
                         registrantName = "Jill Jones",
                         organisationName = "Test Organisation Name",
                         lrn = "L-CCCC-CCCC",
                         prsdURL = "prsdUrl",
-                        // TODO: PDJB-1828: Remove when the MULTI_USER_ORGANISATIONS flag is removed
-                        isMultiUserOrganisationsEnabled = true,
-                    ),
-                    "/emails/OrganisationalLandlordRegistrationConfirmationBefore844.md",
-                    allowExtraKeys = true,
-                ),
-                EmailTemplateTestData(
-                    OrganisationalLandlordRegistrationConfirmationEmail(
-                        registrantName = "Jill Jones",
-                        organisationName = "Test Organisation Name",
-                        lrn = "L-CCCC-CCCC",
-                        prsdURL = "prsdUrl",
-                        // TODO: PDJB-1828: Remove when the MULTI_USER_ORGANISATIONS flag is removed
-                        isMultiUserOrganisationsEnabled = true,
                         scheduledDeactivationDate = LocalDate.of(2027, 2, 17),
                     ),
                     "/emails/OrganisationalLandlordRegistrationConfirmation.md",
                     allowExtraKeys = true,
-                ),
-                EmailTemplateTestData(
-                    OrganisationalLandlordDeregistrationConfirmationEmail(
-                        registrantName = "Sam Smith",
-                        organisationName = "Example Housing Association",
-                    ),
-                    "/emails/OrganisationalLandlordDeregistrationConfirmation.md",
                 ),
                 EmailTemplateTestData(
                     OrganisationalLandlordInvitationEmail(
@@ -158,24 +137,11 @@ class EmailTemplateModelsTests {
                     "/emails/OrganisationalLandlordInvitationAccepted.md",
                     allowExtraKeys = true,
                 ),
-                // TODO PDJB-1734: Remove this entry when the PAYMENTS flag is removed
                 EmailTemplateTestData(
                     createPropertyRegistrationConfirmationEmail(
                         jointLandlordEmails = listOf("joint1@example.com", "joint2@example.com"),
                     ),
                     "/emails/PropertyRegistrationConfirmation.md",
-                    allowExtraKeys = true,
-                ),
-                EmailTemplateTestData(
-                    createPropertyRegistrationConfirmationEmail(
-                        paymentDetails =
-                            PropertyRegistrationConfirmationEmail.PaymentDetails(
-                                amountInPence = 1000,
-                                paymentDate = LocalDate.of(2026, 10, 5),
-                                renewalDate = LocalDate.of(2027, 3, 31),
-                            ),
-                    ),
-                    "/emails/PropertyRegistrationConfirmationWithPayment.md",
                     allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
@@ -188,38 +154,6 @@ class EmailTemplateModelsTests {
                         landlordDeactivated = true,
                     ),
                     "/emails/AutomatedPropertyDeactivation.md",
-                    allowExtraKeys = true,
-                ),
-                EmailTemplateTestData(
-                    PropertyDeregistrationConfirmationEmail("James", "Flat 1\n11 Elm Street\nLondon\nNE1 2EB"),
-                    "/emails/PropertyDeregistrationConfirmation.md",
-                ),
-                EmailTemplateTestData(
-                    PropertyDeregistrationInviteeCancellationEmail(
-                        "Flat 1\n11 Elm Drive\nReal Town\nLondon\nNW8 2DK",
-                        "signInUrl",
-                    ),
-                    "/emails/PropertyDeregistrationInviteeCancellation.md",
-                ),
-                EmailTemplateTestData(
-                    LandlordNoPropertiesDeregistrationConfirmationEmail("Alexander Smith"),
-                    "/emails/LandlordNoPropertiesDeregistrationConfirmation.md",
-                ),
-                EmailTemplateTestData(
-                    LandlordWithPropertiesDeregistrationConfirmationEmail(
-                        fullName = "Alexander Smith",
-                        propertyListMarkdown =
-                            PropertyDetailsEmailSectionList(
-                                listOf(
-                                    PropertyDetailsEmailSection(
-                                        propertyNumber = 1,
-                                        "P-WWW-XXX",
-                                        "1 Fake Street, Mirageville",
-                                    ),
-                                ),
-                            ),
-                    ),
-                    "/emails/LandlordWithPropertiesDeregistrationConfirmation.md",
                     allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
@@ -519,19 +453,6 @@ class EmailTemplateModelsTests {
                         propertyRecordUrl = "https://example.com/property",
                     ),
                     "/emails/JointLandlordPropertyReactivatedNotification.md",
-                ),
-                // TODO PDJB-2149: Remove this entry when the ACTIVE_INACTIVE flag is removed
-                EmailTemplateTestData(
-                    JointLandlordOtherLandlordLeftNotification(
-                        leavingLandlord = "Alice",
-                        notifiedLandlord = "Bob",
-                        address = "Flat 1\n11 Elm Drive\nLondon\nNW8 2DK",
-                        propertyRecordUrl = "https://example.com/property",
-                        prn = "P-XXXX-XXXX",
-                        useBeforePdjb844Template = true,
-                    ),
-                    "/emails/JointLandlordOtherLandlordLeftNotificationBeforePdjb844.md",
-                    allowExtraKeys = true,
                 ),
                 EmailTemplateTestData(
                     PropertyDeactivationConfirmationEmail(
@@ -982,36 +903,8 @@ class EmailTemplateModelsTests {
         Assertions.assertEquals("", hashMap["lettingAgentDeadlineText"])
     }
 
-    @ParameterizedTest
-    @CsvSource("true,yes", "false,no")
-    fun `organisation registration email includes the feature flag as yes or no personalisation`(
-        isMultiUserOrganisationsEnabled: Boolean,
-        expectedPersonalisation: String,
-    ) {
-        val email =
-            OrganisationalLandlordRegistrationConfirmationEmail(
-                registrantName = "Jill Jones",
-                organisationName = "Test Organisation Name",
-                lrn = "L-CCCC-CCCC",
-                prsdURL = "prsdUrl",
-                isMultiUserOrganisationsEnabled = isMultiUserOrganisationsEnabled,
-            )
-
-        Assertions.assertEquals(
-            hashMapOf(
-                "registrant name" to "Jill Jones",
-                "organisation name" to "Test Organisation Name",
-                "LRN" to "L-CCCC-CCCC",
-                "PRSD URL" to "prsdUrl",
-                "isMultiUserOrganisationsEnabled" to expectedPersonalisation,
-                "footer" to GET_HELP_EMAIL_FOOTER,
-            ),
-            email.toHashMap(),
-        )
-    }
-
     @Test
-    fun `property registration email uses the template with payment information and formats the payment details when they are given`() {
+    fun `property registration email formats the payment details`() {
         val email =
             createPropertyRegistrationConfirmationEmail(
                 paymentDetails =
@@ -1024,21 +917,10 @@ class EmailTemplateModelsTests {
 
         val hashMap = email.toHashMap()
 
-        Assertions.assertEquals(EmailTemplate.PROPERTY_REGISTRATION_CONFIRMATION_WITH_PAYMENT, email.template)
+        Assertions.assertEquals(EmailTemplate.PROPERTY_REGISTRATION_CONFIRMATION, email.template)
         Assertions.assertEquals("£25.50", hashMap["payment amount"])
         Assertions.assertEquals("5 October 2026", hashMap["payment date"])
         Assertions.assertEquals("31 March 2027", hashMap["renewal date"])
-    }
-
-    // TODO PDJB-1734: Remove this test when the PAYMENTS flag is removed
-    @Test
-    fun `property registration email uses the template without payment information when payments is disabled`() {
-        val email = createPropertyRegistrationConfirmationEmail()
-
-        val hashMap = email.toHashMap()
-
-        Assertions.assertEquals(EmailTemplate.PROPERTY_REGISTRATION_CONFIRMATION, email.template)
-        Assertions.assertFalse(hashMap.keys.any { it in listOf("payment amount", "payment date", "renewal date") })
     }
 
     @ParameterizedTest
@@ -1107,13 +989,22 @@ class EmailTemplateModelsTests {
         Assertions.assertEquals("7 February 2027", email.toHashMap()["deactivation date"])
     }
 
-    // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
     @Test
-    fun `landlord registration email uses the template without the scheduled deactivation date when it is not given`() {
-        val email = LandlordRegistrationConfirmationEmail("Jane Smith", "L-CCCC-CCCC", "prsdUrl")
+    fun `organisation registration email maps the registrant name, organisation name, LRN, PRSD URL and footer`() {
+        val hashMap =
+            OrganisationalLandlordRegistrationConfirmationEmail(
+                registrantName = "Jill Jones",
+                organisationName = "Test Organisation Name",
+                lrn = "L-CCCC-CCCC",
+                prsdURL = "prsdUrl",
+                scheduledDeactivationDate = LocalDate.of(2027, 2, 7),
+            ).toHashMap()
 
-        Assertions.assertEquals(EmailTemplate.LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844, email.template)
-        Assertions.assertFalse(email.toHashMap().containsKey("deactivation date"))
+        Assertions.assertEquals("Jill Jones", hashMap["registrant name"])
+        Assertions.assertEquals("Test Organisation Name", hashMap["organisation name"])
+        Assertions.assertEquals("L-CCCC-CCCC", hashMap["LRN"])
+        Assertions.assertEquals("prsdUrl", hashMap["PRSD URL"])
+        Assertions.assertEquals(GET_HELP_EMAIL_FOOTER, hashMap["footer"])
     }
 
     @Test
@@ -1129,21 +1020,6 @@ class EmailTemplateModelsTests {
 
         Assertions.assertEquals(EmailTemplate.ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL, email.template)
         Assertions.assertEquals("7 February 2027", email.toHashMap()["deactivation date"])
-    }
-
-    // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-    @Test
-    fun `organisation registration email uses the template without the scheduled deactivation date when it is not given`() {
-        val email =
-            OrganisationalLandlordRegistrationConfirmationEmail(
-                registrantName = "Jill Jones",
-                organisationName = "Test Organisation Name",
-                lrn = "L-CCCC-CCCC",
-                prsdURL = "prsdUrl",
-            )
-
-        Assertions.assertEquals(EmailTemplate.ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844, email.template)
-        Assertions.assertFalse(email.toHashMap().containsKey("deactivation date"))
     }
 
     @Test

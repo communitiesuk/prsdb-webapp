@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -16,6 +15,9 @@ import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.controllers.LandlordUpdateCorrespondenceAddressController
+import uk.gov.communities.prsdb.webapp.controllers.LandlordUpdateLicensingController
+import uk.gov.communities.prsdb.webapp.controllers.LandlordUpdateRentFrequencyAndAmountController
+import uk.gov.communities.prsdb.webapp.controllers.LandlordUpdateRentIncludesBillsController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateBedroomsController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateFreeholdersController
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipController
@@ -23,6 +25,9 @@ import uk.gov.communities.prsdb.webapp.controllers.UpdatePropertyManagerControll
 import uk.gov.communities.prsdb.webapp.controllers.UpdateSuperiorLandlordsController
 import uk.gov.communities.prsdb.webapp.database.entity.License
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.BedroomsStep
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.LicensingTypeStep
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentFrequencyStep
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentIncludesBillsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.ownership.InitialiseOwnershipUpdateStep
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.FreeholderSummaryCardHelper
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.SuperiorLandlordSummaryCardHelper
@@ -75,6 +80,16 @@ class PropertyDetailsViewModelTests {
                 .fieldValue
 
         assertEquals(propertyOwnership.address.toMultiLineAddress().split("\n"), addressValue)
+    }
+
+    @Test
+    fun `singleLineAddress is the property's comma-separated single-line address`() {
+        val propertyOwnership =
+            createOccupiedPropertyOwnership(address = createAddress(singleLineAddress = "FLAT 1, 11 ELM DRIVE, REAL TOWN, NR8 2DK"))
+
+        val viewModel = PropertyDetailsViewModel(propertyOwnership, messageSource = mockMessageSource)
+
+        assertEquals("FLAT 1, 11 ELM DRIVE, REAL TOWN, NR8 2DK", viewModel.singleLineAddress)
     }
 
     @Test
@@ -187,7 +202,6 @@ class PropertyDetailsViewModelTests {
                 messageSource = mockMessageSource,
             )
 
-        assertTrue(viewModel.showPeopleResponsibleOwnership)
         assertEquals(
             listOf(
                 "propertyDetails.peopleResponsible.ownership.ownsProperty",
@@ -277,28 +291,6 @@ class PropertyDetailsViewModelTests {
         }
     }
 
-    // TODO PDJB-2016: delete this test when the ASSOCIATED_PARTIES feature flag is removed.
-    @Test
-    fun `the local council view keeps the legacy ownership section and hides associated parties when disabled`() {
-        val viewModel =
-            PropertyDetailsViewModel(
-                createOccupiedPropertyOwnership(ownershipType = OwnershipType.LEASEHOLD_ONLY),
-                viewType = PropertyDetailsViewType.LOCAL_COUNCIL,
-                messageSource = mockMessageSource,
-                associatedPartiesEnabled = false,
-            )
-
-        assertTrue(viewModel.showOwnershipSectionOnPropertyDetailsTab)
-        assertEquals(
-            listOf("propertyDetails.propertyRecord.ownership.ownershipType"),
-            viewModel.ownershipSectionBeforePdjb955.map { it.fieldHeading },
-        )
-        assertFalse(viewModel.showPeopleResponsibleOwnership)
-        assertFalse(viewModel.showFreeholderSection)
-        assertFalse(viewModel.showSuperiorLandlordSection)
-        assertFalse(viewModel.showPropertyManagerSection)
-    }
-
     @Test
     fun `the local council view shows the ownership answers without change links`() {
         // Arrange & Act
@@ -310,7 +302,6 @@ class PropertyDetailsViewModelTests {
             )
 
         // Assert
-        assertTrue(viewModel.showPeopleResponsibleOwnership)
         assertEquals(3, viewModel.peopleResponsibleOwnershipSection.size)
         assertTrue(viewModel.peopleResponsibleOwnershipSection.all { it.actions.isEmpty() })
     }
@@ -337,7 +328,6 @@ class PropertyDetailsViewModelTests {
                 createOccupiedPropertyOwnership(ownershipType = OwnershipType.SOLE_FREEHOLD),
                 viewType = PropertyDetailsViewType.LANDLORD,
                 messageSource = mockMessageSource,
-                associatedPartiesEnabled = true,
             )
 
         assertFalse(viewModel.showFreeholderSection)
@@ -353,7 +343,6 @@ class PropertyDetailsViewModelTests {
                 createOccupiedPropertyOwnership(ownershipType = ownershipType),
                 viewType = PropertyDetailsViewType.LANDLORD,
                 messageSource = mockMessageSource,
-                associatedPartiesEnabled = true,
             )
 
         assertEquals(ownershipType.requiresSuperiorLandlordInfo(), viewModel.showSuperiorLandlordSection)
@@ -508,7 +497,6 @@ class PropertyDetailsViewModelTests {
                 messageSource = mockMessageSource,
             )
 
-        assertTrue(viewModel.showPropertyManagerSection)
         assertFalse(viewModel.hasPropertyManager)
         val row = viewModel.propertyManagerNotUsedRows.single()
         assertEquals("registerProperty.propertyManager.usingPropertyManager.fieldSetHeading", row.fieldHeading)
@@ -527,7 +515,6 @@ class PropertyDetailsViewModelTests {
                 messageSource = mockMessageSource,
             )
 
-        assertTrue(viewModel.showPropertyManagerSection)
         assertTrue(viewModel.hasPropertyManager)
         assertTrue(viewModel.showPropertyManagerUpdateLink)
         assertTrue(viewModel.propertyManagerNotUsedRows.isEmpty())
@@ -567,7 +554,6 @@ class PropertyDetailsViewModelTests {
             )
 
         // Assert
-        assertTrue(viewModel.showPropertyManagerSection)
         assertFalse(viewModel.showPropertyManagerUpdateLink)
         assertTrue(
             viewModel.propertyManagerNotUsedRows
@@ -575,90 +561,6 @@ class PropertyDetailsViewModelTests {
                 .actions
                 .isEmpty(),
         )
-    }
-
-    // TODO PDJB-2016: delete this test when the legacy ownership section is removed.
-    @Test
-    fun `the landlord's legacy ownership section is hidden when associated parties is enabled`() {
-        val viewModel =
-            PropertyDetailsViewModel(
-                createOccupiedPropertyOwnership(),
-                viewType = PropertyDetailsViewType.LANDLORD,
-                messageSource = mockMessageSource,
-                associatedPartiesEnabled = true,
-            )
-
-        assertFalse(viewModel.showOwnershipSectionOnPropertyDetailsTab)
-        assertTrue(viewModel.ownershipSectionBeforePdjb955.isEmpty())
-    }
-
-    // TODO PDJB-2016: delete this class when the ASSOCIATED_PARTIES feature flag is removed
-    @Nested
-    inner class BeforeAssociatedParties {
-        @Test
-        fun `the property manager section is hidden`() {
-            val viewModel =
-                PropertyDetailsViewModel(
-                    createOccupiedPropertyOwnership(),
-                    viewType = PropertyDetailsViewType.LANDLORD,
-                    messageSource = mockMessageSource,
-                    associatedPartiesEnabled = false,
-                )
-
-            assertFalse(viewModel.showPropertyManagerSection)
-            assertTrue(viewModel.propertyManagerNotUsedRows.isEmpty())
-        }
-    }
-
-    // TODO PDJB-2016: delete this class along with the ASSOCIATED_PARTIES flag. It covers the single
-    //  legacy ownership row on the property record tab, which goes with the flag.
-    @Nested
-    inner class OwnershipBeforePdjb955 {
-        @Test
-        fun `the freeholder section is hidden when associated parties are disabled`() {
-            val viewModel =
-                PropertyDetailsViewModel(
-                    createOccupiedPropertyOwnership(ownershipType = OwnershipType.LEASEHOLD_ONLY),
-                    viewType = PropertyDetailsViewType.LANDLORD,
-                    messageSource = mockMessageSource,
-                    associatedPartiesEnabled = false,
-                )
-
-            assertFalse(viewModel.showFreeholderSection)
-        }
-
-        @Test
-        fun `the superior landlord section is hidden when associated parties are disabled`() {
-            val viewModel =
-                PropertyDetailsViewModel(
-                    createOccupiedPropertyOwnership(ownershipType = OwnershipType.LEASEHOLD_ONLY),
-                    viewType = PropertyDetailsViewType.LANDLORD,
-                    messageSource = mockMessageSource,
-                    associatedPartiesEnabled = false,
-                )
-
-            assertFalse(viewModel.showSuperiorLandlordSection)
-        }
-
-        @Test
-        fun `the legacy ownership section and tab name are kept when associated parties is disabled`() {
-            val viewModel =
-                PropertyDetailsViewModel(
-                    createOccupiedPropertyOwnership(),
-                    viewType = PropertyDetailsViewType.LANDLORD,
-                    messageSource = mockMessageSource,
-                    associatedPartiesEnabled = false,
-                )
-
-            assertTrue(viewModel.showOwnershipSectionOnPropertyDetailsTab)
-            assertEquals(
-                listOf("propertyDetails.propertyRecord.ownership.ownershipType"),
-                viewModel.ownershipSectionBeforePdjb955.map { it.fieldHeading },
-            )
-            assertFalse(viewModel.showPeopleResponsibleOwnership)
-            assertTrue(viewModel.peopleResponsibleOwnershipSection.isEmpty())
-            assertEquals("propertyDetails.landlordDetails.heading", viewModel.peopleResponsibleTabHeadingKey)
-        }
     }
 
     @Test
@@ -981,9 +883,9 @@ class PropertyDetailsViewModelTests {
             listOf(
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.numberOfHouseholds.rowName",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.numberOfPeople",
-                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills.rowName",
+                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.furnishedStatus",
-                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency.rowName",
+                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentAmount",
             )
 
@@ -1006,17 +908,17 @@ class PropertyDetailsViewModelTests {
             listOf(
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.numberOfHouseholds.rowName",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.numberOfPeople",
-                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills.rowName",
+                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.billsIncluded",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.furnishedStatus",
-                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency.rowName",
+                "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency",
                 "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentAmount",
             ),
             viewModel.tenancySection.map { it.fieldHeading },
         )
 
         assertEquals(
-            listOf(true, false, true, false, false, true, false),
+            listOf(true, false, false, false, false, false, false),
             viewModel.tenancySection.map { it.withoutBottomBorder },
         )
 
@@ -1024,7 +926,7 @@ class PropertyDetailsViewModelTests {
 
         assertEquals(
             "commonText.yes",
-            rowValue("propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills.rowName"),
+            rowValue("propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills"),
         )
         assertEquals(
             "Message for tenancyDetails.billsIncluded.checkbox.electricity, " +
@@ -1033,13 +935,65 @@ class PropertyDetailsViewModelTests {
         )
         assertEquals(
             "Fortnightly",
-            rowValue("propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency.rowName"),
+            rowValue("propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency"),
         )
         assertEquals(
             "£200 Message for tenancyDetails.checkAnswers.customFrequencyRentAmountSuffix",
             rowValue("propertyDetails.propertyRecord.tenancyAndRentalInformation.rentAmount"),
         )
     }
+
+    @Test
+    fun `the licence number, bills included and rent amount rows link to the start of their update journeys for a landlord`() {
+        val propertyOwnership = createOccupiedPropertyOwnership(license = License(LicensingType.SELECTIVE_LICENCE, "SL1"))
+
+        val viewModel =
+            PropertyDetailsViewModel(
+                propertyOwnership,
+                viewType = PropertyDetailsViewType.LANDLORD,
+                messageSource = mockMessageSource,
+            )
+
+        assertEquals(
+            LandlordUpdateLicensingController.getUpdateLicensingBaseRoute(propertyOwnership.id) +
+                "/${LicensingTypeStep.ROUTE_SEGMENT}",
+            actionUrl(viewModel.licensingSection, "propertyDetails.propertyRecord.licensingInformation.licensingNumber"),
+        )
+        assertEquals(
+            LandlordUpdateRentIncludesBillsController.getUpdateRentIncludesBillsRoute(propertyOwnership.id) +
+                "/${RentIncludesBillsStep.ROUTE_SEGMENT}",
+            actionUrl(viewModel.tenancySection, "propertyDetails.propertyRecord.tenancyAndRentalInformation.billsIncluded"),
+        )
+        assertEquals(
+            LandlordUpdateRentFrequencyAndAmountController.getUpdateRentFrequencyAndAmountRoute(propertyOwnership.id) +
+                "/${RentFrequencyStep.ROUTE_SEGMENT}",
+            actionUrl(viewModel.tenancySection, "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentAmount"),
+        )
+    }
+
+    @Test
+    fun `the licensing and tenancy rows have no change links in the local council view`() {
+        val propertyOwnership = createOccupiedPropertyOwnership(license = License(LicensingType.SELECTIVE_LICENCE, "SL1"))
+
+        val viewModel =
+            PropertyDetailsViewModel(
+                propertyOwnership,
+                viewType = PropertyDetailsViewType.LOCAL_COUNCIL,
+                messageSource = mockMessageSource,
+            )
+
+        assertTrue((viewModel.licensingSection + viewModel.tenancySection).none { it.hasActions })
+    }
+
+    private fun actionUrl(
+        rows: List<SummaryListRowViewModel>,
+        heading: String,
+    ): String =
+        rows
+            .single { it.fieldHeading == heading }
+            .actions
+            .single()
+            .url
 
     private fun bedroomsRow(viewModel: PropertyDetailsViewModel): SummaryListRowViewModel =
         viewModel.propertyDetailsSection.single {
@@ -1109,7 +1063,6 @@ class PropertyDetailsViewModelTests {
         val allRows =
             viewModel.registrationDetails +
                 viewModel.propertyDetailsSection +
-                viewModel.ownershipSectionBeforePdjb955 +
                 viewModel.peopleResponsibleOwnershipSection +
                 viewModel.correspondenceSection +
                 viewModel.occupiedSection +
@@ -1158,7 +1111,6 @@ class PropertyDetailsViewModelTests {
                 messageSource = mockMessageSource,
             )
 
-        assertTrue(viewModel.showPropertyManagerSection)
         assertFalse(viewModel.showPropertyManagerUpdateLink)
     }
 

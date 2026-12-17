@@ -40,10 +40,8 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.config.interceptors.BackLinkInterceptor.Companion.overrideBackLinkForUrl
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
-import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
@@ -51,12 +49,10 @@ import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
-import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipTypeBeforePdjb955
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.constants.enums.RegistrationNumberType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.controllers.PropertyDetailsController
-import uk.gov.communities.prsdb.webapp.database.entity.Freeholder
 import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.License
@@ -147,10 +143,6 @@ class PropertyOwnershipServiceTests {
     @Mock
     private lateinit var mockActivationService: ActivationService
 
-    // TODO: PDJB-1926: Remove mockFeatureFlagManager
-    @Mock
-    private lateinit var mockFeatureFlagManager: FeatureFlagManager
-
     @Spy
     private var eicDateService: EicDateService = EicDateService()
 
@@ -191,7 +183,6 @@ class PropertyOwnershipServiceTests {
         val expectedPropertyOwnership =
             PropertyOwnership(
                 ownershipType = OwnershipType.SOLE_FREEHOLD,
-                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
                 currentNumHouseholds = households,
                 currentNumTenants = tenants,
                 isOccupied = isOccupied,
@@ -282,7 +273,6 @@ class PropertyOwnershipServiceTests {
         val expectedPropertyOwnership =
             PropertyOwnership(
                 ownershipType = OwnershipType.SOLE_FREEHOLD,
-                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
                 currentNumHouseholds = households,
                 currentNumTenants = tenants,
                 isOccupied = isOccupied,
@@ -1673,9 +1663,8 @@ class PropertyOwnershipServiceTests {
         verify(mockPropertyOwnershipRepository).save(propertyOwnership)
     }
 
-    // TODO PDJB-2019: drop the beforePdjb955 half of this test along with the legacy column.
     @Test
-    fun `createPropertyOwnership stores the given ownership type and derives the beforePdjb955 one`() {
+    fun `createPropertyOwnership stores the given ownership type`() {
         // Arrange
         val registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, 1233456)
         val landlord = MockLandlordData.createIndividualLandlord()
@@ -1709,15 +1698,12 @@ class PropertyOwnershipServiceTests {
             rentAmount = null,
             correspondenceEmail = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_EMAIL,
             correspondenceAddressModel = MockPropertyRegistrationData.DEFAULT_CORRESPONDENCE_ADDRESS_MODEL,
+            freeholders = listOf(FreeholderDataModel(detailsKnown = false)),
         )
 
         // Assert
         val propertyOwnershipCaptor = captor<PropertyOwnership>()
         verify(mockPropertyOwnershipRepository).save(propertyOwnershipCaptor.capture())
-        assertEquals(
-            OwnershipTypeBeforePdjb955.SHARE_OF_FREEHOLD,
-            propertyOwnershipCaptor.value.ownershipTypeBeforePdjb955,
-        )
         assertEquals(OwnershipType.TENANTS_IN_COMMON, propertyOwnershipCaptor.value.ownershipType)
     }
 
@@ -1734,7 +1720,7 @@ class PropertyOwnershipServiceTests {
 
     private fun createPropertyOwnershipWithType(
         ownershipType: OwnershipType,
-        freeholders: List<FreeholderDataModel>? = null,
+        freeholders: List<FreeholderDataModel> = emptyList(),
         superiorLandlords: List<SuperiorLandlordDataModel> = emptyList(),
         propertyManager: PropertyManager? = null,
     ) = propertyOwnershipService.createPropertyOwnership(
@@ -1774,7 +1760,7 @@ class PropertyOwnershipServiceTests {
     }
 
     @Test
-    fun `createPropertyOwnership creates the given freeholders without adding a placeholder`() {
+    fun `createPropertyOwnership creates the given freeholders`() {
         // Arrange
         arrangeCreatePropertyOwnership()
         val freeholders = listOf(FreeholderDataModel(detailsKnown = false))
@@ -1784,7 +1770,6 @@ class PropertyOwnershipServiceTests {
 
         // Assert
         verify(mockFreeholderService).createFreeholders(propertyOwnership, freeholders)
-        verify(mockFreeholderService, never()).createPlaceholderFreeholder(any())
     }
 
     @Test
@@ -1820,9 +1805,13 @@ class PropertyOwnershipServiceTests {
         val superiorLandlords = listOf(SuperiorLandlordDataModel(detailsKnown = true, name = "Sue Perior"))
 
         // Act
-        // LEASEHOLD_ONLY requires superior landlord info, so this is a state the journey can produce
+        // LEASEHOLD_ONLY requires freeholder records and superior landlord info, so this is a state the journey can produce
         val propertyOwnership =
-            createPropertyOwnershipWithType(OwnershipType.LEASEHOLD_ONLY, superiorLandlords = superiorLandlords)
+            createPropertyOwnershipWithType(
+                OwnershipType.LEASEHOLD_ONLY,
+                freeholders = listOf(FreeholderDataModel(detailsKnown = false)),
+                superiorLandlords = superiorLandlords,
+            )
 
         // Assert
         verify(mockSuperiorLandlordService).createSuperiorLandlords(propertyOwnership, superiorLandlords)
@@ -1863,204 +1852,6 @@ class PropertyOwnershipServiceTests {
 
         // Assert
         assertNull(result.propertyManager)
-    }
-
-    // TODO PDJB-2016: delete this class along with the ASSOCIATED_PARTIES flag, which removes the last caller of
-    //  createPlaceholderFreeholder. The flag-off journey never asks who the freeholders are, so a placeholder is
-    //  created when the ownership type requires freeholder records. PDJB-1992 changes the updateOwnershipType test
-    //  first, by making the flag-on path use the landlord's own answers instead of a placeholder.
-    @Nested
-    inner class BeforePdjb955 {
-        @Test
-        fun `createPropertyOwnership creates a placeholder freeholder when the ownership type requires one`() {
-            // Arrange
-            arrangeCreatePropertyOwnership()
-
-            // Act
-            val propertyOwnership = createPropertyOwnershipWithType(OwnershipType.LEASEHOLD_ONLY)
-
-            // Assert
-            verify(mockFreeholderService).createPlaceholderFreeholder(propertyOwnership)
-        }
-
-        @Test
-        fun `updateOwnershipType creates a placeholder freeholder when the new type requires one`() {
-            // Arrange
-            val propertyOwnership =
-                MockLandlordData.createPropertyOwnership(
-                    id = 1,
-                    ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
-                )
-
-            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-                propertyOwnership,
-            )
-
-            // Act
-            propertyOwnershipService.updateOwnershipType(
-                propertyOwnership.id,
-                OwnershipType.LEASEHOLD_ONLY,
-                propertyOwnership.getMostRecentlyUpdated(),
-            )
-
-            // Assert
-            verify(mockFreeholderService).createPlaceholderFreeholder(propertyOwnership)
-        }
-
-        @Test
-        fun `updateOwnershipStructure derives the beforePdjb955 ownership type`() {
-            // Arrange
-            val propertyOwnership =
-                MockLandlordData.createPropertyOwnership(
-                    id = 1,
-                    ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
-                )
-
-            whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-                propertyOwnership,
-            )
-
-            // Act
-            propertyOwnershipService.updateOwnershipStructure(
-                propertyOwnership.id,
-                OwnershipType.SHARE_OF_COMMONHOLD,
-                emptyList(),
-                emptyList(),
-                propertyOwnership.getMostRecentlyUpdated(),
-            )
-
-            // Assert
-            assertEquals(OwnershipTypeBeforePdjb955.COMMONHOLD, propertyOwnership.ownershipTypeBeforePdjb955)
-        }
-    }
-
-    // TODO PDJB-2019: drop the beforePdjb955 half of this test along with the legacy column.
-    @Test
-    fun `updateOwnershipType stores the given ownership type and derives the beforePdjb955 one`() {
-        // Arrange
-        val propertyOwnership =
-            MockLandlordData.createPropertyOwnership(
-                id = 1,
-                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
-            )
-
-        whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-            propertyOwnership,
-        )
-
-        // Act
-        propertyOwnershipService.updateOwnershipType(
-            propertyOwnership.id,
-            OwnershipType.SHARE_OF_COMMONHOLD,
-            propertyOwnership.getMostRecentlyUpdated(),
-        )
-
-        // Assert
-        assertEquals(OwnershipTypeBeforePdjb955.COMMONHOLD, propertyOwnership.ownershipTypeBeforePdjb955)
-        assertEquals(OwnershipType.SHARE_OF_COMMONHOLD, propertyOwnership.ownershipType)
-    }
-
-    @Test
-    fun `updateOwnershipType leaves the existing freeholders alone when the new type still requires them`() {
-        // Arrange
-        val propertyOwnership =
-            MockLandlordData.createPropertyOwnership(
-                id = 1,
-                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
-            )
-        propertyOwnership.freeholders.add(Freeholder(propertyOwnership))
-
-        whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-            propertyOwnership,
-        )
-
-        // Act
-        propertyOwnershipService.updateOwnershipType(
-            propertyOwnership.id,
-            OwnershipType.LEASEHOLD_ONLY,
-            propertyOwnership.getMostRecentlyUpdated(),
-        )
-
-        // Assert
-        verifyNoInteractions(mockFreeholderService)
-    }
-
-    @Test
-    fun `updateOwnershipType clears the freeholders when the new type does not require any`() {
-        // Arrange
-        val propertyOwnership =
-            MockLandlordData.createPropertyOwnership(
-                id = 1,
-                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
-            )
-        propertyOwnership.freeholders.add(Freeholder(propertyOwnership))
-
-        whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-            propertyOwnership,
-        )
-
-        // Act
-        propertyOwnershipService.updateOwnershipType(
-            propertyOwnership.id,
-            OwnershipType.SOLE_FREEHOLD,
-            propertyOwnership.getMostRecentlyUpdated(),
-        )
-
-        // Assert
-        verify(mockFreeholderService).clearFreeholders(propertyOwnership)
-    }
-
-    @Test
-    fun `updateOwnershipType does nothing to the freeholders when neither type requires any`() {
-        // Arrange
-        val propertyOwnership =
-            MockLandlordData.createPropertyOwnership(
-                id = 1,
-                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
-            )
-
-        whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-            propertyOwnership,
-        )
-
-        // Act
-        propertyOwnershipService.updateOwnershipType(
-            propertyOwnership.id,
-            OwnershipType.COMMONHOLD,
-            propertyOwnership.getMostRecentlyUpdated(),
-        )
-
-        // Assert
-        verifyNoInteractions(mockFreeholderService)
-    }
-
-    @Test
-    fun `updateOwnershipType throws UpdateConflictException if modified dates conflict`() {
-        // Arrange
-        val propertyOwnership =
-            MockLandlordData.createPropertyOwnership(
-                id = 1,
-                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
-            )
-
-        whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-            propertyOwnership,
-        )
-
-        // Act & Assert
-        val exception =
-            assertThrows<UpdateConflictException> {
-                propertyOwnershipService.updateOwnershipType(
-                    propertyOwnership.id,
-                    OwnershipType.LEASEHOLD_ONLY,
-                    initialLastModifiedDate = propertyOwnership.getMostRecentlyUpdated().minus(1, ChronoUnit.MINUTES),
-                )
-            }
-
-        assertEquals(
-            "The property ownership record has been updated since this update session started.",
-            exception.message,
-        )
     }
 
     @Nested
@@ -2203,7 +1994,6 @@ class PropertyOwnershipServiceTests {
             MockLandlordData.createPropertyOwnership(
                 id = 1,
                 ownershipType = OwnershipType.SOLE_FREEHOLD,
-                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
             )
         private val freeholder = FreeholderDataModel(databaseId = 2, detailsKnown = true, name = "Freeholder")
         private val superiorLandlord =
@@ -3131,70 +2921,6 @@ class PropertyOwnershipServiceTests {
         }
     }
 
-    @Test
-    fun `deletePropertyOwnership calls delete on the propertyOwnershipRepository`() {
-        val propertyOwnershipId = 1L
-
-        propertyOwnershipService.deletePropertyOwnership(propertyOwnershipId)
-
-        verify(mockPropertyOwnershipRepository).deleteById(propertyOwnershipId)
-    }
-
-    @Test
-    fun `deletePropertyOwnerships deletes a list from the propertyOwnershipRepository`() {
-        val propertyOwnerships =
-            listOf(MockLandlordData.createPropertyOwnership(), MockLandlordData.createPropertyOwnership())
-
-        propertyOwnershipService.deletePropertyOwnerships(propertyOwnerships)
-
-        verify(mockPropertyOwnershipRepository).deleteAll(propertyOwnerships)
-    }
-
-    // TODO PDJB-2006: Delete this nested class when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    @Nested
-    inner class GetNumberOfIncompleteCompliancesForLandlord {
-        val landlord = MockLandlordData.createIndividualLandlord()
-
-        @Test
-        fun `returns the number of occupied properties without completed compliance`() {
-            // Arrange
-            val occupiedPropertyWithoutCompliance =
-                MockLandlordData.createOccupiedPropertyOwnership(currentNumTenants = 1)
-            val occupiedPropertyWithCompliance =
-                MockLandlordData.createOccupiedPropertyOwnership(currentNumTenants = 1, id = 2)
-            ReflectionTestUtils.setField(
-                occupiedPropertyWithCompliance,
-                "propertyCompliance",
-                mock<PropertyCompliance>(),
-            )
-            val unoccupiedProperty = MockLandlordData.createPropertyOwnership(currentNumTenants = 0)
-
-            whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(listOf(unoccupiedProperty, occupiedPropertyWithCompliance, occupiedPropertyWithoutCompliance))
-
-            // Act
-            val numberOfIncompleteCompliances = propertyOwnershipService.getNumberOfIncompleteCompliancesForLandlord(landlord)
-
-            // Assert
-            assertEquals(1, numberOfIncompleteCompliances)
-        }
-
-        @Test
-        fun `returns 0 if there are no incomplete compliances for a landlord`() {
-            // Arrange
-            whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(emptyList())
-
-            // Act
-            val numberOfIncompleteCompliances = propertyOwnershipService.getNumberOfIncompleteCompliancesForLandlord(landlord)
-
-            // Assert
-            assertEquals(0, numberOfIncompleteCompliances)
-        }
-    }
-
     @Nested
     inner class GetNumberOfOutstandingActionsForLandlord {
         val landlord = MockLandlordData.createIndividualLandlord()
@@ -3237,12 +2963,6 @@ class PropertyOwnershipServiceTests {
     @Nested
     inner class GetOutstandingActionsForLandlord {
         val landlord = MockLandlordData.createIndividualLandlord()
-
-        // TODO: PDJB-1926: Remove this stub
-        @BeforeEach
-        fun setup() {
-            whenever(mockFeatureFlagManager.checkFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY)).thenReturn(true)
-        }
 
         private fun addGasSafetyCertProvideLaterCompliance(propertyOwnership: PropertyOwnership) {
             ReflectionTestUtils.setField(
@@ -3319,18 +3039,15 @@ class PropertyOwnershipServiceTests {
             // Assert
             assertEquals(
                 listOf(
-                    // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled arguments
                     OutstandingActionsDataModel.fromPropertyOwnership(
                         tenancyProvideLaterProperty,
                         eicIssueDate = null,
                         electricalSafetyExpiryDate = null,
-                        isGas14MonthExpiryEnabled = true,
                     ),
                     OutstandingActionsDataModel.fromPropertyOwnership(
                         gasProvideLaterProperty,
                         eicIssueDate = null,
                         electricalSafetyExpiryDate = null,
-                        isGas14MonthExpiryEnabled = true,
                     ),
                 ),
                 outstandingActions.content,

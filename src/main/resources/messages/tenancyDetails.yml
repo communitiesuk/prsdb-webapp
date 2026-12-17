@@ -99,6 +99,7 @@ rentFrequency:
           label: How often do you charge rent?
           error:
             missing: Enter how often you charge rent
+            tooLong: How often you charge rent must be 200 characters or fewer
     error:
       missing: Select how often you charge rent
 rentAmount:

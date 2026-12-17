@@ -11,7 +11,6 @@ import uk.gov.communities.prsdb.webapp.clients.GovUkPayClient
 import uk.gov.communities.prsdb.webapp.clients.PlausibleClient
 import uk.gov.communities.prsdb.webapp.clients.SentryClient
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_CONFIRMATION_ROUTE
-import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController.Companion.PROPERTY_REGISTRATION_ROUTE
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.MetricsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
@@ -25,6 +24,7 @@ import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService.Companio
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService.Companion.LOCAL_COUNCIL_USER_REGISTRATION_CONFIRMATION_ROUTE
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService.Companion.LOCAL_COUNCIL_USER_REGISTRATION_PRIVACY_NOTICE_ROUTE
 import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService.Companion.PROPERTY_REGISTRATION_CONFIRMATION_ROUTE
+import uk.gov.communities.prsdb.webapp.services.PlausibleMetricsService.Companion.PROPERTY_REGISTRATION_LOOKUP_ADDRESS_ROUTE
 
 class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-local.sql") {
     @MockitoBean
@@ -60,7 +60,7 @@ class MetricsSinglePageTests : IntegrationTestWithImmutableData("data-metrics-lo
                     listOf(
                         completionRow(LANDLORD_REGISTRATION_PRIVACY_NOTICE_ROUTE, 1000.0, 1200.0),
                         completionRow(LANDLORD_REGISTRATION_CONFIRMATION_ROUTE, 732.0, 800.0),
-                        completionRow(PROPERTY_REGISTRATION_ROUTE, 60.0, 80.0),
+                        completionRow(PROPERTY_REGISTRATION_LOOKUP_ADDRESS_ROUTE, 60.0, 80.0),
                         completionRow(PROPERTY_REGISTRATION_CONFIRMATION_ROUTE, 18.0, 20.0),
                         completionRow(LOCAL_COUNCIL_USER_REGISTRATION_PRIVACY_NOTICE_ROUTE, 3.0, 4.0),
                         completionRow(LOCAL_COUNCIL_USER_REGISTRATION_CONFIRMATION_ROUTE, 1.0, 2.0),

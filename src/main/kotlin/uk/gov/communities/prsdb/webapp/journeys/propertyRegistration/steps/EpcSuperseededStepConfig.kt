@@ -27,7 +27,7 @@ class EpcSuperseededStepConfig(
                 listOf(
                     SummaryListRowViewModel(
                         fieldHeading = "$messageKeyPrefix.supersededEpc.address",
-                        fieldValue = supersededEpc?.singleLineAddress,
+                        fieldValue = supersededEpc?.addressLines,
                     ),
                     SummaryListRowViewModel(
                         fieldHeading = "$messageKeyPrefix.supersededEpc.energyRating",
@@ -46,7 +46,7 @@ class EpcSuperseededStepConfig(
                 listOf(
                     SummaryListRowViewModel(
                         fieldHeading = "$messageKeyPrefix.latestEpc.address",
-                        fieldValue = latestEpc?.singleLineAddress,
+                        fieldValue = latestEpc?.addressLines,
                     ),
                     SummaryListRowViewModel(
                         fieldHeading = "$messageKeyPrefix.latestEpc.energyRating",

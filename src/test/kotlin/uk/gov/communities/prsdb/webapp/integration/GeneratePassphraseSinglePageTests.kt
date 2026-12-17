@@ -2,12 +2,9 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
-import uk.gov.communities.prsdb.webapp.constants.PASSPHRASE_EMAIL
-import uk.gov.communities.prsdb.webapp.constants.PASSPHRASE_SMS
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.GeneratePassphrasePage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
@@ -15,12 +12,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class GeneratePassphraseSinglePageTests : IntegrationTestWithImmutableData("data-local.sql") {
-    @BeforeEach
-    fun enablePassphraseNotifications() {
-        featureFlagManager.enableFeature(PASSPHRASE_EMAIL)
-        featureFlagManager.enableFeature(PASSPHRASE_SMS)
-    }
-
     @ParameterizedTest
     @CsvSource(
         "'', Enter an email address",

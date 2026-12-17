@@ -201,6 +201,7 @@ class VirusScanCallbackServiceTests {
                     "journey-1",
                     CertificateType.Eicr,
                     7L,
+                    "user-1",
                 ),
             )
         val monitoringCallback =
@@ -210,6 +211,7 @@ class VirusScanCallbackServiceTests {
                         "journey-1",
                         CertificateType.Eicr,
                         7L,
+                        "user-1",
                     ),
                 ),
             )
@@ -233,6 +235,35 @@ class VirusScanCallbackServiceTests {
                 EmailNotificationData.OwnerEmailNotification(99L, CertificateType.Eicr),
             ),
             savedData.single { it is EmailNotificationData.VirusMonitoringEmailNotification },
+        )
+    }
+
+    @Test
+    fun `updateCallbacksToOwner accepts a notification saved without a landlordId`() {
+        // Arrange
+        val callback =
+            VirusScanCallback(
+                fileUpload,
+                """
+                {
+                  "type": "uk.gov.communities.prsdb.webapp.services.EmailNotificationData.IncompletePropertyEmailNotification",
+                  "journeyId": "journey-1",
+                  "certificateType": "Eicr",
+                  "userId": "user-1"
+                }
+                """.trimIndent(),
+            )
+        whenever(virusScanCallbackRepository.findAllByFileUpload_Id(42L)).thenReturn(listOf(callback))
+
+        // Act
+        virusScanCallbackService.updateCallbacksToOwner(42L, 99L, CertificateType.Eicr)
+
+        // Assert
+        val captor = argumentCaptor<String>()
+        verify(virusScanCallbackRepository).updateEncodedCallbackDataById(any(), captor.capture())
+        assertEquals(
+            EmailNotificationData.OwnerEmailNotification(99L, CertificateType.Eicr),
+            Json.decodeFromString<EmailNotificationData>(captor.firstValue),
         )
     }
 

@@ -22,7 +22,6 @@ import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
-import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipTypeBeforePdjb955
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.database.entity.Address
@@ -469,9 +468,6 @@ object NftDataFaker {
         return Pair(propertyType, otherPropertyType)
     }
 
-    // TODO PDJB-2019: delete this once the legacy enum and column are gone.
-    fun generateOwnershipTypeBeforePdjb955(): OwnershipTypeBeforePdjb955 = faker.options().option(OwnershipTypeBeforePdjb955::class.java)
-
     fun generateOwnershipType(): OwnershipType = faker.options().option(OwnershipType::class.java)
 
     // A property that requires freeholder records always gets at least one.
@@ -674,7 +670,6 @@ object NftDataFaker {
         issueDate?.let {
             !CertificateExpiryHelper.isGasIssueDateExpired(
                 it.toLocalDate(),
-                isGas14MonthExpiryEnabled = true,
                 currentDate = referenceDate(),
             )
         } == true

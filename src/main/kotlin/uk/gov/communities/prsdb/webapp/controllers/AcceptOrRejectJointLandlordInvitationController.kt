@@ -11,8 +11,6 @@ import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfLandlord
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.JOINT_LANDLORD_INVITATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
@@ -46,7 +44,6 @@ class AcceptOrRejectJointLandlordInvitationController(
     private val userRolesService: UserRolesService,
     private val propertyOwnershipService: PropertyOwnershipService,
     private val userToLandlordService: UserToLandlordService,
-    private val featureFlagManager: FeatureFlagManager,
 ) {
     @GetMapping
     fun startJourney(
@@ -101,10 +98,7 @@ class AcceptOrRejectJointLandlordInvitationController(
         val landlord = userToLandlordService.getCurrentLandlordForUser()
         val isOrganisationLandlord = landlord.landlordType == LandlordType.ORGANISATION
 
-        // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
-        val showLandlordReactivated =
-            featureFlagManager.checkFeature(ACTIVE_INACTIVE) && invitationService.wasLandlordReactivatedByLastAcceptance()
-        model.addAttribute("landlordReactivated", showLandlordReactivated)
+        model.addAttribute("landlordReactivated", invitationService.wasLandlordReactivatedByLastAcceptance())
         model.addAttribute("isOrganisationLandlord", isOrganisationLandlord)
 
         return ModelAndView("acceptJointLandlordInvitationConfirmation")

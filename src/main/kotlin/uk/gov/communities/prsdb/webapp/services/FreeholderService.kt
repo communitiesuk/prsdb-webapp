@@ -96,11 +96,4 @@ class FreeholderService(
     fun clearFreeholders(propertyOwnership: PropertyOwnership) {
         freeholderRepository.deleteByPropertyOwnership(propertyOwnership)
     }
-
-    // TODO PDJB-2016: remove this with the flag-off code paths, which never ask who the freeholder is.
-    //  It keeps the invariant that an ownership type requiring freeholder records has at least one row.
-    @Transactional
-    fun createPlaceholderFreeholder(propertyOwnership: PropertyOwnership) {
-        freeholderRepository.save(Freeholder(propertyOwnership = propertyOwnership))
-    }
 }
