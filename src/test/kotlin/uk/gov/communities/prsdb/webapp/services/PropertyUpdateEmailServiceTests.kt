@@ -15,11 +15,16 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
+import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.constants.EMAILS_INTERNAL_AUDIT
+import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
+import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
+import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlordUser
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmationBefore2465
@@ -136,7 +141,7 @@ class PropertyUpdateEmailServiceTests {
     }
 
     @Test
-    fun `sendUpdateEmails notifies every other landlord with the acting landlord's name but not the acting landlord`() {
+    fun `sendUpdateEmails notifies you and every other landlord when an individual landlord makes the update`() {
         val actor =
             MockLandlordData.createIndividualLandlord(
                 baseUser = MockLandlordData.createPrsdbUser("acting-user"),
@@ -144,16 +149,28 @@ class PropertyUpdateEmailServiceTests {
                 email = "actor@example.com",
             )
         val other = MockLandlordData.createIndividualLandlord(name = "Lois", email = "other@example.com")
+        val jointOrg = createJointOrg()
         val propertyOwnership =
-            MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actor, other))
+            MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actor, other, jointOrg))
+        val lettingAgentAccess =
+            MockLettingAgentData.createLettingAgentAccess(invitedEmail = "agent@example.com", propertyOwnership = propertyOwnership)
         whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
+        whenever(mockPropertyOwnershipService.getLettingAgentAccess(propertyId)).thenReturn(lettingAgentAccess)
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
         whenever(mockCurrentUserService.getRegisteredUserDetails())
             .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
+        whenever(mockAbsoluteUrlProvider.buildLettingAgentPropertyDetailsUri(lettingAgentAccess.token))
+            .thenReturn(URI("http://letting-agent-property"))
 
         notifier.sendUpdateEmails(propertyId, bullets)
 
+        verify(mockUpdateEmailService).sendEmail(
+            eq("current-user@example.com"),
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == "Current User" && this.displayUpdater == "You" && this.propertyRecordUrl == "http://property"
+            },
+        )
         verify(mockUpdateEmailService).sendEmail(
             eq(other.email!!),
             argThat<PropertyUpdateConfirmation> {
@@ -161,10 +178,108 @@ class PropertyUpdateEmailServiceTests {
                     this.updatedBullets == bullets && this.propertyRecordUrl == "http://property"
             },
         )
+        verify(mockUpdateEmailService).sendEmail(
+            eq(JOINT_ADMIN_EMAIL),
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == "Joint Admin" && this.displayUpdater == actor.name
+            },
+        )
+        verify(mockUpdateEmailService).sendEmail(
+            eq(JOINT_ORG_EMAIL),
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == jointOrg.name && this.displayUpdater == actor.name
+            },
+        )
+        verify(mockUpdateEmailService, never()).sendEmail(eq(JOINT_EDITOR_EMAIL), any())
+        verify(mockUpdateEmailService).sendEmail(
+            eq("agent@example.com"),
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == null && this.displayUpdater == actor.name &&
+                    this.propertyRecordUrl == "http://letting-agent-property"
+            },
+        )
         verify(mockUpdateEmailService, never()).sendEmail(eq(actor.email!!), any())
+        verifyNoMoreInteractions(mockUpdateEmailService)
         verifyNoInteractions(mockUpdateEmailServiceBefore2465)
     }
 
+    @Test
+    fun `sendUpdateEmails notifies you, your org and every other landlord when an org landlord admin makes the update`() {
+        val actingOrg =
+            MockLandlordData.createOrgLandlord(
+                name = "Acting Org",
+                email = "acting.org@example.com",
+                registrantName = "Acting Admin",
+                registrantEmail = "acting.admin@example.com",
+                registrantRole = OrganisationalLandlordUserRole.ADMIN,
+            )
+        val actingAdmin = actingOrg.getUsersWithRole(OrganisationalLandlordUserRole.ADMIN).single().withId(101)
+        createOrgUser(actingOrg, 102, "Other Admin", "other.admin@example.com", OrganisationalLandlordUserRole.ADMIN)
+        createOrgUser(actingOrg, 103, "Acting Editor", "acting.editor@example.com", OrganisationalLandlordUserRole.EDITOR)
+        val jointIndividual = MockLandlordData.createIndividualLandlord(name = "Joint Individual", email = "joint.individual@example.com")
+        val jointOrg = createJointOrg()
+        val propertyOwnership =
+            MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(actingOrg, jointIndividual, jointOrg))
+        val lettingAgentAccess =
+            MockLettingAgentData.createLettingAgentAccess(invitedEmail = "agent@example.com", propertyOwnership = propertyOwnership)
+        whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
+        whenever(mockPropertyOwnershipService.getLettingAgentAccess(propertyId)).thenReturn(lettingAgentAccess)
+        whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actingOrg)
+        whenever(mockUserToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser()).thenReturn(actingAdmin)
+        whenever(mockCurrentUserService.getRegisteredUserDetails())
+            .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
+        whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
+        whenever(mockAbsoluteUrlProvider.buildLettingAgentPropertyDetailsUri(lettingAgentAccess.token))
+            .thenReturn(URI("http://letting-agent-property"))
+
+        notifier.sendUpdateEmails(propertyId, bullets)
+
+        verify(mockUpdateEmailService).sendEmail(
+            eq("current-user@example.com"),
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == "Current User" && this.displayUpdater == "You" && this.propertyRecordUrl == "http://property"
+            },
+        )
+        verify(mockUpdateEmailService).sendEmail(
+            eq("other.admin@example.com"),
+            argThat<PropertyUpdateConfirmation> { this.recipientName == "Other Admin" && this.displayUpdater == "Current User" },
+        )
+        verify(mockUpdateEmailService).sendEmail(
+            eq("acting.org@example.com"),
+            argThat<PropertyUpdateConfirmation> { this.recipientName == actingOrg.name && this.displayUpdater == "Current User" },
+        )
+        verify(mockUpdateEmailService).sendEmail(
+            eq("joint.individual@example.com"),
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == "Joint Individual" && this.displayUpdater == actingOrg.name &&
+                    this.propertyRecordUrl == "http://property"
+            },
+        )
+        verify(mockUpdateEmailService).sendEmail(
+            eq(JOINT_ADMIN_EMAIL),
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == "Joint Admin" && this.displayUpdater == actingOrg.name
+            },
+        )
+        verify(mockUpdateEmailService).sendEmail(
+            eq(JOINT_ORG_EMAIL),
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == jointOrg.name && this.displayUpdater == actingOrg.name
+            },
+        )
+        verify(mockUpdateEmailService, never()).sendEmail(eq(JOINT_EDITOR_EMAIL), any())
+        verify(mockUpdateEmailService).sendEmail(
+            eq("agent@example.com"),
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == null && this.displayUpdater == actingOrg.name &&
+                    this.propertyRecordUrl == "http://letting-agent-property"
+            },
+        )
+        verify(mockUpdateEmailService, never()).sendEmail(eq("acting.admin@example.com"), any())
+        verify(mockUpdateEmailService, never()).sendEmail(eq("acting.editor@example.com"), any())
+        verifyNoMoreInteractions(mockUpdateEmailService)
+        verifyNoInteractions(mockUpdateEmailServiceBefore2465)
+    }
     @Test
     fun `sendUpdateEmails only emails the current user when there are no other landlords`() {
         val actor =
@@ -224,8 +339,9 @@ class PropertyUpdateEmailServiceTests {
     fun `sendUpdateEmails notifies all landlords and the letting agent when a letting agent makes the update`() {
         val landlordOne = MockLandlordData.createIndividualLandlord(name = "James", email = "one@example.com")
         val landlordTwo = MockLandlordData.createIndividualLandlord(name = "Lois", email = "two@example.com")
+        val jointOrg = createJointOrg()
         val propertyOwnership =
-            MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(landlordOne, landlordTwo))
+            MockLandlordData.createPropertyOwnership(id = propertyId, landlords = mutableSetOf(landlordOne, landlordTwo, jointOrg))
         val lettingAgentAccess =
             MockLettingAgentData.createLettingAgentAccess(invitedEmail = "agent@example.com", propertyOwnership = propertyOwnership)
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
@@ -248,15 +364,28 @@ class PropertyUpdateEmailServiceTests {
             )
         }
         verify(mockUpdateEmailService).sendEmail(
+            eq(JOINT_ADMIN_EMAIL),
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == "Joint Admin" && this.displayUpdater == "Your letting agent" && this.showResponsibleInset
+            },
+        )
+        verify(mockUpdateEmailService).sendEmail(
+            eq(JOINT_ORG_EMAIL),
+            argThat<PropertyUpdateConfirmation> {
+                this.recipientName == jointOrg.name && this.displayUpdater == "Your letting agent" && this.showResponsibleInset
+            },
+        )
+        verify(mockUpdateEmailService, never()).sendEmail(eq(JOINT_EDITOR_EMAIL), any())
+        verify(mockUpdateEmailService).sendEmail(
             eq("agent@example.com"),
             argThat<PropertyUpdateConfirmation> {
                 this.recipientName == null && this.displayUpdater == "You" && !this.showResponsibleInset &&
                     this.propertyRecordUrl == "http://letting-agent-property"
             },
         )
+        verify(mockUpdateEmailService, times(5)).sendEmail(any(), any())
         verifyNoInteractions(mockUpdateEmailServiceBefore2465)
     }
-
     @Test
     fun `sendUpdateEmails throws when a letting agent makes the update but the property has no letting agent`() {
         val propertyOwnership = MockLandlordData.createPropertyOwnership(id = propertyId)
@@ -389,6 +518,45 @@ class PropertyUpdateEmailServiceTests {
     }
 
     // TODO PDJB-2468: Remove these tests when the EMAILS_INTERNAL_AUDIT flag is removed
+    private fun createJointOrg(): OrganisationalLandlord {
+        val jointOrg =
+            MockLandlordData.createOrgLandlord(
+                name = "Joint Org",
+                email = JOINT_ORG_EMAIL,
+                registrantName = "Joint Admin",
+                registrantEmail = JOINT_ADMIN_EMAIL,
+                registrantRole = OrganisationalLandlordUserRole.ADMIN,
+            )
+        jointOrg.getUsersWithRole(OrganisationalLandlordUserRole.ADMIN).single().withId(201)
+        createOrgUser(jointOrg, 202, "Joint Editor", JOINT_EDITOR_EMAIL, OrganisationalLandlordUserRole.EDITOR)
+        return jointOrg
+    }
+
+    private fun createOrgUser(
+        organisationalLandlord: OrganisationalLandlord,
+        id: Long,
+        name: String,
+        email: String,
+        role: OrganisationalLandlordUserRole,
+    ) = MockLandlordData
+        .createOrganisationalLandlordUser(
+            organisationalLandlord = organisationalLandlord,
+            name = name,
+            email = email,
+            role = role,
+        ).withId(id)
+
+    private fun OrganisationalLandlordUser.withId(id: Long): OrganisationalLandlordUser {
+        ReflectionTestUtils.setField(this, "id", id)
+        return this
+    }
+
+    companion object {
+        private const val JOINT_ORG_EMAIL = "joint.org@example.com"
+        private const val JOINT_ADMIN_EMAIL = "joint.admin@example.com"
+        private const val JOINT_EDITOR_EMAIL = "joint.editor@example.com"
+    }
+
     @Nested
     inner class WhenEmailsInternalAuditIsDisabled {
         @BeforeEach
