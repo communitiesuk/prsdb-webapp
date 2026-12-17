@@ -61,7 +61,12 @@ class PropertyNotificationMatrix {
 
         /**
          * Given an updater, get every recipient to message, paired with the recipient type they were found for.
-         * Letting agents and org editors are left out unless they're included.
+         * Emails to letting agents other org editors are left out unless they're included.
+         *
+         * Note that the above flags will still return Yourself as a recipient even if the updater is a letting agent and includeLettingAgentRecipients is false.
+         * This is since we assume that in all cases you'll want to email yourself,
+         * the flags are intended for determining whether you want to tell the letting agent if they're not the updater.
+         * The same is true for org editors, we'll always want to email confirmation to the editor that made the change.
          */
         fun getRecipients(
             updater: Updater,
