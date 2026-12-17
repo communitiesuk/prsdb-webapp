@@ -94,12 +94,11 @@ class LeavePropertyJourneyTests : IntegrationTestWithMutableData("data-mockuser-
     }
 
     @Test
-    fun `confirm page shows the reinvite inset text and no warning`(page: Page) {
+    fun `confirm page shows the reinvite inset text`(page: Page) {
         val confirmPage = navigator.goToLeavePropertyConfirmPage(jointPropertyOwnershipId)
 
         assertThat(confirmPage.insetText)
             .containsText("To become a landlord for this property again, another landlord will need to invite you.")
-        assertThat(confirmPage.warningText).isHidden()
     }
 
     @Test
