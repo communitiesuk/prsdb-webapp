@@ -1,6 +1,6 @@
 Dear ((recipient name))
 
-((display updater)) updated a property registration.
+((displayed updater)) updated a property registration.
 
 # Rental property
 
