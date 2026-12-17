@@ -56,4 +56,6 @@ data class PropertyRegistrationDataModel(
     val freeholders: List<FreeholderDataModel> = emptyList(),
     val superiorLandlords: List<SuperiorLandlordDataModel> = emptyList(),
     val propertyManager: PropertyManagerDataModel? = null,
+    // Only set for ADS users, who are posted the details they entered instead of being emailed
+    val confirmationLetterDetails: String? = null,
 )
