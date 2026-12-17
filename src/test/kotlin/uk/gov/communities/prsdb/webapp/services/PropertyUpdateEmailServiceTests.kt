@@ -280,6 +280,7 @@ class PropertyUpdateEmailServiceTests {
         verifyNoMoreInteractions(mockUpdateEmailService)
         verifyNoInteractions(mockUpdateEmailServiceBefore2465)
     }
+
     @Test
     fun `sendUpdateEmails only emails the current user when there are no other landlords`() {
         val actor =
@@ -386,6 +387,7 @@ class PropertyUpdateEmailServiceTests {
         verify(mockUpdateEmailService, times(5)).sendEmail(any(), any())
         verifyNoInteractions(mockUpdateEmailServiceBefore2465)
     }
+
     @Test
     fun `sendUpdateEmails throws when a letting agent makes the update but the property has no letting agent`() {
         val propertyOwnership = MockLandlordData.createPropertyOwnership(id = propertyId)
