@@ -2957,16 +2957,6 @@ class PropertyOwnershipServiceTests {
         }
     }
 
-    @Test
-    fun `deletePropertyOwnerships deletes a list from the propertyOwnershipRepository`() {
-        val propertyOwnerships =
-            listOf(MockLandlordData.createPropertyOwnership(), MockLandlordData.createPropertyOwnership())
-
-        propertyOwnershipService.deletePropertyOwnerships(propertyOwnerships)
-
-        verify(mockPropertyOwnershipRepository).deleteAll(propertyOwnerships)
-    }
-
     @Nested
     inner class GetNumberOfOutstandingActionsForLandlord {
         val landlord = MockLandlordData.createIndividualLandlord()

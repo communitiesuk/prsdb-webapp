@@ -73,7 +73,7 @@ class LandlordReadHttpContractTests {
                         path == "/landlord/dashboard" -> {
                             exchange.responseHeaders.add("Set-Cookie", "SESSION=read-session; Path=/")
                             """<main><h1>Fixture Landlord</h1>
-                                <a href="/landlord/landlord-details#registered-properties">Properties</a>
+                                <a href="/landlord/landlord-details#active-properties">Properties</a>
                                 <a href="/landlord/incomplete-properties">Incomplete</a>
                                 <a href="/landlord/outstanding-actions">Actions</a></main>"""
                         }
@@ -90,7 +90,7 @@ class LandlordReadHttpContractTests {
                         }
 
                         path == "/landlord/landlord-details" ->
-                            """<main><h1>Landlord details</h1><div id="registered-properties">
+                            """<main><h1>Landlord details</h1><div id="active-properties">
                                 <a href="/landlord/property-details/431?backLink=fixture">1 Fixture Road, EG1 2AA</a></div></main>"""
 
                         path == "/landlord/property-details/431" ->
