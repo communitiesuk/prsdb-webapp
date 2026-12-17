@@ -27,6 +27,7 @@ Some types will never be emailed, this is since they don't exist.
 
 `getDisplayUpdater` gives the updater's name as shown to each recipient type.
 The first letter is capitalised when it is passed to the email.
+It throws if the updater can't send to that recipient type (the blank cells below).
 This is done so, for example, we don't leak names of members of an organisations to other organisations.
 
 | Updater \ Recipient         | `YOURSELF` | `..._IN_YOUR_ORG` (admin, editor) | `YOUR_ORG_SHARED_EMAIL_ADDRESS` | `..._OTHER_LANDLORD` (all) | `OTHER_LETTING_AGENT`      |

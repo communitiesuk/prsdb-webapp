@@ -108,9 +108,6 @@ class PropertyNotificationMatrixTests {
     @ParameterizedTest(name = "{0} -> {1}: display updater = {2}")
     @CsvSource(
         "INDIVIDUAL_LANDLORD, YOURSELF, you",
-        "INDIVIDUAL_LANDLORD, ORG_LANDLORD_ADMIN_IN_YOUR_ORG, Acting Individual",
-        "INDIVIDUAL_LANDLORD, ORG_LANDLORD_EDITOR_IN_YOUR_ORG, Acting Individual",
-        "INDIVIDUAL_LANDLORD, YOUR_ORG_SHARED_EMAIL_ADDRESS, Acting Individual",
         "INDIVIDUAL_LANDLORD, INDIVIDUAL_OTHER_LANDLORD, Acting Individual",
         "INDIVIDUAL_LANDLORD, ORG_ADMIN_OTHER_LANDLORD, Acting Individual",
         "INDIVIDUAL_LANDLORD, ORG_EDITOR_OTHER_LANDLORD, Acting Individual",
@@ -135,14 +132,10 @@ class PropertyNotificationMatrixTests {
         "ORG_LANDLORD_EDITOR, ORG_SHARED_EMAIL_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_EDITOR, OTHER_LETTING_AGENT, Acting Org",
         "LETTING_AGENT, YOURSELF, you",
-        "LETTING_AGENT, ORG_LANDLORD_ADMIN_IN_YOUR_ORG, your letting agent",
-        "LETTING_AGENT, ORG_LANDLORD_EDITOR_IN_YOUR_ORG, your letting agent",
-        "LETTING_AGENT, YOUR_ORG_SHARED_EMAIL_ADDRESS, your letting agent",
         "LETTING_AGENT, INDIVIDUAL_OTHER_LANDLORD, your letting agent",
         "LETTING_AGENT, ORG_ADMIN_OTHER_LANDLORD, your letting agent",
         "LETTING_AGENT, ORG_EDITOR_OTHER_LANDLORD, your letting agent",
         "LETTING_AGENT, ORG_SHARED_EMAIL_OTHER_LANDLORD, your letting agent",
-        "LETTING_AGENT, OTHER_LETTING_AGENT, your letting agent",
     )
     fun `getDisplayUpdater returns the expected display updater for each updater and recipient type`(
         updaterType: UpdaterType,
@@ -154,6 +147,26 @@ class PropertyNotificationMatrixTests {
 
         // Assert
         assertEquals(expectedDisplayUpdater, displayUpdater)
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource(
+        "INDIVIDUAL_LANDLORD, ORG_LANDLORD_ADMIN_IN_YOUR_ORG",
+        "INDIVIDUAL_LANDLORD, ORG_LANDLORD_EDITOR_IN_YOUR_ORG",
+        "INDIVIDUAL_LANDLORD, YOUR_ORG_SHARED_EMAIL_ADDRESS",
+        "LETTING_AGENT, ORG_LANDLORD_ADMIN_IN_YOUR_ORG",
+        "LETTING_AGENT, ORG_LANDLORD_EDITOR_IN_YOUR_ORG",
+        "LETTING_AGENT, YOUR_ORG_SHARED_EMAIL_ADDRESS",
+        "LETTING_AGENT, OTHER_LETTING_AGENT",
+    )
+    fun `getDisplayUpdater throws for a recipient type the updater can't send to`(
+        updaterType: UpdaterType,
+        recipientType: RecipientType,
+    ) {
+        // Act, Assert
+        assertThrows<IllegalArgumentException> {
+            PropertyNotificationMatrix.getDisplayUpdater(updaterFor(updaterType), recipientType)
+        }
     }
 
     @ParameterizedTest(name = "{0} -> {1}")

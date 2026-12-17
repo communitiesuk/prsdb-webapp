@@ -215,6 +215,10 @@ class PropertyNotificationMatrix {
             updater: Updater,
             recipientType: RecipientType,
         ): String {
+            require(recipientType in getPossibleRecipientTypesFor(updater)) {
+                "${updater::class.simpleName} can't send to recipient type $recipientType"
+            }
+
             if (recipientType == RecipientType.YOURSELF) {
                 return "you"
             }
