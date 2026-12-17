@@ -48,6 +48,8 @@ abstract class PropertyDetailsViewModelBase(
 ) {
     protected val changeLinkMessageKey = "forms.links.change"
 
+    val singleLineAddress: String = propertyOwnership.address.singleLineAddress
+
     val addressParts: List<String> = propertyOwnership.address.toMultiLineAddress().split("\n")
 
     val isOccupied = propertyOwnership.isOccupied
