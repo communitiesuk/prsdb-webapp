@@ -127,7 +127,8 @@ class PropertyNotificationMatrix {
                 when (updater) {
                     is OrgLandlordAdminUpdater -> updater.orgLandlordUser
                     is OrgLandlordEditorUpdater -> updater.orgLandlordUser
-                    else -> null
+                    is IndividualLandlordUpdater -> null
+                    is LettingAgentUpdater -> null
                 }
             val otherLandlords =
                 if (actingLandlord != null) {
