@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.integration.pageObjects.pages
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import uk.gov.communities.prsdb.webapp.controllers.LettingAgentPropertyDetailsController
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Heading
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.ServiceNavigation
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.SummaryCard
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.SummaryList
@@ -22,6 +23,8 @@ class PropertyDetailsPageLettingAgentView(
     val summaryList = LettingAgentSummaryList(page)
 
     val serviceNavigation = ServiceNavigation(page)
+
+    val heading = Heading(page.locator("main h1"))
 
     val gasSafetyCard = GasSafetySummaryCard(page, "Gas safety certificate")
     val electricalSafetyCard = SummaryCard(page, "Electrical safety certificate")
