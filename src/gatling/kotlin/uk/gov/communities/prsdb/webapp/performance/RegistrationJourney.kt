@@ -246,7 +246,7 @@ object RegistrationJourney {
                                     variant.licensing == "PROVIDE_LATER" ||
                                         rows.any { it.contains("Licence type") && it.contains(licensingLabel(variant.licensing)) }
                                 ) &&
-                                rows.any { it.contains("Contact address") && it.contains("NFT correspondence ${fixture.uprn}") } &&
+                                rows.any { it.contains("Contact postal address") && it.contains("NFT correspondence ${fixture.uprn}") } &&
                                 rows.any {
                                     it.contains("Is this property occupied by tenants?") &&
                                         it.contains(if (variant.occupied) "Yes" else "No")
