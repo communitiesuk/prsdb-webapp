@@ -5,6 +5,7 @@ import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.EMAILS_INTERNAL_AUDIT
+import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
@@ -51,7 +52,12 @@ class PropertyUpdateEmailService(
         val propertyOwnership = propertyOwnershipService.getPropertyOwnership(propertyId)
         val lettingAgentAccess = propertyOwnershipService.getLettingAgentAccess(propertyId)
         val currentUser = currentUserService.getRegisteredUserDetails()
-        val actingOrgLandlordUser = userToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser()
+        val actingOrgLandlordUser =
+            if (actingLandlord is OrganisationalLandlord) {
+                userToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser()
+            } else {
+                null
+            }
 
         val updater =
             PropertyNotificationMatrix.Updater.getUpdaterFromCurrentRegisteredLandlord(
