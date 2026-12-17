@@ -105,7 +105,7 @@ class PropertyNotificationMatrixTests {
         assertThrows<IllegalStateException> { Updater.getUpdaterFromCurrentRegisteredLandlord(actingOrg, null, currentUser) }
     }
 
-    @ParameterizedTest(name = "{0} -> {1}: display updater = {2}")
+    @ParameterizedTest(name = "{0} -> {1}: displayed updater = {2}")
     @CsvSource(
         "INDIVIDUAL_LANDLORD, YOURSELF, You",
         "INDIVIDUAL_LANDLORD, INDIVIDUAL_OTHER_LANDLORD, Acting Individual",
@@ -137,34 +137,34 @@ class PropertyNotificationMatrixTests {
         "LETTING_AGENT, ORG_EDITOR_OTHER_LANDLORD, Your letting agent",
         "LETTING_AGENT, WHOLE_ORG_EMAIL_OTHER_LANDLORD, Your letting agent",
     )
-    fun `getDisplayUpdater returns the expected display updater for each updater and recipient type`(
+    fun `getDisplayedUpdater returns the expected displayed updater for each updater and recipient type`(
         updaterType: UpdaterType,
         recipientType: RecipientType,
-        expectedDisplayUpdater: String,
+        expectedDisplayedUpdater: String,
     ) {
         // Act
-        val displayUpdater = PropertyNotificationMatrix.getDisplayUpdater(updaterFor(updaterType), recipientType)
+        val displayedUpdater = PropertyNotificationMatrix.getDisplayedUpdater(updaterFor(updaterType), recipientType)
 
         // Assert
-        assertEquals(expectedDisplayUpdater, displayUpdater)
+        assertEquals(expectedDisplayedUpdater, displayedUpdater)
     }
 
-    @ParameterizedTest(name = "{0} -> {1}: display updater = {2}")
+    @ParameterizedTest(name = "{0} -> {1}: displayed updater = {2}")
     @CsvSource(
         "INDIVIDUAL_LANDLORD, YOURSELF, you",
         "LETTING_AGENT, INDIVIDUAL_OTHER_LANDLORD, your letting agent",
     )
-    fun `getDisplayUpdater does not capitalise the first letter when capitaliseFirst is false`(
+    fun `getDisplayedUpdater does not capitalise the first letter when capitaliseFirst is false`(
         updaterType: UpdaterType,
         recipientType: RecipientType,
-        expectedDisplayUpdater: String,
+        expectedDisplayedUpdater: String,
     ) {
         // Act
-        val displayUpdater =
-            PropertyNotificationMatrix.getDisplayUpdater(updaterFor(updaterType), recipientType, capitaliseFirst = false)
+        val displayedUpdater =
+            PropertyNotificationMatrix.getDisplayedUpdater(updaterFor(updaterType), recipientType, capitaliseFirst = false)
 
         // Assert
-        assertEquals(expectedDisplayUpdater, displayUpdater)
+        assertEquals(expectedDisplayedUpdater, displayedUpdater)
     }
 
     @ParameterizedTest(name = "{0} -> {1}")
@@ -177,13 +177,13 @@ class PropertyNotificationMatrixTests {
         "LETTING_AGENT, YOUR_WHOLE_ORG_EMAIL",
         "LETTING_AGENT, LETTING_AGENT_NOT_YOU",
     )
-    fun `getDisplayUpdater throws for a recipient type the updater can't send to`(
+    fun `getDisplayedUpdater throws for a recipient type the updater can't send to`(
         updaterType: UpdaterType,
         recipientType: RecipientType,
     ) {
         // Act, Assert
         assertThrows<IllegalArgumentException> {
-            PropertyNotificationMatrix.getDisplayUpdater(updaterFor(updaterType), recipientType)
+            PropertyNotificationMatrix.getDisplayedUpdater(updaterFor(updaterType), recipientType)
         }
     }
 

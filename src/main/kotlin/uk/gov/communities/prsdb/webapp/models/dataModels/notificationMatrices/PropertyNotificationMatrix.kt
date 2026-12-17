@@ -190,7 +190,7 @@ class PropertyNotificationMatrix {
             return recipients
         }
 
-        fun getDisplayUpdater(
+        fun getDisplayedUpdater(
             updater: Updater,
             recipientType: RecipientType,
             capitaliseFirst: Boolean = true,
@@ -199,11 +199,11 @@ class PropertyNotificationMatrix {
                 "${updater::class.simpleName} can't send to recipient type $recipientType"
             }
 
-            val displayUpdater = getUncapitalisedDisplayUpdater(updater, recipientType)
-            return if (capitaliseFirst) displayUpdater.replaceFirstChar { it.uppercase() } else displayUpdater
+            val displayedUpdater = getUncapitalisedDisplayedUpdater(updater, recipientType)
+            return if (capitaliseFirst) displayedUpdater.replaceFirstChar { it.uppercase() } else displayedUpdater
         }
 
-        private fun getUncapitalisedDisplayUpdater(
+        private fun getUncapitalisedDisplayedUpdater(
             updater: Updater,
             recipientType: RecipientType,
         ): String {

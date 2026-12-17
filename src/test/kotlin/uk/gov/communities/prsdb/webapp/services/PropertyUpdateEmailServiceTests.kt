@@ -113,7 +113,7 @@ class PropertyUpdateEmailServiceTests {
         verify(mockUpdateEmailService).sendEmail(
             eq("current-user@example.com"),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == "Current User" && this.displayUpdater == "You" && !this.showResponsibleInset &&
+                this.recipientName == "Current User" && this.displayedUpdater == "You" && !this.showResponsibleInset &&
                     this.updatedBullets == bullets && this.propertyRecordUrl == "http://property" &&
                     this.prn == expectedPrn
             },
@@ -168,33 +168,33 @@ class PropertyUpdateEmailServiceTests {
         verify(mockUpdateEmailService).sendEmail(
             eq("current-user@example.com"),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == "Current User" && this.displayUpdater == "You" && this.propertyRecordUrl == "http://property"
+                this.recipientName == "Current User" && this.displayedUpdater == "You" && this.propertyRecordUrl == "http://property"
             },
         )
         verify(mockUpdateEmailService).sendEmail(
             eq(other.email!!),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == other.name && this.displayUpdater == actor.name && !this.showResponsibleInset &&
+                this.recipientName == other.name && this.displayedUpdater == actor.name && !this.showResponsibleInset &&
                     this.updatedBullets == bullets && this.propertyRecordUrl == "http://property"
             },
         )
         verify(mockUpdateEmailService).sendEmail(
             eq(JOINT_ADMIN_EMAIL),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == "Joint Admin" && this.displayUpdater == actor.name
+                this.recipientName == "Joint Admin" && this.displayedUpdater == actor.name
             },
         )
         verify(mockUpdateEmailService).sendEmail(
             eq(JOINT_WHOLE_ORG_EMAIL),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == jointOrg.name && this.displayUpdater == actor.name
+                this.recipientName == jointOrg.name && this.displayedUpdater == actor.name
             },
         )
         verify(mockUpdateEmailService, never()).sendEmail(eq(JOINT_EDITOR_EMAIL), any())
         verify(mockUpdateEmailService).sendEmail(
             eq("agent@example.com"),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == null && this.displayUpdater == actor.name &&
+                this.recipientName == null && this.displayedUpdater == actor.name &&
                     this.propertyRecordUrl == "http://letting-agent-property"
             },
         )
@@ -237,41 +237,41 @@ class PropertyUpdateEmailServiceTests {
         verify(mockUpdateEmailService).sendEmail(
             eq("current-user@example.com"),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == "Current User" && this.displayUpdater == "You" && this.propertyRecordUrl == "http://property"
+                this.recipientName == "Current User" && this.displayedUpdater == "You" && this.propertyRecordUrl == "http://property"
             },
         )
         verify(mockUpdateEmailService).sendEmail(
             eq("other.admin@example.com"),
-            argThat<PropertyUpdateConfirmation> { this.recipientName == "Other Admin" && this.displayUpdater == "Current User" },
+            argThat<PropertyUpdateConfirmation> { this.recipientName == "Other Admin" && this.displayedUpdater == "Current User" },
         )
         verify(mockUpdateEmailService).sendEmail(
             eq("acting.org@example.com"),
-            argThat<PropertyUpdateConfirmation> { this.recipientName == actingOrg.name && this.displayUpdater == "Current User" },
+            argThat<PropertyUpdateConfirmation> { this.recipientName == actingOrg.name && this.displayedUpdater == "Current User" },
         )
         verify(mockUpdateEmailService).sendEmail(
             eq("joint.individual@example.com"),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == "Joint Individual" && this.displayUpdater == actingOrg.name &&
+                this.recipientName == "Joint Individual" && this.displayedUpdater == actingOrg.name &&
                     this.propertyRecordUrl == "http://property"
             },
         )
         verify(mockUpdateEmailService).sendEmail(
             eq(JOINT_ADMIN_EMAIL),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == "Joint Admin" && this.displayUpdater == actingOrg.name
+                this.recipientName == "Joint Admin" && this.displayedUpdater == actingOrg.name
             },
         )
         verify(mockUpdateEmailService).sendEmail(
             eq(JOINT_WHOLE_ORG_EMAIL),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == jointOrg.name && this.displayUpdater == actingOrg.name
+                this.recipientName == jointOrg.name && this.displayedUpdater == actingOrg.name
             },
         )
         verify(mockUpdateEmailService, never()).sendEmail(eq(JOINT_EDITOR_EMAIL), any())
         verify(mockUpdateEmailService).sendEmail(
             eq("agent@example.com"),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == null && this.displayUpdater == actingOrg.name &&
+                this.recipientName == null && this.displayedUpdater == actingOrg.name &&
                     this.propertyRecordUrl == "http://letting-agent-property"
             },
         )
@@ -359,7 +359,7 @@ class PropertyUpdateEmailServiceTests {
             verify(mockUpdateEmailService).sendEmail(
                 eq(landlord.email!!),
                 argThat<PropertyUpdateConfirmation> {
-                    this.recipientName == landlord.name && this.displayUpdater == "Your letting agent" &&
+                    this.recipientName == landlord.name && this.displayedUpdater == "Your letting agent" &&
                         this.showResponsibleInset && this.updatedBullets == bullets && this.propertyRecordUrl == "http://property"
                 },
             )
@@ -367,20 +367,20 @@ class PropertyUpdateEmailServiceTests {
         verify(mockUpdateEmailService).sendEmail(
             eq(JOINT_ADMIN_EMAIL),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == "Joint Admin" && this.displayUpdater == "Your letting agent" && this.showResponsibleInset
+                this.recipientName == "Joint Admin" && this.displayedUpdater == "Your letting agent" && this.showResponsibleInset
             },
         )
         verify(mockUpdateEmailService).sendEmail(
             eq(JOINT_WHOLE_ORG_EMAIL),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == jointOrg.name && this.displayUpdater == "Your letting agent" && this.showResponsibleInset
+                this.recipientName == jointOrg.name && this.displayedUpdater == "Your letting agent" && this.showResponsibleInset
             },
         )
         verify(mockUpdateEmailService, never()).sendEmail(eq(JOINT_EDITOR_EMAIL), any())
         verify(mockUpdateEmailService).sendEmail(
             eq("agent@example.com"),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == null && this.displayUpdater == "You" && !this.showResponsibleInset &&
+                this.recipientName == null && this.displayedUpdater == "You" && !this.showResponsibleInset &&
                     this.propertyRecordUrl == "http://letting-agent-property"
             },
         )
@@ -433,7 +433,7 @@ class PropertyUpdateEmailServiceTests {
             verify(mockUpdateEmailService).sendEmail(
                 eq(landlord.email!!),
                 argThat<PropertyUpdateConfirmation> {
-                    this.recipientName == landlord.name && this.displayUpdater == "Your letting agent" && this.showResponsibleInset
+                    this.recipientName == landlord.name && this.displayedUpdater == "Your letting agent" && this.showResponsibleInset
                 },
             )
         }

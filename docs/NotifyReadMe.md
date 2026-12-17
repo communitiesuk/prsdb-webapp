@@ -102,7 +102,7 @@ They live in `models/dataModels/notificationMatrices`. See `PropertyUpdateEmailS
    Letting agents and organisation editors are left out unless you pass `includeLettingAgentRecipients = true` or `includeOrgEditorRecipients = true`.
    A recipient's name is null when there isn't one, which is used for letting agents.
 3. **Send the emails.**
-   Use `getDisplayUpdater(updater, recipientType)` for the name of the person who made the change, as shown to that recipient.
+   Use `getDisplayedUpdater(updater, recipientType)` for the name of the person who made the change, as shown to that recipient.
    Then call `EmailNotificationService.sendEmail(recipient.email, email)`.
 
 ```kotlin
@@ -110,8 +110,8 @@ val updater = PropertyNotificationMatrix.Updater.getUpdaterFromCurrentRegistered
 PropertyNotificationMatrix
     .getRecipients(updater, propertyOwnership, lettingAgentAccess)
     .forEach { (recipientType, recipient) ->
-        val displayUpdater = PropertyNotificationMatrix.getDisplayUpdater(updater, recipientType)
-        emailService.sendEmail(recipient.email, buildEmail(recipient.name, displayUpdater))
+        val displayedUpdater = PropertyNotificationMatrix.getDisplayedUpdater(updater, recipientType)
+        emailService.sendEmail(recipient.email, buildEmail(recipient.name, displayedUpdater))
     }
 ```
 

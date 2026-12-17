@@ -34,7 +34,7 @@ This is the "displayed updater'. It's often the same as the updater's name excep
 - If the email goes to yourself we want to show "you" as the updater rather than your name
 - If the email goes to a joint landlord and you are in an organisation we show your organisation name rather than your name.
 -
-`getDisplayUpdater` gives the updater's name as shown to each recipient type.
+`getDisplayedUpdater` gives the updater's name as shown to each recipient type.
 It throws if the updater can't send to that recipient type (the blank cells below).
 This is done so, for example, we don't leak names of members of an organisation to other organisations.
 
