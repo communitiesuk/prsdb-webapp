@@ -18,8 +18,6 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.PROPERTIES_LEFT_THIS_SESSION
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordYouLeftConfirmation
@@ -51,9 +49,6 @@ class LeavePropertyServiceTests {
 
     @Mock
     private lateinit var mockDeactivationService: DeactivationService
-
-    @Mock
-    private lateinit var mockFeatureFlagManager: FeatureFlagManager
 
     @Mock
     private lateinit var mockAbsoluteUrlProvider: AbsoluteUrlProvider
@@ -262,7 +257,6 @@ class LeavePropertyServiceTests {
         doAnswer { landlord.deactivate(LocalDate.now()) }
             .whenever(mockDeactivationService)
             .deactivateLandlordIfNoActiveProperties(landlord)
-        whenever(mockFeatureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
         whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI(DASHBOARD_URL))
 
         leavePropertyService.leavePropertyOwnership(landlord, propertyOwnership)
@@ -287,27 +281,6 @@ class LeavePropertyServiceTests {
             )
         whenever(mockCurrentUserService.getRegisteredUserDetails())
             .thenReturn(CurrentUserService.RegisteredUserDetails(name = "Alice", email = "alice@example.com"))
-
-        leavePropertyService.leavePropertyOwnership(landlord, propertyOwnership)
-
-        verify(emailSender).sendEmail(eq("alice@example.com"), any<JointLandlordYouLeftConfirmation>())
-        verify(emailSender, never()).sendEmail(any(), any<JointLandlordYouLeftConfirmationAccountDeactivated>())
-    }
-
-    // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-    @Test
-    fun `leavePropertyOwnership sends the standard confirmation email when ACTIVE_INACTIVE is disabled`() {
-        val landlord = MockLandlordData.createIndividualLandlord(name = "Alice", email = "alice@example.com")
-        val propertyOwnership =
-            MockLandlordData.createPropertyOwnership(
-                landlords = mutableSetOf(landlord, MockLandlordData.createIndividualLandlord(name = "Bob")),
-            )
-        whenever(mockCurrentUserService.getRegisteredUserDetails())
-            .thenReturn(CurrentUserService.RegisteredUserDetails(name = "Alice", email = "alice@example.com"))
-        doAnswer { landlord.deactivate(LocalDate.now()) }
-            .whenever(mockDeactivationService)
-            .deactivateLandlordIfNoActiveProperties(landlord)
-        whenever(mockFeatureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
 
         leavePropertyService.leavePropertyOwnership(landlord, propertyOwnership)
 

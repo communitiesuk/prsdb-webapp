@@ -427,19 +427,6 @@ class EmailTemplateModelsTests {
                     ),
                     "/emails/JointLandlordPropertyReactivatedNotification.md",
                 ),
-                // TODO PDJB-2149: Remove this entry when the ACTIVE_INACTIVE flag is removed
-                EmailTemplateTestData(
-                    JointLandlordOtherLandlordLeftNotification(
-                        leavingLandlord = "Alice",
-                        notifiedLandlord = "Bob",
-                        address = "Flat 1\n11 Elm Drive\nLondon\nNW8 2DK",
-                        propertyRecordUrl = "https://example.com/property",
-                        prn = "P-XXXX-XXXX",
-                        useBeforePdjb844Template = true,
-                    ),
-                    "/emails/JointLandlordOtherLandlordLeftNotificationBeforePdjb844.md",
-                    allowExtraKeys = true,
-                ),
                 EmailTemplateTestData(
                     PropertyDeactivationConfirmationEmail(
                         recipientName = "Alice",
