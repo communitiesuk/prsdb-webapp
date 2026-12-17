@@ -131,8 +131,6 @@ class PropertyDetailsController(
             InviteJointLandlordController.getInviteJointLandlordFirstStepPath(propertyOwnershipId),
         )
 
-        modelAndView.addObject("markedJointLandlord", propertyOwnership.markedJointLandlord)
-
         val (pendingInvitations, expiredInvitations) =
             jointLandlordInvitationService
                 .getPendingAndExpiredInvitations(propertyOwnership)

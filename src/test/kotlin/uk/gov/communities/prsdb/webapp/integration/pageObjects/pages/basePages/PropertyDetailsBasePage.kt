@@ -27,9 +27,19 @@ abstract class PropertyDetailsBasePage(
 
     val propertyDetailsSummaryList = PropertyDetailsSummaryList(page)
 
+    val contactDetailsSummaryList = ContactDetailsSummaryList(page)
+
+    val landlordsHeading = Heading(page.locator("#landlords-heading"))
+
     fun sectionHeading(text: String) =
         page.locator(
             "#property-details h3.govuk-heading-s",
+            Page.LocatorOptions().setHasText(text),
+        )
+
+    fun peopleAndContactsSectionHeading(text: String) =
+        page.locator(
+            "#people-responsible h3.govuk-heading-s",
             Page.LocatorOptions().setHasText(text),
         )
 
@@ -62,8 +72,6 @@ abstract class PropertyDetailsBasePage(
 
         val addressRow = getRow("Address")
         val propertyTypeRow = getRow("Property type")
-        val contactEmailAddressRow = getRow("Contact email address")
-        val contactAddressRow = getRow("Contact address")
         val occupancyRow = getRow("Is this property occupied by tenants?")
         val licensingRow = getRow("Licensing")
         val licensingTypeRow = getRow("Licence type")
@@ -78,6 +86,13 @@ abstract class PropertyDetailsBasePage(
         val rentFrequencyRow = getRow("Rent frequency")
         val rentAmountRow = getRow("Rent amount")
         val systemOperatorNotesRow = getRow("System operator notes")
+    }
+
+    class ContactDetailsSummaryList(
+        page: Page,
+    ) : SummaryList(page.locator("#people-responsible")) {
+        val contactEmailAddressRow = getRow("Contact email address")
+        val contactPostalAddressRow = getRow("Contact postal address")
     }
 
     class PropertyComplianceSummaryList(

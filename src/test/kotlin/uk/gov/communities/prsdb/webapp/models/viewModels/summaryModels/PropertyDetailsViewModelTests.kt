@@ -32,6 +32,7 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.owne
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.FreeholderSummaryCardHelper
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.SuperiorLandlordSummaryCardHelper
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createAddress
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createIndividualLandlord
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOccupiedPropertyOwnership
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPropertyManager
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPropertyOwnership
@@ -484,6 +485,38 @@ class PropertyDetailsViewModelTests {
 
             assertEquals("propertyDetails.peopleResponsible.heading", viewModel.peopleResponsibleTabHeadingKey)
         }
+    }
+
+    @Test
+    fun `the landlord section uses the individual heading when the property is not marked as joint and has one landlord`() {
+        val viewModel =
+            PropertyDetailsViewModel(createPropertyOwnership(markedJointLandlord = false), messageSource = mockMessageSource)
+
+        assertFalse(viewModel.showJointLandlordsLayout)
+        assertEquals("propertyDetails.landlordDetails.landlordsHeading.individual", viewModel.landlordsHeadingKey)
+    }
+
+    @Test
+    fun `the landlord section uses the joint heading when the property is marked as joint`() {
+        val viewModel =
+            PropertyDetailsViewModel(createPropertyOwnership(markedJointLandlord = true), messageSource = mockMessageSource)
+
+        assertTrue(viewModel.showJointLandlordsLayout)
+        assertEquals("propertyDetails.landlordDetails.landlordsHeading.joint", viewModel.landlordsHeadingKey)
+    }
+
+    @Test
+    fun `the landlord section uses the joint heading when the property has more than one landlord`() {
+        val propertyOwnership =
+            createPropertyOwnership(
+                markedJointLandlord = false,
+                landlords = mutableSetOf(createIndividualLandlord(), createIndividualLandlord()),
+            )
+
+        val viewModel = PropertyDetailsViewModel(propertyOwnership, messageSource = mockMessageSource)
+
+        assertTrue(viewModel.showJointLandlordsLayout)
+        assertEquals("propertyDetails.landlordDetails.landlordsHeading.joint", viewModel.landlordsHeadingKey)
     }
 
     @Test
