@@ -46,13 +46,30 @@ class PropertyNotificationMatrix {
          * This method returns every possible recipient type, eg an individual landlord could email everyone
          * except another user in their org, since they are not in an org.
          */
-        private fun getPossibleRecipientTypesFor(updater: Updater): List<RecipientType> =
-            RecipientType.entries.filter { recipientType ->
+        private fun getPossibleRecipientTypesFor(updater: Updater): List<RecipientType> {
+            // When adding a new recipient type update this list
+            val possibleRecipientTypes =
+                listOf(
+                    RecipientType.YOURSELF,
+                    RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG,
+                    RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG,
+                    RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS,
+                    RecipientType.INDIVIDUAL_OTHER_LANDLORD,
+                    RecipientType.ORG_ADMIN_OTHER_LANDLORD,
+                    RecipientType.ORG_EDITOR_OTHER_LANDLORD,
+                    RecipientType.ORG_SHARED_EMAIL_OTHER_LANDLORD,
+                    RecipientType.OTHER_LETTING_AGENT,
+                )
+            return possibleRecipientTypes.filter { recipientType ->
                 when (updater) {
                     is IndividualLandlordUpdater -> {
                         recipientType != RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG &&
                             recipientType != RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG &&
                             recipientType != RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS
+                    }
+
+                    is OrgLandlordAdminUpdater, is OrgLandlordEditorUpdater -> {
+                        true
                     }
 
                     is LettingAgentUpdater -> {
@@ -61,12 +78,9 @@ class PropertyNotificationMatrix {
                             recipientType != RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS &&
                             recipientType != RecipientType.OTHER_LETTING_AGENT
                     }
-
-                    else -> {
-                        true
-                    }
                 }
             }
+        }
 
         fun recipientIsLettingAgent(recipientType: RecipientType): Boolean = recipientType == RecipientType.OTHER_LETTING_AGENT
 
