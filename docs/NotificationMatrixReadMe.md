@@ -20,7 +20,7 @@ X = always included
 l = included if includeLettingAgentRecipients is true
 e = included if includeOrgEditorRecipients is true
 
-- `..._IN_YOUR_ORG` and `YOUR_WHOLE_ORG_EMAIL` are the updater's own organisation, never including the updater themselves.
+- `..._IN_YOUR_ORG` and `YOUR_WHOLE_ORG_EMAIL` are the updater's own organisation. The `..._IN_YOUR_ORG` refers to other org members than the updater.
 - `..._OTHER_LANDLORD` are the property's other landlords. For a letting agent updater, that's every landlord on the property.
 - `OTHER_LETTING_AGENT` is the property's letting agent, if it has one.
 - `getRecipients` leaves out `OTHER_LETTING_AGENT` unless `includeLettingAgentRecipients` is true.
