@@ -82,9 +82,9 @@ class PropertyNotificationMatrix {
             }
         }
 
-        fun recipientIsLettingAgent(recipientType: RecipientType): Boolean = recipientType == RecipientType.OTHER_LETTING_AGENT
+        private fun recipientIsLettingAgent(recipientType: RecipientType): Boolean = recipientType == RecipientType.OTHER_LETTING_AGENT
 
-        fun recipientIsOrgEditor(recipientType: RecipientType): Boolean =
+        private fun recipientIsOrgEditor(recipientType: RecipientType): Boolean =
             recipientType == RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG ||
                 recipientType == RecipientType.ORG_EDITOR_OTHER_LANDLORD
 
