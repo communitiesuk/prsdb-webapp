@@ -416,7 +416,7 @@ test('long spike restores only the approved task and immutable seed pins', async
     await assert.rejects(
       resolveRestoreTaskDefinition({runId: config.runId, taskDefinition, spikeProfile: 'long', spikeRestoreContract},
         dependencies({...metadata, ...change})),
-      /identity|binding/i,
+      /identity|certificate|dump tuple/i,
     );
   }
   const cleanupState = {
@@ -548,7 +548,7 @@ test('certificate preflight retry uses the checkpointed revision and rejects cha
   deps.aws = async (service, operation, input) => operation === 'describe-task-definition'
     ? {taskDefinition: managedRestoreDefinition(3, {NFT_CERTIFICATE_VERSION: 'another-version'})}
     : original(service, operation, input);
-  await assert.rejects(resolveRestoreTaskDefinition(config, deps), /different immutable dump or certificate identity/);
+  await assert.rejects(resolveRestoreTaskDefinition(config, deps), /different dump tuple or pinned certificate reference/);
   assert.deepEqual(deps.state.restoreDefinition, saved);
 });
 

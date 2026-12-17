@@ -107,7 +107,7 @@ function restoreDefinitionIdentity(taskDefinition, taskDefinitionArn) {
       environment.NFT_DUMP_BYTES === '1640429632' && environment.NFT_DUMP_SHA256 === longSpikeDigest &&
       environment.NFT_CERTIFICATE_KEY === 'seeding/certificate_template.png' &&
       environment.NFT_CERTIFICATE_VERSION === longSpikeCertificateVersion,
-    'Long spike restore identity does not match the approved immutable seed and certificate');
+    'Long spike restore task metadata does not match the reviewed dump tuple and pinned certificate key/version');
   }
   const dumpVersion = environment.NFT_DUMP_VERSION;
   const dumpBytesValue = environment.NFT_DUMP_BYTES;
@@ -126,7 +126,7 @@ function restoreDefinitionIdentity(taskDefinition, taskDefinitionArn) {
     environment.NFT_CERTIFICATE_DUMP_VERSION === dumpVersion &&
     environment.NFT_CERTIFICATE_DUMP_BYTES === dumpBytesValue &&
     environment.NFT_CERTIFICATE_DUMP_SHA256 === dumpSha256,
-  'Managed NFT restore certificate identity or dump binding is invalid; publish matching immutable seed metadata');
+  'Pinned certificate key/version is invalid or certificate.dump_* metadata does not match the dump tuple');
   return {taskDefinitionArn, dumpVersion, dumpBytes, dumpSha256, certificateKey, certificateVersion};
 }
 
@@ -194,7 +194,7 @@ export async function resolveRestoreTaskDefinition(config, overrides = {}) {
     'NFT recovery checkpoint belongs to another restore task revision');
   requireCondition(state.restoreDefinition === undefined ||
     isDeepStrictEqual(state.restoreDefinition, restoreDefinition),
-  'NFT recovery checkpoint has a different immutable dump or certificate identity');
+  'NFT recovery checkpoint has a different dump tuple or pinned certificate reference');
   await checkCertificate(aws, restoreDefinition);
   state.taskDefinition = taskDefinitionArn;
   state.restoreDefinition = restoreDefinition;
@@ -843,7 +843,7 @@ export async function stopNftWriters(config, overrides = {}) {
   requireCondition(state.taskDefinition === undefined || state.taskDefinition === config.taskDefinition,
     'NFT recovery checkpoint belongs to another restore task revision');
   requireCondition(isDeepStrictEqual(state.restoreDefinition, restoreDefinition),
-    'NFT recovery checkpoint has a different immutable dump or certificate identity');
+    'NFT recovery checkpoint has a different dump tuple or pinned certificate reference');
   state.taskDefinition = config.taskDefinition;
   state.restoreDefinition = restoreDefinition;
   state.runId = config.runId;
@@ -1108,7 +1108,7 @@ export async function restoreInVpc(config, overrides = {}) {
   const restoreDefinition = restoreDefinitionIdentity(taskDefinition, config.taskDefinition);
   requireCondition(state.restoreDefinition !== undefined &&
     isDeepStrictEqual(state.restoreDefinition, restoreDefinition),
-  'NFT restore task or immutable dump or certificate identity changed after compatibility checks');
+  'NFT restore task dump tuple or pinned certificate reference changed after compatibility checks');
   const essential = taskDefinition.containerDefinitions.filter(container => container.essential !== false);
   requireCondition(taskDefinition.containerDefinitions.length === 1 &&
     essential.length === 1 && essential[0].name === 'nft-vpc-restore',

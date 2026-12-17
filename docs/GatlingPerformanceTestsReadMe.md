@@ -116,8 +116,11 @@ same revision as the deployed app.
 - Get approval for an exclusive test window, and check there is no other NFT deployment, Terraform
   apply or unowned work in progress. The workflow checks for active NFT deploy and apply workflows,
   but this is not atomic and does not cover local applies or manual AWS changes.
-- Confirm the restore task definition pins the intended seed dump (version, size and SHA-256) and its
-  matching certificate. Use the latest verified seed, not the latest object in the bucket.
+- Confirm the restore task definition pins the intended seed dump (version, size and SHA-256), its
+  certificate key/version, and `certificate.dump_*` metadata matching the dump tuple. The preflight
+  also confirms that the explicitly versioned certificate object exists and is non-empty; these checks
+  do not prove that the certificate was used to generate the archive. Use the latest verified seed,
+  not the latest object in the bucket.
 - Confirm in GOV.UK Notify that the NFT key is a TEST key, so no emails are delivered. Secret names
   and feature flags are not enough evidence. Do not run if this cannot be confirmed.
 - Check that queues and dead-letter queues are empty and the database has no pending modifications.
@@ -247,13 +250,15 @@ Main's GOV.UK Pay mock stores payment state in memory per application task, so p
 assumed reliable when mock requests reach different tasks.
 
 The protected NFT environment must provide `NFT_SPIKE_RESTORE_CONTRACT` as the reviewed JSON output of the
-corresponding infrastructure `spike_restore_contract`. The workflow checks the exact approved task ARN, dump identity
-and certificate binding before stopping writers. Any supplied task override and the recovery checkpoint must match
-the reviewed active task revision in the dedicated NFT spike family; revision `:1` remains rejected. The contract has
-no archive validity window, and is rechecked against the recovery checkpoint immediately before load. Recovery also
-validates immutable task and seed identity; existing checkpoints containing the former validity field remain
-recoverable. A replacement seed requires a separately reviewed contract and matching approved tuple. The workload
-does not read Terraform state.
+corresponding infrastructure `spike_restore_contract`. Before stopping writers, the workflow checks the exact approved
+task ARN and dump tuple, verifies the task's `certificate.dump_*` metadata matches that tuple, and confirms that the
+certificate key/version names an existing, non-empty object at that exact version. This is a metadata and object
+existence preflight; it does not prove that the certificate object was used to generate the archive. Any supplied task
+override and the recovery checkpoint must match the reviewed active task revision in the dedicated NFT spike family;
+revision `:1` remains rejected. The contract has no archive validity window, and is rechecked against the recovery
+checkpoint immediately before load. Recovery also validates immutable task, dump tuple and pinned certificate
+reference; existing checkpoints containing the former validity field remain recoverable. A replacement seed requires
+a separately reviewed contract and matching approved tuple. The workload does not read Terraform state.
 
 An immutable seed is not automatically suitable indefinitely: verify the current fixture selectors, uniqueness and
 counts, journey-specific dates and certificate behaviour before a run. Static fixture checks do not prove successful
