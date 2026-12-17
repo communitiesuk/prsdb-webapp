@@ -21,8 +21,6 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.transaction.support.TransactionSynchronizationManager
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
@@ -72,9 +70,6 @@ class LandlordRegistrationServiceTests {
     private lateinit var mockCurrentUserService: CurrentUserService
 
     @Mock
-    private lateinit var mockFeatureFlagManager: FeatureFlagManager
-
-    @Mock
     private lateinit var mockAssistedConfirmationService: AssistedLandlordRegistrationConfirmationService
 
     private lateinit var landlordRegistrationService: LandlordRegistrationService
@@ -96,7 +91,6 @@ class LandlordRegistrationServiceTests {
                 mockOrgRegistrationConfirmationSender,
                 mockAbsoluteUrlProvider,
                 mockCurrentUserService,
-                mockFeatureFlagManager,
                 mockAssistedConfirmationService,
             )
     }
@@ -226,6 +220,7 @@ class LandlordRegistrationServiceTests {
 
         @BeforeEach
         fun stubIndividualLandlord() {
+            ReflectionTestUtils.setField(individualLandlord, "createdDate", Instant.parse("2026-11-17T10:00:00Z"))
             whenever(mockPrsdbUserService.findOrCreatePrsdbUser("user-123")).thenReturn(baseUser)
             whenever(
                 mockLandlordService.createIndividualLandlord(
@@ -275,36 +270,7 @@ class LandlordRegistrationServiceTests {
         }
 
         @Test
-        fun `registerIndividualLandlord sends a registration confirmation email`() {
-            landlordRegistrationService.registerIndividualLandlord(
-                baseUserId = "user-123",
-                name = "John Smith",
-                email = "john@test.com",
-                phoneNumber = "07123456789",
-                address = AddressDataModel(singleLineAddress = "3 Home Lane", postcode = "E1 1AA"),
-                dateOfBirth = LocalDate.of(1990, 1, 1),
-                countryOfResidence = "England",
-                isVerified = true,
-                hasAcceptedPrivacyNotice = true,
-            )
-
-            verify(mockRegistrationConfirmationSender).sendEmail(
-                eq("john@test.com"),
-                eq(
-                    LandlordRegistrationConfirmationEmail(
-                        individualLandlord.name,
-                        RegistrationNumberDataModel.fromRegistrationNumber(registrationNumber).toString(),
-                        dashboardUri.toString(),
-                    ),
-                ),
-            )
-        }
-
-        @Test
         fun `registerIndividualLandlord sends the confirmation email with a scheduled deactivation date 3 months after creation`() {
-            ReflectionTestUtils.setField(individualLandlord, "createdDate", Instant.parse("2026-11-17T10:00:00Z"))
-            whenever(mockFeatureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-
             landlordRegistrationService.registerIndividualLandlord(
                 baseUserId = "user-123",
                 name = "John Smith",
@@ -453,6 +419,7 @@ class LandlordRegistrationServiceTests {
 
         @BeforeEach
         fun stubOrganisationLandlord() {
+            ReflectionTestUtils.setField(organisationalLandlord, "createdDate", Instant.parse("2026-11-17T10:00:00Z"))
             whenever(mockPrsdbUserService.findOrCreatePrsdbUser("user-123")).thenReturn(baseUser)
             whenever(
                 mockLandlordService.createOrganisationLandlord(
@@ -654,27 +621,7 @@ class LandlordRegistrationServiceTests {
         }
 
         @Test
-        fun `registerOrganisationLandlord sends a registration confirmation email to the acting user`() {
-            registerOrganisationLandlord()
-
-            verify(mockOrgRegistrationConfirmationSender).sendEmail(
-                eq("admin@example.com"),
-                eq(
-                    OrganisationalLandlordRegistrationConfirmationEmail(
-                        registrantName = "Org Admin",
-                        organisationName = "Test Org",
-                        lrn = RegistrationNumberDataModel.fromRegistrationNumber(orgRegistrationNumber).toString(),
-                        prsdURL = orgDashboardUri.toString(),
-                    ),
-                ),
-            )
-        }
-
-        @Test
         fun `registerOrganisationLandlord sends the confirmation email with a scheduled deactivation date 3 months after creation`() {
-            ReflectionTestUtils.setField(organisationalLandlord, "createdDate", Instant.parse("2026-11-17T10:00:00Z"))
-            whenever(mockFeatureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-
             registerOrganisationLandlord()
 
             verify(mockOrgRegistrationConfirmationSender).sendEmail(

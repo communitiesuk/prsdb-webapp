@@ -6,13 +6,13 @@ You registered ((organisation name)) as a landlord on Register your rental prope
 
 ^ ((LRN))
 
-((isMultiUserOrganisationsEnabled??# What you can do now))
+# What you can do now
 
-((isMultiUserOrganisationsEnabled??You are an administrator for your organisation. You can:))
+You are an administrator for your organisation. You can:
 
-((isMultiUserOrganisationsEnabled??- register or update properties))
-((isMultiUserOrganisationsEnabled??- invite team members))
-((isMultiUserOrganisationsEnabled??- update your organisation details))
+- register or update properties
+- invite team members
+- update your organisation details
 
 # What you need to do next
 

@@ -33,7 +33,6 @@ import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper.Companion.sendNotificationAndLogFailures
 import uk.gov.communities.prsdb.webapp.helpers.RenewalDateHelper
 import uk.gov.communities.prsdb.webapp.helpers.TransactionHelper.Companion.runAfterTransactionCommits
-import uk.gov.communities.prsdb.webapp.helpers.converters.OwnershipTypeConverter
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.FreeholderDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.LicensingDetailsDataModel
@@ -70,7 +69,6 @@ class PropertyOwnershipService(
     private val landlordRepository: LandlordRepository,
     private val activationService: ActivationService,
 ) {
-    // TODO PDJB-2019: stop populating ownershipTypeBeforePdjb955 and delete the legacy column.
     @Transactional
     fun createPropertyOwnership(
         ownershipType: OwnershipType,
@@ -112,8 +110,6 @@ class PropertyOwnershipService(
             propertyOwnershipRepository.save(
                 PropertyOwnership(
                     ownershipType = ownershipType,
-                    // TODO PDJB-2019: delete this line with the legacy column (required until then as it is not nullable)
-                    ownershipTypeBeforePdjb955 = OwnershipTypeConverter.convertToBeforePdjb955(ownershipType),
                     currentNumHouseholds = numberOfHouseholds,
                     currentNumTenants = numberOfPeople,
                     isOccupied = isOccupied,
@@ -412,8 +408,6 @@ class PropertyOwnershipService(
             )
         }
         propertyOwnership.ownershipType = ownershipType
-        // TODO PDJB-2019: delete this line with the legacy column.
-        propertyOwnership.ownershipTypeBeforePdjb955 = OwnershipTypeConverter.convertToBeforePdjb955(ownershipType)
         propertyOwnershipRepository.save(propertyOwnership)
 
         val addedFreeholders =
@@ -723,10 +717,6 @@ class PropertyOwnershipService(
 
     fun retrieveAllActivePropertiesForLandlord(landlord: Landlord): List<PropertyOwnership> =
         propertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id)
-
-    fun deletePropertyOwnerships(propertyOwnerships: List<PropertyOwnership>) {
-        propertyOwnershipRepository.deleteAll(propertyOwnerships)
-    }
 
     @Transactional
     fun removeLandlord(

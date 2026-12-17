@@ -18,11 +18,4 @@ class EicDateService {
     ) {
         propertyCompliance.eicIssueDate = issueDate
     }
-
-    fun applyExpiryDate(
-        propertyCompliance: PropertyCompliance,
-        expiryDate: LocalDate?,
-    ) {
-        propertyCompliance.eicIssueDate = expiryDate?.minusYears(EIC_VALIDITY_YEARS.toLong())
-    }
 }

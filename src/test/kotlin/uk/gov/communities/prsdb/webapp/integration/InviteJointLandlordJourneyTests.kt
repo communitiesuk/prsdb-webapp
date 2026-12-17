@@ -23,7 +23,7 @@ class InviteJointLandlordJourneyTests : IntegrationTestWithMutableData("data-loc
     @Test
     fun `Landlord can complete the standalone invite joint landlord journey`(page: Page) {
         val inviteJointLandlordPage = navigator.goToInviteJointLandlordPage(propertyOwnershipIdWithJointLandlord)
-        assertThat(inviteJointLandlordPage.heading).containsText("Invite a joint landlord to this property")
+        assertThat(inviteJointLandlordPage.heading).containsText("Add a joint landlord")
         inviteJointLandlordPage.submitEmail("first@example.com")
 
         var checkJointLandlordsPage =
@@ -166,7 +166,7 @@ class InviteJointLandlordOrgLandlordJourneyTests : IntegrationTestWithMutableDat
     @Test
     fun `An org landlord can complete the standalone invite joint landlord journey`(page: Page) {
         val inviteJointLandlordPage = navigator.goToInviteJointLandlordPage(jointPropertyOwnershipId)
-        assertThat(inviteJointLandlordPage.heading).containsText("Invite a joint landlord to this property")
+        assertThat(inviteJointLandlordPage.heading).containsText("Add a joint landlord")
         inviteJointLandlordPage.submitEmail("new.joint.landlord@example.com")
 
         val checkJointLandlordsPage =

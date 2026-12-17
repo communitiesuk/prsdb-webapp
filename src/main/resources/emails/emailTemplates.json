@@ -28,13 +28,6 @@
     "bodyLocation": "/emails/LocalCouncilAdminInvitation.md"
   },
   {
-    "test_id": "52b635dd-2a57-4f90-a2ca-f2c3f84bd36c",
-    "prod_id": "b04f9192-3c44-4877-b174-d396b658d493",
-    "enumName": "LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844",
-    "subject": "You have registered as a landlord",
-    "bodyLocation": "/emails/LandlordRegistrationConfirmationBefore844.md"
-  },
-  {
     "test_id": "1c9aa650-ae82-434b-b48d-0950ef01bc08",
     "prod_id": "9215bbe6-ba23-4216-b4fb-39aaf3120a2d",
     "enumName": "LANDLORD_REGISTRATION_CONFIRMATION_EMAIL",
@@ -232,13 +225,6 @@
     "bodyLocation": "/emails/SwapToIndividualNudge.md"
   },
   {
-    "test_id": "a78136a3-183c-483f-b9db-c2f64ce1f115",
-    "prod_id": "1c21afd0-943e-4613-a441-203869e0559a",
-    "enumName": "JOINT_LANDLORD_OTHER_LANDLORD_LEFT_NOTIFICATION_BEFORE_PDJB_844",
-    "subject": "((leaving landlord)) is no longer registered as a landlord for a property",
-    "bodyLocation": "/emails/JointLandlordOtherLandlordLeftNotificationBeforePdjb844.md"
-  },
-  {
     "test_id": "e6d6f973-3dbf-47d4-a815-e547c6781d2d",
     "prod_id": "11f90623-b401-4fc6-a7a5-00e94c7ac293",
     "enumName": "JOINT_LANDLORD_OTHER_LANDLORD_LEFT_NOTIFICATION",
@@ -281,15 +267,8 @@
     "bodyLocation": "/emails/PropertyReactivationConfirmationWithPayment.md"
   },
   {
-    "test_id": "64ef660b-54b8-4c3d-a11f-8440aee5244c",
-    "prod_id": "591e2252-1c40-4d0b-8f5d-49356db8c029",
-    "enumName": "ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844",
-    "subject": "Confirmation of landlord registration",
-    "bodyLocation": "/emails/OrganisationalLandlordRegistrationConfirmationBefore844.md"
-  },
-  {
-    "test_id": "ac8a16fa-1cbf-490d-8da8-2790837327cc",
-    "prod_id": "82f61bfe-cd0b-4df4-a872-742ec2168555",
+    "test_id": "24776cb8-20b1-4d83-9076-a3d665190f93",
+    "prod_id": "5a1e3805-70d2-4fe0-a46c-536f89a96a19",
     "enumName": "ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL",
     "subject": "Registered as a landlord",
     "bodyLocation": "/emails/OrganisationalLandlordRegistrationConfirmation.md"

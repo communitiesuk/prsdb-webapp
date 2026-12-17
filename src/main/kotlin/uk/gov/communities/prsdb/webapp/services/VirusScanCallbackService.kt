@@ -139,9 +139,12 @@ sealed class EmailNotificationData {
     data class IncompletePropertyEmailNotification(
         val journeyId: String,
         val certificateType: CertificateType,
-        // TODO PDJB-1919: Remove landlordId once all saved notifications have a userId
-        val landlordId: Long,
-        val userId: String? = null,
+        // TODO PDJB-1919: Remove landlordId once this release is in production. It's only written so that the previous
+        // release can read notifications saved by this one. When removing it, also remove UserToLandlordService from
+        // this service and decode with Json { ignoreUnknownKeys = true } here and in VirusNotificationEmailHandler, so
+        // notifications saved by this release with a landlordId can still be read
+        val landlordId: Long? = null,
+        val userId: String,
     ) : EmailNotificationData()
 
     @Serializable
