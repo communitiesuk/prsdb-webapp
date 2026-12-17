@@ -7,9 +7,10 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments.arguments
 import org.junit.jupiter.params.provider.MethodSource
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
+import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.ComplianceCertStatus
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyCompliance
-import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.exceptions.UnexpectedElectricalCertTypeException
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
@@ -21,23 +22,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ComplianceStatusDataModelTests {
-    @Test
-    fun `a stored expiry date without a cert type is rejected`() {
-        val propertyCompliance =
-            PropertyComplianceBuilder()
-                .withOccupiedPropertyOwnership()
-                .withElectricalSafety(certType = null)
-                .build()
-
-        assertThrows<PrsdbWebException> {
-            ComplianceStatusDataModel.fromPropertyCompliance(
-                propertyCompliance = propertyCompliance,
-                eicIssueDate = null,
-                electricalSafetyExpiryDate = propertyCompliance.eicrExpiryDate,
-            )
-        }
-    }
-
     @ParameterizedTest(name = "shouldShowCert returns {2} for status {0} when isOccupied is {1}")
     @MethodSource("provideShouldShowCertCases")
     fun `shouldShowCert returns expected value based on occupancy and cert status`(
@@ -196,6 +180,60 @@ class ComplianceStatusDataModelTests {
         // Assert
         assertEquals(expectedStatus, complianceStatusDataModel.electricalSafetyStatus)
         assertEquals(expectedStatus, complianceStatusDataModel.epcStatus)
+    }
+
+    @Test
+    fun `fromPropertyCompliance rejects a stored expiry date without a cert type`() {
+        val propertyCompliance =
+            PropertyComplianceBuilder()
+                .withOccupiedPropertyOwnership()
+                .withElectricalSafety(certType = null)
+                .build()
+
+        assertThrows<UnexpectedElectricalCertTypeException> { createComplianceStatus(propertyCompliance) }
+    }
+
+    @Test
+    fun `fromPropertyCompliance uses the EIC expiry date derived from the issue date`() {
+        val expiryDate = LocalDate.of(2000, 6, 1)
+        val propertyCompliance =
+            PropertyComplianceBuilder()
+                .withOccupiedPropertyOwnership()
+                .withElectricalSafety(expiryDate = expiryDate, certType = CertificateType.Eic)
+                .build()
+
+        val complianceStatusDataModel = createComplianceStatus(propertyCompliance)
+
+        assertEquals(expiryDate, complianceStatusDataModel.electricalSafetyExpiryDate)
+        assertEquals(ComplianceCertStatus.EXPIRED, complianceStatusDataModel.electricalSafetyStatus)
+    }
+
+    @Test
+    fun `fromPropertyCompliance preserves EICR expiry`() {
+        val expiryDate = LocalDate.now(DateTimeHelper.UK_ZONE).plusDays(1)
+        val propertyCompliance =
+            PropertyComplianceBuilder()
+                .withOccupiedPropertyOwnership()
+                .withElectricalSafety(expiryDate = expiryDate, certType = CertificateType.Eicr)
+                .build()
+
+        val complianceStatusDataModel = createComplianceStatus(propertyCompliance)
+
+        assertEquals(expiryDate, complianceStatusDataModel.electricalSafetyExpiryDate)
+    }
+
+    @Test
+    fun `fromPropertyCompliance includes the stored EIC issue date`() {
+        val issueDate = LocalDate.of(2025, 6, 1)
+        val propertyCompliance =
+            PropertyComplianceBuilder()
+                .withOccupiedPropertyOwnership()
+                .withEicIssueDate(issueDate)
+                .build()
+
+        val complianceStatusDataModel = createComplianceStatus(propertyCompliance)
+
+        assertEquals(issueDate, complianceStatusDataModel.eicIssueDate)
     }
 
     companion object {

@@ -1,10 +1,7 @@
 package uk.gov.communities.prsdb.webapp.models.dataModels
 
-import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.ComplianceCertStatus
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyCompliance
-import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
-import uk.gov.communities.prsdb.webapp.helpers.CertificateExpiryHelper
 import java.time.LocalDate
 
 data class ComplianceStatusDataModel(
@@ -51,12 +48,7 @@ data class ComplianceStatusDataModel(
     private val certStatuses = listOf(gasSafetyStatus, electricalSafetyStatus, epcStatus)
 
     companion object {
-        // We may want to move gas/EPC date access and compliance status derivation into the service layer to follow the same pattern as EIC/EICR.
-        fun fromPropertyCompliance(
-            propertyCompliance: PropertyCompliance,
-            eicIssueDate: LocalDate?,
-            electricalSafetyExpiryDate: LocalDate?,
-        ): ComplianceStatusDataModel =
+        fun fromPropertyCompliance(propertyCompliance: PropertyCompliance): ComplianceStatusDataModel =
             ComplianceStatusDataModel(
                 propertyOwnershipId = propertyCompliance.propertyOwnership.id,
                 singleLineAddress = propertyCompliance.propertyOwnership.address.singleLineAddress,
@@ -66,34 +58,26 @@ data class ComplianceStatusDataModel(
                             propertyCompliance.propertyOwnership.registrationNumber,
                         ).toString(),
                 gasSafetyStatus = gasSafetyStatusOf(propertyCompliance),
-                electricalSafetyStatus = electricalSafetyStatusOf(propertyCompliance, electricalSafetyExpiryDate),
+                electricalSafetyStatus = electricalSafetyStatusOf(propertyCompliance),
                 epcStatus = propertyCompliance.epcStatus,
                 isComplete = true,
                 isOccupied = propertyCompliance.propertyOwnership.isOccupied,
                 provideLaterDeadline = propertyCompliance.propertyOwnership.provideLaterDeadline,
                 gasSafetyExpiryDate = propertyCompliance.gasSafetyCertExpiryDate,
-                electricalSafetyExpiryDate = electricalSafetyExpiryDate,
-                eicIssueDate = eicIssueDate,
+                electricalSafetyExpiryDate = propertyCompliance.electricalSafetyExpiryDate,
+                eicIssueDate = propertyCompliance.eicIssueDate,
                 epcExpiryDate = propertyCompliance.epcExpiryDate,
                 tenancyStartedBeforeEpcExpiry = propertyCompliance.tenancyStartedBeforeEpcExpiry ?: false,
             )
 
-        private fun electricalSafetyStatusOf(
-            propertyCompliance: PropertyCompliance,
-            expiryDate: LocalDate?,
-        ): ComplianceCertStatus =
-            when {
-                propertyCompliance.electricalSafetyCertProvideLater == true -> ComplianceCertStatus.PROVIDE_LATER
-                expiryDate == null -> ComplianceCertStatus.HAS_FAULTS
-                propertyCompliance.isElectricalSafetyExpired(expiryDate) -> ComplianceCertStatus.EXPIRED
-                else -> ComplianceCertStatus.ADDED
-            }
-
-        private fun PropertyCompliance.isElectricalSafetyExpired(expiryDate: LocalDate): Boolean =
-            when (electricalCertType) {
-                CertificateType.Eic -> CertificateExpiryHelper.isEicExpiryDateExpired(expiryDate)
-                CertificateType.Eicr -> CertificateExpiryHelper.isEicrExpiryDateExpired(expiryDate)
-                else -> throw PrsdbWebException("Electrical cert type must be EIC or EICR but was $electricalCertType")
+        private fun electricalSafetyStatusOf(propertyCompliance: PropertyCompliance): ComplianceCertStatus =
+            with(propertyCompliance) {
+                when {
+                    electricalSafetyCertProvideLater == true -> ComplianceCertStatus.PROVIDE_LATER
+                    isElectricalSafetyMissing -> ComplianceCertStatus.HAS_FAULTS
+                    isElectricalSafetyExpired == true -> ComplianceCertStatus.EXPIRED
+                    else -> ComplianceCertStatus.ADDED
+                }
             }
 
         internal fun gasSafetyStatusOf(propertyCompliance: PropertyCompliance): ComplianceCertStatus =
