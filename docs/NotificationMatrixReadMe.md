@@ -10,11 +10,11 @@ Rows are the updater (who made the change) and columns are the `RecipientType`s.
 An X means that recipient type is emailed.
 
 | Updater \ Recipient         | `YOURSELF` | `ORG_LANDLORD_ADMIN_IN_YOUR_ORG` | `ORG_LANDLORD_EDITOR_IN_YOUR_ORG` | `YOUR_WHOLE_ORG_EMAIL` | `INDIVIDUAL_OTHER_LANDLORD` | `ORG_ADMIN_OTHER_LANDLORD` | `ORG_EDITOR_OTHER_LANDLORD` | `WHOLE_ORG_EMAIL_OTHER_LANDLORD` | `OTHER_LETTING_AGENT` |
-|-----------------------------|:----------:|:--------------------------------:|:---------------------------------:|:-------------------------------:|:---------------------------:|:--------------------------:|:---------------------------:|:---------------------------------:|:---------------------:|
-| `IndividualLandlordUpdater` |     X      |                                  |                                   |                                 |              X              |             X              |              e              |                 X                 |           l           |
-| `OrgLandlordAdminUpdater`   |     X      |                X                 |                 e                 |                X                |              X              |             X              |              e              |                 X                 |           l           |
-| `OrgLandlordEditorUpdater`  |     X      |                X                 |                 e                 |                X                |              X              |             X              |              e              |                 X                 |           l           |
-| `LettingAgentUpdater`       |     X      |                                  |                                   |                                 |              X              |             X              |              e              |                 X                 |                       |
+|-----------------------------|:----------:|:--------------------------------:|:---------------------------------:|:----------------------:|:---------------------------:|:--------------------------:|:---------------------------:|:--------------------------------:|:---------------------:|
+| `IndividualLandlordUpdater` |     X      |                                  |                                   |                        |              X              |             X              |              e              |                X                 |           l           |
+| `OrgLandlordAdminUpdater`   |     X      |                X                 |                 e                 |           X            |              X              |             X              |              e              |                X                 |           l           |
+| `OrgLandlordEditorUpdater`  |     X      |                X                 |                 e                 |           X            |              X              |             X              |              e              |                X                 |           l           |
+| `LettingAgentUpdater`       |     X      |                                  |                                   |                        |              X              |             X              |              e              |                X                 |                       |
 
 X = always included
 l = included if includeLettingAgentRecipients is true
@@ -39,8 +39,8 @@ It throws if the updater can't send to that recipient type (the blank cells belo
 This is done so, for example, we don't leak names of members of an organisation to other organisations.
 
 | Updater \ Recipient         | `YOURSELF` | `..._IN_YOUR_ORG` (admin, editor) | `YOUR_WHOLE_ORG_EMAIL` | `..._OTHER_LANDLORD` (all)    | `OTHER_LETTING_AGENT`         |
-|-----------------------------|------------|-----------------------------------|---------------------------------|-------------------------------|-------------------------------|
-| `IndividualLandlordUpdater` | "You"      |                                   |                                 | Updater's landlord's name     | Updater's landlord's name     |
-| `OrgLandlordAdminUpdater`   | "You"      | Updater's user's name             | Updater's user's name           | Updater's Organisation's name | Updater's Organisation's name |
-| `OrgLandlordEditorUpdater`  | "You"      | Updater's user's name             | Updater's user's name           | Updater's Organisation's name | Updater's Organisation's name |
-| `LettingAgentUpdater`       | "You"      |                                   |                                 | "Your letting agent"          |                               |
+|-----------------------------|------------|-----------------------------------|------------------------|-------------------------------|-------------------------------|
+| `IndividualLandlordUpdater` | "You"      |                                   |                        | Updater's landlord's name     | Updater's landlord's name     |
+| `OrgLandlordAdminUpdater`   | "You"      | Updater's user's name             | Updater's user's name  | Updater's Organisation's name | Updater's Organisation's name |
+| `OrgLandlordEditorUpdater`  | "You"      | Updater's user's name             | Updater's user's name  | Updater's Organisation's name | Updater's Organisation's name |
+| `LettingAgentUpdater`       | "You"      |                                   |                        | "Your letting agent"          |                               |
