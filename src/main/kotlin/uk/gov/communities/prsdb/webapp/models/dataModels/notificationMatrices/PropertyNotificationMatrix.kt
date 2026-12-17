@@ -67,6 +67,8 @@ class PropertyNotificationMatrix {
          * This is since we assume that in all cases you'll want to email yourself,
          * the flags are intended for determining whether you want to tell the letting agent if they're not the updater.
          * The same is true for org editors, we'll always want to email confirmation to the editor that made the change.
+         *
+         * If the same email is found for more than one recipient type, only the one with the earliest recipient type is kept.
          */
         fun getRecipients(
             updater: Updater,
@@ -81,7 +83,8 @@ class PropertyNotificationMatrix {
                 .flatMap { recipientType ->
                     getRecipientsForRecipientType(updater, recipientType, propertyOwnership, lettingAgentAccess)
                         .map { recipientType to it }
-                }
+                }.sortedBy { (recipientType, _) -> recipientType.ordinal }
+                .distinctBy { (_, recipient) -> recipient.email }
 
         /**
          * Given a recipient type and the updater, get a list of name/emails to message.
@@ -305,6 +308,11 @@ class PropertyNotificationMatrix {
     /**
      * The recipient is worded in terms of their relation to who (or what) was the updater.
      * If you are the updater, we can email yourself, admins in your org, joint (other) landlords etc.
+     *
+     * Note for a given notifiction we'll make sure to only send one email to each email address, even if they match two recipient types.
+     * So eg if somebody uses the same email for org main contact and an admin then we'll only send to that email once.
+     * We break ties like this by using the recipient type with the lower enum ordinal, so be careful reordering this.
+     * So, we order this enum as the most specific potential recipient first. eg we always want to make sure yourself is a recipient.
      */
     enum class RecipientType {
         /**

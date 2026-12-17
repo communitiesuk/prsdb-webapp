@@ -269,6 +269,46 @@ class PropertyNotificationMatrixTests {
         assertEquals(allRecipients.filterNot { it.first in orgEditorRecipientTypes }, recipients)
     }
 
+    @Test
+    fun `getRecipients keeps only the earliest recipient type when an email is found more than once`() {
+        // Arrange
+        val orgWithAdminUsingContactEmail =
+            MockLandlordData.createOrgLandlord(
+                name = "Acting Org",
+                email = "contact@acting-org.example.com",
+                registrantName = "Acting Admin",
+                registrantEmail = "acting.admin@example.com",
+                registrantRole = OrganisationalLandlordUserRole.ADMIN,
+            )
+        val actingAdmin = orgWithAdminUsingContactEmail.getUsersWithRole(OrganisationalLandlordUserRole.ADMIN).single().withId(301)
+        createOrgUser(
+            orgWithAdminUsingContactEmail,
+            302,
+            "Contact Admin",
+            "contact@acting-org.example.com",
+            OrganisationalLandlordUserRole.ADMIN,
+        )
+        val propertyOwnership =
+            MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(orgWithAdminUsingContactEmail))
+
+        // Act
+        val recipients =
+            PropertyNotificationMatrix.getRecipients(
+                OrgLandlordAdminUpdater(orgWithAdminUsingContactEmail, actingAdmin, currentUser),
+                propertyOwnership,
+                null,
+            )
+
+        // Assert
+        assertEquals(
+            listOf(
+                RecipientType.YOURSELF to Recipient(currentUser.name, currentUser.email!!),
+                RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG to Recipient("Contact Admin", "contact@acting-org.example.com"),
+            ),
+            recipients,
+        )
+    }
+
     private fun updaterFor(updaterType: UpdaterType): Updater =
         when (updaterType) {
             UpdaterType.INDIVIDUAL_LANDLORD -> IndividualLandlordUpdater(actingIndividual, currentUser)
