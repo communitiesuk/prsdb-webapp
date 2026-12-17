@@ -33,6 +33,15 @@ class PropertyDetailsViewModel(
 
     val peopleResponsibleOwnershipSection: List<SummaryListRowViewModel> = ownershipAnswerRows()
 
+    val showJointLandlordsLayout: Boolean = propertyOwnership.markedJointLandlord || propertyOwnership.landlords.size > 1
+
+    val landlordsHeadingKey: String =
+        if (showJointLandlordsLayout) {
+            "propertyDetails.landlordDetails.landlordsHeading.joint"
+        } else {
+            "propertyDetails.landlordDetails.landlordsHeading.individual"
+        }
+
     val showFreeholderSection: Boolean = propertyOwnership.ownershipType.requiresFreeholderRecords()
 
     private val freeholderHeadingType = if (propertyOwnership.ownershipType.isJointFreeholder()) "joint" else "nonJoint"
