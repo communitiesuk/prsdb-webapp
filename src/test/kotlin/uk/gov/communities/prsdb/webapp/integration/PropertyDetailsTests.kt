@@ -946,6 +946,28 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
         }
 
         @Test
+        fun `local council view shows who the council should contact on the people and contacts tab`() {
+            val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(1)
+
+            assertThat(detailsPage.sectionHeading("Who the council should contact")).hasCount(0)
+            detailsPage.tabs.goToPeopleResponsible()
+            assertThat(detailsPage.peopleAndContactsSectionHeading("Who the council should contact")).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactEmailAddressRow).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactPostalAddressRow).isVisible()
+        }
+
+        @Test
+        fun `system operator view shows who the council should contact on the people and contacts tab`() {
+            val detailsPage = navigator.goToPropertyDetailsAsASystemOperator(1)
+
+            assertThat(detailsPage.sectionHeading("Who the council should contact")).hasCount(0)
+            detailsPage.tabs.goToPeopleResponsible()
+            assertThat(detailsPage.peopleAndContactsSectionHeading("Who the council should contact")).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactEmailAddressRow).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactPostalAddressRow).isVisible()
+        }
+
+        @Test
         fun `landlord view displays the custom property type when set`() {
             val detailsPage = navigator.goToPropertyDetailsLandlordView(37)
 
