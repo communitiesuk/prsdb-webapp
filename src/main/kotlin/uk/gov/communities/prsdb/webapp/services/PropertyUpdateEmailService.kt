@@ -79,7 +79,7 @@ class PropertyUpdateEmailService(
                         displayUpdater = PropertyNotificationMatrix.getDisplayUpdater(updater, recipientType),
                         showResponsibleInset = false,
                         lettingAgentAccess = lettingAgentAccess,
-                        useLettingAgentLink = recipientType == PropertyNotificationMatrix.RecipientType.OTHER_LETTING_AGENT,
+                        useLettingAgentLink = recipientType == PropertyNotificationMatrix.RecipientType.LETTING_AGENT_NOT_YOU,
                     ),
                 )
             }

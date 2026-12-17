@@ -112,7 +112,7 @@ class PropertyNotificationMatrixTests {
         "INDIVIDUAL_LANDLORD, ORG_ADMIN_OTHER_LANDLORD, Acting Individual",
         "INDIVIDUAL_LANDLORD, ORG_EDITOR_OTHER_LANDLORD, Acting Individual",
         "INDIVIDUAL_LANDLORD, WHOLE_ORG_EMAIL_OTHER_LANDLORD, Acting Individual",
-        "INDIVIDUAL_LANDLORD, OTHER_LETTING_AGENT, Acting Individual",
+        "INDIVIDUAL_LANDLORD, LETTING_AGENT_NOT_YOU, Acting Individual",
         "ORG_LANDLORD_ADMIN, YOURSELF, You",
         "ORG_LANDLORD_ADMIN, ORG_LANDLORD_ADMIN_IN_YOUR_ORG, Current User",
         "ORG_LANDLORD_ADMIN, ORG_LANDLORD_EDITOR_IN_YOUR_ORG, Current User",
@@ -121,7 +121,7 @@ class PropertyNotificationMatrixTests {
         "ORG_LANDLORD_ADMIN, ORG_ADMIN_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_ADMIN, ORG_EDITOR_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_ADMIN, WHOLE_ORG_EMAIL_OTHER_LANDLORD, Acting Org",
-        "ORG_LANDLORD_ADMIN, OTHER_LETTING_AGENT, Acting Org",
+        "ORG_LANDLORD_ADMIN, LETTING_AGENT_NOT_YOU, Acting Org",
         "ORG_LANDLORD_EDITOR, YOURSELF, You",
         "ORG_LANDLORD_EDITOR, ORG_LANDLORD_ADMIN_IN_YOUR_ORG, Current User",
         "ORG_LANDLORD_EDITOR, ORG_LANDLORD_EDITOR_IN_YOUR_ORG, Current User",
@@ -130,7 +130,7 @@ class PropertyNotificationMatrixTests {
         "ORG_LANDLORD_EDITOR, ORG_ADMIN_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_EDITOR, ORG_EDITOR_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_EDITOR, WHOLE_ORG_EMAIL_OTHER_LANDLORD, Acting Org",
-        "ORG_LANDLORD_EDITOR, OTHER_LETTING_AGENT, Acting Org",
+        "ORG_LANDLORD_EDITOR, LETTING_AGENT_NOT_YOU, Acting Org",
         "LETTING_AGENT, YOURSELF, You",
         "LETTING_AGENT, INDIVIDUAL_OTHER_LANDLORD, Your letting agent",
         "LETTING_AGENT, ORG_ADMIN_OTHER_LANDLORD, Your letting agent",
@@ -175,7 +175,7 @@ class PropertyNotificationMatrixTests {
         "LETTING_AGENT, ORG_LANDLORD_ADMIN_IN_YOUR_ORG",
         "LETTING_AGENT, ORG_LANDLORD_EDITOR_IN_YOUR_ORG",
         "LETTING_AGENT, YOUR_WHOLE_ORG_EMAIL",
-        "LETTING_AGENT, OTHER_LETTING_AGENT",
+        "LETTING_AGENT, LETTING_AGENT_NOT_YOU",
     )
     fun `getDisplayUpdater throws for a recipient type the updater can't send to`(
         updaterType: UpdaterType,
@@ -238,8 +238,8 @@ class PropertyNotificationMatrixTests {
             PropertyNotificationMatrix.getRecipients(updater, propertyOwnership, lettingAgentAccess, includeOrgEditorRecipients = true)
 
         // Assert
-        assertTrue(allRecipients.any { it.first == RecipientType.OTHER_LETTING_AGENT })
-        assertEquals(allRecipients.filterNot { it.first == RecipientType.OTHER_LETTING_AGENT }, recipients)
+        assertTrue(allRecipients.any { it.first == RecipientType.LETTING_AGENT_NOT_YOU })
+        assertEquals(allRecipients.filterNot { it.first == RecipientType.LETTING_AGENT_NOT_YOU }, recipients)
     }
 
     @Test
@@ -379,7 +379,7 @@ class PropertyNotificationMatrixTests {
             Arguments.of(UpdaterType.INDIVIDUAL_LANDLORD, RecipientType.ORG_ADMIN_OTHER_LANDLORD, listOf(jointAdminRecipient)),
             Arguments.of(UpdaterType.INDIVIDUAL_LANDLORD, RecipientType.ORG_EDITOR_OTHER_LANDLORD, listOf(jointEditorRecipient)),
             Arguments.of(UpdaterType.INDIVIDUAL_LANDLORD, RecipientType.WHOLE_ORG_EMAIL_OTHER_LANDLORD, listOf(jointOrgRecipient)),
-            Arguments.of(UpdaterType.INDIVIDUAL_LANDLORD, RecipientType.OTHER_LETTING_AGENT, listOf(lettingAgentRecipient)),
+            Arguments.of(UpdaterType.INDIVIDUAL_LANDLORD, RecipientType.LETTING_AGENT_NOT_YOU, listOf(lettingAgentRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.YOURSELF, listOf(currentUserRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG, listOf(otherAdminRecipient)),
             Arguments.of(
@@ -392,7 +392,7 @@ class PropertyNotificationMatrixTests {
             Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.ORG_ADMIN_OTHER_LANDLORD, listOf(jointAdminRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.ORG_EDITOR_OTHER_LANDLORD, listOf(jointEditorRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.WHOLE_ORG_EMAIL_OTHER_LANDLORD, listOf(jointOrgRecipient)),
-            Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.OTHER_LETTING_AGENT, listOf(lettingAgentRecipient)),
+            Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.LETTING_AGENT_NOT_YOU, listOf(lettingAgentRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.YOURSELF, listOf(currentUserRecipient)),
             Arguments.of(
                 UpdaterType.ORG_LANDLORD_EDITOR,
@@ -405,7 +405,7 @@ class PropertyNotificationMatrixTests {
             Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.ORG_ADMIN_OTHER_LANDLORD, listOf(jointAdminRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.ORG_EDITOR_OTHER_LANDLORD, listOf(jointEditorRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.WHOLE_ORG_EMAIL_OTHER_LANDLORD, listOf(jointOrgRecipient)),
-            Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.OTHER_LETTING_AGENT, listOf(lettingAgentRecipient)),
+            Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.LETTING_AGENT_NOT_YOU, listOf(lettingAgentRecipient)),
             Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.YOURSELF, listOf(lettingAgentRecipient)),
             Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG, emptyList<Pair<String?, String>>()),
             Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG, emptyList<Pair<String?, String>>()),
@@ -414,6 +414,6 @@ class PropertyNotificationMatrixTests {
             Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.ORG_ADMIN_OTHER_LANDLORD, listOf(jointAdminRecipient)),
             Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.ORG_EDITOR_OTHER_LANDLORD, listOf(jointEditorRecipient)),
             Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.WHOLE_ORG_EMAIL_OTHER_LANDLORD, listOf(jointOrgRecipient)),
-            Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.OTHER_LETTING_AGENT, emptyList<Pair<String?, String>>()),
+            Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.LETTING_AGENT_NOT_YOU, emptyList<Pair<String?, String>>()),
         )
 }

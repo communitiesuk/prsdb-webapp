@@ -29,7 +29,7 @@ class PropertyNotificationMatrix {
                     RecipientType.ORG_ADMIN_OTHER_LANDLORD,
                     RecipientType.ORG_EDITOR_OTHER_LANDLORD,
                     RecipientType.WHOLE_ORG_EMAIL_OTHER_LANDLORD,
-                    RecipientType.OTHER_LETTING_AGENT,
+                    RecipientType.LETTING_AGENT_NOT_YOU,
                 )
             return possibleRecipientTypes.filter { recipientType ->
                 when (updater) {
@@ -47,13 +47,13 @@ class PropertyNotificationMatrix {
                         recipientType != RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG &&
                             recipientType != RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG &&
                             recipientType != RecipientType.YOUR_WHOLE_ORG_EMAIL &&
-                            recipientType != RecipientType.OTHER_LETTING_AGENT
+                            recipientType != RecipientType.LETTING_AGENT_NOT_YOU
                     }
                 }
             }
         }
 
-        private fun recipientIsLettingAgent(recipientType: RecipientType): Boolean = recipientType == RecipientType.OTHER_LETTING_AGENT
+        private fun recipientIsLettingAgent(recipientType: RecipientType): Boolean = recipientType == RecipientType.LETTING_AGENT_NOT_YOU
 
         private fun recipientIsOrgEditor(recipientType: RecipientType): Boolean =
             recipientType == RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG ||
@@ -182,7 +182,7 @@ class PropertyNotificationMatrix {
                         otherOrganisationalLandlords.flatMap { it.wholeOrgEmailRecipients() }
                     }
 
-                    RecipientType.OTHER_LETTING_AGENT -> {
+                    RecipientType.LETTING_AGENT_NOT_YOU -> {
                         listOfNotNull(lettingAgentAccess?.let { Recipient(null, it.invitedEmail) })
                     }
                 }
@@ -366,6 +366,6 @@ class PropertyNotificationMatrix {
         /**
          * The letting agent of the property, used when the updater is not the letting agent and we want to notify the letting agent.
          */
-        OTHER_LETTING_AGENT,
+        LETTING_AGENT_NOT_YOU,
     }
 }
