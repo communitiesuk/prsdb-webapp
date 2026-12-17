@@ -74,7 +74,7 @@ Users with assisted digital support (ADS) don't have an email address.
 Until it's decided how they should be notified (PDJB-1952), emails to them are sent to the sentinel address `ADS_USER_SENTINEL_EMAIL_ADDRESS` (`ads-user@prsdb.invalid`) instead of being skipped.
 The email worker doesn't retry these emails and moves them straight to the dead letter queue, so the attempts can be tracked.
 
-### Always sending emails synchronously
+### Sending emails synchronously
 Use `EmailNotificationService.sendEmailSynchronously(recipientAddress, email)` when queueing is not appropriate.
 This method always calls the existing delivery service directly instead of adding the email to the queue.
 There is no queue, automatic retry or allowlist fallback; delivery exceptions propagate to the caller.

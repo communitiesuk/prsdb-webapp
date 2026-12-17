@@ -42,7 +42,7 @@ class PrsdbEmailWorkerApplicationTests {
     lateinit var context: ApplicationContext
 
     @Test
-    fun `an email sent is delivered by the email queue listener`() {
+    fun `a sent email is delivered by the email queue listener`() {
         val email =
             VirusScanUnsuccessfulEmail(
                 recipientName = "Jane Smith",
