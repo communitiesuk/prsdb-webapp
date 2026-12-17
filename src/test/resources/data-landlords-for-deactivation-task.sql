@@ -47,11 +47,11 @@ VALUES (1, current_date - interval '3 months' - interval '1 day' + interval '12 
         'England or Wales', true, true);
 SELECT setval(pg_get_serial_sequence('landlord', 'id'), (SELECT MAX(id) FROM landlord));
 
-INSERT INTO property_ownership (id, is_active, ownership_type_before_pdjb955, ownership_type, current_num_households, current_num_tenants,
+INSERT INTO property_ownership (id, is_active, ownership_type, current_num_households, current_num_tenants,
                                 registration_number_id, address_id, property_build_type, num_bedrooms, rent_amount,
                                 marked_joint_landlord, is_occupied, correspondence_email, correspondence_address_id, renewal_date, paid_for_until)
-VALUES (1, false, 1, 1, 0, 0, 7, 2, 1, null, null, true, false, 'email@example.com', 1, current_date + 365, current_date + 365),
-       (2, true, 1, 1, 0, 0, 8, 3, 1, null, null, true, false, 'email@example.com', 1, current_date + 365, current_date + 365);
+VALUES (1, false, 1, 0, 0, 7, 2, 1, null, null, true, false, 'email@example.com', 1, current_date + 365, current_date + 365),
+       (2, true, 1, 0, 0, 8, 3, 1, null, null, true, false, 'email@example.com', 1, current_date + 365, current_date + 365);
 SELECT setval(pg_get_serial_sequence('property_ownership', 'id'), (SELECT MAX(id) FROM property_ownership));
 
 INSERT INTO ownership_link (landlord_id, landlordship_id, created_date)
