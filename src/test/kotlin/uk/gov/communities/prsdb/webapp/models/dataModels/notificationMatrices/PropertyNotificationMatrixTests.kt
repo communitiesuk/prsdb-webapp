@@ -107,13 +107,13 @@ class PropertyNotificationMatrixTests {
 
     @ParameterizedTest(name = "{0} -> {1}: display updater = {2}")
     @CsvSource(
-        "INDIVIDUAL_LANDLORD, YOURSELF, you",
+        "INDIVIDUAL_LANDLORD, YOURSELF, You",
         "INDIVIDUAL_LANDLORD, INDIVIDUAL_OTHER_LANDLORD, Acting Individual",
         "INDIVIDUAL_LANDLORD, ORG_ADMIN_OTHER_LANDLORD, Acting Individual",
         "INDIVIDUAL_LANDLORD, ORG_EDITOR_OTHER_LANDLORD, Acting Individual",
         "INDIVIDUAL_LANDLORD, ORG_SHARED_EMAIL_OTHER_LANDLORD, Acting Individual",
         "INDIVIDUAL_LANDLORD, OTHER_LETTING_AGENT, Acting Individual",
-        "ORG_LANDLORD_ADMIN, YOURSELF, you",
+        "ORG_LANDLORD_ADMIN, YOURSELF, You",
         "ORG_LANDLORD_ADMIN, ORG_LANDLORD_ADMIN_IN_YOUR_ORG, Current User",
         "ORG_LANDLORD_ADMIN, ORG_LANDLORD_EDITOR_IN_YOUR_ORG, Current User",
         "ORG_LANDLORD_ADMIN, YOUR_ORG_SHARED_EMAIL_ADDRESS, Current User",
@@ -122,7 +122,7 @@ class PropertyNotificationMatrixTests {
         "ORG_LANDLORD_ADMIN, ORG_EDITOR_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_ADMIN, ORG_SHARED_EMAIL_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_ADMIN, OTHER_LETTING_AGENT, Acting Org",
-        "ORG_LANDLORD_EDITOR, YOURSELF, you",
+        "ORG_LANDLORD_EDITOR, YOURSELF, You",
         "ORG_LANDLORD_EDITOR, ORG_LANDLORD_ADMIN_IN_YOUR_ORG, Current User",
         "ORG_LANDLORD_EDITOR, ORG_LANDLORD_EDITOR_IN_YOUR_ORG, Current User",
         "ORG_LANDLORD_EDITOR, YOUR_ORG_SHARED_EMAIL_ADDRESS, Current User",
@@ -131,11 +131,11 @@ class PropertyNotificationMatrixTests {
         "ORG_LANDLORD_EDITOR, ORG_EDITOR_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_EDITOR, ORG_SHARED_EMAIL_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_EDITOR, OTHER_LETTING_AGENT, Acting Org",
-        "LETTING_AGENT, YOURSELF, you",
-        "LETTING_AGENT, INDIVIDUAL_OTHER_LANDLORD, your letting agent",
-        "LETTING_AGENT, ORG_ADMIN_OTHER_LANDLORD, your letting agent",
-        "LETTING_AGENT, ORG_EDITOR_OTHER_LANDLORD, your letting agent",
-        "LETTING_AGENT, ORG_SHARED_EMAIL_OTHER_LANDLORD, your letting agent",
+        "LETTING_AGENT, YOURSELF, You",
+        "LETTING_AGENT, INDIVIDUAL_OTHER_LANDLORD, Your letting agent",
+        "LETTING_AGENT, ORG_ADMIN_OTHER_LANDLORD, Your letting agent",
+        "LETTING_AGENT, ORG_EDITOR_OTHER_LANDLORD, Your letting agent",
+        "LETTING_AGENT, ORG_SHARED_EMAIL_OTHER_LANDLORD, Your letting agent",
     )
     fun `getDisplayUpdater returns the expected display updater for each updater and recipient type`(
         updaterType: UpdaterType,
@@ -144,6 +144,24 @@ class PropertyNotificationMatrixTests {
     ) {
         // Act
         val displayUpdater = PropertyNotificationMatrix.getDisplayUpdater(updaterFor(updaterType), recipientType)
+
+        // Assert
+        assertEquals(expectedDisplayUpdater, displayUpdater)
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}: display updater = {2}")
+    @CsvSource(
+        "INDIVIDUAL_LANDLORD, YOURSELF, you",
+        "LETTING_AGENT, INDIVIDUAL_OTHER_LANDLORD, your letting agent",
+    )
+    fun `getDisplayUpdater does not capitalise the first letter when capitaliseFirst is false`(
+        updaterType: UpdaterType,
+        recipientType: RecipientType,
+        expectedDisplayUpdater: String,
+    ) {
+        // Act
+        val displayUpdater =
+            PropertyNotificationMatrix.getDisplayUpdater(updaterFor(updaterType), recipientType, capitaliseFirst = false)
 
         // Assert
         assertEquals(expectedDisplayUpdater, displayUpdater)

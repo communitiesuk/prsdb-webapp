@@ -214,11 +214,20 @@ class PropertyNotificationMatrix {
         fun getDisplayUpdater(
             updater: Updater,
             recipientType: RecipientType,
+            capitaliseFirst: Boolean = true,
         ): String {
             require(recipientType in getPossibleRecipientTypesFor(updater)) {
                 "${updater::class.simpleName} can't send to recipient type $recipientType"
             }
 
+            val displayUpdater = getUncapitalisedDisplayUpdater(updater, recipientType)
+            return if (capitaliseFirst) displayUpdater.replaceFirstChar { it.uppercase() } else displayUpdater
+        }
+
+        private fun getUncapitalisedDisplayUpdater(
+            updater: Updater,
+            recipientType: RecipientType,
+        ): String {
             if (recipientType == RecipientType.YOURSELF) {
                 return "you"
             }

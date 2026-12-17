@@ -26,7 +26,7 @@ Some types will never be emailed, this is since they don't exist.
 ## What we show as the updater
 
 `getDisplayUpdater` gives the updater's name as shown to each recipient type.
-The first letter is capitalised when it is passed to the email.
+The first letter is capitalised by default; pass `capitaliseFirst = false` to keep it lowercase.
 It throws if the updater can't send to that recipient type (the blank cells below).
 This is done so, for example, we don't leak names of members of an organisations to other organisations.
 
