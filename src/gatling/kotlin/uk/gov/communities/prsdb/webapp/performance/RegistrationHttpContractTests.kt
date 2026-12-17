@@ -576,14 +576,14 @@ class RegistrationHttpContractTests {
                     persistedReads++
                     body = """<h1>$address</h1>""" +
                         """<div class="govuk-summary-list__row">Number of bedrooms 3</div>""" +
-                        """<div class="govuk-summary-list__row">Licensing type ${licensingLabel()}</div>""" +
+                        """<div class="govuk-summary-list__row">Licence type ${licensingLabel()}</div>""" +
                         """<div class="govuk-summary-list__row">Contact address NFT correspondence 901</div>""" +
                         """<div class="govuk-summary-list__row">Is this property occupied by tenants? """ +
                         """${if (variant.occupied) "Yes" else "No"}</div>""" +
                         (
                             if (variant.occupied && variant.gas != "later") {
                                 """<div class="govuk-summary-list__row">Number of households 1</div>""" +
-                                    """<div class="govuk-summary-list__row">Number of tenants 2</div>""" +
+                                    """<div class="govuk-summary-list__row">Number of people 2</div>""" +
                                     """<div class="govuk-summary-list__row">Rent amount £950.00</div>"""
                             } else {
                                 ""
