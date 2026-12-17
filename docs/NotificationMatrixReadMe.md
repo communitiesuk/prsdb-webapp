@@ -25,7 +25,7 @@ e = included if includeOrgEditorRecipients is true
 - `LETTING_AGENT_NOT_YOU` is the property's letting agent, if it has one.
 - `getRecipients` leaves out `LETTING_AGENT_NOT_YOU` unless `includeLettingAgentRecipients` is true.
 - `getRecipients` leaves out `ORG_LANDLORD_EDITOR_IN_YOUR_ORG` and `ORG_EDITOR_OTHER_LANDLORD` unless `includeOrgEditorRecipients` is true.
-- If an email address is found for more than one recipient type, `getRecipients` only keeps it once, for the earliest recipient type in the `RecipientType` enum.
+- If an email address is found for more than one recipient type (ignoring case), `getRecipients` only keeps it once, for the earliest recipient type in the `RecipientType` enum.
 
 ## What we show as the updater
 

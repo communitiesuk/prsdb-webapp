@@ -68,7 +68,7 @@ class PropertyNotificationMatrix {
          * the flags are intended for determining whether you want to tell the letting agent if they're not the updater.
          * The same is true for org editors, we'll always want to email confirmation to the editor that made the change.
          *
-         * If the same email is found for more than one recipient type, only the one with the earliest recipient type is kept.
+         * If the same email (ignoring case) is found for more than one recipient type, only the one with the earliest recipient type is kept.
          */
         fun getRecipients(
             updater: Updater,
@@ -84,7 +84,7 @@ class PropertyNotificationMatrix {
                     getRecipientsForRecipientType(updater, recipientType, propertyOwnership, lettingAgentAccess)
                         .map { recipientType to it }
                 }.sortedBy { (recipientType, _) -> recipientType.ordinal }
-                .distinctBy { (_, recipient) -> recipient.email }
+                .distinctBy { (_, recipient) -> recipient.email.lowercase() }
 
         /**
          * Given a recipient type and the updater, get a list of name/emails to message.

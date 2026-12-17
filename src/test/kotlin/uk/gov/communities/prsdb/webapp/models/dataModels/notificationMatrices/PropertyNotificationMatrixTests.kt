@@ -270,12 +270,12 @@ class PropertyNotificationMatrixTests {
     }
 
     @Test
-    fun `getRecipients keeps only the earliest recipient type when an email is found more than once`() {
+    fun `getRecipients keeps only the earliest recipient type when an email is found more than once ignoring case`() {
         // Arrange
         val orgWithAdminUsingWholeOrgEmail =
             MockLandlordData.createOrgLandlord(
                 name = "Acting Org",
-                email = "contact@acting-org.example.com",
+                email = "Contact@Acting-Org.example.com",
                 registrantName = "Acting Admin",
                 registrantEmail = "acting.admin@example.com",
                 registrantRole = OrganisationalLandlordUserRole.ADMIN,
