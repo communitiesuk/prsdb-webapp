@@ -25,8 +25,6 @@ class PropertyDetailsViewModel(
     ) {
     val showTenancySection: Boolean = isOccupied
 
-    val singleLineAddress: String = propertyOwnership.address.singleLineAddress
-
     val tenancyHeadingKey: String = "propertyDetails.propertyRecord.tenancy.heading"
 
     val peopleResponsibleTabHeadingKey: String = "propertyDetails.peopleResponsible.heading"
