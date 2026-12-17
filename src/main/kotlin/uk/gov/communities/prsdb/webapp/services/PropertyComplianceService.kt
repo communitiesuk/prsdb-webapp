@@ -42,60 +42,62 @@ class PropertyComplianceService(
     private val userToLandlordService: UserToLandlordService,
     private val propertyOwnershipService: PropertyOwnershipService,
     private val currentUserService: CurrentUserService,
-    private val eicDateService: EicDateService,
 ) {
     companion object {
         private val DATE_FORMATTER = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)
 
-        fun getElectricalSafetyExpiryDate(
-            propertyCompliance: PropertyCompliance,
-            eicDateService: EicDateService,
-        ): LocalDate? =
+        fun getElectricalSafetyExpiryDate(propertyCompliance: PropertyCompliance): LocalDate? =
             when (propertyCompliance.electricalCertType) {
-                CertificateType.Eic -> eicDateService.expiryDateFrom(propertyCompliance)
+                CertificateType.Eic -> propertyCompliance.eicIssueDate?.let { CertificateExpiryHelper.getEicExpiryDate(it) }
 
-                // Any other cert type, including none, keeps reading the stored column so that records predating
-                // the cert type column behave exactly as they did before this date access moved onto the service.
+                // Any other cert type, including none, reads the stored column so that records predating the cert
+                // type column keep working.
                 else -> propertyCompliance.eicrExpiryDate
             }
+
+        fun isElectricalSafetyExpired(propertyCompliance: PropertyCompliance): Boolean? =
+            when (propertyCompliance.electricalCertType) {
+                CertificateType.Eic -> {
+                    propertyCompliance.eicIssueDate?.let { CertificateExpiryHelper.isEicIssueDateExpired(it) }
+                }
+
+                CertificateType.Eicr -> {
+                    propertyCompliance.eicrExpiryDate?.let { CertificateExpiryHelper.isEicrExpiryDateExpired(it) }
+                }
+
+                // A record holding an electrical date without a usable cert type is inconsistent, so it is rejected
+                // rather than reported as having no certificate.
+                else -> {
+                    if (propertyCompliance.eicrExpiryDate == null && propertyCompliance.eicIssueDate == null) {
+                        null
+                    } else {
+                        throw unexpectedElectricalCertType(propertyCompliance)
+                    }
+                }
+            }
+
+        fun getComplianceStatus(propertyCompliance: PropertyCompliance): ComplianceStatusDataModel =
+            ComplianceStatusDataModel.fromPropertyCompliance(
+                propertyCompliance = propertyCompliance,
+                electricalSafetyExpiryDate = getElectricalSafetyExpiryDate(propertyCompliance),
+                isElectricalSafetyExpired = isElectricalSafetyExpired(propertyCompliance),
+            )
+
+        private fun unexpectedElectricalCertType(propertyCompliance: PropertyCompliance) =
+            PrsdbWebException("Electrical cert type must be EIC or EICR but was ${propertyCompliance.electricalCertType}")
     }
 
     fun getComplianceForPropertyOrNull(propertyOwnershipId: Long): PropertyCompliance? =
         propertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId)
 
     fun isElectricalSafetyExpired(propertyCompliance: PropertyCompliance): Boolean? =
-        when (propertyCompliance.electricalCertType) {
-            CertificateType.Eic -> {
-                eicDateService.expiryDateFrom(propertyCompliance)?.let { CertificateExpiryHelper.isEicExpiryDateExpired(it) }
-            }
-
-            CertificateType.Eicr -> {
-                propertyCompliance.eicrExpiryDate?.let { CertificateExpiryHelper.isEicrExpiryDateExpired(it) }
-            }
-
-            // A record holding an electrical date without a usable cert type is inconsistent, so it is rejected
-            // rather than reported as having no certificate.
-            else -> {
-                if (propertyCompliance.eicrExpiryDate == null && propertyCompliance.eicIssueDate == null) {
-                    null
-                } else {
-                    throw unexpectedElectricalCertType(propertyCompliance)
-                }
-            }
-        }
-
-    private fun unexpectedElectricalCertType(propertyCompliance: PropertyCompliance) =
-        PrsdbWebException("Electrical cert type must be EIC or EICR but was ${propertyCompliance.electricalCertType}")
+        Companion.isElectricalSafetyExpired(propertyCompliance)
 
     fun isElectricalSafetyMissing(propertyCompliance: PropertyCompliance): Boolean =
-        getElectricalSafetyExpiryDate(propertyCompliance, eicDateService) == null
+        getElectricalSafetyExpiryDate(propertyCompliance) == null
 
     fun getComplianceStatus(propertyCompliance: PropertyCompliance): ComplianceStatusDataModel =
-        ComplianceStatusDataModel.fromPropertyCompliance(
-            propertyCompliance = propertyCompliance,
-            eicIssueDate = eicDateService.issueDateFrom(propertyCompliance),
-            electricalSafetyExpiryDate = getElectricalSafetyExpiryDate(propertyCompliance, eicDateService),
-        )
+        Companion.getComplianceStatus(propertyCompliance)
 
     @Transactional
     fun saveRegistrationComplianceData(
@@ -281,7 +283,7 @@ class PropertyComplianceService(
         issueDate: LocalDate?,
     ) {
         record.eicrExpiryDate = null
-        eicDateService.applyIssueDate(record, issueDate)
+        record.eicIssueDate = issueDate
     }
 
     private fun populateEpcFields(
@@ -386,7 +388,7 @@ class PropertyComplianceService(
                     if (isEic) {
                         propertyCompliance.eicIssueDate
                     } else {
-                        getElectricalSafetyExpiryDate(propertyCompliance, eicDateService)
+                        propertyCompliance.eicrExpiryDate
                     },
                 certificateDateHeading =
                     if (isEic) {

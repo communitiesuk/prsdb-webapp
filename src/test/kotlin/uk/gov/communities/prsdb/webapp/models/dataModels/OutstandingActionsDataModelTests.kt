@@ -3,10 +3,12 @@ package uk.gov.communities.prsdb.webapp.models.dataModels
 import org.junit.jupiter.api.Test
 import org.springframework.test.util.ReflectionTestUtils
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
+import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData.Companion.createComplianceStatus
 import java.time.LocalDate
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -15,17 +17,19 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class OutstandingActionsDataModelTests {
+    private fun fromPropertyOwnership(propertyOwnership: PropertyOwnership) =
+        OutstandingActionsDataModel.fromPropertyOwnership(
+            propertyOwnership,
+            complianceStatus = propertyOwnership.propertyCompliance?.let { createComplianceStatus(it) },
+        )
+
     @Test
     fun `fromPropertyOwnership shows licensing and tenancy actions for an occupied property with both provided later`() {
         val propertyOwnership =
             MockLandlordData.createOccupiedPropertyOwnership(licenseProvideLater = true, tenancyProvideLater = true)
 
         val dataModel =
-            OutstandingActionsDataModel.fromPropertyOwnership(
-                propertyOwnership,
-                eicIssueDate = null,
-                electricalSafetyExpiryDate = null,
-            )
+            fromPropertyOwnership(propertyOwnership)
 
         assertTrue(dataModel.shouldShowLicensingAction)
         assertTrue(dataModel.shouldShowTenancyAction)
@@ -38,11 +42,7 @@ class OutstandingActionsDataModelTests {
         val propertyOwnership = MockLandlordData.createUnoccupiedPropertyOwnership(licenseProvideLater = true)
 
         val dataModel =
-            OutstandingActionsDataModel.fromPropertyOwnership(
-                propertyOwnership,
-                eicIssueDate = null,
-                electricalSafetyExpiryDate = null,
-            )
+            fromPropertyOwnership(propertyOwnership)
 
         assertFalse(dataModel.shouldShowLicensingAction)
         assertFalse(dataModel.shouldShowTenancyAction)
@@ -63,11 +63,7 @@ class OutstandingActionsDataModelTests {
 
         // Act
         val dataModel =
-            OutstandingActionsDataModel.fromPropertyOwnership(
-                propertyOwnership,
-                eicIssueDate = null,
-                electricalSafetyExpiryDate = null,
-            )
+            fromPropertyOwnership(propertyOwnership)
 
         // Assert
         assertTrue(dataModel.complianceStatus!!.shouldShowOnComplianceActionsPage)
@@ -79,11 +75,7 @@ class OutstandingActionsDataModelTests {
         val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(tenancyProvideLater = true)
 
         val dataModel =
-            OutstandingActionsDataModel.fromPropertyOwnership(
-                propertyOwnership,
-                eicIssueDate = null,
-                electricalSafetyExpiryDate = null,
-            )
+            fromPropertyOwnership(propertyOwnership)
 
         assertNull(dataModel.complianceStatus)
         assertTrue(dataModel.shouldShowOnOutstandingActionsPage)
@@ -103,11 +95,7 @@ class OutstandingActionsDataModelTests {
 
         // Act
         val dataModel =
-            OutstandingActionsDataModel.fromPropertyOwnership(
-                propertyOwnership,
-                eicIssueDate = null,
-                electricalSafetyExpiryDate = null,
-            )
+            fromPropertyOwnership(propertyOwnership)
 
         // Assert
         assertNotNull(dataModel.complianceStatus)
@@ -118,14 +106,10 @@ class OutstandingActionsDataModelTests {
     @Test
     fun `fromPropertyOwnership does not show the property when nothing is outstanding`() {
         val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership()
-        val propertyCompliance = MockPropertyComplianceData.createPropertyComplianceForOwnership(propertyOwnership)
+        MockPropertyComplianceData.createPropertyComplianceForOwnership(propertyOwnership)
 
         val dataModel =
-            OutstandingActionsDataModel.fromPropertyOwnership(
-                propertyOwnership,
-                eicIssueDate = null,
-                electricalSafetyExpiryDate = propertyCompliance.eicrExpiryDate,
-            )
+            fromPropertyOwnership(propertyOwnership)
 
         assertFalse(dataModel.shouldShowOnOutstandingActionsPage)
     }
@@ -140,11 +124,7 @@ class OutstandingActionsDataModelTests {
             )
 
         val dataModel =
-            OutstandingActionsDataModel.fromPropertyOwnership(
-                propertyOwnership,
-                eicIssueDate = null,
-                electricalSafetyExpiryDate = null,
-            )
+            fromPropertyOwnership(propertyOwnership)
 
         assertEquals(
             registrationInstant.atZone(DateTimeHelper.UK_ZONE).toLocalDate().plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()),
@@ -161,11 +141,7 @@ class OutstandingActionsDataModelTests {
             )
 
         val dataModel =
-            OutstandingActionsDataModel.fromPropertyOwnership(
-                propertyOwnership,
-                eicIssueDate = null,
-                electricalSafetyExpiryDate = null,
-            )
+            fromPropertyOwnership(propertyOwnership)
 
         assertTrue(dataModel.shouldShowLicensingAction)
         assertNull(dataModel.provideLaterDeadline)

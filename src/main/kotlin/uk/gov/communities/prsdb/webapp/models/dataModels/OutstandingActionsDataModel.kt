@@ -27,8 +27,7 @@ data class OutstandingActionsDataModel(
     companion object {
         fun fromPropertyOwnership(
             propertyOwnership: PropertyOwnership,
-            eicIssueDate: LocalDate?,
-            electricalSafetyExpiryDate: LocalDate?,
+            complianceStatus: ComplianceStatusDataModel?,
         ): OutstandingActionsDataModel =
             OutstandingActionsDataModel(
                 propertyOwnershipId = propertyOwnership.id,
@@ -37,14 +36,7 @@ data class OutstandingActionsDataModel(
                 isLicensingProvideLater = propertyOwnership.licenseProvideLater == true,
                 isTenancyProvideLater = propertyOwnership.tenancyProvideLater == true,
                 provideLaterDeadline = propertyOwnership.provideLaterDeadline,
-                complianceStatus =
-                    propertyOwnership.propertyCompliance?.let {
-                        ComplianceStatusDataModel.fromPropertyCompliance(
-                            propertyCompliance = it,
-                            eicIssueDate = eicIssueDate,
-                            electricalSafetyExpiryDate = electricalSafetyExpiryDate,
-                        )
-                    },
+                complianceStatus = complianceStatus,
             )
     }
 }

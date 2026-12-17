@@ -576,8 +576,29 @@ object NftDataFaker {
 
         val eicrMissing = generateBoolean(probabilityTrue = 0.1)
 
-        val electricalSafetyExpiryDate =
+        val electricalCertType =
             if (!eicrMissing) {
+                faker.options().option(CertificateType.Eicr, CertificateType.Eic)
+            } else {
+                null
+            }
+
+        // EICs store an issue date, which is generated EIC_VALIDITY_YEARS earlier than an EICR expiry date so both
+        // certificates have the same spread of expiry dates
+        val eicIssueDate =
+            if (electricalCertType == CertificateType.Eic) {
+                val issueDate =
+                    faker.timeAndDate().between(
+                        createdDate.toLocalDate().minusYears(5 + EIC_VALIDITY_YEARS.toLong()).toSeedingInstant(),
+                        createdDate.toLocalDate().plusYears(10 - EIC_VALIDITY_YEARS.toLong()).toSeedingInstant(),
+                    )
+                Date.valueOf(issueDate.toSeedingDate())
+            } else {
+                null
+            }
+
+        val eicrExpiryDate =
+            if (electricalCertType == CertificateType.Eicr) {
                 val expiryDate =
                     faker.timeAndDate().between(
                         createdDate.toLocalDate().minusYears(5).toSeedingInstant(),
@@ -638,22 +659,6 @@ object NftDataFaker {
             } else {
                 null
             }
-
-        val electricalCertType =
-            if (electricalSafetyExpiryDate != null) {
-                faker.options().option(CertificateType.Eicr, CertificateType.Eic)
-            } else {
-                null
-            }
-
-        // EICs store an issue date rather than an expiry date
-        val eicIssueDate =
-            if (electricalCertType == CertificateType.Eic) {
-                electricalSafetyExpiryDate?.let { Date.valueOf(it.toLocalDate().minusYears(EIC_VALIDITY_YEARS.toLong())) }
-            } else {
-                null
-            }
-        val eicrExpiryDate = if (electricalCertType == CertificateType.Eic) null else electricalSafetyExpiryDate
 
         return PropertyComplianceData(
             hasGasSupply = hasGasSupply,

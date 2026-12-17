@@ -20,7 +20,6 @@ import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.Mockito.lenient
 import org.mockito.Mockito.verifyNoInteractions
-import org.mockito.Spy
 import org.mockito.internal.matchers.apachecommons.ReflectionEquals
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -143,9 +142,6 @@ class PropertyOwnershipServiceTests {
 
     @Mock
     private lateinit var mockActivationService: ActivationService
-
-    @Spy
-    private var eicDateService: EicDateService = EicDateService()
 
     @InjectMocks
     private lateinit var propertyOwnershipService: PropertyOwnershipService
@@ -3085,15 +3081,10 @@ class PropertyOwnershipServiceTests {
             // Assert
             assertEquals(
                 listOf(
-                    OutstandingActionsDataModel.fromPropertyOwnership(
-                        tenancyProvideLaterProperty,
-                        eicIssueDate = null,
-                        electricalSafetyExpiryDate = null,
-                    ),
+                    OutstandingActionsDataModel.fromPropertyOwnership(tenancyProvideLaterProperty, complianceStatus = null),
                     OutstandingActionsDataModel.fromPropertyOwnership(
                         gasProvideLaterProperty,
-                        eicIssueDate = null,
-                        electricalSafetyExpiryDate = null,
+                        complianceStatus = MockPropertyComplianceData.createComplianceStatus(gasProvideLaterProperty.propertyCompliance!!),
                     ),
                 ),
                 outstandingActions.content,

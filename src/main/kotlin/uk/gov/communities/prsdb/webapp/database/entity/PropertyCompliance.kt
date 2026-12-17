@@ -43,7 +43,7 @@ class PropertyCompliance() : ModifiableAuditableEntity() {
     // which keeps eicrExpiryDate/eicIssueDate mutually exclusive.
     var eicrExpiryDate: LocalDate? = null
 
-    // Only used for EICs. EicDateService derives the expiry date from the stored issue date.
+    // Only used for EICs. The expiry date is derived from the stored issue date via CertificateExpiryHelper.
     var eicIssueDate: LocalDate? = null
 
     var electricalCertType: CertificateType? = null

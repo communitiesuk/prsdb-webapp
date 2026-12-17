@@ -18,7 +18,6 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.ComplianceStatusDataMod
 import uk.gov.communities.prsdb.webapp.models.dataModels.ElectricalSafetyDetailsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.EpcDetailsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.GasSafetyDetailsDataModel
-import uk.gov.communities.prsdb.webapp.services.EicDateService
 import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import java.time.Instant
 import java.time.LocalDate
@@ -113,7 +112,6 @@ class MockPropertyComplianceData {
                 mock(),
                 mock(),
                 mock(),
-                EicDateService(),
             )
         }
 

@@ -25,7 +25,6 @@ import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -132,7 +131,6 @@ class PropertyComplianceServiceTests {
                 mockUserToLandlordService,
                 mockPropertyOwnershipService,
                 mockCurrentUserService,
-                EicDateService(),
             )
         lenient()
             .`when`(mockAbsoluteUrlProvider.buildLandlordDashboardUri())
@@ -2377,34 +2375,30 @@ class PropertyComplianceServiceTests {
     }
 
     @Nested
-    inner class EicDateTests {
+    inner class ElectricalSafetyDateTests {
         @Test
-        fun `getElectricalSafetyExpiryDate derives the expiry date through the EIC date service for an EIC`() {
-            val derivedExpiryDate = LocalDate.of(2030, 6, 1)
-            val propertyCompliance = PropertyComplianceBuilder().withElectricalCertType(CertificateType.Eic).build()
-            val eicDateService = mock<EicDateService>()
-            whenever(eicDateService.expiryDateFrom(propertyCompliance)).thenReturn(derivedExpiryDate)
+        fun `getElectricalSafetyExpiryDate returns five years after the stored issue date for an EIC`() {
+            val propertyCompliance = PropertyComplianceBuilder().withEicIssueDate(LocalDate.of(2025, 6, 1)).build()
 
-            assertEquals(
-                derivedExpiryDate,
-                PropertyComplianceService.getElectricalSafetyExpiryDate(propertyCompliance, eicDateService),
-            )
+            assertEquals(LocalDate.of(2030, 6, 1), PropertyComplianceService.getElectricalSafetyExpiryDate(propertyCompliance))
         }
 
         @Test
-        fun `getElectricalSafetyExpiryDate returns the stored expiry date for an EICR without using the EIC date service`() {
+        fun `getElectricalSafetyExpiryDate returns null for an EIC with no stored issue date`() {
+            val propertyCompliance = PropertyComplianceBuilder().withElectricalCertType(CertificateType.Eic).build()
+
+            assertNull(PropertyComplianceService.getElectricalSafetyExpiryDate(propertyCompliance))
+        }
+
+        @Test
+        fun `getElectricalSafetyExpiryDate returns the stored expiry date for an EICR`() {
             val storedExpiryDate = LocalDate.of(2030, 6, 1)
             val propertyCompliance =
                 PropertyComplianceBuilder()
                     .withElectricalSafety(expiryDate = storedExpiryDate, certType = CertificateType.Eicr)
                     .build()
-            val eicDateService = mock<EicDateService>()
 
-            assertEquals(
-                storedExpiryDate,
-                PropertyComplianceService.getElectricalSafetyExpiryDate(propertyCompliance, eicDateService),
-            )
-            verify(eicDateService, never()).expiryDateFrom(any())
+            assertEquals(storedExpiryDate, PropertyComplianceService.getElectricalSafetyExpiryDate(propertyCompliance))
         }
 
         @Test
@@ -2414,17 +2408,23 @@ class PropertyComplianceServiceTests {
                 PropertyComplianceBuilder()
                     .withElectricalSafety(expiryDate = storedExpiryDate, certType = null)
                     .build()
-            val eicDateService = mock<EicDateService>()
 
-            assertEquals(
-                storedExpiryDate,
-                PropertyComplianceService.getElectricalSafetyExpiryDate(propertyCompliance, eicDateService),
-            )
-            verify(eicDateService, never()).expiryDateFrom(any())
+            assertEquals(storedExpiryDate, PropertyComplianceService.getElectricalSafetyExpiryDate(propertyCompliance))
         }
 
         @Test
-        fun `getComplianceStatus uses the EIC expiry date from the EIC date service`() {
+        fun `getComplianceStatus rejects a stored expiry date without a cert type`() {
+            val propertyCompliance =
+                PropertyComplianceBuilder()
+                    .withOccupiedPropertyOwnership()
+                    .withElectricalSafety(certType = null)
+                    .build()
+
+            assertThrows<PrsdbWebException> { propertyComplianceService.getComplianceStatus(propertyCompliance) }
+        }
+
+        @Test
+        fun `getComplianceStatus uses the EIC expiry date derived from the issue date`() {
             val expiryDate = LocalDate.of(2000, 6, 1)
             val propertyCompliance =
                 PropertyComplianceBuilder()
