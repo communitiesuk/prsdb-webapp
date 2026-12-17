@@ -8,7 +8,7 @@ class LandlordExtensions {
     companion object {
         /**
          * For displaying or matching a landlord's email only, not for sending emails to.
-         * For sending emails, use the email matrices to determine the correct list of senders.
+         * For sending emails, instead use the email matrices to determine the correct recipients.
          */
         fun Landlord.getDisplayEmail(): String? =
             when (this) {
