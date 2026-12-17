@@ -7,8 +7,8 @@ import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 class LandlordExtensions {
     companion object {
         /**
-         * For displaying or matching a landlord's email only, not for sending emails to: for organisations this is
-         * the organisation's email, which must not be used for sending emails.
+         * For displaying or matching a landlord's email only, not for sending emails to.
+         * For sending emails, use the email matrices to determine the correct list of senders.
          */
         fun Landlord.getDisplayEmail(): String? =
             when (this) {
