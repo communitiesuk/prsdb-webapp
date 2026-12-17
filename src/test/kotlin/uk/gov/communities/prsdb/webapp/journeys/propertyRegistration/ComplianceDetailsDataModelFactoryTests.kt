@@ -136,7 +136,6 @@ class ComplianceDetailsDataModelFactoryTests {
                     certType = CertificateType.Eicr,
                     eicrExpiryDate = LocalDate(2030, 5, 6).toJavaLocalDate(),
                     eicIssueDate = null,
-                    eicExpiryDate = null,
                     uploadIds = listOf(3L),
                 ),
                 result,
@@ -160,8 +159,6 @@ class ComplianceDetailsDataModelFactoryTests {
                     certType = CertificateType.Eic,
                     eicrExpiryDate = null,
                     eicIssueDate = LocalDate(2024, 3, 20).toJavaLocalDate(),
-                    // TODO PDJB-1679: Remove this argument when the legacy EIC expiry-date field is removed.
-                    eicExpiryDate = null,
                     uploadIds = listOf(4L),
                 ),
                 result,

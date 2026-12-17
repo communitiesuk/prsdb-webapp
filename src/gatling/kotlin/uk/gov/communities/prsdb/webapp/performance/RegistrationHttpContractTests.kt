@@ -24,8 +24,7 @@ import kotlin.test.assertTrue
 
 class RegistrationHttpContractTests {
     private enum class OwnershipPath {
-        ASSOCIATED_PARTIES,
-        LEGACY,
+        COMPLETE,
         NONE,
     }
 
@@ -152,25 +151,7 @@ class RegistrationHttpContractTests {
         }
 
     @Test
-    fun `legacy ownership route completes a paid basic registration`() {
-        RegistrationServer(ownershipPath = OwnershipPath.LEGACY).use { server ->
-            val result = run(server)
-            assertEquals(0, result.exitCode, result.output)
-            assertEquals(server.expectedSteps, server.postedSteps.toList())
-            assertEquals("FREEHOLD", server.posts.single { "ownershipType" in it }["ownershipType"])
-            assertTrue("ownership-type" in server.postedSteps)
-            assertTrue("has-joint-landlords" in server.postedSteps)
-            assertTrue(
-                server.postedSteps.none {
-                    it in setOf("owns-property", "ownership-kind", "freehold-type", "property-manager")
-                },
-            )
-            assertEquals(1, server.cardVisits)
-        }
-    }
-
-    @Test
-    fun `registration does not reach payment without either complete ownership route`() {
+    fun `registration does not reach payment without the complete ownership route`() {
         RegistrationServer(ownershipPath = OwnershipPath.NONE).use { server ->
             val result = run(server)
             assertEquals(2, result.exitCode, result.output)
@@ -227,7 +208,7 @@ class RegistrationHttpContractTests {
     private class RegistrationServer(
         private val defect: String? = null,
         private val variant: RegistrationVariant = RegistrationVariant.VACANT_MANUAL_EXEMPT,
-        private val ownershipPath: OwnershipPath = OwnershipPath.ASSOCIATED_PARTIES,
+        private val ownershipPath: OwnershipPath = OwnershipPath.COMPLETE,
         private val quotedPayment: String = "£65",
     ) : AutoCloseable {
         private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -265,17 +246,12 @@ class RegistrationHttpContractTests {
                 put("property-type", listOf("propertyType"))
                 put("number-of-bedrooms", listOf("numberOfBedrooms"))
                 when (ownershipPath) {
-                    OwnershipPath.ASSOCIATED_PARTIES -> {
+                    OwnershipPath.COMPLETE -> {
                         put("has-joint-landlords", listOf("hasJointLandlords"))
                         put("owns-property", listOf("ownsProperty"))
                         put("ownership-kind", listOf("ownershipKinds[0]", "ownershipKinds[1]"))
                         put("freehold-type", listOf("freeholdType"))
                         put("property-manager", listOf("usingPropertyManager"))
-                    }
-
-                    OwnershipPath.LEGACY -> {
-                        put("ownership-type", listOf("ownershipType"))
-                        put("has-joint-landlords", listOf("hasJointLandlords"))
                     }
 
                     OwnershipPath.NONE -> put("has-joint-landlords", listOf("hasJointLandlords"))
@@ -415,7 +391,6 @@ class RegistrationHttpContractTests {
                     "localCouncilId" -> "1"
                     "propertyType" -> "DETACHED_HOUSE"
                     "numberOfBedrooms" -> "3"
-                    "ownershipType" -> "FREEHOLD"
                     "hasJointLandlords", "rentIncludesBills", "tenancyStartedBeforeExpiry" -> "false"
                     "ownsProperty" -> "true"
                     "freeholdType" -> "SOLE_OWNERSHIP"
@@ -636,14 +611,14 @@ class RegistrationHttpContractTests {
                     val licensing = if (defect == "licensing") "Selective licence" else licensingLabel()
                     body = """<h1>$address</h1>""" +
                         """<div class="govuk-summary-list__row">Number of bedrooms 3</div>""" +
-                        """<div class="govuk-summary-list__row">Licensing type $licensing</div>""" +
+                        """<div class="govuk-summary-list__row">Licence type $licensing</div>""" +
                         """<div class="govuk-summary-list__row">Contact address NFT correspondence 901</div>""" +
                         """<div class="govuk-summary-list__row">Is this property occupied by tenants? """ +
                         """${if (variant.occupied) "Yes" else "No"}</div>""" +
                         (
                             if (variant.occupied && variant.gas != "later") {
                                 """<div class="govuk-summary-list__row">Number of households 1</div>""" +
-                                    """<div class="govuk-summary-list__row">Number of tenants 2</div>""" +
+                                    """<div class="govuk-summary-list__row">Number of people 2</div>""" +
                                     """<div class="govuk-summary-list__row">Rent amount £950.00</div>"""
                             } else {
                                 ""

@@ -2,7 +2,6 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -14,7 +13,6 @@ import org.mockito.kotlin.whenever
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import uk.gov.communities.prsdb.webapp.clients.EpcRegisterClient
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.database.entity.SavedJourneyState
@@ -90,30 +88,6 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
             navigator.navigateToPropertyRegistrationConfirmationPage()
             val errorPage = assertPageIs(page, ErrorPage::class)
             BaseComponent.assertThat(errorPage.heading).containsText("Sorry, there is a problem with the service")
-        }
-    }
-
-    // TODO PDJB-2016: Remove this class once ASSOCIATED_PARTIES is released.
-    @Nested
-    inner class BeforePdjb955 {
-        @Test
-        fun `cya hides the freeholder section when the associated parties feature is disabled`(page: Page) {
-            featureFlagManager.disableFeature(ASSOCIATED_PARTIES)
-            val taskListPage =
-                navigator.goToPropertyRegistrationTaskList(
-                    PropertyStateSessionBuilder
-                        .beforePropertyRegistrationCheckAnswers()
-                        .withBedrooms()
-                        .withOwnershipKind(OwnershipKind.LEASEHOLD_ONLY)
-                        .withFreeholders(PropertyStateSessionBuilder.DEFAULT_FREEHOLDERS)
-                        .withFreeholdersInfoComplete()
-                        .withFreeholdersListComplete(),
-                )
-            taskListPage.clickSubmitYourRegistrationTaskWithName("Submit and pay")
-            val checkAnswersPage = assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
-
-            BaseComponent.assertThat(checkAnswersPage.freeholdersHeading).hasCount(0)
-            BaseComponent.assertThat(checkAnswersPage.freeholdersChangeLink).hasCount(0)
         }
     }
 
@@ -478,46 +452,6 @@ class PropertyRegistrationCheckAnswersSinglePageTests : IntegrationTestWithImmut
             BaseComponent.assertThat(checkAnswersPage.jointLandlordsHeading).isVisible()
             assertThat(checkAnswersPage.summaryList.jointLandlordsAreThereRow.value)
                 .hasText("No")
-        }
-    }
-
-    // TODO PDJB-2016: Remove this class when ASSOCIATED_PARTIES is released
-    @Nested
-    inner class BeforePdjb2146JointLandlordsCheckAnswers {
-        @BeforeEach
-        fun disableAssociatedPartiesFlag() {
-            featureFlagManager.disableFeature(ASSOCIATED_PARTIES)
-        }
-
-        @Test
-        fun `joint landlord invitations use the legacy label without a joint landlords heading`(page: Page) {
-            val checkAnswersPage = goToJointLandlordsCheckAnswers(page, hasJointLandlords = true)
-
-            BaseComponent.assertThat(checkAnswersPage.jointLandlordsHeading).isHidden()
-            assertThat(checkAnswersPage.summaryList.jointLandlordsInvitationsRowBeforePdjb2146.value)
-                .containsText("email@address.com")
-            assertThat(checkAnswersPage.summaryList.invitationsRow.key).hasCount(0)
-        }
-
-        @Test
-        fun `no joint landlords answer is shown without a joint landlords heading`(page: Page) {
-            val checkAnswersPage = goToJointLandlordsCheckAnswers(page, hasJointLandlords = false)
-
-            BaseComponent.assertThat(checkAnswersPage.jointLandlordsHeading).isHidden()
-            assertThat(checkAnswersPage.summaryList.jointLandlordsAreThereRow.value)
-                .hasText("No")
-        }
-
-        @Test
-        fun `the back link on the check joint landlords page returns to the CYA page`(page: Page) {
-            val checkAnswersPage = goToJointLandlordsCheckAnswers(page, hasJointLandlords = true)
-
-            checkAnswersPage.summaryList.jointLandlordsInvitationsRowBeforePdjb2146.actions
-                .getActionLink("Change")
-                .clickAndWait()
-            val checkJointLandlordsPage = assertPageIs(page, CheckJointLandlordsFormPagePropertyRegistration::class)
-            checkJointLandlordsPage.backLink.clickAndWait()
-            assertPageIs(page, CheckAnswersPagePropertyRegistration::class)
         }
     }
 

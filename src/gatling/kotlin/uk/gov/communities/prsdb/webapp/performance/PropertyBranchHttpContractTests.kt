@@ -142,19 +142,19 @@ class PropertyBranchHttpContractTests {
 
                 "update-rent-includes-bills" ->
                     if (data["rentIncludesBills"] == "false") {
-                        mapOf("Rent includes bills" to "No")
+                        mapOf("Does the rent include bills?" to "No")
                     } else {
-                        mapOf("Rent includes bills" to "Yes", "Which bills are included" to "Window cleaning")
+                        mapOf("Does the rent include bills?" to "Yes", "Bills included" to "Window cleaning")
                     }
 
                 "update-occupancy" -> mapOf("Is this property occupied by tenants?" to if (data["occupied"] == "true") "Yes" else "No")
                 else ->
                     mapOf(
                         "Number of households" to "2",
-                        "Number of tenants" to "3",
-                        "Rent includes bills" to "No",
-                        "Furniture provided" to "Partly furnished",
-                        "When rent is paid" to "Weekly",
+                        "Number of people" to "3",
+                        "Does the rent include bills?" to "No",
+                        "Furnishing type" to "Partly furnished",
+                        "Rent frequency" to "Weekly",
                         "Rent amount" to "£200.00",
                     )
             }
@@ -245,9 +245,9 @@ class PropertyBranchHttpContractTests {
                                 buildMap {
                                     put(
                                         "Does the rent include bills?",
-                                        if (wrongBillsReview) "No" else expected.getValue("Rent includes bills"),
+                                        if (wrongBillsReview) "No" else expected.getValue("Does the rent include bills?"),
                                     )
-                                    expected["Which bills are included"]?.let { put("Bills included", it) }
+                                    expected["Bills included"]?.let { put("Bills included", it) }
                                 }
                         }
                         if (route == "update-tenancy-details") {

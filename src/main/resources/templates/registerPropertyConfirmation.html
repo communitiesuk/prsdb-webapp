@@ -23,13 +23,11 @@
             registerProperty.confirmation.keepNumber
         </p>
 
-        <th:block th:if="${paymentSummaryViewModel != null}">
-            <h2 class="govuk-heading-m"
-                th:text="#{registerProperty.confirmation.paymentSummary.heading}">
-                registerProperty.confirmation.paymentSummary.heading
-            </h2>
-            <dl th:replace="~{fragments/summaryList :: summaryList(${paymentSummaryViewModel.rows})}"></dl>
-        </th:block>
+        <h2 class="govuk-heading-m"
+            th:text="#{registerProperty.confirmation.paymentSummary.heading}">
+            registerProperty.confirmation.paymentSummary.heading
+        </h2>
+        <dl th:replace="~{fragments/summaryList :: summaryList(${paymentSummaryViewModel.rows})}"></dl>
 
         <th:block th:if="${hasStepsLeft}">
             <h2 class="govuk-heading-m"

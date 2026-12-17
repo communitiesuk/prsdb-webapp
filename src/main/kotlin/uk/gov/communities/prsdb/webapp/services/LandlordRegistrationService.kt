@@ -3,8 +3,6 @@ package uk.gov.communities.prsdb.webapp.services
 import jakarta.transaction.Transactional
 import kotlinx.datetime.toJavaLocalDate
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.OrgType
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
@@ -32,7 +30,6 @@ class LandlordRegistrationService(
     private val organisationalRegistrationConfirmationSender: EmailNotificationService<OrganisationalLandlordRegistrationConfirmationEmail>,
     private val absoluteUrlProvider: AbsoluteUrlProvider,
     private val currentUserService: CurrentUserService,
-    private val featureFlagManager: FeatureFlagManager,
     private val confirmationService: AssistedLandlordRegistrationConfirmationService,
 ) {
     @Transactional
@@ -182,7 +179,7 @@ class LandlordRegistrationService(
                 landlord.name,
                 RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
                 absoluteUrlProvider.buildLandlordDashboardUri().toString(),
-                scheduledDeactivationDate = getScheduledDeactivationDateIfActiveInactiveEnabled(landlord),
+                scheduledDeactivationDate = getScheduledDeactivationDate(landlord),
             ),
         )
     }
@@ -197,16 +194,11 @@ class LandlordRegistrationService(
                 organisationName = landlord.name,
                 lrn = RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
                 prsdURL = absoluteUrlProvider.buildLandlordDashboardUri().toString(),
-                scheduledDeactivationDate = getScheduledDeactivationDateIfActiveInactiveEnabled(landlord),
+                scheduledDeactivationDate = getScheduledDeactivationDate(landlord),
             ),
         )
     }
 
-    // TODO PDJB-2149: Remove the ACTIVE_INACTIVE feature flag check and always return the scheduled deactivation date
-    private fun getScheduledDeactivationDateIfActiveInactiveEnabled(landlord: Landlord): LocalDate? =
-        if (featureFlagManager.checkFeature(ACTIVE_INACTIVE)) {
-            LandlordScheduledDeactivationDateHelper.getScheduledDeactivationDateFromCreatedDate(landlord.createdDate).toJavaLocalDate()
-        } else {
-            null
-        }
+    private fun getScheduledDeactivationDate(landlord: Landlord): LocalDate =
+        LandlordScheduledDeactivationDateHelper.getScheduledDeactivationDateFromCreatedDate(landlord.createdDate).toJavaLocalDate()
 }

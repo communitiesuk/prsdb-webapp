@@ -11,28 +11,8 @@ enum class EmailTemplate {
     LOCAL_COUNCIL_INVITATION_CANCELLATION_EMAIL,
     LOCAL_COUNCIL_ADMIN_INVITATION_EMAIL,
     LANDLORD_REGISTRATION_CONFIRMATION_EMAIL,
-
-    // TODO PDJB-2149: Remove this (and its emailTemplates.json entry and .md file) when the ACTIVE_INACTIVE flag is removed
-    LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844,
-
-    // TODO PDJB-1734: Remove this (and its emailTemplates.json entry and .md file) when the PAYMENTS flag is removed
     PROPERTY_REGISTRATION_CONFIRMATION,
-
-    // TODO PDJB-1734: Rename this to PROPERTY_REGISTRATION_CONFIRMATION when the PAYMENTS flag is removed
-    PROPERTY_REGISTRATION_CONFIRMATION_WITH_PAYMENT,
-    PROPERTY_DEREGISTRATION_CONFIRMATION,
     AUTOMATED_PROPERTY_DEACTIVATION,
-    PROPERTY_DEREGISTRATION_INVITEE_CANCELLATION,
-
-    // TODO PDJB-2149: Remove this entry, its emailTemplates.json entry, its .md file
-    //  (emails/LandlordNoPropertiesDeregistrationConfirmation.md) and the corresponding Notify template
-    //  when the ACTIVE_INACTIVE flag is removed
-    LANDLORD_NO_PROPERTIES_DEREGISTRATION_CONFIRMATION,
-
-    // TODO PDJB-2149: Remove this entry, its emailTemplates.json entry, its .md file
-    //  (emails/LandlordWithPropertiesDeregistrationConfirmation.md) and the corresponding Notify template
-    //  when the ACTIVE_INACTIVE flag is removed
-    LANDLORD_WITH_PROPERTIES_DEREGISTRATION_CONFIRMATION,
     VIRUS_SCAN_UNSUCCESSFUL,
     PROPERTY_UPDATE_CONFIRMATION,
     INDIVIDUAL_LANDLORD_UPDATE_CONFIRMATION,
@@ -58,7 +38,6 @@ enum class EmailTemplate {
     JOINT_LANDLORD_INVITATION_ACCEPTED_OTHER_LANDLORD_EMAIL,
     SWITCH_TO_INDIVIDUAL_CONFIRMATION,
     SWAP_TO_INDIVIDUAL_NUDGE_EMAIL,
-    JOINT_LANDLORD_OTHER_LANDLORD_LEFT_NOTIFICATION_BEFORE_PDJB_844,
     JOINT_LANDLORD_OTHER_LANDLORD_LEFT_NOTIFICATION,
     JOINT_LANDLORD_YOU_LEFT_CONFIRMATION,
     JOINT_LANDLORD_YOU_LEFT_CONFIRMATION_ACCOUNT_DEACTIVATED,
@@ -69,14 +48,6 @@ enum class EmailTemplate {
     JOINT_LANDLORD_PROPERTY_REACTIVATED_NOTIFICATION,
     ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL,
     PROPERTY_MANAGER_ADDED_TO_PROPERTY,
-
-    // TODO PDJB-2149: Remove this (and its emailTemplates.json entry and .md file) when the ACTIVE_INACTIVE flag is removed
-    ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844,
-
-    // TODO PDJB-2149: Remove this entry, its emailTemplates.json entry, its .md file
-    //  (emails/OrganisationalLandlordDeregistrationConfirmation.md) and the corresponding Notify template
-    //  when the ACTIVE_INACTIVE flag is removed
-    ORGANISATIONAL_LANDLORD_DEREGISTRATION_CONFIRMATION_EMAIL,
     ORGANISATIONAL_LANDLORD_UPDATE_CONFIRMATION,
     ORGANISATIONAL_LANDLORD_INVITATION_EMAIL,
     ORGANISATIONAL_LANDLORD_INVITATION_ACCEPTED_EMAIL,

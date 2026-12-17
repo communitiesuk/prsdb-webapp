@@ -8,6 +8,7 @@ import io.gatling.javaapi.http.HttpDsl.header
 import io.gatling.javaapi.http.HttpDsl.http
 import io.gatling.javaapi.http.HttpDsl.status
 import io.gatling.javaapi.http.HttpRequestActionBuilder
+import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController
 
 object LandlordReadJourney {
@@ -18,10 +19,10 @@ object LandlordReadJourney {
         iterationData: BasicIterationData,
     ): ChainBuilder {
         val prefix = iterationData.requestNamePrefix
-        val propertyLink = "#registered-properties a[href*='/landlord/property-details/']"
+        val propertyLink = "#$ACTIVE_PROPERTIES_FRAGMENT a[href*='/landlord/property-details/']"
         return exec(
             read("$prefix${requestNames[0]}") { LandlordController.LANDLORD_DASHBOARD_URL }
-                .check(css("a[href*='#registered-properties']", "href").find().saveAs("readRecordsUrl"))
+                .check(css("a[href*='#$ACTIVE_PROPERTIES_FRAGMENT']", "href").find().saveAs("readRecordsUrl"))
                 .check(css("a[href='/landlord/incomplete-properties']", "href").find().saveAs("readIncompleteUrl"))
                 .check(
                     css("a[href='/landlord/outstanding-actions']", "href")

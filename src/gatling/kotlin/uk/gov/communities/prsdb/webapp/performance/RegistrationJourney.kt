@@ -23,7 +23,7 @@ import java.util.Locale
 object RegistrationJourney {
     val requiredRequests =
         listOf("Registration: durable confirmation", "Registration: persisted property", "Registration: persisted compliance")
-    private val associatedPartiesOwnershipSteps = setOf("owns-property", "ownership-kind", "freehold-type", "property-manager")
+    private val ownershipSteps = setOf("owns-property", "ownership-kind", "freehold-type", "property-manager")
     private val messages = YamlMessageSource("classpath:messages")
 
     private fun message(key: String): String = messages.getMessage(key, null, Locale.UK)
@@ -35,7 +35,6 @@ object RegistrationJourney {
         paymentBaseUrl: String,
         certificatePath: String?,
         prefix: String = "",
-        gas14MonthExpiry: Boolean = true,
     ): ChainBuilder {
         val paymentBase = PaymentJourney.baseUrl(paymentBaseUrl, config.target, config.baseUrl)
         val certificateDigest = certificatePath?.let { sha256(Files.readAllBytes(Path.of(it))) }
@@ -184,7 +183,7 @@ object RegistrationJourney {
             require(session.getBoolean("regDone")) { "Registration exceeded bounded navigation budget" }
             val visited = session.get<Set<String>>("regVisited")!!
             val expectedDownloads =
-                (if (variant.gas == "upload" || (variant.gas == "boundary" && gas14MonthExpiry)) 1 else 0) +
+                (if (variant.gas == "upload" || variant.gas == "boundary") 1 else 0) +
                     (if (variant.electrical.endsWith("upload")) 1 else 0)
             require(session.getInt("regScannedDownloads") == expectedDownloads) { "Real scanner and safe-file downloads were not verified" }
             require(
@@ -250,7 +249,7 @@ object RegistrationJourney {
                             rows.any { it.contains("Number of bedrooms") && it.contains("3") } &&
                                 (
                                     variant.licensing == "PROVIDE_LATER" ||
-                                        rows.any { it.contains("Licensing type") && it.contains(licensingLabel(variant.licensing)) }
+                                        rows.any { it.contains("Licence type") && it.contains(licensingLabel(variant.licensing)) }
                                 ) &&
                                 rows.any { it.contains("Contact address") && it.contains("NFT correspondence ${fixture.uprn}") } &&
                                 rows.any {
@@ -261,7 +260,7 @@ object RegistrationJourney {
                                     !variant.occupied || variant.gas == "later" ||
                                         (
                                             rows.any { it.contains("Number of households") && it.contains("1") } &&
-                                                rows.any { it.contains("Number of tenants") && it.contains("2") } &&
+                                                rows.any { it.contains("Number of people") && it.contains("2") } &&
                                                 rows.any { it.contains("Rent amount") && it.contains("£950.00") }
                                         )
                                 )
@@ -276,7 +275,7 @@ object RegistrationJourney {
                     .check(css("h1").exists()).check(css(".govuk-error-summary").notExists())
                     .check(
                         css(".govuk-summary-card").findAll().transform { cards ->
-                            persistedCompliance(cards, variant, fixture, gas14MonthExpiry)
+                            persistedCompliance(cards, variant, fixture)
                         }.`is`(true),
                     ),
             ).exitHereIfFailed()
@@ -405,7 +404,6 @@ object RegistrationJourney {
             "local-council" -> mapOf("localCouncilId" to fixture.localCouncilId.toString())
             "property-type" -> mapOf("propertyType" to "DETACHED_HOUSE")
             "number-of-bedrooms" -> mapOf("numberOfBedrooms" to "3")
-            "ownership-type" -> mapOf("ownershipType" to "FREEHOLD")
             "has-joint-landlords" -> mapOf("hasJointLandlords" to "false")
             "owns-property" -> mapOf("ownsProperty" to "true")
             "ownership-kind" -> mapOf("ownershipKinds[0]" to "FREEHOLD")
@@ -445,13 +443,9 @@ object RegistrationJourney {
 
     private fun requireOwnershipPath(visited: Set<String>) {
         val visitedSteps = visited.map { it.substringAfterLast('/') }.toSet()
-        val hasAssociatedPartiesPath = associatedPartiesOwnershipSteps.all { it in visitedSteps }
-        val hasLegacyPath = "ownership-type" in visitedSteps
-        val hasPartialAssociatedPartiesPath = associatedPartiesOwnershipSteps.any { it in visitedSteps }
-        require(
-            (hasAssociatedPartiesPath && !hasLegacyPath) ||
-                (hasLegacyPath && !hasPartialAssociatedPartiesPath),
-        ) { "Registration did not complete exactly one ownership path: $visited" }
+        require(ownershipSteps.all { it in visitedSteps }) {
+            "Registration did not complete the ownership route: $visited"
+        }
     }
 
     private fun step(session: Session): String = URI.create(requireNotNull(session.getString("regCurrent"))).path.substringAfterLast('/')
@@ -511,7 +505,6 @@ object RegistrationJourney {
         cards: List<String>,
         variant: RegistrationVariant,
         fixture: RegistrationFixture?,
-        gas14MonthExpiry: Boolean,
         only: String? = null,
     ): Boolean {
         fun card(title: String) =
@@ -520,7 +513,7 @@ object RegistrationJourney {
         val titles = only?.let { listOf(it) } ?: listOf(GAS_CARD, ELECTRICAL_CARD, EPC_CARD)
         return titles.all { title ->
             val text = card(title)
-            text.isNotBlank() && expectedCard(title, variant, fixture, gas14MonthExpiry).all { text.contains(it, ignoreCase = true) }
+            text.isNotBlank() && expectedCard(title, variant, fixture).all { text.contains(it, ignoreCase = true) }
         }
     }
 
@@ -528,13 +521,11 @@ object RegistrationJourney {
         title: String,
         variant: RegistrationVariant,
         fixture: RegistrationFixture?,
-        gas14MonthExpiry: Boolean,
     ): List<String> {
         if (title == GAS_CARD) {
             return when (variant.gas) {
                 "none" -> listOf("Does the property have a gas supply or any gas appliances?", "No")
-                "upload" -> listOf("Valid", "performance-certificate.pdf")
-                "boundary" -> if (gas14MonthExpiry) listOf("Valid", "performance-certificate.pdf") else listOf("Expired")
+                "upload", "boundary" -> listOf("Valid", "performance-certificate.pdf")
                 "expired" -> listOf("Expired")
                 "later" -> listOf("Provide this later")
                 else -> listOf("Do you have a gas safety certificate for this property?", "No")
