@@ -5,6 +5,7 @@ import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.EMAILS_INTERNAL_AUDIT
+import uk.gov.communities.prsdb.webapp.database.entity.LettingAgentAccess
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
@@ -77,6 +78,8 @@ class PropertyUpdateEmailService(
                         recipientName = recipient.name,
                         displayUpdater = PropertyNotificationMatrix.getDisplayUpdater(updater, recipientType),
                         showResponsibleInset = false,
+                        lettingAgentAccess = lettingAgentAccess,
+                        useLettingAgentLink = recipientType == PropertyNotificationMatrix.RecipientType.OTHER_LETTING_AGENT,
                     ),
                 )
             }
@@ -112,6 +115,8 @@ class PropertyUpdateEmailService(
                         recipientName = recipient.name,
                         displayUpdater = PropertyNotificationMatrix.getDisplayUpdater(updater, recipientType),
                         showResponsibleInset = recipientType != PropertyNotificationMatrix.RecipientType.YOURSELF,
+                        lettingAgentAccess = lettingAgentAccess,
+                        useLettingAgentLink = recipientType == PropertyNotificationMatrix.RecipientType.YOURSELF,
                     ),
                 )
             }
@@ -260,6 +265,8 @@ class PropertyUpdateEmailService(
         recipientName: String?,
         displayUpdater: String,
         showResponsibleInset: Boolean,
+        lettingAgentAccess: LettingAgentAccess?,
+        useLettingAgentLink: Boolean,
     ) = PropertyUpdateConfirmation(
         recipientName = recipientName,
         singleLineAddress = propertyOwnership.address.singleLineAddress,
@@ -268,7 +275,12 @@ class PropertyUpdateEmailService(
         displayUpdater = displayUpdater,
         showResponsibleInset = showResponsibleInset,
         updatedBullets = updatedBullets,
-        propertyRecordUrl = propertyOwnership.propertyRecordUrl(),
+        propertyRecordUrl =
+            if (useLettingAgentLink) {
+                lettingAgentPropertyRecordUrl(checkNotNull(lettingAgentAccess) { "No letting agent access to link to" })
+            } else {
+                propertyOwnership.propertyRecordUrl()
+            },
     )
 
     // TODO PDJB-2468: Remove this when the EMAILS_INTERNAL_AUDIT flag is removed
@@ -307,4 +319,7 @@ class PropertyUpdateEmailService(
     private fun PropertyOwnership.prn() = RegistrationNumberDataModel.fromRegistrationNumber(registrationNumber).toString()
 
     private fun PropertyOwnership.propertyRecordUrl() = absoluteUrlProvider.buildPropertyDetailsUri(id).toString()
+
+    private fun lettingAgentPropertyRecordUrl(lettingAgentAccess: LettingAgentAccess) =
+        absoluteUrlProvider.buildLettingAgentPropertyDetailsUri(lettingAgentAccess.token).toString()
 }
