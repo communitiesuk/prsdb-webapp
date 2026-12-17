@@ -111,31 +111,31 @@ class PropertyNotificationMatrixTests {
         "INDIVIDUAL_LANDLORD, INDIVIDUAL_OTHER_LANDLORD, Acting Individual",
         "INDIVIDUAL_LANDLORD, ORG_ADMIN_OTHER_LANDLORD, Acting Individual",
         "INDIVIDUAL_LANDLORD, ORG_EDITOR_OTHER_LANDLORD, Acting Individual",
-        "INDIVIDUAL_LANDLORD, ORG_SHARED_EMAIL_OTHER_LANDLORD, Acting Individual",
+        "INDIVIDUAL_LANDLORD, WHOLE_ORG_EMAIL_OTHER_LANDLORD, Acting Individual",
         "INDIVIDUAL_LANDLORD, OTHER_LETTING_AGENT, Acting Individual",
         "ORG_LANDLORD_ADMIN, YOURSELF, You",
         "ORG_LANDLORD_ADMIN, ORG_LANDLORD_ADMIN_IN_YOUR_ORG, Current User",
         "ORG_LANDLORD_ADMIN, ORG_LANDLORD_EDITOR_IN_YOUR_ORG, Current User",
-        "ORG_LANDLORD_ADMIN, YOUR_ORG_SHARED_EMAIL_ADDRESS, Current User",
+        "ORG_LANDLORD_ADMIN, YOUR_WHOLE_ORG_EMAIL, Current User",
         "ORG_LANDLORD_ADMIN, INDIVIDUAL_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_ADMIN, ORG_ADMIN_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_ADMIN, ORG_EDITOR_OTHER_LANDLORD, Acting Org",
-        "ORG_LANDLORD_ADMIN, ORG_SHARED_EMAIL_OTHER_LANDLORD, Acting Org",
+        "ORG_LANDLORD_ADMIN, WHOLE_ORG_EMAIL_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_ADMIN, OTHER_LETTING_AGENT, Acting Org",
         "ORG_LANDLORD_EDITOR, YOURSELF, You",
         "ORG_LANDLORD_EDITOR, ORG_LANDLORD_ADMIN_IN_YOUR_ORG, Current User",
         "ORG_LANDLORD_EDITOR, ORG_LANDLORD_EDITOR_IN_YOUR_ORG, Current User",
-        "ORG_LANDLORD_EDITOR, YOUR_ORG_SHARED_EMAIL_ADDRESS, Current User",
+        "ORG_LANDLORD_EDITOR, YOUR_WHOLE_ORG_EMAIL, Current User",
         "ORG_LANDLORD_EDITOR, INDIVIDUAL_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_EDITOR, ORG_ADMIN_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_EDITOR, ORG_EDITOR_OTHER_LANDLORD, Acting Org",
-        "ORG_LANDLORD_EDITOR, ORG_SHARED_EMAIL_OTHER_LANDLORD, Acting Org",
+        "ORG_LANDLORD_EDITOR, WHOLE_ORG_EMAIL_OTHER_LANDLORD, Acting Org",
         "ORG_LANDLORD_EDITOR, OTHER_LETTING_AGENT, Acting Org",
         "LETTING_AGENT, YOURSELF, You",
         "LETTING_AGENT, INDIVIDUAL_OTHER_LANDLORD, Your letting agent",
         "LETTING_AGENT, ORG_ADMIN_OTHER_LANDLORD, Your letting agent",
         "LETTING_AGENT, ORG_EDITOR_OTHER_LANDLORD, Your letting agent",
-        "LETTING_AGENT, ORG_SHARED_EMAIL_OTHER_LANDLORD, Your letting agent",
+        "LETTING_AGENT, WHOLE_ORG_EMAIL_OTHER_LANDLORD, Your letting agent",
     )
     fun `getDisplayUpdater returns the expected display updater for each updater and recipient type`(
         updaterType: UpdaterType,
@@ -171,10 +171,10 @@ class PropertyNotificationMatrixTests {
     @CsvSource(
         "INDIVIDUAL_LANDLORD, ORG_LANDLORD_ADMIN_IN_YOUR_ORG",
         "INDIVIDUAL_LANDLORD, ORG_LANDLORD_EDITOR_IN_YOUR_ORG",
-        "INDIVIDUAL_LANDLORD, YOUR_ORG_SHARED_EMAIL_ADDRESS",
+        "INDIVIDUAL_LANDLORD, YOUR_WHOLE_ORG_EMAIL",
         "LETTING_AGENT, ORG_LANDLORD_ADMIN_IN_YOUR_ORG",
         "LETTING_AGENT, ORG_LANDLORD_EDITOR_IN_YOUR_ORG",
-        "LETTING_AGENT, YOUR_ORG_SHARED_EMAIL_ADDRESS",
+        "LETTING_AGENT, YOUR_WHOLE_ORG_EMAIL",
         "LETTING_AGENT, OTHER_LETTING_AGENT",
     )
     fun `getDisplayUpdater throws for a recipient type the updater can't send to`(
@@ -272,7 +272,7 @@ class PropertyNotificationMatrixTests {
     @Test
     fun `getRecipients keeps only the earliest recipient type when an email is found more than once`() {
         // Arrange
-        val orgWithAdminUsingContactEmail =
+        val orgWithAdminUsingWholeOrgEmail =
             MockLandlordData.createOrgLandlord(
                 name = "Acting Org",
                 email = "contact@acting-org.example.com",
@@ -280,21 +280,21 @@ class PropertyNotificationMatrixTests {
                 registrantEmail = "acting.admin@example.com",
                 registrantRole = OrganisationalLandlordUserRole.ADMIN,
             )
-        val actingAdmin = orgWithAdminUsingContactEmail.getUsersWithRole(OrganisationalLandlordUserRole.ADMIN).single().withId(301)
+        val actingAdmin = orgWithAdminUsingWholeOrgEmail.getUsersWithRole(OrganisationalLandlordUserRole.ADMIN).single().withId(301)
         createOrgUser(
-            orgWithAdminUsingContactEmail,
+            orgWithAdminUsingWholeOrgEmail,
             302,
             "Contact Admin",
             "contact@acting-org.example.com",
             OrganisationalLandlordUserRole.ADMIN,
         )
         val propertyOwnership =
-            MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(orgWithAdminUsingContactEmail))
+            MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(orgWithAdminUsingWholeOrgEmail))
 
         // Act
         val recipients =
             PropertyNotificationMatrix.getRecipients(
-                OrgLandlordAdminUpdater(orgWithAdminUsingContactEmail, actingAdmin, currentUser),
+                OrgLandlordAdminUpdater(orgWithAdminUsingWholeOrgEmail, actingAdmin, currentUser),
                 propertyOwnership,
                 null,
             )
@@ -374,11 +374,11 @@ class PropertyNotificationMatrixTests {
                 RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG,
                 emptyList<Pair<String?, String>>(),
             ),
-            Arguments.of(UpdaterType.INDIVIDUAL_LANDLORD, RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS, emptyList<Pair<String?, String>>()),
+            Arguments.of(UpdaterType.INDIVIDUAL_LANDLORD, RecipientType.YOUR_WHOLE_ORG_EMAIL, emptyList<Pair<String?, String>>()),
             Arguments.of(UpdaterType.INDIVIDUAL_LANDLORD, RecipientType.INDIVIDUAL_OTHER_LANDLORD, listOf(jointIndividualRecipient)),
             Arguments.of(UpdaterType.INDIVIDUAL_LANDLORD, RecipientType.ORG_ADMIN_OTHER_LANDLORD, listOf(jointAdminRecipient)),
             Arguments.of(UpdaterType.INDIVIDUAL_LANDLORD, RecipientType.ORG_EDITOR_OTHER_LANDLORD, listOf(jointEditorRecipient)),
-            Arguments.of(UpdaterType.INDIVIDUAL_LANDLORD, RecipientType.ORG_SHARED_EMAIL_OTHER_LANDLORD, listOf(jointOrgRecipient)),
+            Arguments.of(UpdaterType.INDIVIDUAL_LANDLORD, RecipientType.WHOLE_ORG_EMAIL_OTHER_LANDLORD, listOf(jointOrgRecipient)),
             Arguments.of(UpdaterType.INDIVIDUAL_LANDLORD, RecipientType.OTHER_LETTING_AGENT, listOf(lettingAgentRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.YOURSELF, listOf(currentUserRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG, listOf(otherAdminRecipient)),
@@ -387,11 +387,11 @@ class PropertyNotificationMatrixTests {
                 RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG,
                 listOf(actingEditorRecipient, otherEditorRecipient),
             ),
-            Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS, listOf(actingOrgRecipient)),
+            Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.YOUR_WHOLE_ORG_EMAIL, listOf(actingOrgRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.INDIVIDUAL_OTHER_LANDLORD, listOf(jointIndividualRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.ORG_ADMIN_OTHER_LANDLORD, listOf(jointAdminRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.ORG_EDITOR_OTHER_LANDLORD, listOf(jointEditorRecipient)),
-            Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.ORG_SHARED_EMAIL_OTHER_LANDLORD, listOf(jointOrgRecipient)),
+            Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.WHOLE_ORG_EMAIL_OTHER_LANDLORD, listOf(jointOrgRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_ADMIN, RecipientType.OTHER_LETTING_AGENT, listOf(lettingAgentRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.YOURSELF, listOf(currentUserRecipient)),
             Arguments.of(
@@ -400,20 +400,20 @@ class PropertyNotificationMatrixTests {
                 listOf(actingAdminRecipient, otherAdminRecipient),
             ),
             Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG, listOf(otherEditorRecipient)),
-            Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS, listOf(actingOrgRecipient)),
+            Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.YOUR_WHOLE_ORG_EMAIL, listOf(actingOrgRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.INDIVIDUAL_OTHER_LANDLORD, listOf(jointIndividualRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.ORG_ADMIN_OTHER_LANDLORD, listOf(jointAdminRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.ORG_EDITOR_OTHER_LANDLORD, listOf(jointEditorRecipient)),
-            Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.ORG_SHARED_EMAIL_OTHER_LANDLORD, listOf(jointOrgRecipient)),
+            Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.WHOLE_ORG_EMAIL_OTHER_LANDLORD, listOf(jointOrgRecipient)),
             Arguments.of(UpdaterType.ORG_LANDLORD_EDITOR, RecipientType.OTHER_LETTING_AGENT, listOf(lettingAgentRecipient)),
             Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.YOURSELF, listOf(lettingAgentRecipient)),
             Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG, emptyList<Pair<String?, String>>()),
             Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG, emptyList<Pair<String?, String>>()),
-            Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS, emptyList<Pair<String?, String>>()),
+            Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.YOUR_WHOLE_ORG_EMAIL, emptyList<Pair<String?, String>>()),
             Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.INDIVIDUAL_OTHER_LANDLORD, listOf(jointIndividualRecipient)),
             Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.ORG_ADMIN_OTHER_LANDLORD, listOf(jointAdminRecipient)),
             Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.ORG_EDITOR_OTHER_LANDLORD, listOf(jointEditorRecipient)),
-            Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.ORG_SHARED_EMAIL_OTHER_LANDLORD, listOf(jointOrgRecipient)),
+            Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.WHOLE_ORG_EMAIL_OTHER_LANDLORD, listOf(jointOrgRecipient)),
             Arguments.of(UpdaterType.LETTING_AGENT, RecipientType.OTHER_LETTING_AGENT, emptyList<Pair<String?, String>>()),
         )
 }

@@ -185,7 +185,7 @@ class PropertyUpdateEmailServiceTests {
             },
         )
         verify(mockUpdateEmailService).sendEmail(
-            eq(JOINT_ORG_EMAIL),
+            eq(JOINT_WHOLE_ORG_EMAIL),
             argThat<PropertyUpdateConfirmation> {
                 this.recipientName == jointOrg.name && this.displayUpdater == actor.name
             },
@@ -262,7 +262,7 @@ class PropertyUpdateEmailServiceTests {
             },
         )
         verify(mockUpdateEmailService).sendEmail(
-            eq(JOINT_ORG_EMAIL),
+            eq(JOINT_WHOLE_ORG_EMAIL),
             argThat<PropertyUpdateConfirmation> {
                 this.recipientName == jointOrg.name && this.displayUpdater == actingOrg.name
             },
@@ -370,7 +370,7 @@ class PropertyUpdateEmailServiceTests {
             },
         )
         verify(mockUpdateEmailService).sendEmail(
-            eq(JOINT_ORG_EMAIL),
+            eq(JOINT_WHOLE_ORG_EMAIL),
             argThat<PropertyUpdateConfirmation> {
                 this.recipientName == jointOrg.name && this.displayUpdater == "Your letting agent" && this.showResponsibleInset
             },
@@ -522,7 +522,7 @@ class PropertyUpdateEmailServiceTests {
         val jointOrg =
             MockLandlordData.createOrgLandlord(
                 name = "Joint Org",
-                email = JOINT_ORG_EMAIL,
+                email = JOINT_WHOLE_ORG_EMAIL,
                 registrantName = "Joint Admin",
                 registrantEmail = JOINT_ADMIN_EMAIL,
                 registrantRole = OrganisationalLandlordUserRole.ADMIN,
@@ -552,7 +552,7 @@ class PropertyUpdateEmailServiceTests {
     }
 
     companion object {
-        private const val JOINT_ORG_EMAIL = "joint.org@example.com"
+        private const val JOINT_WHOLE_ORG_EMAIL = "joint.org@example.com"
         private const val JOINT_ADMIN_EMAIL = "joint.admin@example.com"
         private const val JOINT_EDITOR_EMAIL = "joint.editor@example.com"
     }

@@ -24,11 +24,11 @@ class PropertyNotificationMatrix {
                     RecipientType.YOURSELF,
                     RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG,
                     RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG,
-                    RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS,
+                    RecipientType.YOUR_WHOLE_ORG_EMAIL,
                     RecipientType.INDIVIDUAL_OTHER_LANDLORD,
                     RecipientType.ORG_ADMIN_OTHER_LANDLORD,
                     RecipientType.ORG_EDITOR_OTHER_LANDLORD,
-                    RecipientType.ORG_SHARED_EMAIL_OTHER_LANDLORD,
+                    RecipientType.WHOLE_ORG_EMAIL_OTHER_LANDLORD,
                     RecipientType.OTHER_LETTING_AGENT,
                 )
             return possibleRecipientTypes.filter { recipientType ->
@@ -36,7 +36,7 @@ class PropertyNotificationMatrix {
                     is IndividualLandlordUpdater -> {
                         recipientType != RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG &&
                             recipientType != RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG &&
-                            recipientType != RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS
+                            recipientType != RecipientType.YOUR_WHOLE_ORG_EMAIL
                     }
 
                     is OrgLandlordAdminUpdater, is OrgLandlordEditorUpdater -> {
@@ -46,7 +46,7 @@ class PropertyNotificationMatrix {
                     is LettingAgentUpdater -> {
                         recipientType != RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG &&
                             recipientType != RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG &&
-                            recipientType != RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS &&
+                            recipientType != RecipientType.YOUR_WHOLE_ORG_EMAIL &&
                             recipientType != RecipientType.OTHER_LETTING_AGENT
                     }
                 }
@@ -157,9 +157,9 @@ class PropertyNotificationMatrix {
                         }
                     }
 
-                    RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS -> {
+                    RecipientType.YOUR_WHOLE_ORG_EMAIL -> {
                         if (actingLandlord is OrganisationalLandlord) {
-                            actingLandlord.orgEmailRecipients()
+                            actingLandlord.wholeOrgEmailRecipients()
                         } else {
                             emptyList()
                         }
@@ -178,8 +178,8 @@ class PropertyNotificationMatrix {
                         otherOrganisationalLandlords.flatMap { it.editorRecipients() }
                     }
 
-                    RecipientType.ORG_SHARED_EMAIL_OTHER_LANDLORD -> {
-                        otherOrganisationalLandlords.flatMap { it.orgEmailRecipients() }
+                    RecipientType.WHOLE_ORG_EMAIL_OTHER_LANDLORD -> {
+                        otherOrganisationalLandlords.flatMap { it.wholeOrgEmailRecipients() }
                     }
 
                     RecipientType.OTHER_LETTING_AGENT -> {
@@ -214,7 +214,7 @@ class PropertyNotificationMatrix {
             val isInYourOrg =
                 recipientType == RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG ||
                     recipientType == RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG ||
-                    recipientType == RecipientType.YOUR_ORG_SHARED_EMAIL_ADDRESS
+                    recipientType == RecipientType.YOUR_WHOLE_ORG_EMAIL
 
             return when (updater) {
                 is IndividualLandlordUpdater -> updater.landlord.name
@@ -242,7 +242,7 @@ class PropertyNotificationMatrix {
                     it.id == organisationalLandlordUser.id
                 }.map { Recipient(it.name, it.email) }
 
-        fun OrganisationalLandlord.orgEmailRecipients(): List<Recipient> = listOf(Recipient(name, wholeOrgEmail))
+        fun OrganisationalLandlord.wholeOrgEmailRecipients(): List<Recipient> = listOf(Recipient(name, wholeOrgEmail))
     }
 
     sealed class Updater {
@@ -331,9 +331,9 @@ class PropertyNotificationMatrix {
         ORG_LANDLORD_EDITOR_IN_YOUR_ORG,
 
         /**
-         * The contact email of the organisation associated with the updater, if applicable.
+         * The whole org email of the organisation associated with the updater, if applicable.
          */
-        YOUR_ORG_SHARED_EMAIL_ADDRESS,
+        YOUR_WHOLE_ORG_EMAIL,
 
         /**
          * An individual landlord that is not the updater.
@@ -357,11 +357,11 @@ class PropertyNotificationMatrix {
         ORG_EDITOR_OTHER_LANDLORD,
 
         /**
-         * The contact email of any organisational admin that is not the updater's landlord.
-         * If the updater is a landlord, this will be joint organisation landlord contact emails.
-         * If the updater is a letting agent or the service, this will be any organisational contact email on the property.
+         * The whole org email of any organisational landlord that is not the updater's landlord.
+         * If the updater is a landlord, this will be joint organisational landlord whole org emails.
+         * If the updater is a letting agent or the service, this will be any organisational whole org email on the property.
          */
-        ORG_SHARED_EMAIL_OTHER_LANDLORD,
+        WHOLE_ORG_EMAIL_OTHER_LANDLORD,
 
         /**
          * The letting agent of the property, used when the updater is not the letting agent and we want to notify the letting agent.
