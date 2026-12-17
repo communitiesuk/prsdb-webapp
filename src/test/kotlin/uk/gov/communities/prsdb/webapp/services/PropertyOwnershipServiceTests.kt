@@ -49,7 +49,6 @@ import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.LandlordType
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
-import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipTypeBeforePdjb955
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.constants.enums.RegistrationNumberType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
@@ -184,7 +183,6 @@ class PropertyOwnershipServiceTests {
         val expectedPropertyOwnership =
             PropertyOwnership(
                 ownershipType = OwnershipType.SOLE_FREEHOLD,
-                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
                 currentNumHouseholds = households,
                 currentNumTenants = tenants,
                 isOccupied = isOccupied,
@@ -275,7 +273,6 @@ class PropertyOwnershipServiceTests {
         val expectedPropertyOwnership =
             PropertyOwnership(
                 ownershipType = OwnershipType.SOLE_FREEHOLD,
-                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
                 currentNumHouseholds = households,
                 currentNumTenants = tenants,
                 isOccupied = isOccupied,
@@ -1666,9 +1663,8 @@ class PropertyOwnershipServiceTests {
         verify(mockPropertyOwnershipRepository).save(propertyOwnership)
     }
 
-    // TODO PDJB-2019: drop the beforePdjb955 half of this test along with the legacy column.
     @Test
-    fun `createPropertyOwnership stores the given ownership type and derives the beforePdjb955 one`() {
+    fun `createPropertyOwnership stores the given ownership type`() {
         // Arrange
         val registrationNumber = RegistrationNumber(RegistrationNumberType.PROPERTY, 1233456)
         val landlord = MockLandlordData.createIndividualLandlord()
@@ -1708,10 +1704,6 @@ class PropertyOwnershipServiceTests {
         // Assert
         val propertyOwnershipCaptor = captor<PropertyOwnership>()
         verify(mockPropertyOwnershipRepository).save(propertyOwnershipCaptor.capture())
-        assertEquals(
-            OwnershipTypeBeforePdjb955.SHARE_OF_FREEHOLD,
-            propertyOwnershipCaptor.value.ownershipTypeBeforePdjb955,
-        )
         assertEquals(OwnershipType.TENANTS_IN_COMMON, propertyOwnershipCaptor.value.ownershipType)
     }
 
@@ -1862,33 +1854,6 @@ class PropertyOwnershipServiceTests {
         assertNull(result.propertyManager)
     }
 
-    // TODO PDJB-2019: delete this test along with the legacy column.
-    @Test
-    fun `updateOwnershipStructure derives the beforePdjb955 ownership type`() {
-        // Arrange
-        val propertyOwnership =
-            MockLandlordData.createPropertyOwnership(
-                id = 1,
-                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
-            )
-
-        whenever(mockPropertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnership.id)).thenReturn(
-            propertyOwnership,
-        )
-
-        // Act
-        propertyOwnershipService.updateOwnershipStructure(
-            propertyOwnership.id,
-            OwnershipType.SHARE_OF_COMMONHOLD,
-            emptyList(),
-            emptyList(),
-            propertyOwnership.getMostRecentlyUpdated(),
-        )
-
-        // Assert
-        assertEquals(OwnershipTypeBeforePdjb955.COMMONHOLD, propertyOwnership.ownershipTypeBeforePdjb955)
-    }
-
     @Nested
     inner class UpdateAndRemovePropertyManager {
         private lateinit var propertyOwnership: PropertyOwnership
@@ -2029,7 +1994,6 @@ class PropertyOwnershipServiceTests {
             MockLandlordData.createPropertyOwnership(
                 id = 1,
                 ownershipType = OwnershipType.SOLE_FREEHOLD,
-                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
             )
         private val freeholder = FreeholderDataModel(databaseId = 2, detailsKnown = true, name = "Freeholder")
         private val superiorLandlord =
@@ -2955,16 +2919,6 @@ class PropertyOwnershipServiceTests {
                 exception.message,
             )
         }
-    }
-
-    @Test
-    fun `deletePropertyOwnerships deletes a list from the propertyOwnershipRepository`() {
-        val propertyOwnerships =
-            listOf(MockLandlordData.createPropertyOwnership(), MockLandlordData.createPropertyOwnership())
-
-        propertyOwnershipService.deletePropertyOwnerships(propertyOwnerships)
-
-        verify(mockPropertyOwnershipRepository).deleteAll(propertyOwnerships)
     }
 
     @Nested

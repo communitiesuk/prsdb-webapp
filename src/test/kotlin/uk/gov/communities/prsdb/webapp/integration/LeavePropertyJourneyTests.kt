@@ -10,7 +10,6 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.controllers.LeavePropertyController
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordRepository
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent
@@ -82,7 +81,6 @@ class LeavePropertyJourneyTests : IntegrationTestWithMutableData("data-mockuser-
 
     @Test
     fun `leaving the last active property deactivates the landlord and sends the account deactivated email`(page: Page) {
-        featureFlagManager.enable(ACTIVE_INACTIVE)
         deactivationService.deactivateProperty(solePropertyOwnershipId)
 
         val confirmPage = navigator.goToLeavePropertyConfirmPage(jointPropertyOwnershipId)
@@ -96,25 +94,11 @@ class LeavePropertyJourneyTests : IntegrationTestWithMutableData("data-mockuser-
     }
 
     @Test
-    fun `confirm page shows the reinvite inset text and no warning`(page: Page) {
-        featureFlagManager.enable(ACTIVE_INACTIVE)
-
+    fun `confirm page shows the reinvite inset text`(page: Page) {
         val confirmPage = navigator.goToLeavePropertyConfirmPage(jointPropertyOwnershipId)
 
         assertThat(confirmPage.insetText)
             .containsText("To become a landlord for this property again, another landlord will need to invite you.")
-        assertThat(confirmPage.warningText).isHidden()
-    }
-
-    // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-    @Test
-    fun `confirm page shows the warning and no inset text when ACTIVE_INACTIVE is disabled`(page: Page) {
-        featureFlagManager.disable(ACTIVE_INACTIVE)
-
-        val confirmPage = navigator.goToLeavePropertyConfirmPage(jointPropertyOwnershipId)
-
-        assertThat(confirmPage.warningText).isVisible()
-        assertThat(confirmPage.insetText).isHidden()
     }
 
     @Test

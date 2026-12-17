@@ -22,9 +22,6 @@ class ConfirmPageLeaveProperty(
     val bodyText
         get() = page.locator("main .govuk-body").first()
 
-    val warningText
-        get() = page.locator(".govuk-warning-text__text")
-
     val insetText
         get() = page.locator(".govuk-inset-text")
 

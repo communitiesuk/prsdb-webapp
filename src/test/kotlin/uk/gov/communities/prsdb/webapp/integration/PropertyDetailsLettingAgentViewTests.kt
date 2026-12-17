@@ -24,6 +24,13 @@ class PropertyDetailsLettingAgentViewTests : IntegrationTestWithImmutableData("d
     }
 
     @Test
+    fun `the single-line address is shown as the heading`(page: Page) {
+        val detailsPage = navigator.goToPropertyDetailsLettingAgentView(allDetailsDelegatedToken)
+
+        assertThat(detailsPage.heading).hasText("10 Skipped Fields Road, SK1 1AA")
+    }
+
+    @Test
     fun `when all details are delegated the provide-details inset and single provide-later rows are shown`(page: Page) {
         val detailsPage = navigator.goToPropertyDetailsLettingAgentView(allDetailsDelegatedToken)
 
