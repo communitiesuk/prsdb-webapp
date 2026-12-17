@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.database.repository.FileUploadRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyComplianceRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepository
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.exceptions.UnexpectedElectricalCertTypeException
 import uk.gov.communities.prsdb.webapp.exceptions.UpdateConflictException
 import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.ElectricalSafetyDetailsDataModel
@@ -43,9 +44,6 @@ class PropertyComplianceService(
 ) {
     companion object {
         private val DATE_FORMATTER = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)
-
-        private fun unexpectedElectricalCertType(propertyCompliance: PropertyCompliance) =
-            PrsdbWebException("Electrical cert type must be EIC or EICR but was ${propertyCompliance.electricalCertType}")
     }
 
     fun getComplianceForPropertyOrNull(propertyOwnershipId: Long): PropertyCompliance? =
@@ -216,7 +214,7 @@ class PropertyComplianceService(
             }
 
             CertificateType.GasSafetyCert -> {
-                throw unexpectedElectricalCertType(record)
+                throw UnexpectedElectricalCertTypeException(electricalCertType)
             }
         }
         record.electricalSafetyCertProvideLater = electricalSafetyCertProvideLater

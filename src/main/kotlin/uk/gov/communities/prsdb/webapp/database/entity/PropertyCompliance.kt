@@ -14,7 +14,7 @@ import uk.gov.communities.prsdb.webapp.constants.EPC_ACCEPTABLE_RATING_RANGE
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
-import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.exceptions.UnexpectedElectricalCertTypeException
 import uk.gov.communities.prsdb.webapp.helpers.CertificateExpiryHelper
 import java.time.LocalDate
 
@@ -109,11 +109,9 @@ class PropertyCompliance() : ModifiableAuditableEntity() {
     val isElectricalSafetyMissing: Boolean
         get() = electricalSafetyExpiryDate == null
 
-    // A record holding an electrical date without a usable cert type is inconsistent, so it is rejected
-    // rather than reported as having no certificate.
     private fun noElectricalCertificate(): Nothing? {
         if (eicrExpiryDate != null || eicIssueDate != null) {
-            throw PrsdbWebException("Electrical cert type must be EIC or EICR but was $electricalCertType")
+            throw UnexpectedElectricalCertTypeException(electricalCertType)
         }
         return null
     }

@@ -583,8 +583,8 @@ object NftDataFaker {
                 null
             }
 
-        // EICs store an issue date, which is generated over the EIC_VALIDITY_YEARS before an EICR's earliest expiry date,
-        // capped at the created date so no certificate is issued in the future
+        // Electrical certificates last 5 years, so EIC issue dates and EICR expiry dates are both generated to give issue
+        // dates in the 10 years up to the created date, so no certificate is issued in the future
         val eicIssueDate =
             if (electricalCertType == CertificateType.Eic) {
                 val issueDate =
@@ -602,7 +602,7 @@ object NftDataFaker {
                 val expiryDate =
                     faker.timeAndDate().between(
                         createdDate.toLocalDate().minusYears(5).toSeedingInstant(),
-                        createdDate.toLocalDate().plusYears(10).toSeedingInstant(),
+                        createdDate.toLocalDate().plusYears(5).toSeedingInstant(),
                     )
                 Date.valueOf(expiryDate.toSeedingDate())
             } else {

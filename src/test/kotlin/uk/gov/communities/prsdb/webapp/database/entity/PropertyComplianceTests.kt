@@ -15,7 +15,7 @@ import org.junit.jupiter.params.provider.Arguments.arguments
 import org.junit.jupiter.params.provider.MethodSource
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
-import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.exceptions.UnexpectedElectricalCertTypeException
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
 import java.time.LocalDate
@@ -87,9 +87,9 @@ class PropertyComplianceTests {
         val withEicIssueDate = PropertyComplianceBuilder().build().apply { eicIssueDate = currentDate.minusYears(1) }
 
         listOf(withEicrExpiryDate, withEicIssueDate).forEach { propertyCompliance ->
-            assertThrows<PrsdbWebException> { propertyCompliance.electricalSafetyExpiryDate }
-            assertThrows<PrsdbWebException> { propertyCompliance.isElectricalSafetyExpired }
-            assertThrows<PrsdbWebException> { propertyCompliance.isElectricalSafetyMissing }
+            assertThrows<UnexpectedElectricalCertTypeException> { propertyCompliance.electricalSafetyExpiryDate }
+            assertThrows<UnexpectedElectricalCertTypeException> { propertyCompliance.isElectricalSafetyExpired }
+            assertThrows<UnexpectedElectricalCertTypeException> { propertyCompliance.isElectricalSafetyMissing }
         }
     }
 

@@ -10,7 +10,7 @@ import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.ComplianceCertStatus
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyCompliance
-import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.exceptions.UnexpectedElectricalCertTypeException
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
@@ -190,7 +190,7 @@ class ComplianceStatusDataModelTests {
                 .withElectricalSafety(certType = null)
                 .build()
 
-        assertThrows<PrsdbWebException> { createComplianceStatus(propertyCompliance) }
+        assertThrows<UnexpectedElectricalCertTypeException> { createComplianceStatus(propertyCompliance) }
     }
 
     @Test
