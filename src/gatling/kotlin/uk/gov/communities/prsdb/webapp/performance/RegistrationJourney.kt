@@ -337,7 +337,7 @@ object RegistrationJourney {
             if (!session.contains("regDownloads")) {
                 require(
                     session.getInt("regScanPolls") < 200,
-                ) { "Actual local scan-processor did not produce a safe downloadable certificate" }
+                ) { "Local scan result queue listener did not produce a safe downloadable certificate" }
                 return result.set("regScanPending", true).set("regScanPolls", session.getInt("regScanPolls") + 1).set("regNext", current)
             }
         }
