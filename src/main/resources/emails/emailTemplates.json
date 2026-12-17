@@ -225,13 +225,6 @@
     "bodyLocation": "/emails/SwapToIndividualNudge.md"
   },
   {
-    "test_id": "a78136a3-183c-483f-b9db-c2f64ce1f115",
-    "prod_id": "1c21afd0-943e-4613-a441-203869e0559a",
-    "enumName": "JOINT_LANDLORD_OTHER_LANDLORD_LEFT_NOTIFICATION_BEFORE_PDJB_844",
-    "subject": "((leaving landlord)) is no longer registered as a landlord for a property",
-    "bodyLocation": "/emails/JointLandlordOtherLandlordLeftNotificationBeforePdjb844.md"
-  },
-  {
     "test_id": "e6d6f973-3dbf-47d4-a815-e547c6781d2d",
     "prod_id": "11f90623-b401-4fc6-a7a5-00e94c7ac293",
     "enumName": "JOINT_LANDLORD_OTHER_LANDLORD_LEFT_NOTIFICATION",
