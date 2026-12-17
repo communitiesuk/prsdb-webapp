@@ -84,7 +84,13 @@ Use this method when the user requires realtime feedback on submitting the email
 if a retry is needed.
 
 ### Choosing who to email with a notification matrix
-A notification matrix works out everyone who should be emailed about an event, such as `PropertyNotificationMatrix` for property updates.
+A notification matrix determines everyone who should be emailed about an event, such as `PropertyNotificationMatrix` for property updates.
+At a high level, the matrix states that for a given updater and potential recipient pair for an event:
+- Should it email them?
+- How should the updater's name be reported?
+
+This system may be expanded in the future to return more info around the pair.
+
 They live in `models/dataModels/notificationMatrices`. See `PropertyUpdateEmailService` for an example.
 [NotificationMatrixReadMe](NotificationMatrixReadMe.md) shows who the property notification matrix emails.
 
@@ -94,7 +100,7 @@ They live in `models/dataModels/notificationMatrices`. See `PropertyUpdateEmailS
 2. **Get the recipients.**
    `getRecipients(updater, propertyOwnership, lettingAgentAccess)` returns each recipient, paired with its `RecipientType`.
    Letting agents and organisation editors are left out unless you pass `includeLettingAgentRecipients = true` or `includeOrgEditorRecipients = true`.
-   A recipient's name is null when there isn't one, such as a shared organisation email.
+   A recipient's name is null when there isn't one, which is used for letting agents.
 3. **Send the emails.**
    Use `getDisplayUpdater(updater, recipientType)` for the name of the person who made the change, as shown to that recipient.
    Then call `EmailNotificationService.sendEmail(recipient.email, email)`.
@@ -109,7 +115,8 @@ PropertyNotificationMatrix
     }
 ```
 
-Personalisation can't be used inside Notify's conditional text, so a template that greets the recipient by name needs a variant without the greeting.
+In cases where you don't have a name for the recipient, you'll need a separate template that drops the recipient line.
+This is because personalisation can't be used inside Notify's conditional text, which is a Notify limitation.
 Choose the variant based on whether the recipient's name is null, as `PropertyUpdateConfirmation` does.
 
 ### Testing
