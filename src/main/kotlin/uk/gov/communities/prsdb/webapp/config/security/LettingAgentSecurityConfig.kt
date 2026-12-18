@@ -15,7 +15,9 @@ import uk.gov.communities.prsdb.webapp.constants.LETTING_AGENT_PATH_SEGMENT
 
 @PrsdbWebConfiguration
 @EnableMethodSecurity
-class LettingAgentSecurityConfig {
+class LettingAgentSecurityConfig(
+    private val contentSecurityPolicy: ContentSecurityPolicy,
+) {
     @Bean
     @Order(2)
     fun lettingAgentSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
@@ -29,7 +31,7 @@ class LettingAgentSecurityConfig {
                     .anyRequest()
                     .anonymous()
             }.addFilterBefore(MultipartFormDataFilter(HttpSessionCsrfTokenRepository()), CsrfFilter::class.java)
-            .applySecurityHeaders()
+            .applySecurityHeaders(contentSecurityPolicy)
 
         return http.build()
     }
