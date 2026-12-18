@@ -175,6 +175,13 @@ Use `LetterNotificationService.sendLetter(recipientAddress, letter)`, where `rec
 To email a recipient if they have an email address and post them a letter otherwise, use `EmailOrLetterNotificationService.sendEmailOrLetter(recipientName, emailAddress, postalAddress, buildEmail, buildLetter)`.
 It only builds the email or letter that it sends, and throws a `PrsdbWebException` if the recipient has neither an email address nor a postal address.
 
+To notify a landlord, use `EmailOrLetterNotificationService.sendEmailOrLetterToLandlord(landlord, buildEmail, buildLetter)` instead.
+Organisational landlords always have an email address and are never posted letters.
+They're emailed in the same way as `EmailNotificationService.sendEmailToLandlord`, which sends the email to each of the organisation's admin users.
+Only individual landlords without an email address are posted a letter, to their landlord address.
+Don't pass a landlord's details to `sendEmailOrLetter` (for example with `landlord.getDisplayEmail()`), as an organisational landlord would only be emailed at its shared email address, or posted a letter if it doesn't have one.
+PDJB-2533 will improve how letters are sent to different kinds of recipient.
+
 ### Sending letters locally
 Letters are stubbed locally in the same way as emails, and are printed to the console instead.
 Letters whose last address line matches a postcode in `local.letters` in `application-local.yml` always fail, so error handling can be tested.

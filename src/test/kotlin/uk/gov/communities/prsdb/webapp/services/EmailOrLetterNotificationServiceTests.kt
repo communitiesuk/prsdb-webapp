@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.NullAndEmptySource
 import org.mockito.Mock
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
@@ -17,6 +19,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTempla
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemplate
 import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemplateModel
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import kotlin.test.fail
 
 @ExtendWith(MockitoExtension::class)
@@ -141,6 +144,72 @@ class EmailOrLetterNotificationServiceTests {
             )
         }
         verifyNoInteractions(emailNotificationService, letterNotificationService)
+    }
+
+    @Test
+    fun `sendEmailOrLetterToLandlord emails an individual landlord with an email address without building a letter`() {
+        // Arrange
+        val landlord = MockLandlordData.createIndividualLandlord(email = RECIPIENT_EMAIL)
+
+        // Act
+        val channel =
+            emailOrLetterNotificationService.sendEmailOrLetterToLandlord(
+                landlord = landlord,
+                buildEmail = { email },
+                buildLetter = { fail("The letter should not be built") },
+            )
+
+        // Assert
+        assertEquals(NotificationChannel.EMAIL, channel)
+        verify(emailNotificationService).sendEmailToLandlord(landlord, email)
+        verifyNoInteractions(letterNotificationService)
+    }
+
+    @Test
+    fun `sendEmailOrLetterToLandlord emails an organisational landlord without building a letter`() {
+        // Arrange
+        val landlord = MockLandlordData.createOrgLandlord()
+
+        // Act
+        val channel =
+            emailOrLetterNotificationService.sendEmailOrLetterToLandlord(
+                landlord = landlord,
+                buildEmail = { email },
+                buildLetter = { fail("The letter should not be built") },
+            )
+
+        // Assert
+        assertEquals(NotificationChannel.EMAIL, channel)
+        verify(emailNotificationService).sendEmailToLandlord(landlord, email)
+        verifyNoInteractions(letterNotificationService)
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    fun `sendEmailOrLetterToLandlord posts a letter to an individual landlord without an email address`(landlordEmail: String?) {
+        // Arrange
+        val landlord =
+            MockLandlordData.createIndividualLandlord(
+                name = RECIPIENT_NAME,
+                email = landlordEmail,
+                address = MockLandlordData.createAddress(singleLineAddress = "Flat 2, 18 Market Street, Bristol, BS1 4DJ"),
+            )
+
+        // Act
+        val channel =
+            emailOrLetterNotificationService.sendEmailOrLetterToLandlord(
+                landlord = landlord,
+                buildEmail = { fail("The email should not be built") },
+                buildLetter = { letter },
+            )
+
+        // Assert
+        assertEquals(NotificationChannel.LETTER, channel)
+        verify(letterNotificationService).sendLetter(
+            LetterAddressDataModel(listOf(RECIPIENT_NAME, "Flat 2", "18 Market Street", "Bristol", "BS1 4DJ")),
+            letter,
+        )
+        verifyNoInteractions(emailNotificationService)
     }
 
     companion object {
