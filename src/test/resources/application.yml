@@ -138,3 +138,6 @@ features:
     - name: "pdjb-2465-emails-internal-audit"
       enabled: true
       expiry-date: "2027-06-01"
+    - name: "pdjb-726-presigned-post-uploads"
+      enabled: false
+      expiry-date: "2027-06-01"
