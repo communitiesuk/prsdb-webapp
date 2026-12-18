@@ -74,6 +74,9 @@ Users with assisted digital support (ADS) don't have an email address.
 Until it's decided how they should be notified (PDJB-1952), emails to them are sent to the sentinel address `ADS_USER_SENTINEL_EMAIL_ADDRESS` (`ads-user@prsdb.invalid`) instead of being skipped.
 The email worker doesn't retry these emails and moves them straight to the dead letter queue, so the attempts can be tracked.
 
+If a notification has a letter template, use `EmailOrLetterNotificationService.sendEmailOrLetter` to post it to ADS users instead.
+See [Sending letters](#sending-letters).
+
 ### Sending emails synchronously
 Use `EmailNotificationService.sendEmailSynchronously(recipientAddress, email)` when queueing is not appropriate.
 This method always calls the existing delivery service directly instead of adding the email to the queue.
@@ -151,7 +154,7 @@ Letter templates follow the same process as emails, but live in `src/main/resour
 `LetterTemplateModelsTests` checks each letter model in its `templateList` matches its markdown template and doesn't use personalisation keys reserved for the recipient address (such as `address_line_1` or `postcode`), and `NotifyTemplateTests` checks the letter templates against Notify alongside the email templates.
 
 ### Sending letters
-Use `LetterNotificationService.sendLetter(recipientAddress, letter)`, where `recipientAddress` is created with `LetterAddressDataModel(addressLines)`.
+Use `LetterNotificationService.sendLetter(recipientAddress, letter)`, where `recipientAddress` is created with `LetterAddressDataModel.fromNameAndAddress(name, address)`, which adds the recipient's name and condenses the address to Notify's 7-line limit.
 - An address must follow [Notify's address rules](https://docs.notifications.service.gov.uk/java.html#send-a-letter):
   - The address must have at least 3 lines.
   - Address must be no more than 7 lines.
@@ -168,6 +171,16 @@ Use `LetterNotificationService.sendLetter(recipientAddress, letter)`, where `rec
   Like Notify, this check ignores case, spaces, underscores and hyphens, so keys such as `Post Code` are also rejected.
 - A successful send means Notify has accepted the letter, not that it has been delivered.
 - Letters are not retried automatically. Retrying after a failure may send a duplicate letter, so check Notify before retrying a `PersistentLetterSendException` whose outcome is unknown.
+
+To email a recipient if they have an email address and post them a letter otherwise, use `EmailOrLetterNotificationService.sendEmailOrLetter(recipientName, emailAddress, postalAddress, buildEmail, buildLetter)`.
+It only builds the email or letter that it sends, and throws a `PrsdbWebException` if the recipient has neither an email address nor a postal address.
+
+To notify a landlord, use `EmailOrLetterNotificationService.sendEmailOrLetterToLandlord(landlord, buildEmail, buildLetter)` instead.
+Organisational landlords always have an email address and are never posted letters.
+They're emailed in the same way as `EmailNotificationService.sendEmailToLandlord`, which sends the email to each of the organisation's admin users.
+Only individual landlords without an email address are posted a letter, to their landlord address.
+Don't pass a landlord's details to `sendEmailOrLetter` (for example with `landlord.getDisplayEmail()`), as an organisational landlord would only be emailed at its shared email address, or posted a letter if it doesn't have one.
+PDJB-2533 will improve how letters are sent to different kinds of recipient.
 
 ### Sending letters locally
 Letters are stubbed locally in the same way as emails, and are printed to the console instead.
