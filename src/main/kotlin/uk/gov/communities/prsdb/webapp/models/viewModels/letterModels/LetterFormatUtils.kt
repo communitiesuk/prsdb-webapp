@@ -5,5 +5,5 @@ const val LETTER_FOOTER =
     "Phone: 0303 444 7000\n" +
         "Monday to Friday, 9am to 6pm (except public holidays)\n\n" +
         "Email: registerrentalproperty@communities.gov.uk\n\n" +
-        "Thank you,\n\n" +
+        "Thank you,\n" +
         "Ministry of Housing, Communities and Local Government"
