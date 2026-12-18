@@ -12,7 +12,9 @@ Rental property number: ((prn))
 
 # What was updated
 
-Your freeholders are now:
+((updater)) updated the freeholders.
+
+# Freeholders listed on your registration
 
 ((freeholders))
 
