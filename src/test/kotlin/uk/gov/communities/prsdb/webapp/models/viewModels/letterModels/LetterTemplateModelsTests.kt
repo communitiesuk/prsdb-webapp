@@ -4,8 +4,10 @@ import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyRegistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.services.NotifyLetterNotificationService
 import uk.gov.communities.prsdb.webapp.testHelpers.NotifyTemplateMetadataFactory
+import java.time.LocalDate
 
 class LetterTemplateModelsTests {
     companion object {
@@ -32,6 +34,24 @@ class LetterTemplateModelsTests {
                     ),
                     "/letters/SuperiorLandlordAddedToPropertyLetter.md",
                 ),
+                LetterTemplateTestData(
+                    createPropertyRegistrationConfirmationLetter(),
+                    "/letters/PropertyRegistrationConfirmationLetter.md",
+                ),
+            )
+
+        private fun createPropertyRegistrationConfirmationLetter() =
+            PropertyRegistrationConfirmationLetter(
+                recipientName = "Arthur Dent",
+                propertyAddress = "12 Real Street\nBristol\nBS8 1AA",
+                prn = "P-CCCC-CCCC",
+                registrationDetails = "# Property details\n\nProperty type: Detached house",
+                paymentDetails =
+                    PropertyRegistrationConfirmationEmail.PaymentDetails(
+                        amountInPence = 2550,
+                        paymentDate = LocalDate.of(2026, 10, 5),
+                        renewalDate = LocalDate.of(2027, 10, 5),
+                    ),
             )
     }
 
@@ -62,6 +82,15 @@ class LetterTemplateModelsTests {
         Assertions.assertEquals("12 Real Street\nBristol\nBS8 1AA", personalisation["property address"])
         Assertions.assertEquals("18 Market Street\nBristol\nBS1 4DJ", personalisation["freeholder address"])
         Assertions.assertEquals("example.test/landlord/privacy-notice", personalisation["privacy notice"])
+    }
+
+    @Test
+    fun `Property registration confirmation letter formats the payment details`() {
+        val personalisation = createPropertyRegistrationConfirmationLetter().toHashMap()
+
+        Assertions.assertEquals("£25.50", personalisation["payment amount"])
+        Assertions.assertEquals("5 October 2026", personalisation["payment date"])
+        Assertions.assertEquals("5 October 2027", personalisation["renewal date"])
     }
 
     @ParameterizedTest(name = "{0} keys match markdown")
