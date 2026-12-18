@@ -12,5 +12,12 @@
     "enumName": "SUPERIOR_LANDLORD_ADDED_TO_PROPERTY_LETTER",
     "subject": "Check these details are correct",
     "bodyLocation": "/letters/SuperiorLandlordAddedToPropertyLetter.md"
+  },
+  {
+    "test_id": "c1a869da-6970-4b9b-b5ac-4f678aa937f5",
+    "prod_id": "512279b5-46dc-424a-b520-1399e3ff4931",
+    "enumName": "DELEGATE_TO_LETTING_AGENT_CONFIRMATION_LETTER",
+    "subject": "A letting agent or property manager can now update a rental property’s registration",
+    "bodyLocation": "/letters/DelegateToLettingAgentConfirmationLetter.md"
   }
 ]
