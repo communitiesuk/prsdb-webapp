@@ -13,8 +13,6 @@ class EmailOrLetterNotificationService(
     private val emailNotificationService: EmailNotificationService<EmailTemplateModel>,
     private val letterNotificationService: LetterNotificationService<LetterTemplateModel>,
 ) {
-    // Recipients without an email address, such as users with assisted digital support, are posted a letter instead.
-    // Only the email or letter that's sent is built.
     fun sendEmailOrLetter(
         recipientName: String,
         emailAddress: String?,
