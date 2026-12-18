@@ -16,10 +16,12 @@ import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper.Companion.send
 import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper.Companion.sendNotificationAndLogFailures
 import uk.gov.communities.prsdb.webapp.helpers.RenewalDateHelper
 import uk.gov.communities.prsdb.webapp.helpers.TransactionHelper.Companion.runAfterTransactionCommits
-import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
+import uk.gov.communities.prsdb.webapp.models.dataModels.LetterAddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyRegistrationDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyRegistrationConfirmationEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemplateModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.PropertyRegistrationConfirmationLetter
 import java.time.LocalDate
 import java.time.MonthDay
 import java.time.format.DateTimeFormatter
@@ -44,6 +46,7 @@ class PropertyRegistrationService(
     private val currentUserService: CurrentUserService,
     private val paymentRepository: PaymentRepository,
     private val activationService: ActivationService,
+    private val confirmationLetterSender: LetterNotificationService<LetterTemplateModel>,
 ) {
     @Transactional
     fun registerProperty(registrationData: PropertyRegistrationDataModel): PropertyOwnership =
@@ -171,8 +174,10 @@ class PropertyRegistrationService(
         jointLandlordInvitations: List<JointLandlordInvitation>,
         landlordReactivated: Boolean,
     ) {
-        sendNotificationAndLogFailures("the property registration confirmation email for property ownership ${propertyOwnership.id}") {
-            sendConfirmationEmail(registrationData, landlord, propertyOwnership, landlordReactivated)
+        sendNotificationAndLogFailures(
+            "the property registration confirmation email or letter for property ownership ${propertyOwnership.id}",
+        ) {
+            sendConfirmation(registrationData, propertyOwnership, landlordReactivated)
         }
 
         sendAddedToPropertyNotifications("freeholder", registrationData.freeholders, propertyOwnership.id) { freeholder ->
@@ -220,20 +225,33 @@ class PropertyRegistrationService(
         }
     }
 
-    private fun sendConfirmationEmail(
+    private fun sendConfirmation(
         registrationData: PropertyRegistrationDataModel,
-        landlord: Landlord,
         propertyOwnership: PropertyOwnership,
         landlordReactivated: Boolean,
+    ) {
+        val currentUser = currentUserService.getRegisteredUserDetails()
+        val email = currentUser.email
+        if (email == null) {
+            sendConfirmationLetter(registrationData, propertyOwnership, currentUser)
+        } else {
+            sendConfirmationEmail(registrationData, propertyOwnership, landlordReactivated, currentUser.name, email)
+        }
+    }
+
+    private fun sendConfirmationEmail(
+        registrationData: PropertyRegistrationDataModel,
+        propertyOwnership: PropertyOwnership,
+        landlordReactivated: Boolean,
+        recipientName: String,
+        recipientEmail: String,
     ) = with(registrationData) {
         // TODO PDJB-2415: For organisational landlords, also send this email to the organisation's contact email address
         // TODO PDJB-1274: For organisational landlords, also send this email to all organisation admins
-        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        val currentUser = currentUserService.getRegisteredUserDetails()
         confirmationEmailSender.sendEmail(
-            currentUser.email.orAdsUserSentinel(),
+            recipientEmail,
             PropertyRegistrationConfirmationEmail(
-                recipientName = currentUser.name,
+                recipientName = recipientName,
                 singleLineAddress = propertyOwnership.address.singleLineAddress,
                 multiLineAddress = propertyOwnership.address.toMultiLineAddress(),
                 prn =
@@ -251,6 +269,29 @@ class PropertyRegistrationService(
                 epcProvideLater = epcProvideLater,
                 tenancyProvideLater = tenancyProvideLater,
                 landlordReactivated = landlordReactivated,
+                paymentDetails = getPaymentDetails(propertyOwnership),
+            ),
+        )
+    }
+
+    // ADS users have no email address, so they're posted the details they entered instead
+    private fun sendConfirmationLetter(
+        registrationData: PropertyRegistrationDataModel,
+        propertyOwnership: PropertyOwnership,
+        currentUser: CurrentUserService.RegisteredUserDetails,
+    ) {
+        val postalAddress = checkNotNull(currentUser.address) { "The current user has no email address or postal address" }
+        val registrationDetails =
+            checkNotNull(registrationData.confirmationLetterDetails) {
+                "No confirmation letter details for property ownership ${propertyOwnership.id}"
+            }
+        confirmationLetterSender.sendLetter(
+            LetterAddressDataModel.fromNameAndAddress(currentUser.name, postalAddress),
+            PropertyRegistrationConfirmationLetter(
+                recipientName = currentUser.name,
+                propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+                registrationDetails = registrationDetails,
                 paymentDetails = getPaymentDetails(propertyOwnership),
             ),
         )
