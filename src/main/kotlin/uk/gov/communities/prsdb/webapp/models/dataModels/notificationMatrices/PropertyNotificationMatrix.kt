@@ -124,15 +124,15 @@ class PropertyNotificationMatrix {
                         when (updater) {
                             // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
                             is IndividualLandlordUpdater -> {
-                                listOf(Recipient(updater.currentUser.name, updater.currentUser.email.orAdsUserSentinel()))
+                                listOf(Recipient(updater.landlord.name, updater.landlord.email.orAdsUserSentinel()))
                             }
 
                             is OrgLandlordAdminUpdater -> {
-                                listOf(Recipient(updater.currentUser.name, updater.currentUser.email.orAdsUserSentinel()))
+                                listOf(Recipient(updater.orgLandlordUser.name, updater.orgLandlordUser.email))
                             }
 
                             is OrgLandlordEditorUpdater -> {
-                                listOf(Recipient(updater.currentUser.name, updater.currentUser.email.orAdsUserSentinel()))
+                                listOf(Recipient(updater.orgLandlordUser.name, updater.orgLandlordUser.email))
                             }
 
                             is LettingAgentUpdater -> {
