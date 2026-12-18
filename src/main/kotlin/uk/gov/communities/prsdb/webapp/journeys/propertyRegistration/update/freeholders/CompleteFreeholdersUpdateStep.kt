@@ -11,6 +11,7 @@ import uk.gov.communities.prsdb.webapp.journeys.JourneyStep
 import uk.gov.communities.prsdb.webapp.journeys.UnrecoverableJourneyStateException
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.models.dataModels.FreeholderDataModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.FreeholdersUpdatedLetter
 import uk.gov.communities.prsdb.webapp.services.AssociatedPartyNotificationService
 import uk.gov.communities.prsdb.webapp.services.PropertyOwnershipService
 import uk.gov.communities.prsdb.webapp.services.PropertyUpdateEmailService
@@ -41,7 +42,15 @@ class CompleteFreeholdersUpdateStepConfig(
             }
 
         sendAddedFreeholderNotifications(state.propertyId, addedFreeholders)
-        propertyUpdateEmailService.sendUpdateEmails(state.propertyId, listOf("The freeholders"))
+        propertyUpdateEmailService.sendUpdateEmails(state.propertyId, listOf("The freeholders")) { details ->
+            FreeholdersUpdatedLetter(
+                recipientName = details.recipientName,
+                updater = details.updater,
+                propertyAddress = details.propertyAddress,
+                prn = details.prn,
+                freeholders = freeholders,
+            )
+        }
     }
 
     // Use the submitted details for notifications: postal addresses aren't saved and can't be retrieved from the database.

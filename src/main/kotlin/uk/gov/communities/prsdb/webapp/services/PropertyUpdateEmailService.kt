@@ -3,12 +3,25 @@ package uk.gov.communities.prsdb.webapp.services
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
+import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
+import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
+import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper
 import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
+import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.LetterAddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdateWithLettingAgentRemovedConfirmation
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdater
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemplateModel
+
+data class PropertyUpdateLetterDetails(
+    val recipientName: String,
+    val updater: PropertyUpdater,
+    val propertyAddress: String,
+    val prn: String,
+)
 
 @PrsdbWebService
 class PropertyUpdateEmailService(
@@ -18,10 +31,18 @@ class PropertyUpdateEmailService(
     private val updateEmailService: EmailNotificationService<PropertyUpdateConfirmation>,
     private val lettingAgentRemovedEmailService: EmailNotificationService<PropertyUpdateWithLettingAgentRemovedConfirmation>,
     private val currentUserService: CurrentUserService,
+    private val letterNotificationService: LetterNotificationService<LetterTemplateModel>,
 ) {
+    // When buildAdsLetter is given, landlords with no email address (ADS users) are sent that letter instead of an email
     fun sendUpdateEmails(
         propertyId: Long,
         updatedBullets: List<String>,
+    ) = sendUpdateEmails(propertyId, updatedBullets, null)
+
+    fun sendUpdateEmails(
+        propertyId: Long,
+        updatedBullets: List<String>,
+        buildAdsLetter: ((PropertyUpdateLetterDetails) -> LetterTemplateModel)?,
     ) {
         val actingLandlord = userToLandlordService.getCurrentLandlordForUserOrNull()
         if (actingLandlord == null) {
@@ -37,16 +58,20 @@ class PropertyUpdateEmailService(
         val propertyOwnership = propertyOwnershipService.getPropertyOwnership(propertyId)
         val currentUser = currentUserService.getRegisteredUserDetails()
 
-        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        updateEmailService.sendEmail(
-            currentUser.email.orAdsUserSentinel(),
-            buildUpdateEmail(
-                propertyOwnership = propertyOwnership,
-                updatedBullets = updatedBullets,
-                recipientName = currentUser.name,
-                updater = PropertyUpdater.YOU,
-            ),
-        )
+        if (buildAdsLetter != null && currentUser.email == null) {
+            sendAdsLetter(actingLandlord, currentUser.name, PropertyUpdater.YOU, propertyOwnership, buildAdsLetter)
+        } else {
+            // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+            updateEmailService.sendEmail(
+                currentUser.email.orAdsUserSentinel(),
+                buildUpdateEmail(
+                    propertyOwnership = propertyOwnership,
+                    updatedBullets = updatedBullets,
+                    recipientName = currentUser.name,
+                    updater = PropertyUpdater.YOU,
+                ),
+            )
+        }
         // TODO PDJB-1274: When an organisation member makes the update, also email the organisation's other admins,
         //  addressing each by their full name and with the updater's name as who made the update
         // TODO PDJB-1274: When an organisation member makes the update, also email the organisation's editors,
@@ -58,15 +83,7 @@ class PropertyUpdateEmailService(
         // TODO PDJB-2415: For organisational joint landlords, also email the organisation's contact email address
         val otherLandlords = propertyOwnership.landlords.filter { it.id != actingLandlord.id }
         otherLandlords.forEach { landlord ->
-            updateEmailService.sendEmailToLandlord(
-                landlord,
-                buildUpdateEmail(
-                    propertyOwnership = propertyOwnership,
-                    updatedBullets = updatedBullets,
-                    recipientName = landlord.name,
-                    updater = PropertyUpdater.JOINT_LANDLORD,
-                ),
-            )
+            sendUpdateNotificationToJointLandlord(landlord, propertyOwnership, updatedBullets, buildAdsLetter)
         }
     }
 
@@ -91,6 +108,54 @@ class PropertyUpdateEmailService(
             )
         }
     }
+
+    private fun sendUpdateNotificationToJointLandlord(
+        landlord: Landlord,
+        propertyOwnership: PropertyOwnership,
+        updatedBullets: List<String>,
+        buildAdsLetter: ((PropertyUpdateLetterDetails) -> LetterTemplateModel)?,
+    ) {
+        if (buildAdsLetter != null && landlord.hasNoEmail()) {
+            sendAdsLetter(landlord, landlord.name, PropertyUpdater.JOINT_LANDLORD, propertyOwnership, buildAdsLetter)
+        } else {
+            updateEmailService.sendEmailToLandlord(
+                landlord,
+                buildUpdateEmail(
+                    propertyOwnership = propertyOwnership,
+                    updatedBullets = updatedBullets,
+                    recipientName = landlord.name,
+                    updater = PropertyUpdater.JOINT_LANDLORD,
+                ),
+            )
+        }
+    }
+
+    private fun sendAdsLetter(
+        landlord: Landlord,
+        recipientName: String,
+        updater: PropertyUpdater,
+        propertyOwnership: PropertyOwnership,
+        buildAdsLetter: (PropertyUpdateLetterDetails) -> LetterTemplateModel,
+    ) {
+        NotificationHelper.sendNotificationAndLogFailures(
+            "the property update letter to landlord ${landlord.id} for property ownership ${propertyOwnership.id}",
+        ) {
+            letterNotificationService.sendLetter(
+                LetterAddressDataModel.fromNameAndAddress(recipientName, AddressDataModel.fromAddress(landlord.address)),
+                buildAdsLetter(
+                    PropertyUpdateLetterDetails(
+                        recipientName = recipientName,
+                        updater = updater,
+                        propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                        prn = propertyOwnership.prn(),
+                    ),
+                ),
+            )
+        }
+    }
+
+    // Individual landlords with assisted digital support have no email address; organisations always have admin emails
+    private fun Landlord.hasNoEmail() = this is IndividualLandlord && email == null
 
     fun sendLettingAgentUpdateEmailsIfLettingAgentUpdated(
         propertyId: Long,

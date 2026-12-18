@@ -12,5 +12,12 @@
     "enumName": "SUPERIOR_LANDLORD_ADDED_TO_PROPERTY_LETTER",
     "subject": "Check these details are correct",
     "bodyLocation": "/letters/SuperiorLandlordAddedToPropertyLetter.md"
+  },
+  {
+    "test_id": "701015c6-3fd8-4353-92ac-1487e84f30f1",
+    "prod_id": "0fef2598-2647-4564-bc13-c3af995e2103",
+    "enumName": "FREEHOLDERS_UPDATED_LETTER",
+    "subject": "((heading))",
+    "bodyLocation": "/letters/FreeholdersUpdatedLetter.md"
   }
 ]

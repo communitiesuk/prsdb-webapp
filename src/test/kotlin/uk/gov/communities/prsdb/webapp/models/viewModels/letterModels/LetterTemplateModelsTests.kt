@@ -3,7 +3,11 @@ package uk.gov.communities.prsdb.webapp.models.viewModels.letterModels
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
+import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.FreeholderDataModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdater
 import uk.gov.communities.prsdb.webapp.services.NotifyLetterNotificationService
 import uk.gov.communities.prsdb.webapp.testHelpers.NotifyTemplateMetadataFactory
 
@@ -32,7 +36,25 @@ class LetterTemplateModelsTests {
                     ),
                     "/letters/SuperiorLandlordAddedToPropertyLetter.md",
                 ),
+                LetterTemplateTestData(
+                    FreeholdersUpdatedLetter(
+                        recipientName = "Kim Chi",
+                        updater = PropertyUpdater.YOU,
+                        propertyAddress = "12 Real Street\nBristol\nBS8 1AA",
+                        prn = "P-XXXX-XXXX",
+                        freeholders =
+                            listOf(
+                                FreeholderDataModel(
+                                    detailsKnown = true,
+                                    name = "Sarah Thompson",
+                                    email = "sarah@example.com",
+                                ),
+                            ),
+                    ),
+                    "/letters/FreeholdersUpdatedLetter.md",
+                ),
             )
+
     }
 
     data class LetterTemplateTestData(
@@ -62,6 +84,57 @@ class LetterTemplateModelsTests {
         Assertions.assertEquals("12 Real Street\nBristol\nBS8 1AA", personalisation["property address"])
         Assertions.assertEquals("18 Market Street\nBristol\nBS1 4DJ", personalisation["freeholder address"])
         Assertions.assertEquals("example.test/landlord/privacy-notice", personalisation["privacy notice"])
+    }
+
+    @Test
+    fun `Freeholders updated letter lists each freeholder's name and only the addresses entered in this update`() {
+        val letter =
+            FreeholdersUpdatedLetter(
+                recipientName = "Kim Chi",
+                updater = PropertyUpdater.YOU,
+                propertyAddress = "12 Real Street\nBristol\nBS8 1AA",
+                prn = "P-XXXX-XXXX",
+                freeholders =
+                    listOf(
+                        FreeholderDataModel(detailsKnown = true, name = "Sarah Thompson", email = "sarah@example.com"),
+                        FreeholderDataModel(
+                            detailsKnown = true,
+                            name = "Daniel Roberts",
+                            address = AddressDataModel(singleLineAddress = "18 Market Street, Bristol, BS1 4DJ"),
+                        ),
+                        FreeholderDataModel(detailsKnown = true, name = "Ann Saved"),
+                        FreeholderDataModel(detailsKnown = false),
+                    ),
+            )
+
+        val personalisation = letter.toHashMap()
+
+        Assertions.assertEquals(
+            "Name: Sarah Thompson\n\n" +
+                "Name: Daniel Roberts\nAddress: 18 Market Street, Bristol, BS1 4DJ\n\n" +
+                "Name: Ann Saved\n\n" +
+                "Unknown freeholder\nThere’s another freeholder, but the landlord cannot currently provide their details.",
+            personalisation["freeholders"],
+        )
+        Assertions.assertEquals("12 Real Street\nBristol\nBS8 1AA", personalisation["property address"])
+        Assertions.assertEquals("P-XXXX-XXXX", personalisation["prn"])
+        Assertions.assertEquals("Kim Chi", personalisation["recipient name"])
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "YOU,You have,You have updated the freeholder details for a property",
+        "JOINT_LANDLORD,A joint landlord has,A joint landlord has updated the freeholder details",
+    )
+    fun `Freeholders updated letter phrases the updater and heading for the letter`(
+        updater: PropertyUpdater,
+        expectedUpdater: String,
+        expectedHeading: String,
+    ) {
+        val personalisation = FreeholdersUpdatedLetter("Kim Chi", updater, "12 Real Street", "P-XXXX-XXXX", emptyList()).toHashMap()
+
+        Assertions.assertEquals(expectedUpdater, personalisation["updater"])
+        Assertions.assertEquals(expectedHeading, personalisation["heading"])
     }
 
     @ParameterizedTest(name = "{0} keys match markdown")

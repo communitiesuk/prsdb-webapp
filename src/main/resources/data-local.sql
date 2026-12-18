@@ -731,6 +731,65 @@ FROM (VALUES ('Sam Superior', 'superior.landlord@example.com', 57),
              ('Sam Superior', 'superior.landlord@example.com', 55)) AS v(name, email, property_ownership_id)
 WHERE NOT EXISTS (SELECT 1 FROM superior_landlord s WHERE s.property_ownership_id = v.property_ownership_id);
 
+-- PDJB-2510: properties for testing ADS freeholder update letters for No Email Landlord (landlord 38).
+--   60  share of joint freehold, shared with landlord 1, so landlord 1 can update it and No Email Landlord gets a letter.
+--   61  leasehold only (non-joint), so No Email Landlord isn't added to the freeholders list.
+-- Both have an email, a postal (name, no email) and an unknown (no name) freeholder and superior landlord.
+INSERT INTO registration_number (id, created_date, number, type)
+VALUES (97, current_timestamp, 1502423361, 0),
+       (98, current_timestamp, 1502423362, 0)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO address (id, created_date, uprn, single_line_address, local_council_id, postcode, building_name, building_number, street_name)
+VALUES (73, current_timestamp, NULL, 'No Email Joint House, PRSDB Road, AD1 1AA', 1, 'AD1 1AA', 'No Email Joint House', NULL, 'PRSDB Road'),
+       (74, current_timestamp, NULL, 'No Email Leasehold House, PRSDB Road, AD1 2AA', 1, 'AD1 2AA', 'No Email Leasehold House', NULL, 'PRSDB Road')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO property_ownership (id, is_active, ownership_type, current_num_households,
+                                current_num_tenants, registration_number_id, address_id, created_date, last_modified_date,
+                                license_id, property_build_type, num_bedrooms, bills_included_list, custom_bills_included,
+                                furnished_status, rent_frequency, custom_rent_frequency, rent_amount, custom_property_type,
+                                marked_joint_landlord, is_occupied, license_provide_later,
+                                tenancy_provide_later, correspondence_email, correspondence_address_id, renewal_date, paid_for_until)
+VALUES (60, true, 7, 0, 0, 97, 73, current_timestamp, NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL,
+        NULL, NULL, true, false, false, false, 'email@example.com', 73, current_date + 365, current_date + 365),
+       (61, true, 1, 0, 0, 98, 74, current_timestamp, NULL, NULL, 1, NULL, NULL, NULL, NULL, NULL, NULL,
+        NULL, NULL, false, false, false, false, 'email@example.com', 74, current_date + 365, current_date + 365)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO ownership_link (landlord_id, landlordship_id, created_date)
+VALUES (38, 60, current_timestamp),
+       (1, 60, current_timestamp),
+       (38, 61, current_timestamp)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO property_compliance (property_ownership_id, created_date, last_modified_date, has_gas_supply,
+                                 has_fire_safety_declaration, has_keep_property_safe_declaration,
+                                 has_responsibility_to_tenants_declaration)
+VALUES (60, current_timestamp, NULL, false, true, true, true),
+       (61, current_timestamp, NULL, false, true, true, true)
+ON CONFLICT (property_ownership_id) DO NOTHING;
+
+INSERT INTO freeholder (name, email, property_ownership_id)
+SELECT v.name, v.email, v.property_ownership_id
+FROM (VALUES ('Jordan Joint', 'joint.freeholder@example.com', 60),
+             ('Casey Joint', NULL, 60),
+             (NULL, NULL, 60),
+             ('Taylor Non-Joint', 'nonjoint.freeholder@example.com', 61),
+             ('Alex Non-Joint', NULL, 61),
+             (NULL, NULL, 61)) AS v(name, email, property_ownership_id)
+WHERE NOT EXISTS (SELECT 1 FROM freeholder f WHERE f.property_ownership_id = v.property_ownership_id);
+
+INSERT INTO superior_landlord (name, email, property_ownership_id)
+SELECT v.name, v.email, v.property_ownership_id
+FROM (VALUES ('Sam Superior', 'superior.landlord@example.com', 60),
+             ('Robin Superior', NULL, 60),
+             (NULL, NULL, 60),
+             ('Sam Superior', 'superior.landlord@example.com', 61),
+             ('Robin Superior', NULL, 61),
+             (NULL, NULL, 61)) AS v(name, email, property_ownership_id)
+WHERE NOT EXISTS (SELECT 1 FROM superior_landlord s WHERE s.property_ownership_id = v.property_ownership_id);
+
 -- Searchable addresses sharing postcode UK1 1AA in England (with and without a local council), Wales and Scotland,
 -- for testing address search region restrictions
 INSERT INTO address (id, created_date, uprn, single_line_address, local_council_id, postcode, building_number, street_name, country)

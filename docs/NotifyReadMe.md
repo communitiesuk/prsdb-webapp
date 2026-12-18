@@ -75,6 +75,8 @@ Until it's decided how they should be notified (PDJB-1952), emails to them are s
 When sending asynchronously, the email worker doesn't retry these emails and moves them straight to the dead letter queue, so the attempts can be tracked.
 When the `pdjb-973-asynchronous-email-sending` feature flag is disabled, `EmailNotificationService.sendEmail` logs and drops them.
 
+Some notifications are sent to ADS users by letter instead. `PropertyUpdateEmailService.sendUpdateEmails` takes an optional `buildAdsLetter`; when it's supplied, landlords without an email address are sent that letter at their stored address instead of an email to the sentinel address.
+
 ### Always sending emails synchronously
 Use `EmailNotificationService.sendEmailSynchronously(recipientAddress, email)` when queueing is not appropriate.
 This method always calls the existing delivery service directly, regardless of `pdjb-973-asynchronous-email-sending`.
