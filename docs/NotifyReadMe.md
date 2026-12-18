@@ -119,7 +119,7 @@ Letter templates follow the same process as emails, but live in `src/main/resour
 `LetterTemplateModelsTests` checks each letter model in its `templateList` matches its markdown template and doesn't use personalisation keys reserved for the recipient address (such as `address_line_1` or `postcode`), and `NotifyTemplateTests` checks the letter templates against Notify alongside the email templates.
 
 ### Sending letters
-Use `LetterNotificationService.sendLetter(recipientAddress, letter)`, where `recipientAddress` is created with `LetterAddressDataModel(addressLines)`, or with `LetterAddressDataModel.fromNameAndAddress(name, address)` to address the letter to a person and condense the address to Notify's 7-line limit.
+Use `LetterNotificationService.sendLetter(recipientAddress, letter)`, where `recipientAddress` is created with `LetterAddressDataModel.fromNameAndAddress(name, address)`, which adds the recipient's name and condenses the address to Notify's 7-line limit.
 - An address must follow [Notify's address rules](https://docs.notifications.service.gov.uk/java.html#send-a-letter):
   - The address must have at least 3 lines.
   - Address must be no more than 7 lines.
