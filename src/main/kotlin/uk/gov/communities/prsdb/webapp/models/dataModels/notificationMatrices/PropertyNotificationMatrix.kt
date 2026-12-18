@@ -78,8 +78,8 @@ class PropertyNotificationMatrix {
             includeOrgEditorRecipients: Boolean = false,
         ): List<Pair<RecipientType, Recipient>> =
             getPossibleRecipientTypesFor(updater)
-                .filterNot { !includeLettingAgentRecipients && recipientIsLettingAgent(it) }
-                .filterNot { !includeOrgEditorRecipients && recipientIsOrgEditor(it) }
+                .filter { includeLettingAgentRecipients || !recipientIsLettingAgent(it) }
+                .filter { includeOrgEditorRecipients || !recipientIsOrgEditor(it) }
                 .flatMap { recipientType ->
                     getRecipientsForRecipientType(updater, recipientType, propertyOwnership, lettingAgentAccess)
                         .map { recipientType to it }
