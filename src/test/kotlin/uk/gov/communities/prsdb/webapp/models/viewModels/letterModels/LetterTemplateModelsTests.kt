@@ -54,7 +54,6 @@ class LetterTemplateModelsTests {
                     "/letters/FreeholdersUpdatedLetter.md",
                 ),
             )
-
     }
 
     data class LetterTemplateTestData(
