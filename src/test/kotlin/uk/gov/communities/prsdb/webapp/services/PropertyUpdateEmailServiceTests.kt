@@ -105,15 +105,15 @@ class PropertyUpdateEmailServiceTests {
         whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
         whenever(mockCurrentUserService.getRegisteredUserDetails())
-            .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
+            .thenReturn(RegisteredUserDetails(name = actor.name, email = actor.email))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
 
         notifier.sendUpdateEmails(propertyId, bullets)
 
         verify(mockUpdateEmailService).sendEmail(
-            eq("current-user@example.com"),
+            eq(actor.email!!),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == "Current User" && this.displayedUpdater == "You" && !this.showResponsibleInset &&
+                this.recipientName == actor.name && this.displayedUpdater == "You" && !this.showResponsibleInset &&
                     this.updatedBullets == bullets && this.propertyRecordUrl == "http://property" &&
                     this.prn == expectedPrn
             },
@@ -158,7 +158,7 @@ class PropertyUpdateEmailServiceTests {
         whenever(mockPropertyOwnershipService.getLettingAgentAccess(propertyId)).thenReturn(lettingAgentAccess)
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
         whenever(mockCurrentUserService.getRegisteredUserDetails())
-            .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
+            .thenReturn(RegisteredUserDetails(name = actor.name, email = actor.email))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
         whenever(mockAbsoluteUrlProvider.buildLettingAgentPropertyDetailsUri(lettingAgentAccess.token))
             .thenReturn(URI("http://letting-agent-property"))
@@ -166,9 +166,9 @@ class PropertyUpdateEmailServiceTests {
         notifier.sendUpdateEmails(propertyId, bullets)
 
         verify(mockUpdateEmailService).sendEmail(
-            eq("current-user@example.com"),
+            eq(actor.email!!),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == "Current User" && this.displayedUpdater == "You" && this.propertyRecordUrl == "http://property"
+                this.recipientName == actor.name && this.displayedUpdater == "You" && this.propertyRecordUrl == "http://property"
             },
         )
         verify(mockUpdateEmailService).sendEmail(
@@ -198,7 +198,6 @@ class PropertyUpdateEmailServiceTests {
                     this.propertyRecordUrl == "http://letting-agent-property"
             },
         )
-        verify(mockUpdateEmailService, never()).sendEmail(eq(actor.email!!), any())
         verifyNoMoreInteractions(mockUpdateEmailService)
         verifyNoInteractions(mockUpdateEmailServiceBefore2465)
     }
@@ -227,7 +226,7 @@ class PropertyUpdateEmailServiceTests {
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actingOrg)
         whenever(mockUserToOrgLandlordUserService.getOrganisationalLandlordUserForCurrentUser()).thenReturn(actingAdmin)
         whenever(mockCurrentUserService.getRegisteredUserDetails())
-            .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
+            .thenReturn(RegisteredUserDetails(name = "Acting Admin", email = "acting.admin@example.com"))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
         whenever(mockAbsoluteUrlProvider.buildLettingAgentPropertyDetailsUri(lettingAgentAccess.token))
             .thenReturn(URI("http://letting-agent-property"))
@@ -235,18 +234,18 @@ class PropertyUpdateEmailServiceTests {
         notifier.sendUpdateEmails(propertyId, bullets)
 
         verify(mockUpdateEmailService).sendEmail(
-            eq("current-user@example.com"),
+            eq("acting.admin@example.com"),
             argThat<PropertyUpdateConfirmation> {
-                this.recipientName == "Current User" && this.displayedUpdater == "You" && this.propertyRecordUrl == "http://property"
+                this.recipientName == "Acting Admin" && this.displayedUpdater == "You" && this.propertyRecordUrl == "http://property"
             },
         )
         verify(mockUpdateEmailService).sendEmail(
             eq("other.admin@example.com"),
-            argThat<PropertyUpdateConfirmation> { this.recipientName == "Other Admin" && this.displayedUpdater == "Current User" },
+            argThat<PropertyUpdateConfirmation> { this.recipientName == "Other Admin" && this.displayedUpdater == "Acting Admin" },
         )
         verify(mockUpdateEmailService).sendEmail(
             eq("acting.org@example.com"),
-            argThat<PropertyUpdateConfirmation> { this.recipientName == actingOrg.name && this.displayedUpdater == "Current User" },
+            argThat<PropertyUpdateConfirmation> { this.recipientName == actingOrg.name && this.displayedUpdater == "Acting Admin" },
         )
         verify(mockUpdateEmailService).sendEmail(
             eq("joint.individual@example.com"),
@@ -275,7 +274,6 @@ class PropertyUpdateEmailServiceTests {
                     this.propertyRecordUrl == "http://letting-agent-property"
             },
         )
-        verify(mockUpdateEmailService, never()).sendEmail(eq("acting.admin@example.com"), any())
         verify(mockUpdateEmailService, never()).sendEmail(eq("acting.editor@example.com"), any())
         verifyNoMoreInteractions(mockUpdateEmailService)
         verifyNoInteractions(mockUpdateEmailServiceBefore2465)
@@ -293,13 +291,13 @@ class PropertyUpdateEmailServiceTests {
         whenever(mockPropertyOwnershipService.getPropertyOwnership(propertyId)).thenReturn(propertyOwnership)
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
         whenever(mockCurrentUserService.getRegisteredUserDetails())
-            .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
+            .thenReturn(RegisteredUserDetails(name = actor.name, email = actor.email))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
 
         notifier.sendUpdateEmails(propertyId, bullets)
 
         verify(mockUpdateEmailService, times(1)).sendEmail(any(), any())
-        verify(mockUpdateEmailService).sendEmail(eq("current-user@example.com"), any())
+        verify(mockUpdateEmailService).sendEmail(eq(actor.email!!), any())
         verifyNoInteractions(mockUpdateEmailServiceBefore2465)
     }
 
@@ -318,7 +316,7 @@ class PropertyUpdateEmailServiceTests {
         whenever(mockPropertyOwnershipService.getLettingAgentAccess(propertyId)).thenReturn(lettingAgentAccess)
         whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(actor)
         whenever(mockCurrentUserService.getRegisteredUserDetails())
-            .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
+            .thenReturn(RegisteredUserDetails(name = actor.name, email = actor.email))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyId)).thenReturn(URI("http://property"))
         whenever(mockAbsoluteUrlProvider.buildLettingAgentPropertyDetailsUri(lettingAgentAccess.token))
             .thenReturn(URI("http://letting-agent-property"))
@@ -326,7 +324,7 @@ class PropertyUpdateEmailServiceTests {
         notifier.sendUpdateEmails(propertyId, bullets)
 
         verify(mockUpdateEmailService).sendEmail(
-            eq("current-user@example.com"),
+            eq(actor.email!!),
             argThat<PropertyUpdateConfirmation> { this.propertyRecordUrl == "http://property" },
         )
         verify(mockUpdateEmailService).sendEmail(
