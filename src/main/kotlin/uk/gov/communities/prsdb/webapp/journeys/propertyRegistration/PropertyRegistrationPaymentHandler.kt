@@ -68,7 +68,7 @@ class PropertyRegistrationPaymentHandler(
 
     // ADS users have no email address, so they're posted the details they entered on the check your answers page
     private fun getConfirmationLetterDetailsOrNull(user: RegisteredUserDetails): String? {
-        if (user.email != null) return null
+        if (!user.email.isNullOrBlank()) return null
         checkNotNull(user.address) { "ADS user for journey ${state.journeyId} has no postal address for their confirmation letter" }
         return cyaLetterTextHelper.getLetterText(state)
     }

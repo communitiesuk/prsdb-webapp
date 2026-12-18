@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.NullAndEmptySource
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mock
 import org.mockito.Mockito.verifyNoInteractions
@@ -177,12 +178,15 @@ class PropertyRegistrationPaymentHandlerTests {
         verifyNoInteractions(mockCyaLetterTextHelper)
     }
 
-    @Test
-    fun `finalisePayment adds the confirmation letter details to the registration data for an ADS user`() {
+    @ParameterizedTest
+    @NullAndEmptySource
+    fun `finalisePayment adds the confirmation letter details to the registration data for a user without an email address`(
+        email: String?,
+    ) {
         // Arrange
         val registrationData = MockPropertyRegistrationData.createPropertyRegistrationDataModel()
         whenever(mockPropertyRegistrationDataModelFactory.fromJourneyState(mockState)).thenReturn(registrationData)
-        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails("Arthur Dent", null, userAddress))
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails("Arthur Dent", email, userAddress))
         whenever(mockCyaLetterTextHelper.getLetterText(mockState)).thenReturn("# Property details")
         whenever(
             mockPaymentService.finalisePayment(
