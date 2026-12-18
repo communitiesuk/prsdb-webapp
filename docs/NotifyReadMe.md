@@ -82,6 +82,42 @@ There is no queue, automatic retry or allowlist fallback; delivery exceptions pr
 Use this method when the user requires realtime feedback on submitting the email to Notify and can take manual action
 if a retry is needed.
 
+### Choosing who to email with a notification matrix
+A notification matrix determines everyone who should be emailed about an event, such as `PropertyNotificationMatrix` for property updates.
+At a high level, the matrix states that for a given updater and potential recipient pair for an event:
+- Should it email them?
+- How should the updater's name be reported?
+
+This system may be expanded in the future to return more info around the pair.
+
+They live in `models/dataModels/notificationMatrices`. See `PropertyUpdateEmailService` for an example.
+[NotificationMatrixReadMe](NotificationMatrixReadMe.md) shows who the property notification matrix emails.
+
+1. **Work out who made the update.**
+   For a request being made by a landlord, use `Updater.getUpdaterFromCurrentRegisteredLandlord(actingLandlord, actingOrgLandlordUser, currentUser)`.
+   For a letting agent, use `Updater.getUpdaterFromLettingAgentAccess(lettingAgentAccess)`.
+2. **Get the recipients.**
+   `getRecipients(updater, propertyOwnership, lettingAgentAccess)` returns each recipient, paired with its `RecipientType`.
+   Letting agents and organisation editors are left out unless you pass `includeLettingAgentRecipients = true` or `includeOrgEditorRecipients = true`.
+   A recipient's name is null when there isn't one, which is used for letting agents.
+3. **Send the emails.**
+   Use `getDisplayedUpdater(updater, recipientType)` for the name of the person who made the change, as shown to that recipient.
+   Then call `EmailNotificationService.sendEmail(recipient.email, email)`.
+
+```kotlin
+val updater = PropertyNotificationMatrix.Updater.getUpdaterFromCurrentRegisteredLandlord(actingLandlord, actingOrgLandlordUser, currentUser)
+PropertyNotificationMatrix
+    .getRecipients(updater, propertyOwnership, lettingAgentAccess)
+    .forEach { (recipientType, recipient) ->
+        val displayedUpdater = PropertyNotificationMatrix.getDisplayedUpdater(updater, recipientType)
+        emailService.sendEmail(recipient.email, buildEmail(recipient.name, displayedUpdater))
+    }
+```
+
+In cases where you don't have a name for the recipient, you'll need a separate template that drops the recipient line.
+This is because personalisation can't be used inside Notify's conditional text, which is a Notify limitation.
+Choose the variant based on whether the recipient's name is null, as `PropertyUpdateConfirmation` does.
+
 ### Testing
 
 #### Unit tests
