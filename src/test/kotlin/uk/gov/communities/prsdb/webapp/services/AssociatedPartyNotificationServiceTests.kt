@@ -58,7 +58,7 @@ class AssociatedPartyNotificationServiceTests {
         associatedPartyNotificationService =
             AssociatedPartyNotificationService(
                 emailNotificationService,
-                letterNotificationService,
+                EmailOrLetterNotificationService(emailNotificationService, letterNotificationService),
                 GDS_START_PAGE_URL,
             )
     }
