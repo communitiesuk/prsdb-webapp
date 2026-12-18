@@ -224,25 +224,25 @@ class PropertyNotificationMatrix {
             }
         }
 
-        fun OrganisationalLandlord.adminRecipients(): List<Recipient> =
+        private fun OrganisationalLandlord.adminRecipients(): List<Recipient> =
             getUsersWithRole(OrganisationalLandlordUserRole.ADMIN).map { Recipient(it.name, it.email) }
 
-        fun OrganisationalLandlord.adminRecipientsMinus(organisationalLandlordUser: OrganisationalLandlordUser): List<Recipient> =
+        private fun OrganisationalLandlord.adminRecipientsMinus(organisationalLandlordUser: OrganisationalLandlordUser): List<Recipient> =
             getUsersWithRole(OrganisationalLandlordUserRole.ADMIN)
                 .filterNot {
                     it.id == organisationalLandlordUser.id
                 }.map { Recipient(it.name, it.email) }
 
-        fun OrganisationalLandlord.editorRecipients(): List<Recipient> =
+        private fun OrganisationalLandlord.editorRecipients(): List<Recipient> =
             getUsersWithRole(OrganisationalLandlordUserRole.EDITOR).map { Recipient(it.name, it.email) }
 
-        fun OrganisationalLandlord.editorRecipientsMinus(organisationalLandlordUser: OrganisationalLandlordUser): List<Recipient> =
+        private fun OrganisationalLandlord.editorRecipientsMinus(organisationalLandlordUser: OrganisationalLandlordUser): List<Recipient> =
             getUsersWithRole(OrganisationalLandlordUserRole.EDITOR)
                 .filterNot {
                     it.id == organisationalLandlordUser.id
                 }.map { Recipient(it.name, it.email) }
 
-        fun OrganisationalLandlord.wholeOrgEmailRecipients(): List<Recipient> = listOf(Recipient(name, wholeOrgEmail))
+        private fun OrganisationalLandlord.wholeOrgEmailRecipients(): List<Recipient> = listOf(Recipient(name, wholeOrgEmail))
     }
 
     sealed class Updater {
