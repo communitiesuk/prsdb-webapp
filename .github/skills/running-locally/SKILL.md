@@ -50,7 +50,6 @@ port. Each worktree has a unique port assigned by the worktree creation script.
 | Name | Purpose | Profiles |
 |------|---------|----------|
 | `local` | Standard local development | `local, local-no-auth` |
-| `local-no-server` | Run without web server (tasks only) | `local, web-server-deactivated, scheduled-task` |
 | `local-nft-seeder` | Seed NFT test data | `local, local-no-auth, nft-data-seeder` |
 
 ## Stopping the Application

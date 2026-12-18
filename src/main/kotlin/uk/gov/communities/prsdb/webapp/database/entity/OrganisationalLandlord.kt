@@ -32,9 +32,6 @@ class OrganisationalLandlord() : Landlord() {
     @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     override lateinit var address: Address
 
-    /**
-     * This should not be used for sending emails, just for displaying the contact info for an organisation.
-     */
     @Column(name = "organisation_email")
     lateinit var wholeOrgEmail: String
 
@@ -118,6 +115,9 @@ class OrganisationalLandlord() : Landlord() {
             organisationalLandlordUsers
                 .filter { it.role == OrganisationalLandlordUserRole.ADMIN }
                 .map { it.email }
+
+    fun getUsersWithRole(role: OrganisationalLandlordUserRole): List<OrganisationalLandlordUser> =
+        organisationalLandlordUsers.filter { it.role == role }
 
     internal fun addOrganisationalLandlordUser(organisationalLandlordUser: OrganisationalLandlordUser) {
         organisationalLandlordUsers.add(organisationalLandlordUser)

@@ -42,10 +42,10 @@ abstract class PropertyDetailsCouncilViewBasePage(
         get() = page.locator("#people-responsible a", Page.LocatorOptions().setHasText("Change"))
 
     val pendingInvitationsDetails: Locator
-        get() = page.locator("details", Page.LocatorOptions().setHasText("Pending invitations"))
+        get() = page.locator("details", Page.LocatorOptions().setHasText("Pending joint landlords"))
 
     val expiredInvitationsDetails: Locator
-        get() = page.locator("details", Page.LocatorOptions().setHasText("Expired invitations"))
+        get() = page.locator("details", Page.LocatorOptions().setHasText("Expired joint landlord invitations"))
 
     val landlordSummaryCards: List<LandlordSummaryCard>
         get() {

@@ -49,11 +49,25 @@
     "bodyLocation": "/emails/VirusScanUnsuccessful.md"
   },
   {
-    "test_id": "936eab97-cf32-4cb1-abb4-79f1975a8c6c",
-    "prod_id": "e5b1770e-589b-4e1c-b31c-3a3d8a84ddfd",
+    "test_id": "3efa77a5-5907-4706-bac9-b4bcf362ccd2",
+    "prod_id": "a34fc2a3-ac65-4b5c-90e2-512fe7e45eb5",
     "enumName": "PROPERTY_UPDATE_CONFIRMATION",
     "subject": "An update was made to ((single line address))",
     "bodyLocation": "/emails/PropertyUpdateConfirmation.md"
+  },
+  {
+    "test_id": "dde01bbb-b2bd-4387-abab-5345afa60296",
+    "prod_id": "1be78c74-3fdf-4f93-90b0-14b7860725ef",
+    "enumName": "PROPERTY_UPDATE_CONFIRMATION_NO_RECIPIENT_NAME",
+    "subject": "An update was made to ((single line address))",
+    "bodyLocation": "/emails/PropertyUpdateConfirmationNoRecipientName.md"
+  },
+  {
+    "test_id": "936eab97-cf32-4cb1-abb4-79f1975a8c6c",
+    "prod_id": "e5b1770e-589b-4e1c-b31c-3a3d8a84ddfd",
+    "enumName": "PROPERTY_UPDATE_CONFIRMATION_BEFORE_2465",
+    "subject": "An update was made to ((single line address))",
+    "bodyLocation": "/emails/PropertyUpdateConfirmationBefore2465.md"
   },
   {
     "test_id": "b0310d14-a5ce-47d2-b1cc-07c1acc3205d",
@@ -218,8 +232,8 @@
     "bodyLocation": "/emails/SwitchToIndividualConfirmation.md"
   },
   {
-    "test_id": "688e273d-cbce-47df-9345-3ca5ea714ba3",
-    "prod_id": "49804036-db19-4430-9ae3-81f1249a2119",
+    "test_id": "d729adcc-1d68-4046-959d-ff5237686764",
+    "prod_id": "66dd7f76-4a3e-4b9f-b0ba-cbad3eba1d43",
     "enumName": "SWAP_TO_INDIVIDUAL_NUDGE_EMAIL",
     "subject": "Confirm that you’re the only landlord for a rental property",
     "bodyLocation": "/emails/SwapToIndividualNudge.md"
@@ -435,8 +449,8 @@
     "bodyLocation": "/emails/PropertyManagerAddedToProperty.md"
   },
   {
-    "test_id": "85537491-2296-47db-ae43-9dbd1cc1b495",
-    "prod_id": "c05fcce1-0436-4f60-909a-2b96d69ba325",
+    "test_id": "4be39a48-8538-47dd-9b60-54372c10c282",
+    "prod_id": "86bf0c86-aaa6-45a9-b950-6afd879c9b33",
     "enumName": "JOINT_LANDLORD_PROPERTY_REACTIVATED_NOTIFICATION",
     "subject": "A joint landlord reactivated a property",
     "bodyLocation": "/emails/JointLandlordPropertyReactivatedNotification.md"

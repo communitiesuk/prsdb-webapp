@@ -30,10 +30,9 @@ class ScanProcessingOnlyTests {
                 Arguments.of(listOf("web-server-deactivated", "email-worker", "integration"), false),
                 Arguments.of(listOf("web-server-deactivated", "email-worker", "scan-result-worker", "integration"), true),
                 Arguments.of(listOf("web-server-deactivated", "scan-result-worker", "integration"), true),
-                Arguments.of(listOf("web-server-deactivated", "scan-processor", "integration"), true),
-                Arguments.of(listOf("web-server-deactivated", "scheduled-task", "integration"), true),
+                Arguments.of(listOf("web-server-deactivated", "scheduled-task", "integration"), false),
                 Arguments.of(listOf("local"), true),
-                Arguments.of(listOf("local", "web-server-deactivated"), true),
+                Arguments.of(listOf("local", "web-server-deactivated"), false),
                 Arguments.of(listOf("local", "web-server-deactivated", "email-worker"), false),
             )
     }

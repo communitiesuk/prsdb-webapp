@@ -202,9 +202,9 @@ features:
     - name: "pdjb-238-gatling-post-endpoint"
       enabled: false
       expiry-date: "2027-01-01"
-    - name: "pdjb-973-asynchronous-email-sending"
-      enabled: true
-      expiry-date: "2027-01-01"
+    - name: "pdjb-2465-emails-internal-audit"
+      enabled: false
+      expiry-date: "2027-06-01"
 
 ---
 

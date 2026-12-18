@@ -55,7 +55,7 @@ class SwitchToIndividualJourneyTests : IntegrationTestWithMutableData("data-loca
                 mapOf("propertyOwnershipId" to propertyOwnershipId.toString()),
             )
         returnedPropertyDetailsPage.tabs.goToPeopleResponsible()
-        assertThat(returnedPropertyDetailsPage.inviteJointLandlordIndividualText).isVisible()
+        assertThat(returnedPropertyDetailsPage.inviteJointLandlordLink.locator).isVisible()
         assertThat(propertyDetailsPage.markAsSingleLandlordInsetText).isHidden()
     }
 

@@ -296,7 +296,7 @@ object ComplianceUpdateJourney {
             val scanStartedAt = if (existingStart > 0L) existingStart else System.nanoTime()
             val elapsedNanos = System.nanoTime() - scanStartedAt
             require(elapsedNanos < scanWaitLimit.toNanos()) {
-                "Actual local scan-processor did not produce a safe downloadable certificate within " +
+                "Local scan result queue listener did not produce a safe downloadable certificate within " +
                     "${Duration.ofNanos(elapsedNanos).toMillis()} ms"
             }
             if (!session.contains("cuSafeLinks")) {
