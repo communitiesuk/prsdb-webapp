@@ -69,20 +69,30 @@ class PropertyComplianceTests {
 
     @ParameterizedTest(name = "{1} when expiry date {0}")
     @MethodSource("provideElectricalSafetyExpiryDates")
-    fun `isElectricalSafetyExpired is true only once the EIC or EICR expiry date has passed`(
+    fun `isElectricalSafetyExpired for an EIC is`(
         expiryDate: LocalDate,
         expectedIsExpired: Boolean,
     ) {
-        listOf(
-            PropertyComplianceBuilder().withEic(expiryDate.minusYears(EIC_VALIDITY_YEARS.toLong())).build(),
-            PropertyComplianceBuilder().withEicr(expiryDate).build(),
-        ).forEach { propertyCompliance ->
-            assertEquals(
-                expectedIsExpired,
-                propertyCompliance.isElectricalSafetyExpired,
-                "for ${propertyCompliance.electricalCertType}",
-            )
-        }
+        val issueDate = expiryDate.minusYears(EIC_VALIDITY_YEARS.toLong())
+        // When run on 29th February, subtracting 5 years clamps to 28th February, which expires on 28th February.
+        // No EIC expires on 29th February, so skip the test if any clamping happened when working out the expiry date
+        assumeTrue(
+            issueDate.plusYears(EIC_VALIDITY_YEARS.toLong()) == expiryDate,
+            "No EIC issue date expires on $expiryDate",
+        )
+
+        val propertyCompliance = PropertyComplianceBuilder().withEic(issueDate).build()
+        assertEquals(expectedIsExpired, propertyCompliance.isElectricalSafetyExpired)
+    }
+
+    @ParameterizedTest(name = "{1} when expiry date {0}")
+    @MethodSource("provideElectricalSafetyExpiryDates")
+    fun `isElectricalSafetyExpired for an EICR is`(
+        expiryDate: LocalDate,
+        expectedIsExpired: Boolean,
+    ) {
+        val propertyCompliance = PropertyComplianceBuilder().withEicr(expiryDate).build()
+        assertEquals(expectedIsExpired, propertyCompliance.isElectricalSafetyExpired)
     }
 
     @Test
