@@ -255,7 +255,7 @@ object OrganisationProfileJourney {
                 .disableFollowRedirect()
                 .check(status().`is`(200))
                 .check(css("h1").transform { it.trim() }.`is`(NAME))
-                .check(css(row("Organisation address")).transform { compactAddress(it) }.`is`(compactAddress(addressValue))),
+                .check(css(row("Organisation address")).transform { matchesAddressWithOptionalEngland(it, addressValue) }.`is`(true)),
         ).exitHereIfFailed()
     }
 
@@ -265,6 +265,7 @@ object OrganisationProfileJourney {
     ): ChainBuilder {
         val names = mainContactUpdateNames.map { prefix + it }.iterator()
         val route = "$MAIN_CONTACT_ROUTE/organisation-main-contact"
+        val mainContactCard = "#organisation-contacts .govuk-summary-card:has(a[href*='$route'])"
         return exec(
             http(names.next()).get { HttpDestination.withCacheBuster(config.baseUrl + DETAILS) }
                 .disableFollowRedirect()
@@ -309,9 +310,18 @@ object OrganisationProfileJourney {
                     .disableFollowRedirect()
                     .check(status().`is`(200))
                     .check(css("h1").transform { it.trim() }.`is`(NAME))
-                    .check(css("#organisation-contacts ${row("Name")}").transform { it.trim() }.`is`(MAIN_CONTACT_NAME))
-                    .check(css("#organisation-contacts ${row("Email")}").transform { it.trim() }.`is`(MAIN_CONTACT_EMAIL))
-                    .check(css("#organisation-contacts ${row("Phone number")}").transform { it.trim() }.`is`(MAIN_CONTACT_PHONE)),
+                    .check(
+                        css("$mainContactCard .govuk-summary-card__title").findAll()
+                            .transform { titles -> titles.map { it.trim() } }.`is`(listOf(MAIN_CONTACT_NAME)),
+                    )
+                    .check(
+                        css("$mainContactCard .govuk-summary-list__key").findAll()
+                            .transform { keys -> keys.map { it.trim() } }.`is`(listOf("Email", "Phone number")),
+                    )
+                    .check(
+                        css("$mainContactCard .govuk-summary-list__value").findAll()
+                            .transform { values -> values.map { it.trim() } }.`is`(listOf(MAIN_CONTACT_EMAIL, MAIN_CONTACT_PHONE)),
+                    ),
             ).exitHereIfFailed()
     }
 
@@ -387,9 +397,6 @@ object OrganisationProfileJourney {
                     }.saveAs(nextKey),
                 ),
         ).exitHereIfFailed()
-
-    // Organisation addresses render as one paragraph per line, so compare without separators.
-    private fun compactAddress(value: String) = value.replace(Regex("[\\s,]+"), "")
 
     private fun row(label: String) = ".govuk-summary-list__key:contains('$label') + .govuk-summary-list__value"
 

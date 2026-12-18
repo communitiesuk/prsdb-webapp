@@ -4,10 +4,12 @@ import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import uk.gov.communities.prsdb.webapp.config.YamlMessageSource
 import java.net.InetSocketAddress
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
+import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -50,6 +52,16 @@ class JointDecisionHttpContractTests {
                 assertTrue(server.posts.isEmpty())
                 assertTrue(server.accepted.isEmpty())
             }
+        }
+    }
+
+    @Test
+    fun `joint invitation rejection fails for an incorrect confirmation heading`() {
+        DecisionServer("wrong-rejection-heading").use { server ->
+            val result = run(server)
+            assertEquals(2, result.exitCode, result.output)
+            assertEquals(setOf(103L), server.rejectionConfirmations)
+            assertTrue(103L !in server.propertyLookups)
         }
     }
 
@@ -171,7 +183,17 @@ class JointDecisionHttpContractTests {
                     body = "<main><h1>Invitation accepted</h1><p>$confirmationAddress</p></main>"
                 } else if (path == "$invitationRoute/invitation-rejected-confirmation") {
                     rejectedInvitationId?.let { rejectionConfirmations.add(it) }
-                    body = "<main><h1>Invite rejected</h1><p>$rejectedPropertyAddress</p></main>"
+                    val heading =
+                        if (scenario == "wrong-rejection-heading") {
+                            "Invitation accepted"
+                        } else {
+                            YamlMessageSource("classpath:messages").getMessage(
+                                "acceptOrRejectJointLandlordInvitation.rejectionConfirmation.banner.heading",
+                                null,
+                                Locale.UK,
+                            )
+                        }
+                    body = "<main><h1>$heading</h1><p>$rejectedPropertyAddress</p></main>"
                 } else if (parts.getOrNull(2) == "property-details") {
                     val id = propertyId
                     id?.let { propertyLookups.add(it) }

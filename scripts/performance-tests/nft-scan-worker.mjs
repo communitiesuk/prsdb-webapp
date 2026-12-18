@@ -47,7 +47,7 @@ export function cloneForScanWorker(task, appTask, {runId, expectedSha}) {
   container.environment = container.environment.filter(value =>
     !['SPRING_PROFILES_ACTIVE', 'SCAN_RESULT_QUEUE_NAME'].includes(value.name));
   container.environment.push(
-    {name: 'SPRING_PROFILES_ACTIVE', value: 'web-server-deactivated,scan-result-worker,nft'},
+    {name: 'SPRING_PROFILES_ACTIVE', value: 'web-server-deactivated,email-worker,scan-result-worker,nft'},
     {name: 'SCAN_RESULT_QUEUE_NAME', value: scanQueueName},
   );
   return copy;

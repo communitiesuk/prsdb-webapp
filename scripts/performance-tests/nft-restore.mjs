@@ -7,7 +7,7 @@ import {
 
 export async function restoreEnvironment(state, {
   aws, fetchImpl = fetch, appHealthy, log = console.log, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
-  now = Date.now, timeoutMs = 600000, pollMs = 10000,
+  now = Date.now, timeoutMs = 600000, pollMs = 10000, countRange,
 }) {
   if (!state) {
     log('No preparation state to restore; nothing was changed.');
@@ -41,9 +41,14 @@ export async function restoreEnvironment(state, {
       const {app} = await services();
       requireCondition([originalApp.taskDefinition, temporaryArn].includes(app.taskDefinition),
         'Unexpected app task; refusing to overwrite another deployment');
-      requireCondition(app.desiredCount === originalApp.desiredCount, 'App count changed externally');
-      if (app.taskDefinition === temporaryArn) {
-        await aws('ecs', 'update-service', {cluster, service: appName, taskDefinition: originalApp.taskDefinition});
+      // Autoscaling may have moved the count within its range during load; it must be suspended by the caller.
+      const scaledWithinRange = countRange !== undefined && Number.isSafeInteger(app.desiredCount) &&
+        app.desiredCount >= countRange.min && app.desiredCount <= countRange.max;
+      requireCondition(app.desiredCount === originalApp.desiredCount || scaledWithinRange,
+        'App count changed externally');
+      if (app.taskDefinition === temporaryArn || app.desiredCount !== originalApp.desiredCount) {
+        await aws('ecs', 'update-service', {cluster, service: appName, taskDefinition: originalApp.taskDefinition,
+          desiredCount: originalApp.desiredCount});
       }
       await waitApp(originalApp.taskDefinition, true);
       appSafe = true;

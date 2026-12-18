@@ -9,7 +9,8 @@ function nftTask() {
     containerDefinitions: [{
       name: 'prsdb-webapp',
       environment: [
-        {name: 'SPRING_PROFILES_ACTIVE', value: 'default,nft'},
+        {name: 'SPRING_PROFILES_ACTIVE', value: 'default, nft, redis-cluster'},
+        {name: 'SPRING_DATA_REDIS_CLUSTER_NODES', value: 'redis.example.test:6379'},
         {name: 'GOV_UK_PAY_MOCK_BASE_URL', value: 'https://old.example.test'},
         {name: 'EPC_REGISTER_CLIENT_ID', value: 'old-id'},
         {name: 'PERFORMANCE_TEST_INTERNAL_ACCESS_PUBLIC_ORIGIN', value: 'https://old.example.test'},
@@ -31,7 +32,8 @@ test('per-run app clone enables controlled payment, EPC and council mocks withou
   const env = environment(container);
 
   assert.equal(container.environment.find(value => value.name === 'SPRING_PROFILES_ACTIVE').value,
-    'default,nft,one-login-simulator,performance-test');
+    'default, nft, redis-cluster,one-login-simulator,performance-test');
+  assert.equal(env.SPRING_DATA_REDIS_CLUSTER_NODES, 'redis.example.test:6379');
   assert.equal(env.GOV_UK_PAY_MOCK_BASE_URL, `${appOrigin}/local/gov-uk-pay`);
   assert.equal(env.EPC_REGISTER_CLIENT_ID, 'performance-test');
   assert.equal(env.EPC_REGISTER_CLIENT_SECRET, 'performance-test');
@@ -42,9 +44,13 @@ test('per-run app clone enables controlled payment, EPC and council mocks withou
   assert.deepEqual(task, original);
 });
 
-test('per-run clone rejects an unexpected baseline profile', () => {
-  const task = nftTask();
-  task.containerDefinitions[0].environment[0].value = 'default,nft,performance-test';
-
-  assert.throws(() => cloneForSimulator(task), /Unexpected app baseline profile/);
+test('per-run clone rejects an unexpected baseline profile', async t => {
+  for (const value of ['default,nft', 'default,nft,performance-test', 'default,nft,redis-cluster,performance-test',
+    'nft,redis-cluster', 'default,nft,redis']) {
+    await t.test(value, () => {
+      const task = nftTask();
+      task.containerDefinitions[0].environment[0].value = value;
+      assert.throws(() => cloneForSimulator(task), /Unexpected app baseline profile/);
+    });
+  }
 });

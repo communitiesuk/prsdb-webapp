@@ -27,26 +27,31 @@ function workerTasks() {
   });
   worker.containerDefinitions[0].name = 'prsdb-async-worker';
   worker.containerDefinitions[0].environment[0].value = 'web-server-deactivated,email-worker,nft';
+  worker.containerDefinitions[0].environment.push({name: 'EMAIL_QUEUE_NAME', value: 'nft-prsdb-email-queue'});
   worker.containerDefinitions[0].image = 'older-worker-image';
   return {app, worker};
 }
 
-test('scan-only clone preserves baseline and worker roles but uses the exact candidate image', () => {
+test('email and scan-result clone preserves baseline, Notify secret and roles with the exact candidate image', () => {
   const {app, worker} = workerTasks();
+  worker.containerDefinitions[0].secrets.push({name: 'EMAILNOTIFICATIONS_APIKEY', valueFrom: 'inherited-notify-secret'});
   const original = structuredClone(worker);
   const copy = cloneForScanWorker(worker, app, {runId: '123-1', expectedSha: 'a'.repeat(40)});
   assert.equal(copy.family, 'prsdb-async-worker-nft-performance-123-1');
   assert.equal(copy.containerDefinitions[0].image, app.containerDefinitions[0].image);
-  assert.equal(environment(copy.containerDefinitions[0]).SPRING_PROFILES_ACTIVE, 'web-server-deactivated,scan-result-worker,nft');
+  assert.equal(environment(copy.containerDefinitions[0]).SPRING_PROFILES_ACTIVE, 'web-server-deactivated,email-worker,scan-result-worker,nft');
   assert.equal(environment(copy.containerDefinitions[0]).SCAN_RESULT_QUEUE_NAME, 'nft-prsdb-scan-result-queue');
+  assert.equal(environment(copy.containerDefinitions[0]).EMAIL_QUEUE_NAME, 'nft-prsdb-email-queue');
+  assert.deepEqual(copy.containerDefinitions[0].secrets, original.containerDefinitions[0].secrets);
   assert.equal(copy.taskRoleArn, original.taskRoleArn);
   assert.equal(copy.taskDefinitionArn, undefined);
   assert.deepEqual(worker, original);
 });
 
-test('scan-only clone fails closed for ambiguous profiles, images, roles and database destinations', () => {
+test('email and scan-result clone fails closed for ambiguous profiles, images, roles and database destinations', () => {
   for (const change of [
     ({worker}) => { worker.containerDefinitions[0].environment[0].value = 'local,email-worker'; },
+    ({worker}) => { worker.containerDefinitions[0].environment[0].value += ',one-login-simulator'; },
     ({worker}) => { worker.taskRoleArn = 'unapproved-role'; },
     ({app}) => { app.containerDefinitions[0].image = 'unapproved-image'; },
     ({worker}) => { worker.containerDefinitions[0].command = ['override']; },

@@ -70,8 +70,9 @@ export function cloneForSimulator(task) {
   const container = copy.containerDefinitions.find(value => value.name === 'prsdb-webapp');
   requireCondition(container, 'App container missing');
   const profile = container.environment?.find(value => value.name === 'SPRING_PROFILES_ACTIVE');
-  requireCondition(profile && profile.value.split(',').map(value => value.trim()).sort().join(',') === 'default,nft',
-    'Unexpected app baseline profile');
+  // Shared mock state needs the deployed Redis cluster profile; keep it and its cluster settings unchanged.
+  requireCondition(profile && profile.value.split(',').map(value => value.trim()).sort().join(',') ===
+    'default,nft,redis-cluster', 'Unexpected app baseline profile');
   profile.value += ',one-login-simulator,performance-test';
   const overrides = {
     GOV_UK_PAY_MOCK_BASE_URL: `${appOrigin}/local/gov-uk-pay`,
