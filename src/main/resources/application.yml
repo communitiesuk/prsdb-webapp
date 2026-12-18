@@ -107,6 +107,7 @@ aws:
   s3:
     signatureDuration: ${AWS_S3_SIGNATURE_DURATION:1h}
     quarantineBucket: ${AWS_QUARANTINE_BUCKET}
+    quarantineUploadUrl: https://${aws.s3.quarantineBucket}.s3.eu-west-2.amazonaws.com
     safeBucket: ${S3_SAFE_BUCKET_KEY}
 
 management:

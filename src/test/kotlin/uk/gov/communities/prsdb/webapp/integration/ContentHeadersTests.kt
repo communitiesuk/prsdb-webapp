@@ -5,7 +5,8 @@ import com.microsoft.playwright.Response
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import com.microsoft.playwright.options.RequestOptions
 import org.junit.jupiter.api.Test
-import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
+import org.springframework.beans.factory.annotation.Autowired
+import uk.gov.communities.prsdb.webapp.config.security.ContentSecurityPolicy
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_OPENER_POLICY
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_RESOURCE_POLICY
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
@@ -17,6 +18,9 @@ import java.util.UUID
 import kotlin.test.assertEquals
 
 class ContentHeadersTests : IntegrationTestWithImmutableData("data-local.sql") {
+    @Autowired
+    private lateinit var contentSecurityPolicy: ContentSecurityPolicy
+
     @Test
     fun `the landlord dashboard has the expected content headers`(page: Page) {
         val healthAssets = mutableListOf<String>()
@@ -91,8 +95,8 @@ class ContentHeadersTests : IntegrationTestWithImmutableData("data-local.sql") {
     ): Response = waitForResponse({ it.url().endsWith(path) }) { navigate() }
 
     private fun assertExpectedContentHeaders(headers: Map<String, String>) {
-        val contentSecurityPolicy = headers["content-security-policy"]?.replace(NONCE_REGEX, "'nonce-'")
-        assertEquals(CONTENT_SECURITY_POLICY_DIRECTIVES, contentSecurityPolicy)
+        val policyWithoutNonce = headers["content-security-policy"]?.replace(NONCE_REGEX, "'nonce-'")
+        assertEquals(contentSecurityPolicy.directives, policyWithoutNonce)
         assertEquals(PERMISSIONS_POLICY_DIRECTIVES, headers["permissions-policy"])
         assertEquals(CROSS_ORIGIN_OPENER_POLICY.policy, headers["cross-origin-opener-policy"])
         assertEquals(CROSS_ORIGIN_RESOURCE_POLICY.policy, headers["cross-origin-resource-policy"])

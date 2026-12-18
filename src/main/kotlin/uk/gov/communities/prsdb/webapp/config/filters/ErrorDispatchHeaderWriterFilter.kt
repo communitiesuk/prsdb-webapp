@@ -12,7 +12,7 @@ import org.springframework.security.web.header.writers.PermissionsPolicyHeaderWr
 import org.springframework.security.web.header.writers.XContentTypeOptionsHeaderWriter
 import org.springframework.security.web.header.writers.XXssProtectionHeaderWriter
 import org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter
-import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
+import uk.gov.communities.prsdb.webapp.config.security.ContentSecurityPolicy
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_OPENER_POLICY
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_RESOURCE_POLICY
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
@@ -22,15 +22,16 @@ import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Com
 // header config in DefaultSecurityConfig's applySecurityHeaders (plus Spring Security's default headers), so update
 // both together. Like Spring's own HeaderWriterFilter, they skip headers already set, so error dispatches after a
 // normal request don't get duplicates.
-class ErrorDispatchHeaderWriterFilter :
-    HeaderWriterFilter(
+class ErrorDispatchHeaderWriterFilter(
+    contentSecurityPolicy: ContentSecurityPolicy,
+) : HeaderWriterFilter(
         listOf(
             XContentTypeOptionsHeaderWriter(),
             XXssProtectionHeaderWriter(),
             CacheControlHeadersWriter(),
             HstsHeaderWriter(),
             XFrameOptionsHeaderWriter(XFrameOptionsHeaderWriter.XFrameOptionsMode.DENY),
-            ContentSecurityPolicyHeaderWriter(CONTENT_SECURITY_POLICY_DIRECTIVES),
+            ContentSecurityPolicyHeaderWriter(contentSecurityPolicy.directives),
             PermissionsPolicyHeaderWriter(PERMISSIONS_POLICY_DIRECTIVES),
             CrossOriginOpenerPolicyHeaderWriter().apply { setPolicy(CROSS_ORIGIN_OPENER_POLICY) },
             CrossOriginResourcePolicyHeaderWriter().apply { setPolicy(CROSS_ORIGIN_RESOURCE_POLICY) },
