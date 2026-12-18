@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.services
 import jakarta.persistence.EntityExistsException
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -25,7 +26,6 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.transaction.support.TransactionSynchronizationManager
-import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.enums.AssociatedPartyNotificationOutcome
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
@@ -49,10 +49,13 @@ import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.helpers.RenewalDateHelper
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.FreeholderDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.LetterAddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyManagerDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.SuperiorLandlordDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyRegistrationConfirmationEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemplateModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.PropertyRegistrationConfirmationLetter
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUserDetails
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockJointLandlordData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
@@ -118,6 +121,9 @@ class PropertyRegistrationServiceTests {
 
     @Mock
     private lateinit var mockActivationService: ActivationService
+
+    @Mock
+    private lateinit var mockConfirmationLetterSender: LetterNotificationService<LetterTemplateModel>
 
     @InjectMocks
     private lateinit var propertyRegistrationService: PropertyRegistrationService
@@ -605,6 +611,7 @@ class PropertyRegistrationServiceTests {
                     expectedPropertyOwnership.registrationDate.plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong())
             },
         )
+        verifyNoInteractions(mockConfirmationLetterSender)
 
         verify(mockPropertyRegistrationConfirmationService).setLastPrnRegisteredThisSession(eq(registrationNumber.number))
     }
@@ -2142,31 +2149,88 @@ class PropertyRegistrationServiceTests {
             )
     }
 
-    // TODO PDJB-1952: Update this test once notifications for ADS users have been decided.
     @Test
-    fun `registerProperty sends confirmation to the ADS sentinel when the user has no email and still notifies other parties`() {
+    fun `registerProperty posts the confirmation letter to an ADS user instead of emailing them and still notifies other parties`() {
         // Arrange
         val landlord = MockLandlordData.createIndividualLandlord()
         val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
         val freeholder = FreeholderDataModel(detailsKnown = true, name = "Daniel Roberts", email = "daniel@example.com")
+        val userAddress = AddressDataModel("1 Example Road, Example Town, EG1 2AB", townName = "Example Town", postcode = "EG1 2AB")
+        val payment =
+            MockPaymentData.createPayment(
+                amountInPence = 2550,
+                quoteDate = LocalDate.of(2026, 10, 5),
+                status = PaymentStatus.SUCCEEDED,
+            )
         stubPropertyOwnershipCreation(landlord, propertyOwnership)
-        whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(any())).thenReturn(URI("https://gov.uk"))
-        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails(CURRENT_USER_NAME, null))
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails(CURRENT_USER_NAME, null, userAddress))
+        whenever(
+            mockPaymentRepository.findFirstByAssociatedPropertyAndStatusOrderByPaymentCreatedAtDesc(
+                propertyOwnership,
+                PaymentStatus.SUCCEEDED,
+            ),
+        ).thenReturn(payment)
         TransactionSynchronizationManager.initSynchronization()
 
         // Act
         val result =
             propertyRegistrationService.registerProperty(
-                MockPropertyRegistrationData.createPropertyRegistrationDataModel(freeholders = listOf(freeholder)),
+                MockPropertyRegistrationData
+                    .createPropertyRegistrationDataModel(freeholders = listOf(freeholder))
+                    .copy(confirmationLetterDetails = "# Property details\n\nProperty type: Detached house"),
             )
         TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
 
         // Assert
         assertEquals(propertyOwnership, result)
-        verify(mockCurrentUserService).getRegisteredUserDetails()
-        verify(mockConfirmationEmailSender).sendEmail(eq(ADS_USER_SENTINEL_EMAIL_ADDRESS), any())
+        verify(mockConfirmationLetterSender).sendLetter(
+            LetterAddressDataModel.fromNameAndAddress(CURRENT_USER_NAME, userAddress),
+            PropertyRegistrationConfirmationLetter(
+                recipientName = CURRENT_USER_NAME,
+                propertyAddress = propertyOwnership.address.toMultiLineAddress(),
+                prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
+                registrationDetails = "# Property details\n\nProperty type: Detached house",
+                paymentDetails =
+                    PropertyRegistrationConfirmationEmail.PaymentDetails(
+                        amountInPence = 2550,
+                        paymentDate = LocalDate.of(2026, 10, 5),
+                        renewalDate = propertyOwnership.renewalDate,
+                    ),
+            ),
+        )
+        verifyNoInteractions(mockConfirmationEmailSender)
         verify(mockPropertyRegistrationConfirmationService).setLastPrnRegisteredThisSession(propertyOwnership.registrationNumber.number)
         verify(mockAssociatedPartyNotificationService).sendNotificationToFreeholderAddedToProperty(freeholder, propertyOwnership)
+    }
+
+    @Test
+    fun `registerProperty logs and skips the confirmation letter when an ADS user has no letter details`() {
+        // Arrange
+        val landlord = MockLandlordData.createIndividualLandlord()
+        val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
+        val userAddress = AddressDataModel("1 Example Road, Example Town, EG1 2AB", townName = "Example Town", postcode = "EG1 2AB")
+        stubPropertyOwnershipCreation(landlord, propertyOwnership)
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails(CURRENT_USER_NAME, null, userAddress))
+        TransactionSynchronizationManager.initSynchronization()
+        val outContent = ByteArrayOutputStream()
+        val originalOut = System.out
+
+        // Act
+        System.setOut(PrintStream(outContent))
+        try {
+            propertyRegistrationService.registerProperty(MockPropertyRegistrationData.createPropertyRegistrationDataModel())
+            TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
+        } finally {
+            System.setOut(originalOut)
+        }
+
+        // Assert
+        assertTrue(
+            outContent.toString().contains(
+                "Failed to send the property registration confirmation email or letter for property ownership ${propertyOwnership.id}",
+            ),
+        )
+        verifyNoInteractions(mockConfirmationLetterSender, mockConfirmationEmailSender)
     }
 
     @Test

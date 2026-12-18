@@ -74,6 +74,10 @@ Users with assisted digital support (ADS) don't have an email address.
 Until it's decided how they should be notified (PDJB-1952), emails to them are sent to the sentinel address `ADS_USER_SENTINEL_EMAIL_ADDRESS` (`ads-user@prsdb.invalid`) instead of being skipped.
 The email worker doesn't retry these emails and moves them straight to the dead letter queue, so the attempts can be tracked.
 
+The property registration confirmation isn't emailed to ADS users. Instead, it's posted as a letter
+(`PROPERTY_REGISTRATION_CONFIRMATION_LETTER`) to the address on their landlord account, with the details they entered
+on the check your answers page.
+
 ### Sending emails synchronously
 Use `EmailNotificationService.sendEmailSynchronously(recipientAddress, email)` when queueing is not appropriate.
 This method always calls the existing delivery service directly instead of adding the email to the queue.
@@ -115,7 +119,7 @@ Letter templates follow the same process as emails, but live in `src/main/resour
 `LetterTemplateModelsTests` checks each letter model in its `templateList` matches its markdown template and doesn't use personalisation keys reserved for the recipient address (such as `address_line_1` or `postcode`), and `NotifyTemplateTests` checks the letter templates against Notify alongside the email templates.
 
 ### Sending letters
-Use `LetterNotificationService.sendLetter(recipientAddress, letter)`, where `recipientAddress` is created with `LetterAddressDataModel(addressLines)`.
+Use `LetterNotificationService.sendLetter(recipientAddress, letter)`, where `recipientAddress` is created with `LetterAddressDataModel(addressLines)`, or with `LetterAddressDataModel.fromNameAndAddress(name, address)` to address the letter to a person and condense the address to Notify's 7-line limit.
 - An address must follow [Notify's address rules](https://docs.notifications.service.gov.uk/java.html#send-a-letter):
   - The address must have at least 3 lines.
   - Address must be no more than 7 lines.
