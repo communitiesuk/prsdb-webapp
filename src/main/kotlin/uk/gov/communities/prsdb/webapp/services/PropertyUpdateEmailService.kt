@@ -61,7 +61,7 @@ class PropertyUpdateEmailService(
         if (buildAdsLetter != null && currentUser.email == null) {
             sendAdsLetter(actingLandlord, currentUser.name, PropertyUpdater.YOU, propertyOwnership, buildAdsLetter)
         } else {
-            // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+            // TODO PDJB-1952: Decide whether ADS users receive the updates that don't supply buildAdsLetter by letter or not at all.
             updateEmailService.sendEmail(
                 currentUser.email.orAdsUserSentinel(),
                 buildUpdateEmail(
