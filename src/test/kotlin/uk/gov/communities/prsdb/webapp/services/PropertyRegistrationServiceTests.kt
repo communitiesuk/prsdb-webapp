@@ -22,7 +22,9 @@ import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argThat
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.transaction.support.TransactionSynchronizationManager
@@ -53,6 +55,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.LetterAddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyManagerDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.SuperiorLandlordDataModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyRegistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemplateModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.PropertyRegistrationConfirmationLetter
@@ -93,9 +96,6 @@ class PropertyRegistrationServiceTests {
     private lateinit var mockAbsoluteUrlProvider: AbsoluteUrlProvider
 
     @Mock
-    private lateinit var mockConfirmationEmailSender: EmailNotificationService<PropertyRegistrationConfirmationEmail>
-
-    @Mock
     private lateinit var mockPropertyRegistrationConfirmationService: PropertyRegistrationConfirmationService
 
     @Mock
@@ -122,8 +122,13 @@ class PropertyRegistrationServiceTests {
     @Mock
     private lateinit var mockActivationService: ActivationService
 
-    @Mock
-    private lateinit var mockConfirmationLetterSender: LetterNotificationService<LetterTemplateModel>
+    private val mockConfirmationEmailSender: EmailNotificationService<EmailTemplateModel> = mock()
+
+    private val mockConfirmationLetterSender: LetterNotificationService<LetterTemplateModel> = mock()
+
+    // A spy, rather than a plain instance, so @InjectMocks passes it to the service
+    private val emailOrLetterNotificationService =
+        spy(EmailOrLetterNotificationService(mockConfirmationEmailSender, mockConfirmationLetterSender))
 
     @InjectMocks
     private lateinit var propertyRegistrationService: PropertyRegistrationService
