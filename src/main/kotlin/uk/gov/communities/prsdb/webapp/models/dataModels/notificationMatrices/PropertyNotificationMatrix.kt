@@ -201,16 +201,8 @@ class PropertyNotificationMatrix {
                 "${updater::class.simpleName} can't send to recipient type $recipientType"
             }
 
-            val displayedUpdater = getUncapitalisedDisplayedUpdater(updater, recipientType)
-            return if (capitaliseFirst) displayedUpdater.replaceFirstChar { it.uppercase() } else displayedUpdater
-        }
-
-        private fun getUncapitalisedDisplayedUpdater(
-            updater: Updater,
-            recipientType: RecipientType,
-        ): String {
             if (recipientType == RecipientType.YOURSELF) {
-                return "you"
+                return "you".capitaliseFirstIf(capitaliseFirst)
             }
 
             val isInYourOrg =
@@ -222,9 +214,12 @@ class PropertyNotificationMatrix {
                 is IndividualLandlordUpdater -> updater.landlord.name
                 is OrgLandlordAdminUpdater -> if (isInYourOrg) updater.currentUser.name else updater.landlord.name
                 is OrgLandlordEditorUpdater -> if (isInYourOrg) updater.currentUser.name else updater.landlord.name
-                is LettingAgentUpdater -> "your letting agent"
+                is LettingAgentUpdater -> "your letting agent".capitaliseFirstIf(capitaliseFirst)
             }
         }
+
+        private fun String.capitaliseFirstIf(capitaliseFirst: Boolean): String =
+            if (capitaliseFirst) replaceFirstChar { it.uppercase() } else this
 
         private fun OrganisationalLandlord.adminRecipients(): List<Recipient> =
             getUsersWithRole(OrganisationalLandlordUserRole.ADMIN).map { Recipient(it.name, it.email) }
