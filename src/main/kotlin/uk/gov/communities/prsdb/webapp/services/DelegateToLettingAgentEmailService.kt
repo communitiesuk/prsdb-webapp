@@ -3,7 +3,6 @@ package uk.gov.communities.prsdb.webapp.services
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper.Companion.sendNotificationAndLogFailures
-import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationJointLandlordNotificationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationLandlordConfirmationEmail
@@ -13,6 +12,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.DelegateToL
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.DelegateToLettingAgentInvitationWithDeadlineEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordDelegateToLettingAgentNotificationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdater
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.CancelDelegationLandlordConfirmationLetter
 import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.DelegateToLettingAgentConfirmationLetter
 import java.util.UUID
 
@@ -21,8 +21,6 @@ class DelegateToLettingAgentEmailService(
     private val propertyOwnershipService: PropertyOwnershipService,
     private val userToLandlordService: UserToLandlordService,
     private val absoluteUrlProvider: AbsoluteUrlProvider,
-    private val cancelLandlordConfirmationEmailService: EmailNotificationService<CancelDelegationLandlordConfirmationEmail>,
-    private val cancelJointLandlordNotificationEmailService: EmailNotificationService<CancelDelegationJointLandlordNotificationEmail>,
     private val cancelLettingAgentNotificationEmailService: EmailNotificationService<CancelDelegationLettingAgentNotificationEmail>,
     private val invitationEmailService: EmailNotificationService<DelegateToLettingAgentInvitationEmail>,
     private val invitationWithDeadlineEmailService: EmailNotificationService<DelegateToLettingAgentInvitationWithDeadlineEmail>,
@@ -146,30 +144,61 @@ class DelegateToLettingAgentEmailService(
         val prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
         val propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString()
 
-        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        cancelLandlordConfirmationEmailService.sendEmail(
-            currentUser.email.orAdsUserSentinel(),
-            CancelDelegationLandlordConfirmationEmail(
-                landlordName = currentUser.name,
-                propertyAddress = propertyAddress,
-                prn = prn,
-                lettingAgentEmail = lettingAgentEmail,
-                propertyRecordUrl = propertyRecordUrl,
-            ),
-        )
+        sendNotificationAndLogFailures(
+            "the cancel-delegation confirmation for property ownership ${propertyOwnership.id}",
+        ) {
+            emailOrLetterNotificationService.sendEmailOrLetter(
+                recipientName = currentUser.name,
+                emailAddress = currentUser.email,
+                postalAddress = currentUser.address,
+                buildEmail = {
+                    CancelDelegationLandlordConfirmationEmail(
+                        landlordName = currentUser.name,
+                        propertyAddress = propertyAddress,
+                        prn = prn,
+                        lettingAgentEmail = lettingAgentEmail,
+                        propertyRecordUrl = propertyRecordUrl,
+                    )
+                },
+                buildLetter = {
+                    CancelDelegationLandlordConfirmationLetter(
+                        recipientName = currentUser.name,
+                        updater = PropertyUpdater.YOU,
+                        propertyAddress = propertyAddress,
+                        prn = prn,
+                        lettingAgentEmail = lettingAgentEmail,
+                    )
+                },
+            )
+        }
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         propertyOwnership.otherLandlordsTo(actingLandlord).forEach { jointLandlord ->
-            cancelJointLandlordNotificationEmailService.sendEmailToLandlord(
-                jointLandlord,
-                CancelDelegationJointLandlordNotificationEmail(
-                    jointLandlordName = jointLandlord.name,
-                    propertyAddress = propertyAddress,
-                    lettingAgentEmail = lettingAgentEmail,
-                    propertyRecordUrl = propertyRecordUrl,
-                    prn = prn,
-                ),
-            )
+            sendNotificationAndLogFailures(
+                "the cancel-delegation joint landlord notification for property ownership ${propertyOwnership.id}",
+            ) {
+                emailOrLetterNotificationService.sendEmailOrLetterToLandlord(
+                    jointLandlord,
+                    buildEmail = {
+                        CancelDelegationJointLandlordNotificationEmail(
+                            jointLandlordName = jointLandlord.name,
+                            propertyAddress = propertyAddress,
+                            lettingAgentEmail = lettingAgentEmail,
+                            propertyRecordUrl = propertyRecordUrl,
+                            prn = prn,
+                        )
+                    },
+                    buildLetter = {
+                        CancelDelegationLandlordConfirmationLetter(
+                            recipientName = jointLandlord.name,
+                            updater = PropertyUpdater.JOINT_LANDLORD,
+                            propertyAddress = propertyAddress,
+                            prn = prn,
+                            lettingAgentEmail = lettingAgentEmail,
+                        )
+                    },
+                )
+            }
         }
 
         sendLettingAgentCancellationEmail(propertyOwnership, lettingAgentEmail)
