@@ -43,6 +43,16 @@ class LetterTemplateModelsTests {
                     ),
                     "/letters/DelegateToLettingAgentConfirmationLetter.md",
                 ),
+                LetterTemplateTestData(
+                    CancelDelegationLandlordConfirmationLetter(
+                        recipientName = "Jamie Jameson",
+                        updater = PropertyUpdater.JOINT_LANDLORD,
+                        propertyAddress = "12 Real Street\nBristol\nBS8 1AA",
+                        prn = "P-CCCC-CCCC",
+                        lettingAgentEmail = "agent@example.com",
+                    ),
+                    "/letters/CancelDelegationLandlordConfirmationLetter.md",
+                ),
             )
     }
 
