@@ -49,6 +49,9 @@ class PropertyRegistrationPaymentHandlerTests {
     @Mock
     private lateinit var mockAddressTask: PropertyRegistrationAddressTask
 
+    @Mock
+    private lateinit var mockCyaLetterTextHelper: PropertyRegistrationCyaLetterTextHelper
+
     private lateinit var handler: PropertyRegistrationPaymentHandler
 
     private val journeyId = "journey-123"
@@ -65,6 +68,7 @@ class PropertyRegistrationPaymentHandlerTests {
                 mockPropertyRegistrationDataModelFactory,
                 mockAddressAvailabilityService,
                 mockCurrentUserService,
+                mockCyaLetterTextHelper,
             )
     }
 
@@ -126,6 +130,50 @@ class PropertyRegistrationPaymentHandlerTests {
         // Arrange
         val registrationData = MockPropertyRegistrationData.createPropertyRegistrationDataModel()
         whenever(mockPropertyRegistrationDataModelFactory.fromJourneyState(mockState)).thenReturn(registrationData)
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails("Arthur Dent", "current@example.com"))
+        whenever(mockPaymentService.finalisePayment(paymentId, PaymentStatus.CAPTURABLE, registrationData))
+            .thenReturn(PaymentStatus.SUCCEEDED)
+
+        // Act
+        val result = handler.finalisePayment(paymentId, PaymentStatus.CAPTURABLE)
+
+        // Assert
+        assertEquals(PaymentStatus.SUCCEEDED, result)
+        verifyNoInteractions(mockCyaLetterTextHelper)
+    }
+
+    @Test
+    fun `finalisePayment adds the confirmation letter details to the registration data for an ADS user`() {
+        // Arrange
+        val registrationData = MockPropertyRegistrationData.createPropertyRegistrationDataModel()
+        val userAddress = AddressDataModel("1 Example Road, Example Town, EG1 2AB", townName = "Example Town", postcode = "EG1 2AB")
+        whenever(mockPropertyRegistrationDataModelFactory.fromJourneyState(mockState)).thenReturn(registrationData)
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails("Arthur Dent", null, userAddress))
+        whenever(mockCyaLetterTextHelper.getLetterText(mockState)).thenReturn("# Property details")
+        whenever(
+            mockPaymentService.finalisePayment(
+                paymentId,
+                PaymentStatus.CAPTURABLE,
+                registrationData.copy(confirmationLetterDetails = "# Property details"),
+            ),
+        ).thenReturn(PaymentStatus.SUCCEEDED)
+
+        // Act
+        val result = handler.finalisePayment(paymentId, PaymentStatus.CAPTURABLE)
+
+        // Assert
+        assertEquals(PaymentStatus.SUCCEEDED, result)
+    }
+
+    @Test
+    fun `finalisePayment still finalises the payment without letter details if rendering them fails`() {
+        // Arrange
+        val registrationData = MockPropertyRegistrationData.createPropertyRegistrationDataModel()
+        val userAddress = AddressDataModel("1 Example Road, Example Town, EG1 2AB", townName = "Example Town", postcode = "EG1 2AB")
+        whenever(mockState.journeyId).thenReturn(journeyId)
+        whenever(mockPropertyRegistrationDataModelFactory.fromJourneyState(mockState)).thenReturn(registrationData)
+        whenever(mockCurrentUserService.getRegisteredUserDetails()).thenReturn(RegisteredUserDetails("Arthur Dent", null, userAddress))
+        whenever(mockCyaLetterTextHelper.getLetterText(mockState)).thenThrow(IllegalStateException("Missing content"))
         whenever(mockPaymentService.finalisePayment(paymentId, PaymentStatus.CAPTURABLE, registrationData))
             .thenReturn(PaymentStatus.SUCCEEDED)
 

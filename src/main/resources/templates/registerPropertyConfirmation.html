@@ -18,6 +18,7 @@
             <th:block th:replace="~{fragments/multiLineText :: multiLineText(${addressParts})}"></th:block>
         </p>
 
+        <!-- TODO PDJB-2507: ADS users are posted a letter instead of emailed, so this copy is wrong for them -->
         <p class="govuk-body"
            th:text="#{registerProperty.confirmation.keepNumber}">
             registerProperty.confirmation.keepNumber
