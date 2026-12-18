@@ -69,7 +69,7 @@ class PropertyComplianceTests {
 
     @ParameterizedTest(name = "{1} when expiry date {0}")
     @MethodSource("provideElectricalSafetyExpiryDates")
-    fun `isElectricalSafetyExpired for an EIC is`(
+    fun `isElectricalSafetyExpired is true only once the EIC expiry date has passed`(
         expiryDate: LocalDate,
         expectedIsExpired: Boolean,
     ) {
@@ -87,7 +87,7 @@ class PropertyComplianceTests {
 
     @ParameterizedTest(name = "{1} when expiry date {0}")
     @MethodSource("provideElectricalSafetyExpiryDates")
-    fun `isElectricalSafetyExpired for an EICR is`(
+    fun `isElectricalSafetyExpired is true only once the EICR expiry date has passed`(
         expiryDate: LocalDate,
         expectedIsExpired: Boolean,
     ) {
