@@ -232,8 +232,8 @@
     "bodyLocation": "/emails/SwitchToIndividualConfirmation.md"
   },
   {
-    "test_id": "688e273d-cbce-47df-9345-3ca5ea714ba3",
-    "prod_id": "49804036-db19-4430-9ae3-81f1249a2119",
+    "test_id": "d729adcc-1d68-4046-959d-ff5237686764",
+    "prod_id": "66dd7f76-4a3e-4b9f-b0ba-cbad3eba1d43",
     "enumName": "SWAP_TO_INDIVIDUAL_NUDGE_EMAIL",
     "subject": "Confirm that you’re the only landlord for a rental property",
     "bodyLocation": "/emails/SwapToIndividualNudge.md"
@@ -449,8 +449,8 @@
     "bodyLocation": "/emails/PropertyManagerAddedToProperty.md"
   },
   {
-    "test_id": "85537491-2296-47db-ae43-9dbd1cc1b495",
-    "prod_id": "c05fcce1-0436-4f60-909a-2b96d69ba325",
+    "test_id": "4be39a48-8538-47dd-9b60-54372c10c282",
+    "prod_id": "86bf0c86-aaa6-45a9-b950-6afd879c9b33",
     "enumName": "JOINT_LANDLORD_PROPERTY_REACTIVATED_NOTIFICATION",
     "subject": "A joint landlord reactivated a property",
     "bodyLocation": "/emails/JointLandlordPropertyReactivatedNotification.md"

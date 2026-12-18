@@ -246,7 +246,7 @@ object RegistrationJourney {
                                     variant.licensing == "PROVIDE_LATER" ||
                                         rows.any { it.contains("Licence type") && it.contains(licensingLabel(variant.licensing)) }
                                 ) &&
-                                rows.any { it.contains("Contact address") && it.contains("NFT correspondence ${fixture.uprn}") } &&
+                                rows.any { it.contains("Contact postal address") && it.contains("NFT correspondence ${fixture.uprn}") } &&
                                 rows.any {
                                     it.contains("Is this property occupied by tenants?") &&
                                         it.contains(if (variant.occupied) "Yes" else "No")
@@ -337,7 +337,7 @@ object RegistrationJourney {
             if (!session.contains("regDownloads")) {
                 require(
                     session.getInt("regScanPolls") < 200,
-                ) { "Actual local scan-processor did not produce a safe downloadable certificate" }
+                ) { "Local scan result queue listener did not produce a safe downloadable certificate" }
                 return result.set("regScanPending", true).set("regScanPolls", session.getInt("regScanPolls") + 1).set("regNext", current)
             }
         }

@@ -11,6 +11,7 @@ import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.exceptions.AdsUserSentinelEmailException
 import uk.gov.communities.prsdb.webapp.exceptions.NotifyAllowlistException
 import uk.gov.communities.prsdb.webapp.models.dataModels.QueuedEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
 
 @Service
 @Profile(EMAIL_QUEUE_LISTENER_PROFILES)
@@ -29,18 +30,20 @@ class EmailQueueListener(
         try {
             emailDeliveryService.deliverEmail(queuedEmail.recipientAddress, email)
         } catch (exception: NotifyAllowlistException) {
-            if (allowlistFallbackAddress.isBlank()) {
-                println(
-                    "${email.template.name} email to ${queuedEmail.recipientAddress} was rejected by the Notify " +
-                        "allowlist and no fallback address is configured, so it has been dropped.",
-                )
-                return
-            }
-            println(
-                "${email.template.name} email to ${queuedEmail.recipientAddress} was rejected by the Notify " +
-                    "allowlist, so it is being re-sent to the fallback address.",
-            )
-            emailDeliveryService.deliverEmail(allowlistFallbackAddress, email)
+            resendToAllowlistFallback(queuedEmail, email)
         }
+    }
+
+    private fun resendToAllowlistFallback(
+        queuedEmail: QueuedEmail,
+        email: EmailTemplateModel,
+    ) {
+        val rejection = "${email.template.name} email to ${queuedEmail.recipientAddress} was rejected by the Notify allowlist"
+        if (allowlistFallbackAddress.isBlank()) {
+            println("$rejection and no fallback address is configured, so it has been dropped.")
+            return
+        }
+        println("$rejection, so it is being re-sent to the fallback address.")
+        emailDeliveryService.deliverEmail(allowlistFallbackAddress, email)
     }
 }

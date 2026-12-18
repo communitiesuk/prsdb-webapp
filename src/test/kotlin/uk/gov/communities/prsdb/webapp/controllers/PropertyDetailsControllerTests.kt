@@ -54,7 +54,6 @@ import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPropertyManager
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPropertyOwnership
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createSuperiorLandlord
-import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData.Companion.statusDerivingService
 import java.time.LocalDate
 import java.util.UUID
 import kotlin.test.Test
@@ -98,11 +97,8 @@ class PropertyDetailsControllerTests(
     @BeforeEach
     fun setUp() {
         val propertyCompliance = PropertyComplianceBuilder.createWithInDateCerts()
-        val complianceStatus = statusDerivingService.getComplianceStatus(propertyCompliance)
         whenever(propertyComplianceService.getComplianceForPropertyOrNull(any()))
             .thenReturn(propertyCompliance)
-        whenever(propertyComplianceService.getComplianceStatus(any()))
-            .thenReturn(complianceStatus)
         whenever(
             notificationBannerViewModelService.getPropertyDetailsNotificationBanner(
                 anyOrNull(),
@@ -404,42 +400,6 @@ class PropertyDetailsControllerTests(
                 .andExpect {
                     status { isOk() }
                     model { attributeExists("inviteJointLandlordUrl") }
-                }
-        }
-
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `getPropertyDetails passes markedJointLandlord false when property is individual`() {
-            val propertyOwnership = createPropertyOwnership(markedJointLandlord = false)
-
-            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
-                .thenReturn(propertyOwnership)
-            whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
-                .thenReturn(Pair(emptyList(), emptyList()))
-
-            mvc
-                .get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
-                .andExpect {
-                    status { isOk() }
-                    model { attribute("markedJointLandlord", false) }
-                }
-        }
-
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `getPropertyDetails passes markedJointLandlord true when property is joint`() {
-            val propertyOwnership = createPropertyOwnership(markedJointLandlord = true)
-
-            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
-                .thenReturn(propertyOwnership)
-            whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
-                .thenReturn(Pair(emptyList(), emptyList()))
-
-            mvc
-                .get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
-                .andExpect {
-                    status { isOk() }
-                    model { attribute("markedJointLandlord", true) }
                 }
         }
 

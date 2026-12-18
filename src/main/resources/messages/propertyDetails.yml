@@ -44,19 +44,18 @@ peopleResponsible:
     councilUnknownDetails: There’s someone else in the property’s ownership chain, but the landlord cannot currently provide their details.
 landlordDetails:
   registeredLandlords:
-    heading: 'Registered landlords ({0})'
     currentUserCardTitle: '{0} (you)'
     currentOrgCardTitle: '{0} (your organisation)'
     viewLandlordRecord: View landlord record (opens in new tab)
     removeMe: Remove me
   registeredLandlord:
     heading: Registered landlord
+  landlordsHeading:
+    individual: Landlord
+    joint: 'Joint landlords ({0})'
   inviteJointLandlord:
-    button: Invite a joint landlord
-    individualText:
-      beforeLink: 'If there are other landlords, '
-      linkText: invite them to join the property
-      afterLink: .
+    button: Add a joint landlord
+    individualLinkText: Add joint landlords to this property
   switchToIndividual:
     beforeLink: "You’re the only registered landlord for this property. If no one else needs to join, "
     linkText: "confirm that you're the only landlord"
@@ -66,7 +65,7 @@ landlordDetails:
   contactAddressInEnglandOrWales: Contact address in England or Wales
   invitations:
     pendingInvitations:
-      heading: 'Pending invitations ({0})'
+      heading: 'Pending joint landlords ({0})'
       expiresIn: 'Expires in {0} days ({1})'
       expiresInSingular: 'Expires in 1 day ({0})'
       expiresToday: 'Expires today ({0})'
@@ -74,7 +73,7 @@ landlordDetails:
       sendNewInvitationEmail: Send a new email invitation
       cancelInvitation: Cancel invitation
     expiredInvitations:
-      heading: 'Expired invitations ({0})'
+      heading: 'Expired joint landlord invitations ({0})'
       expiredOn: 'Expired on {0}'
       sendNewInvitationEmail: Send a new invitation email
       removeFromList: Remove from list
@@ -189,7 +188,7 @@ propertyRecord:
   correspondence:
     heading: Who the council should contact
     emailAddress: Contact email address
-    address: Contact address
+    address: Contact postal address
   occupation:
     heading: Occupied by tenants
     isOccupied: Is this property occupied by tenants?

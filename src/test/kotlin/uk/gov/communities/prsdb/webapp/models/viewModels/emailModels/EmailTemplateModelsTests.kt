@@ -641,7 +641,7 @@ class EmailTemplateModelsTests {
                     RemoveOrgTeamMemberConfirmationEmail(
                         adminName = "Alex Admin",
                         memberName = "Anita Locke",
-                        organisationName = "Keystone Living Group",
+                        organisationName = "Fictional Homes Trust",
                         teamMembersUrl = URI("teamMembersUrl"),
                     ),
                     "/emails/RemoveOrgTeamMemberConfirmation.md",
@@ -659,7 +659,7 @@ class EmailTemplateModelsTests {
                 EmailTemplateTestData(
                     RemoveOrgTeamMemberNotificationEmail(
                         memberName = "Anita Locke",
-                        organisationName = "Keystone Living Group",
+                        organisationName = "Fictional Homes Trust",
                     ),
                     "/emails/RemoveOrgTeamMemberNotification.md",
                 ),

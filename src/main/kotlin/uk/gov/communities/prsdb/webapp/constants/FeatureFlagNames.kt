@@ -16,8 +16,6 @@ const val PASSWORD_BENCHMARK_ENDPOINT = "pdjb-1664-password-benchmark-endpoint"
 
 const val GATLING_POST_ENDPOINT = "pdjb-238-gatling-post-endpoint"
 
-const val ASYNCHRONOUS_EMAIL_SENDING = "pdjb-973-asynchronous-email-sending"
-
 const val EMAILS_INTERNAL_AUDIT = "pdjb-2465-emails-internal-audit"
 
 val featureFlagNames =
@@ -26,6 +24,5 @@ val featureFlagNames =
         SUBJECT_IDENTIFIER_PAGE,
         PASSWORD_BENCHMARK_ENDPOINT,
         GATLING_POST_ENDPOINT,
-        ASYNCHRONOUS_EMAIL_SENDING,
         EMAILS_INTERNAL_AUDIT,
     )
