@@ -42,20 +42,20 @@ class LandlordDetailsOrganisationContactsPageTests : IntegrationTest() {
 
             val mainContact = detailsPage.mainContactCard
             assertThat(mainContact.title).containsText("Sam Main-Contact")
-            assertThat(mainContact.summaryList.emailRow.value).containsText("sam.maincontact@keystoneliving.com")
+            assertThat(mainContact.summaryList.emailRow.value).containsText("sam.maincontact@example.com")
             assertThat(mainContact.summaryList.phoneNumberRow.value).containsText("02222222222")
 
             val leadTrustee = detailsPage.leadTrusteeCard
             assertThat(leadTrustee.title).containsText("Anita Locke")
             assertThat(leadTrustee.summaryList.dateOfBirthRow.value).containsText("8 March 2001")
-            assertThat(leadTrustee.summaryList.emailRow.value).containsText("anita.locke@keystoneliving.com")
+            assertThat(leadTrustee.summaryList.emailRow.value).containsText("anita.locke@example.com")
             assertThat(leadTrustee.summaryList.phoneNumberRow.value).containsText("03333333333")
             assertThat(leadTrustee.summaryList.addressRow.value).containsText("88 Kingsway Square")
 
             val registrationContact = detailsPage.registrationContactCard
             assertThat(registrationContact.title).containsText("Priya Registrant")
             assertThat(registrationContact.summaryList.dateOfBirthRow.value).containsText("1 January 1990")
-            assertThat(registrationContact.summaryList.emailRow.value).containsText("priya.registrant@keystoneliving.com")
+            assertThat(registrationContact.summaryList.emailRow.value).containsText("priya.registrant@example.com")
             assertThat(registrationContact.summaryList.phoneNumberRow.value).containsText("01111111111")
         }
 
