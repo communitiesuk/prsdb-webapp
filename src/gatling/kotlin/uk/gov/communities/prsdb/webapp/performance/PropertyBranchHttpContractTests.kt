@@ -132,7 +132,7 @@ class PropertyBranchHttpContractTests {
                 "update-correspondence-email" -> mapOf("Contact email address" to "owner@example.com")
                 "update-correspondence-address" ->
                     mapOf(
-                        "Contact address" to
+                        "Contact postal address" to
                             if (data["address"] == "MANUAL") {
                                 "24 Gatling Correspondence Road, Exampleton, EG1 2AA"
                             } else {
@@ -235,7 +235,7 @@ class PropertyBranchHttpContractTests {
                         var expected = summary(route, data)
                         if (route == "update-correspondence-email") expected = mapOf("Email address" to "owner@example.com")
                         if (route == "update-correspondence-address") {
-                            expected = mapOf("Postal address" to expected.getValue("Contact address"))
+                            expected = mapOf("Postal address" to expected.getValue("Contact postal address"))
                         }
                         if (route == "update-occupancy") {
                             expected = mapOf("Occupied by tenants" to expected.getValue("Is this property occupied by tenants?"))

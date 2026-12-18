@@ -156,9 +156,9 @@ class OrgLandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql"
         fun `an org editor still sees the organisation details and contact values`() {
             val detailsPage = navigator.goToOrgLandlordDetails()
 
-            assertThat(detailsPage.organisationDetailsSummaryList.nameRow.value).containsText("Keystone Living")
+            assertThat(detailsPage.organisationDetailsSummaryList.nameRow.value).containsText("Fictional Homes Trust")
             assertThat(detailsPage.organisationDetailsSummaryList.emailRow.value)
-                .containsText("contact@keystoneliving.com")
+                .containsText("contact@example.com")
 
             detailsPage.tabs.goToOrganisationContacts()
 

@@ -612,7 +612,7 @@ class RegistrationHttpContractTests {
                     body = """<h1>$address</h1>""" +
                         """<div class="govuk-summary-list__row">Number of bedrooms 3</div>""" +
                         """<div class="govuk-summary-list__row">Licence type $licensing</div>""" +
-                        """<div class="govuk-summary-list__row">Contact address NFT correspondence 901</div>""" +
+                        """<div class="govuk-summary-list__row">Contact postal address NFT correspondence 901</div>""" +
                         """<div class="govuk-summary-list__row">Is this property occupied by tenants? """ +
                         """${if (variant.occupied) "Yes" else "No"}</div>""" +
                         (

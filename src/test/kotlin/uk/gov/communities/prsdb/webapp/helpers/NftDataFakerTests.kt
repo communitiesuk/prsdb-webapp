@@ -183,20 +183,28 @@ class NftDataFakerTests {
     @Test
     fun `generatePropertyComplianceData stores EIC issue dates and EICR expiry dates`() {
         NftDataFaker.reset(seed = TEST_SEED, reference = FIXED_REFERENCE)
+        val createdDate = LocalDate.of(2025, 1, 1)
         val sample = List(FAKER_SAMPLE_SIZE) { NftDataFaker.generatePropertyComplianceData(Timestamp.from(FIXED_REFERENCE)) }
 
         sample.forEach {
             when (it.electricalCertType) {
                 CertificateType.Eic -> {
                     assertTrue(it.eicIssueDate != null && it.eicrExpiryDate == null)
+                    assertFalse(it.eicIssueDate!!.toLocalDate().isAfter(createdDate))
                     assertEquals(
                         it.eicIssueDate!!.toLocalDate().plusYears(EIC_VALIDITY_YEARS.toLong()),
                         it.electricalSafetyExpiryDate!!.toLocalDate(),
                     )
                 }
 
-                CertificateType.Eicr -> assertTrue(it.eicIssueDate == null && it.eicrExpiryDate != null)
-                else -> assertTrue(it.eicIssueDate == null && it.eicrExpiryDate == null)
+                CertificateType.Eicr -> {
+                    assertTrue(it.eicIssueDate == null && it.eicrExpiryDate != null)
+                    assertFalse(it.eicrExpiryDate!!.toLocalDate().isAfter(createdDate.plusYears(5)))
+                }
+
+                else -> {
+                    assertTrue(it.eicIssueDate == null && it.eicrExpiryDate == null)
+                }
             }
         }
         assertTrue(sample.any { it.electricalCertType == CertificateType.Eic })

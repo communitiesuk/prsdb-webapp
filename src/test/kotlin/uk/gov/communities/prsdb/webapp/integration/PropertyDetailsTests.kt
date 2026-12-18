@@ -217,7 +217,6 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             val detailsPage = navigator.goToPropertyDetailsLandlordView(1)
             detailsPage.tabs.goToPeopleResponsible()
 
-            assertThat(detailsPage.inviteJointLandlordIndividualText).isVisible()
             assertThat(detailsPage.inviteJointLandlordLink.locator).isVisible()
             assertThat(detailsPage.inviteJointLandlordButton.locator).isHidden()
         }
@@ -228,7 +227,7 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             detailsPage.tabs.goToPeopleResponsible()
 
             assertThat(detailsPage.inviteJointLandlordButton.locator).isVisible()
-            assertThat(detailsPage.inviteJointLandlordIndividualText).isHidden()
+            assertThat(detailsPage.inviteJointLandlordLink.locator).isHidden()
             assertThat(detailsPage.markAsSingleLandlordInsetText).isHidden()
         }
 
@@ -239,7 +238,31 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
 
             assertThat(detailsPage.markAsSingleLandlordInsetText).isVisible()
             assertThat(detailsPage.inviteJointLandlordButton.locator).isVisible()
-            assertThat(detailsPage.inviteJointLandlordIndividualText).isHidden()
+            assertThat(detailsPage.inviteJointLandlordLink.locator).isHidden()
+        }
+
+        @Test
+        fun `the landlord section is headed landlord for an individual property`() {
+            val detailsPage = navigator.goToPropertyDetailsLandlordView(1)
+            detailsPage.tabs.goToPeopleResponsible()
+
+            assertThat(detailsPage.landlordsHeading).hasText("Landlord")
+        }
+
+        @Test
+        fun `the landlord section is headed joint landlords with the landlord count for a joint property`() {
+            val detailsPage = navigator.goToPropertyDetailsLandlordView(8)
+            detailsPage.tabs.goToPeopleResponsible()
+
+            assertThat(detailsPage.landlordsHeading).hasText("Joint landlords (3)")
+        }
+
+        @Test
+        fun `the landlord section is headed joint landlords for a joint property with a sole landlord`() {
+            val detailsPage = navigator.goToPropertyDetailsLandlordView(13)
+            detailsPage.tabs.goToPeopleResponsible()
+
+            assertThat(detailsPage.landlordsHeading).hasText("Joint landlords (1)")
         }
 
         // Test properties used for notification banner tests:
@@ -654,6 +677,22 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
         @Nested
         inner class LandlordDetails {
             @Test
+            fun `the landlord section is headed joint landlords with the landlord count for a joint property`() {
+                val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(8)
+                detailsPage.tabs.goToPeopleResponsible()
+
+                assertThat(detailsPage.landlordsHeading).hasText("Joint landlords (3)")
+            }
+
+            @Test
+            fun `the landlord section is headed landlord for an individual property`() {
+                val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(1)
+                detailsPage.tabs.goToPeopleResponsible()
+
+                assertThat(detailsPage.landlordsHeading).hasText("Landlord")
+            }
+
+            @Test
             fun `when joint landlords flag is enabled the landlord tab shows summary cards sorted alphabetically`() {
                 val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(8)
                 detailsPage.tabs.goToPeopleResponsible()
@@ -801,7 +840,7 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             detailsPage.tabs.goToPeopleResponsible()
 
             assertThat(detailsPage.pendingInvitationsDetails).isVisible()
-            assertThat(detailsPage.pendingInvitationsDetails).containsText("Pending invitations (1)")
+            assertThat(detailsPage.pendingInvitationsDetails).containsText("Pending joint landlords (1)")
             assertThat(detailsPage.pendingInvitationsDetails).containsText("pending@example.com")
         }
 
@@ -811,7 +850,7 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             detailsPage.tabs.goToPeopleResponsible()
 
             assertThat(detailsPage.expiredInvitationsDetails).isVisible()
-            assertThat(detailsPage.expiredInvitationsDetails).containsText("Expired invitations (1)")
+            assertThat(detailsPage.expiredInvitationsDetails).containsText("Expired joint landlord invitations (1)")
             assertThat(detailsPage.expiredInvitationsDetails).containsText("expired@example.com")
         }
 
@@ -890,10 +929,42 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
 
             assertThat(detailsPage.sectionHeading("Registration details")).isVisible()
             assertThat(detailsPage.sectionHeading("Property details")).isVisible()
-            assertThat(detailsPage.sectionHeading("Who the council should contact")).isVisible()
             assertThat(detailsPage.sectionHeading("Occupied by tenants")).isVisible()
             assertThat(detailsPage.sectionHeading("Licence")).isVisible()
             assertThat(detailsPage.propertyDetailsSummaryList.occupancyRow.value).isVisible()
+        }
+
+        @Test
+        fun `landlord view shows who the council should contact on the people and contacts tab`() {
+            val detailsPage = navigator.goToPropertyDetailsLandlordView(1)
+
+            assertThat(detailsPage.sectionHeading("Who the council should contact")).hasCount(0)
+            detailsPage.tabs.goToPeopleResponsible()
+            assertThat(detailsPage.peopleAndContactsSectionHeading("Who the council should contact")).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactEmailAddressRow).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactPostalAddressRow).isVisible()
+        }
+
+        @Test
+        fun `local council view shows who the council should contact on the people and contacts tab`() {
+            val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(1)
+
+            assertThat(detailsPage.sectionHeading("Who the council should contact")).hasCount(0)
+            detailsPage.tabs.goToPeopleResponsible()
+            assertThat(detailsPage.peopleAndContactsSectionHeading("Who the council should contact")).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactEmailAddressRow).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactPostalAddressRow).isVisible()
+        }
+
+        @Test
+        fun `system operator view shows who the council should contact on the people and contacts tab`() {
+            val detailsPage = navigator.goToPropertyDetailsAsASystemOperator(1)
+
+            assertThat(detailsPage.sectionHeading("Who the council should contact")).hasCount(0)
+            detailsPage.tabs.goToPeopleResponsible()
+            assertThat(detailsPage.peopleAndContactsSectionHeading("Who the council should contact")).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactEmailAddressRow).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactPostalAddressRow).isVisible()
         }
 
         @Test
@@ -1177,7 +1248,7 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             detailsPage.tabs.goToPeopleResponsible()
 
             assertThat(detailsPage.pendingInvitationsDetails).isVisible()
-            assertThat(detailsPage.pendingInvitationsDetails).containsText("Pending invitations (1)")
+            assertThat(detailsPage.pendingInvitationsDetails).containsText("Pending joint landlords (1)")
             assertThat(detailsPage.pendingInvitationsDetails).containsText("pending@example.com")
         }
 
@@ -1187,7 +1258,7 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             detailsPage.tabs.goToPeopleResponsible()
 
             assertThat(detailsPage.expiredInvitationsDetails).isVisible()
-            assertThat(detailsPage.expiredInvitationsDetails).containsText("Expired invitations (1)")
+            assertThat(detailsPage.expiredInvitationsDetails).containsText("Expired joint landlord invitations (1)")
             assertThat(detailsPage.expiredInvitationsDetails).containsText("expired@example.com")
         }
 

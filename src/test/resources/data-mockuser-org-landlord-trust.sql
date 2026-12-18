@@ -6,7 +6,7 @@ VALUES (1, '09/13/24', 2001001001, 1);
 SELECT setval(pg_get_serial_sequence('registration_number', 'id'), (SELECT MAX(id) FROM registration_number));
 
 INSERT INTO address (id, created_date, last_modified_date, uprn, single_line_address, local_council_id, postcode)
-VALUES (1, '09/13/24', '09/13/24', 1, 'Keystone House, 1 Fictional Road, EG1 1EG', 2, 'EG1 1EG'),
+VALUES (1, '09/13/24', '09/13/24', 1, 'Fictional House, 1 Fictional Road, EG1 1EG', 2, 'EG1 1EG'),
        (2, '09/13/24', '09/13/24', 2, '3rd Floor, 88 Kingsway Square, London, ZX1 4GP', 2, 'ZX1 4GP'),
        (3, '09/13/24', '09/13/24', 3, '12 Director Avenue, EG2 2EG', 2, 'EG2 2EG'),
        (4, '09/13/24', '09/13/24', 4, '34 Partner Lane, EG3 3EG', 2, 'EG3 3EG'),
@@ -24,15 +24,15 @@ INSERT INTO landlord (id, created_date, last_modified_date, landlord_type, regis
                       organisation_lead_trustee_name, organisation_lead_trustee_date_of_birth,
                       organisation_lead_trustee_email, organisation_lead_trustee_phone, organisation_lead_trustee_address_id)
 VALUES (1, '09/13/24', '09/13/24', 1, 1,
-        'Keystone Living', 1, 'contact@keystoneliving.com', '01234567890',
+        'Fictional Homes Trust', 1, 'contact@example.com', '01234567890',
         false, false, true,
-        'Priya Registrant', '1990-01-01', 'priya.registrant@keystoneliving.com', '01111111111',
-        'Sam Main-Contact', 'sam.maincontact@keystoneliving.com', '02222222222',
-        'Anita Locke', '2001-03-08', 'anita.locke@keystoneliving.com', '03333333333', 2);
+        'Priya Registrant', '1990-01-01', 'priya.registrant@example.com', '01111111111',
+        'Sam Main-Contact', 'sam.maincontact@example.com', '02222222222',
+        'Anita Locke', '2001-03-08', 'anita.locke@example.com', '03333333333', 2);
 SELECT setval(pg_get_serial_sequence('landlord', 'id'), (SELECT MAX(id) FROM landlord));
 
 INSERT INTO organisational_landlord_user (id, organisation_landlord_id, subject_identifier, name, email, created_date)
-VALUES (1, 1, 'urn:fdc:gov.uk:2022:ORG01', 'Priya Registrant', 'priya.registrant@keystoneliving.com', current_date);
+VALUES (1, 1, 'urn:fdc:gov.uk:2022:ORG01', 'Priya Registrant', 'priya.registrant@example.com', current_date);
 SELECT setval(pg_get_serial_sequence('organisational_landlord_user', 'id'), (SELECT MAX(id) FROM organisational_landlord_user));
 
 INSERT INTO organisation_governing_body_member (id, created_date, organisation_landlord_id, type, name, date_of_birth, address_id)

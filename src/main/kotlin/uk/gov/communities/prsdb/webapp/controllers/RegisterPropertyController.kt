@@ -170,7 +170,7 @@ class RegisterPropertyController(
             (
                 propertyCompliance == null ||
                     propertyCompliance.isGasSafetyCertMissing == true ||
-                    propertyComplianceService.isElectricalSafetyMissing(propertyCompliance) ||
+                    propertyCompliance.isElectricalSafetyMissing ||
                     propertyCompliance.epcHasFaults
             )
 

@@ -179,7 +179,8 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
         private fun completeCorrespondenceEmailUpdate(page: Page) {
             navigator
                 .goToPropertyDetailsLandlordView(propertyOwnershipId)
-                .propertyDetailsSummaryList.contactEmailAddressRow
+                .apply { tabs.goToPeopleResponsible() }
+                .contactDetailsSummaryList.contactEmailAddressRow
                 .clickFirstActionLinkAndWait()
             val emailPage = assertPageIs(page, CorrespondenceEmailFormPagePropertyDetailsUpdate::class, urlArguments)
             emailPage.submitAccountEmail()
@@ -194,8 +195,9 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
     inner class CorrespondenceAddressUpdates {
         @Test
         fun `A property's correspondence address can be updated by selecting an address`(page: Page) {
-            var propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId)
-            propertyDetailsPage.propertyDetailsSummaryList.contactAddressRow.clickFirstActionLinkAndWait()
+            val propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId)
+            propertyDetailsPage.tabs.goToPeopleResponsible()
+            propertyDetailsPage.contactDetailsSummaryList.contactPostalAddressRow.clickFirstActionLinkAndWait()
             val lookupAddressPage =
                 assertPageIs(page, CorrespondenceLookupAddressFormPagePropertyDetailsUpdate::class, urlArguments)
 
@@ -233,7 +235,8 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
 
             navigator
                 .goToPropertyDetailsLandlordView(propertyOwnershipId)
-                .propertyDetailsSummaryList.contactAddressRow
+                .apply { tabs.goToPeopleResponsible() }
+                .contactDetailsSummaryList.contactPostalAddressRow
                 .clickFirstActionLinkAndWait()
             val lookupAddressPage =
                 assertPageIs(page, CorrespondenceLookupAddressFormPagePropertyDetailsUpdate::class, urlArguments)
@@ -271,7 +274,8 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
         fun `A property's correspondence address can be changed from the CYA page before confirming`(page: Page) {
             navigator
                 .goToPropertyDetailsLandlordView(propertyOwnershipId)
-                .propertyDetailsSummaryList.contactAddressRow
+                .apply { tabs.goToPeopleResponsible() }
+                .contactDetailsSummaryList.contactPostalAddressRow
                 .clickFirstActionLinkAndWait()
             var lookupAddressPage =
                 assertPageIs(page, CorrespondenceLookupAddressFormPagePropertyDetailsUpdate::class, urlArguments)
@@ -294,6 +298,23 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
             assertThat(updatedCheckAnswersPage.summaryList.postalAddressRow.value).containsText("1 PRSDB Square")
             assertThat(updatedCheckAnswersPage.summaryList.postalAddressRow.value).containsText("EG1 2AA")
         }
+
+        @Test
+        fun `Updating a property's correspondence address returns to the people and contacts tab`(page: Page) {
+            navigator
+                .goToPropertyDetailsLandlordView(propertyOwnershipId)
+                .apply { tabs.goToPeopleResponsible() }
+                .contactDetailsSummaryList.contactPostalAddressRow
+                .clickFirstActionLinkAndWait()
+            assertPageIs(page, CorrespondenceLookupAddressFormPagePropertyDetailsUpdate::class, urlArguments)
+                .submitPostcodeAndBuildingNameOrNumber("FA1 1AA", "1")
+            assertPageIs(page, CorrespondenceSelectAddressFormPagePropertyDetailsUpdate::class, urlArguments)
+                .selectAddressAndSubmit("1 Fictional Road, FA1 1AA")
+            assertPageIs(page, CheckCorrespondenceAddressAnswersPagePropertyDetailsUpdate::class, urlArguments).confirm()
+
+            val propertyDetailsPage = assertPageIs(page, PropertyDetailsPageLandlordView::class, urlArguments)
+            assertEquals(PEOPLE_RESPONSIBLE_FRAGMENT, propertyDetailsPage.tabs.activeTabPanelId)
+        }
     }
 
     @Nested
@@ -302,7 +323,8 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
         fun `A property's correspondence email can be updated to the landlord's account email`(page: Page) {
             navigator
                 .goToPropertyDetailsLandlordView(propertyOwnershipId)
-                .propertyDetailsSummaryList.contactEmailAddressRow
+                .apply { tabs.goToPeopleResponsible() }
+                .contactDetailsSummaryList.contactEmailAddressRow
                 .clickFirstActionLinkAndWait()
             val emailPage = assertPageIs(page, CorrespondenceEmailFormPagePropertyDetailsUpdate::class, urlArguments)
 
@@ -329,7 +351,8 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
         fun `A property's correspondence email can be updated to a different email address`(page: Page) {
             navigator
                 .goToPropertyDetailsLandlordView(propertyOwnershipId)
-                .propertyDetailsSummaryList.contactEmailAddressRow
+                .apply { tabs.goToPeopleResponsible() }
+                .contactDetailsSummaryList.contactEmailAddressRow
                 .clickFirstActionLinkAndWait()
             val emailPage = assertPageIs(page, CorrespondenceEmailFormPagePropertyDetailsUpdate::class, urlArguments)
 
@@ -344,6 +367,20 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
                 "updated@example.com",
                 propertyOwnershipRepository.findByIdAndIsActiveTrue(propertyOwnershipId)!!.correspondenceEmail,
             )
+        }
+
+        @Test
+        fun `Updating a property's correspondence email returns to the people and contacts tab`(page: Page) {
+            navigator
+                .goToPropertyDetailsLandlordView(propertyOwnershipId)
+                .apply { tabs.goToPeopleResponsible() }
+                .contactDetailsSummaryList.contactEmailAddressRow
+                .clickFirstActionLinkAndWait()
+            assertPageIs(page, CorrespondenceEmailFormPagePropertyDetailsUpdate::class, urlArguments).submitAccountEmail()
+            assertPageIs(page, CorrespondenceEmailCyaPagePropertyDetailsUpdate::class, urlArguments).confirm()
+
+            val propertyDetailsPage = assertPageIs(page, PropertyDetailsPageLandlordView::class, urlArguments)
+            assertEquals(PEOPLE_RESPONSIBLE_FRAGMENT, propertyDetailsPage.tabs.activeTabPanelId)
         }
     }
 

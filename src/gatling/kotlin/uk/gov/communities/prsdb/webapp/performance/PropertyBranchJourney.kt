@@ -11,7 +11,7 @@ object PropertyBranchJourney {
             Update(
                 "update-correspondence-address",
                 listOf(mapOf("postcode" to "EG1 2AA", "houseNameOrNumber" to "1"), mapOf("address" to address)),
-                mapOf("Contact address" to address),
+                mapOf("Contact postal address" to address),
                 checkAnswersExpected = mapOf("Postal address" to address),
                 label = "selected correspondence address",
             ),
@@ -22,7 +22,7 @@ object PropertyBranchJourney {
                     mapOf("address" to "MANUAL"),
                     mapOf("addressLineOne" to "24 Gatling Correspondence Road", "townOrCity" to "Exampleton", "postcode" to "EG1 2AA"),
                 ),
-                mapOf("Contact address" to manualAddress),
+                mapOf("Contact postal address" to manualAddress),
                 checkAnswersExpected = mapOf("Postal address" to manualAddress),
                 label = "manual correspondence address",
             ),

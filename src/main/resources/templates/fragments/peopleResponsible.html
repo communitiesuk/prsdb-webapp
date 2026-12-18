@@ -1,6 +1,18 @@
 <div th:fragment="peopleResponsibleTabContent" th:remove="tag">
                     <h2 class="govuk-heading-m" th:text="#{${propertyDetails.peopleResponsibleTabHeadingKey}}">propertyDetails.peopleResponsible.heading</h2>
-                    <h3 class="govuk-heading-s" th:text="#{propertyDetails.landlordDetails.registeredLandlords.heading(${landlordCount})}">propertyDetails.landlordDetails.registeredLandlords.heading(landlordCount)</h3>
+                    <h3 class="govuk-heading-s" th:text="#{propertyDetails.propertyRecord.correspondence.heading}">propertyDetails.propertyRecord.correspondence.heading</h3>
+                    <dl th:replace="~{fragments/summaryList :: summaryList(${propertyDetails.correspondenceSection})}"></dl>
+                    <h3 id="landlords-heading" class="govuk-heading-s" th:text="#{${propertyDetails.landlordsHeadingKey}(${landlordCount})}">propertyDetails.landlordDetails.landlordsHeading</h3>
+                    <th:block th:if="${inviteJointLandlordUrl}">
+                        <th:block th:if="${propertyDetails.showJointLandlordsLayout}">
+                            <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(${inviteJointLandlordUrl}, #{propertyDetails.landlordDetails.inviteJointLandlord.button})}">
+                                propertyDetails.landlordDetails.inviteJointLandlord.button
+                            </a>
+                        </th:block>
+                        <p th:unless="${propertyDetails.showJointLandlordsLayout}" class="govuk-body">
+                            <a class="govuk-link" th:href="${inviteJointLandlordUrl}" th:text="#{propertyDetails.landlordDetails.inviteJointLandlord.individualLinkText}">propertyDetails.landlordDetails.inviteJointLandlord.individualLinkText</a>
+                        </p>
+                    </th:block>
                     <div id="landlord-summary-cards">
                         <th:block th:each="card : ${landlordSummaryCards}">
                             <div th:replace="~{fragments/summaryCard :: summaryCard(${card.title}, ${card.cardNumber}, ${card.actions}, ${card.summaryList})}"></div>
@@ -11,17 +23,6 @@
                             <span th:remove="tag" th:text="#{propertyDetails.landlordDetails.switchToIndividual.beforeLink}">propertyDetails.landlordDetails.switchToIndividual.beforeLink</span>
                             <a class="govuk-link" th:href="${switchToIndividualLink}" th:text="#{propertyDetails.landlordDetails.switchToIndividual.linkText}">propertyDetails.landlordDetails.switchToIndividual.linkText</a><span th:remove="tag" th:text="#{propertyDetails.landlordDetails.switchToIndividual.afterLink}">propertyDetails.landlordDetails.switchToIndividual.afterLink</span>
                         </div>
-                    </th:block>
-                    <th:block th:if="${inviteJointLandlordUrl}">
-                        <th:block th:if="${markedJointLandlord}">
-                            <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(${inviteJointLandlordUrl}, #{propertyDetails.landlordDetails.inviteJointLandlord.button})}">
-                                propertyDetails.landlordDetails.inviteJointLandlord.button
-                            </a>
-                        </th:block>
-                        <p th:unless="${markedJointLandlord}" class="govuk-body">
-                            <span th:remove="tag" th:text="#{propertyDetails.landlordDetails.inviteJointLandlord.individualText.beforeLink}">propertyDetails.landlordDetails.inviteJointLandlord.individualText.beforeLink</span>
-                            <a class="govuk-link" th:href="${inviteJointLandlordUrl}" th:text="#{propertyDetails.landlordDetails.inviteJointLandlord.individualText.linkText}">propertyDetails.landlordDetails.inviteJointLandlord.individualText.linkText</a><span th:remove="tag" th:text="#{propertyDetails.landlordDetails.inviteJointLandlord.individualText.afterLink}">propertyDetails.landlordDetails.inviteJointLandlord.individualText.afterLink</span>
-                        </p>
                     </th:block>
                         <details th:if="${pendingInvitations != null && !pendingInvitations.isEmpty()}" class="govuk-details">
                             <summary class="govuk-details__summary">
