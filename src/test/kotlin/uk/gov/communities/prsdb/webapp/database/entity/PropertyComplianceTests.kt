@@ -13,7 +13,6 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments.arguments
 import org.junit.jupiter.params.provider.MethodSource
-import uk.gov.communities.prsdb.webapp.constants.EIC_VALIDITY_YEARS
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.exceptions.UnexpectedElectricalCertTypeException
@@ -67,20 +66,12 @@ class PropertyComplianceTests {
         assertEquals(expectedIsExpired, propertyCompliance.isGasSafetyCertExpired)
     }
 
-    @ParameterizedTest(name = "{1} when expiry date {0}")
-    @MethodSource("provideElectricalSafetyExpiryDates")
+    @ParameterizedTest(name = "{1} when issue date {0}")
+    @MethodSource("provideEicIssueDates")
     fun `isElectricalSafetyExpired is true only once the EIC expiry date has passed`(
-        expiryDate: LocalDate,
+        issueDate: LocalDate,
         expectedIsExpired: Boolean,
     ) {
-        val issueDate = expiryDate.minusYears(EIC_VALIDITY_YEARS.toLong())
-        // When run on 29th February, subtracting 5 years clamps to 28th February, which expires on 28th February.
-        // No EIC expires on 29th February, so skip the test if any clamping happened when working out the expiry date
-        assumeTrue(
-            issueDate.plusYears(EIC_VALIDITY_YEARS.toLong()) == expiryDate,
-            "No EIC issue date expires on $expiryDate",
-        )
-
         val propertyCompliance = PropertyComplianceBuilder().withEic(issueDate).build()
         assertEquals(expectedIsExpired, propertyCompliance.isElectricalSafetyExpired)
     }
@@ -255,6 +246,13 @@ class PropertyComplianceTests {
                 arguments(named("was yesterday", currentDate.minusDays(1)), true),
                 arguments(named("is today", currentDate), false),
                 arguments(named("is tomorrow", currentDate.plusDays(1)), false),
+            )
+
+        @JvmStatic
+        private fun provideEicIssueDates() =
+            arrayOf(
+                arguments(named("was over 5 years ago", LocalDate.of(2000, 1, 1)), true),
+                arguments(named("is today", currentDate), false),
             )
 
         @JvmStatic
