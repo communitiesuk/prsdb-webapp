@@ -85,7 +85,6 @@ class PropertyNotificationMatrix {
                     getRecipientsForRecipientType(updater, recipientType, propertyOwnership, lettingAgentAccess)
                         .map { recipientType to it }
                 }.sortedBy { (recipientType, _) -> recipientType.ordinal }
-                // TODO: PDJB-1952: Make sure an ADS user won't receive the same letter twice
                 .distinctBy { (_, recipient) -> recipient.email.lowercase() }
 
         /**

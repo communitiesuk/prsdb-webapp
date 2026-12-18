@@ -74,6 +74,8 @@ Users with assisted digital support (ADS) don't have an email address.
 Until it's decided how they should be notified (PDJB-1952), emails to them are sent to the sentinel address `ADS_USER_SENTINEL_EMAIL_ADDRESS` (`ads-user@prsdb.invalid`) instead of being skipped.
 The email worker doesn't retry these emails and moves them straight to the dead letter queue, so the attempts can be tracked.
 
+Some notifications are sent to ADS users by letter instead. `PropertyUpdateEmailService.sendUpdateEmails` takes an optional `buildAdsLetter`; when it's supplied, landlords without an email address are sent that letter at their stored address instead of an email to the sentinel address.
+
 ### Sending emails synchronously
 Use `EmailNotificationService.sendEmailSynchronously(recipientAddress, email)` when queueing is not appropriate.
 This method always calls the existing delivery service directly instead of adding the email to the queue.
