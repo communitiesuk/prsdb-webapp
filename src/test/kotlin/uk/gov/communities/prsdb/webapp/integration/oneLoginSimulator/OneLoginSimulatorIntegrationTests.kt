@@ -8,6 +8,7 @@ import uk.gov.communities.prsdb.webapp.constants.OneLoginClaimKeys.Companion.RET
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.OneLoginSimulatorPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.PrivacyNoticePageLandlordRegistration
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -23,6 +24,26 @@ class OneLoginSimulatorIntegrationTests : OneLoginSimulatorIntegrationTestBase()
         val dashboard = BasePage.Companion.assertPageIs(page, LandlordDashboardPage::class)
         val heading = dashboard.dashboardBannerHeading
         assertTrue(heading.getText().contains("Alexander Smith"))
+    }
+
+    @Test
+    fun `seeded landlord visiting the root is redirected to the landlord dashboard`(page: Page) {
+        navigator.navigate("/")
+        assertTrue(page.url().startsWith(simulator.baseUrl), "Expected simulator page but was ${page.url()}")
+
+        OneLoginSimulatorPage(page).submitSubject(SEEDED_LANDLORD_SUBJECT)
+
+        BasePage.Companion.assertPageIs(page, LandlordDashboardPage::class)
+    }
+
+    @Test
+    fun `unregistered user visiting the root is redirected to landlord registration`(page: Page) {
+        navigator.navigate("/")
+        assertTrue(page.url().startsWith(simulator.baseUrl), "Expected simulator page but was ${page.url()}")
+
+        OneLoginSimulatorPage(page).submitSubject(UNREGISTERED_SUBJECT)
+
+        BasePage.Companion.assertPageIs(page, PrivacyNoticePageLandlordRegistration::class)
     }
 
     @Test
@@ -52,6 +73,7 @@ class OneLoginSimulatorIntegrationTests : OneLoginSimulatorIntegrationTestBase()
 
     companion object {
         private const val SEEDED_LANDLORD_SUBJECT = "urn:fdc:gov.uk:2022:UVWXY"
+        private const val UNREGISTERED_SUBJECT = "urn:fdc:gov.uk:2022:UNREGISTERED"
 
         private fun readResource(path: String): String {
             return ClassLoader.getSystemResource(path)?.readText() ?: error("Missing resource $path")
