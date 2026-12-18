@@ -18,7 +18,8 @@ class PropertyNotificationMatrix {
          * except another user in their org, since they are not in an org.
          */
         private fun getPossibleRecipientTypesFor(updater: Updater): List<RecipientType> {
-            // When adding a new recipient type update this list
+            // When adding a new recipient type update this list.
+            // Make sure you update the below filter to only return this recipient type in the appropriate cases.
             val possibleRecipientTypes =
                 listOf(
                     RecipientType.YOURSELF,
@@ -61,7 +62,7 @@ class PropertyNotificationMatrix {
 
         /**
          * Given an updater, get every recipient to message, paired with the recipient type they were found for.
-         * Emails to letting agents other org editors are left out unless they're included.
+         * Emails to letting agents or other org editors are left out unless they're included.
          *
          * Note that the above flags will still return Yourself as a recipient even if the updater is a letting agent and includeLettingAgentRecipients is false.
          * This is since we assume that in all cases you'll want to email yourself,
@@ -84,6 +85,7 @@ class PropertyNotificationMatrix {
                     getRecipientsForRecipientType(updater, recipientType, propertyOwnership, lettingAgentAccess)
                         .map { recipientType to it }
                 }.sortedBy { (recipientType, _) -> recipientType.ordinal }
+                // TODO: PDJB-1952: Make sure an ADS user won't receive the same letter twice
                 .distinctBy { (_, recipient) -> recipient.email.lowercase() }
 
         /**
@@ -309,7 +311,7 @@ class PropertyNotificationMatrix {
      * The recipient is worded in terms of their relation to who (or what) was the updater.
      * If you are the updater, we can email yourself, admins in your org, joint (other) landlords etc.
      *
-     * Note for a given notifiction we'll make sure to only send one email to each email address, even if they match two recipient types.
+     * Note for a given notification we'll make sure to only send one email to each email address, even if they match two recipient types.
      * So eg if somebody uses the same email for org main contact and an admin then we'll only send to that email once.
      * We break ties like this by using the recipient type with the lower enum ordinal, so be careful reordering this.
      * So, we order this enum as the most specific potential recipient first. eg we always want to make sure yourself is a recipient.
@@ -337,8 +339,8 @@ class PropertyNotificationMatrix {
 
         /**
          * An individual landlord that is not the updater.
-         * If the updater is a landlord, this will be joint landlords.
-         * If the updater is a letting agent or the service, this will be any landlord on the property.
+         * If the updater is a landlord, this will be joint individual landlords.
+         * If the updater is a letting agent or the service, this will be any individual landlord on the property.
          */
         INDIVIDUAL_OTHER_LANDLORD,
 
