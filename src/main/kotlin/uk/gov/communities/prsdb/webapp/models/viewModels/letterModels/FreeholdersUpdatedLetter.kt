@@ -41,10 +41,14 @@ data class FreeholdersUpdatedLetter(
 
     // Only postal addresses entered in this journey are available, as they aren't stored
     private fun FreeholderDataModel.toLetterText(): String =
-        when {
-            !detailsKnown -> "Unknown freeholder\n$UNKNOWN_FREEHOLDER_TEXT"
-            address != null -> "Name: $name\nAddress: ${address.singleLineAddress}"
-            else -> "Name: $name"
+        if (!detailsKnown) {
+            "Unknown freeholder\n$UNKNOWN_FREEHOLDER_TEXT"
+        } else {
+            listOfNotNull(
+                "Name: $name",
+                address?.let { "Address: ${it.singleLineAddress}" },
+                email?.let { "Email: $it" },
+            ).joinToString("\n")
         }
 
     companion object {

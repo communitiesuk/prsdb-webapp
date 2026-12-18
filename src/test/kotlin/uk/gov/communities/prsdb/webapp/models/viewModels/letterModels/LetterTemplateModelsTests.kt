@@ -86,7 +86,7 @@ class LetterTemplateModelsTests {
     }
 
     @Test
-    fun `Freeholders updated letter lists each freeholder's name and only the addresses entered in this update`() {
+    fun `Freeholders updated letter shows each freeholder's name with their email or the address entered in this update`() {
         val letter =
             FreeholdersUpdatedLetter(
                 recipientName = "Kim Chi",
@@ -109,7 +109,7 @@ class LetterTemplateModelsTests {
         val personalisation = letter.toHashMap()
 
         Assertions.assertEquals(
-            "Name: Sarah Thompson\n\n" +
+            "Name: Sarah Thompson\nEmail: sarah@example.com\n\n" +
                 "Name: Daniel Roberts\nAddress: 18 Market Street, Bristol, BS1 4DJ\n\n" +
                 "Name: Ann Saved\n\n" +
                 "Unknown freeholder\nYou told us there was another freeholder, but you cannot currently provide their details.",
