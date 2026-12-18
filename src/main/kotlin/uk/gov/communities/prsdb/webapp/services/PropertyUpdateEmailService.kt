@@ -23,6 +23,7 @@ data class PropertyUpdateLetterDetails(
     val prn: String,
 )
 
+// TODO PDJB-2510 part 2: Rename to PropertyUpdateNotificationService (and its send*Emails methods) now it also sends letters
 @PrsdbWebService
 class PropertyUpdateEmailService(
     private val propertyOwnershipService: PropertyOwnershipService,
