@@ -122,7 +122,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
         val propertyCompliance =
             PropertyComplianceBuilder()
                 .withPropertyOwnership()
-                .withElectricalSafety(expiryDate = expiryDate, certType = CertificateType.Eicr)
+                .withEicr(expiryDate = expiryDate)
                 .build()
 
         // Act
@@ -164,7 +164,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
         val propertyCompliance =
             PropertyComplianceBuilder()
                 .withPropertyOwnership()
-                .withElectricalSafetyExpiryDate(expiryDate, CertificateType.Eicr)
+                .withEicrExpiryDate(expiryDate)
                 .build()
 
         // Act
@@ -208,8 +208,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
     private fun eicWithIssueDate(issueDate: LocalDate): PropertyCompliance =
         PropertyComplianceBuilder()
             .withPropertyOwnership()
-            .withElectricalSafety(certType = CertificateType.Eic)
-            .withEicIssueDate(issueDate)
+            .withEic(issueDate)
             .build()
 
     companion object {
@@ -229,7 +228,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                 .withPropertyOwnershipWithOccupancy(false)
                 .withGasSafetyCert()
                 .withElectricalSafetyFileUploads()
-                .withElectricalSafetyExpiryDate()
+                .withEicrExpiryDate()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -238,15 +237,14 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
             PropertyComplianceBuilder()
                 .withPropertyOwnershipWithOccupancy(false)
                 .withGasSafetyCert()
-                .withElectricalSafety(certType = CertificateType.Eic)
+                .withEic(compliantEicIssueDate)
                 .withEpc()
                 .build()
-                .apply { eicIssueDate = compliantEicIssueDate }
         private val compliantWithFileName =
             PropertyComplianceBuilder()
                 .withPropertyOwnershipWithOccupancy(false)
                 .withGasSafetyCert()
-                .withElectricalSafety(
+                .withEicr(
                     fileUpload =
                         FileUpload(
                             FileUploadStatus.SCANNED,
@@ -262,7 +260,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
             PropertyComplianceBuilder()
                 .withPropertyOwnershipWithOccupancy(false)
                 .withGasSafetyCert()
-                .withElectricalSafety(
+                .withEicr(
                     fileUpload =
                         FileUpload(
                             FileUploadStatus.QUARANTINED,
@@ -278,7 +276,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
             PropertyComplianceBuilder()
                 .withPropertyOwnershipWithOccupancy(false)
                 .withGasSafetyCert()
-                .withElectricalSafety(
+                .withEicr(
                     fileUpload =
                         FileUpload(
                             FileUploadStatus.DELETED,

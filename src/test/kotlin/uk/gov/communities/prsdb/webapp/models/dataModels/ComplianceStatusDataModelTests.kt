@@ -7,7 +7,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments.arguments
 import org.junit.jupiter.params.provider.MethodSource
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
-import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.ComplianceCertStatus
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyCompliance
 import uk.gov.communities.prsdb.webapp.exceptions.UnexpectedElectricalCertTypeException
@@ -187,7 +186,8 @@ class ComplianceStatusDataModelTests {
         val propertyCompliance =
             PropertyComplianceBuilder()
                 .withOccupiedPropertyOwnership()
-                .withElectricalSafety(certType = null)
+                .withEicr()
+                .withElectricalCertType(null)
                 .build()
 
         assertThrows<UnexpectedElectricalCertTypeException> { createComplianceStatus(propertyCompliance) }
@@ -199,7 +199,7 @@ class ComplianceStatusDataModelTests {
         val propertyCompliance =
             PropertyComplianceBuilder()
                 .withOccupiedPropertyOwnership()
-                .withElectricalSafety(expiryDate = expiryDate, certType = CertificateType.Eic)
+                .withEic(issueDate = LocalDate.of(1995, 6, 1))
                 .build()
 
         val complianceStatusDataModel = createComplianceStatus(propertyCompliance)
@@ -214,7 +214,7 @@ class ComplianceStatusDataModelTests {
         val propertyCompliance =
             PropertyComplianceBuilder()
                 .withOccupiedPropertyOwnership()
-                .withElectricalSafety(expiryDate = expiryDate, certType = CertificateType.Eicr)
+                .withEicr(expiryDate = expiryDate)
                 .build()
 
         val complianceStatusDataModel = createComplianceStatus(propertyCompliance)

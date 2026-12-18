@@ -165,7 +165,7 @@ class GasSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() {
                 .withPropertyOwnershipWithOccupancy(false)
                 .withHasGasSupply(true)
                 .withGasSafetyCert()
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -175,7 +175,7 @@ class GasSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() {
                 .withHasGasSupply(true)
                 .withGasSafetyCert(fileUpload = null)
                 .withGasSafetyFileUploads()
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -185,7 +185,7 @@ class GasSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() {
                 .withHasGasSupply(true)
                 .withGasSafetyCert()
                 .withExpiredGasSafetyCert()
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -194,7 +194,7 @@ class GasSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() {
                 .withPropertyOwnershipWithOccupancy(false)
                 .withHasGasSupply(true)
                 .withExpiredGasSafetyCert()
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -246,7 +246,7 @@ class GasSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() {
                             "etag",
                             "versionId",
                         ).apply { fileName = "my_gas_certificate.pdf" },
-                ).withElectricalSafety()
+                ).withEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -263,7 +263,7 @@ class GasSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() {
                             "etag",
                             "versionId",
                         ).apply { fileName = "pending_gas.pdf" },
-                ).withElectricalSafety()
+                ).withEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -280,7 +280,7 @@ class GasSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() {
                             "etag",
                             "versionId",
                         ).apply { fileName = "infected_gas.pdf" },
-                ).withElectricalSafety()
+                ).withEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -289,7 +289,7 @@ class GasSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() {
                 .withOccupiedPropertyOwnership()
                 .withHasGasSupply(true)
                 .withExpiredGasSafetyCert()
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
