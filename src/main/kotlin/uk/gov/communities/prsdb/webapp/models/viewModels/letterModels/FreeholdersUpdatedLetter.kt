@@ -49,6 +49,6 @@ data class FreeholdersUpdatedLetter(
 
     companion object {
         private const val UNKNOWN_FREEHOLDER_TEXT =
-            "There’s another freeholder, but the landlord cannot currently provide their details."
+            "You told us there was another freeholder, but you cannot currently provide their details."
     }
 }

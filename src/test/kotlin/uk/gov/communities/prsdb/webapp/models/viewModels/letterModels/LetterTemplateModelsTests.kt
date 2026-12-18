@@ -112,7 +112,7 @@ class LetterTemplateModelsTests {
             "Name: Sarah Thompson\n\n" +
                 "Name: Daniel Roberts\nAddress: 18 Market Street, Bristol, BS1 4DJ\n\n" +
                 "Name: Ann Saved\n\n" +
-                "Unknown freeholder\nThere’s another freeholder, but the landlord cannot currently provide their details.",
+                "Unknown freeholder\nYou told us there was another freeholder, but you cannot currently provide their details.",
             personalisation["freeholders"],
         )
         Assertions.assertEquals("12 Real Street\nBristol\nBS8 1AA", personalisation["property address"])
