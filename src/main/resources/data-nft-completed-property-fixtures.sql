@@ -6,7 +6,8 @@ WITH fixtures AS (
     FROM (
         SELECT * FROM landlord
         WHERE individual_subject_identifier LIKE 'urn:fdc:gov.uk:2022:%'
-        ORDER BY individual_subject_identifier LIMIT 1000
+        ORDER BY individual_subject_identifier         LIMIT CASE
+            WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 1400 ELSE 1000 END
     ) l
     JOIN ownership_link ol ON ol.landlord_id = l.id
     JOIN property_ownership p ON p.id = ol.landlordship_id
@@ -16,6 +17,7 @@ WITH fixtures AS (
       AND l.individual_subject_identifier LIKE 'urn:fdc:gov.uk:2022:%'
       AND p.id > 26 AND p.is_active AND p.is_occupied
       AND p.tenancy_provide_later IS NOT TRUE
+      AND (current_setting('prsdb.spike_fixture_mode', true) IS DISTINCT FROM 'on' OR p.id NOT BETWEEN 100027 AND 110026)
       AND NOT EXISTS (
           SELECT 1 FROM ownership_link other
           WHERE other.landlordship_id = p.id AND other.landlord_id <> l.id
@@ -28,7 +30,8 @@ WITH fixtures AS (
           WHERE lip.user_id = l.individual_subject_identifier
       )
     ORDER BY l.individual_subject_identifier, p.id
-    LIMIT 121
+     LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 582
+                WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 282 ELSE 121 END
 ), fixture_files AS MATERIALIZED (
     SELECT pc.property_ownership_id, f.object_key AS "objectKey", f.extension,
            f.version_id AS "versionId"

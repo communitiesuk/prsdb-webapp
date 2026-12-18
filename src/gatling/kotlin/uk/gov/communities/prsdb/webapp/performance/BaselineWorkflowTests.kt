@@ -5,9 +5,35 @@ import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class BaselineWorkflowTests {
+    @Test
+    fun `normal baseline ignores spike-only profile while spike stages validate it`() {
+        assertEquals(
+            SpikeProfile.SHORT,
+            spikeProfileForStage(BaselineSimulationStage.BASELINE, mapOf("gatling.spike.profile" to "invalid")),
+        )
+        assertFailsWith<IllegalArgumentException> {
+            spikeProfileForStage(BaselineSimulationStage.SPIKE, mapOf("gatling.spike.profile" to "invalid"))
+        }
+    }
+
+    @Test
+    fun `spike phases supply a run-scoped linked registration subject prefix`() {
+        val workflow = Files.readString(Path.of(".github/workflows/run-performance-tests.yml"))
+        val linkedSubjectArgument =
+            workflow.lineSequence()
+                .map { it.trim().removeSuffix("\\").trim() }
+                .firstOrNull { it.startsWith("-Dgatling.spike.linkedRegistrationSubject=") }
+
+        assertEquals(
+            "-Dgatling.spike.linkedRegistrationSubject=\"urn:fdc:gov.uk:2026:PERF-SPIKE-LINKED-\${GITHUB_RUN_ID}-\${GITHUB_RUN_ATTEMPT}\"",
+            linkedSubjectArgument,
+        )
+    }
+
     @Test
     fun `workflow ramp supplies all mandatory basic configuration`() {
         val workflow = Files.readString(Path.of(".github/workflows/run-performance-tests.yml"))
@@ -103,7 +129,7 @@ class BaselineWorkflowTests {
             val exportStep = workflow.indexOf("id: $id")
             assertTrue(exportStep >= 0 && exportStep < rampStart, "$id must be exported before the ramp")
             val step = workflow.substring(exportStep, rampStart)
-            assertTrue("continue-on-error: true" in step)
+            assertTrue("continue-on-error: \${{ env.NFT_SPIKE_FIXTURE_MODE != 'true' }}" in step)
             assertTrue("mode: $mode" in step)
             assertTrue("steps.$id.outcome == 'success'" in ramp, "$id must gate the ramp")
         }

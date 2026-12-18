@@ -35,6 +35,19 @@ object OneLoginAuthentication {
 
     fun authorizationUrlKey(requestNamePrefix: String): String = "${requestNamePrefix.replace(' ', '-')}-authorize-url"
 
+    fun isExpectedCallbackDestination(
+        location: String,
+        origin: String,
+        expected: String,
+    ): Boolean =
+        try {
+            val actualUri = URI.create(HttpDestination.resolve(location, origin))
+            val expectedUri = URI.create(HttpDestination.resolve(expected, origin))
+            actualUri.path == expectedUri.path && actualUri.rawFragment == null
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+
     fun chain(
         config: BasicRunConfig,
         iterationData: BasicIterationData,
@@ -113,6 +126,7 @@ object OneLoginAuthentication {
         requestNamePrefix: String,
         authorizeUrlKey: String = authorizationUrlKey(requestNamePrefix),
         requestLabelPrefix: String = "",
+        expectedDestinationKey: String? = null,
     ): ChainBuilder {
         val callbackUrlKey = "${requestNamePrefix.replace(' ', '-')}-callback-url"
         val formActionKey = "${requestNamePrefix.replace(' ', '-')}-form-action"
@@ -175,7 +189,14 @@ object OneLoginAuthentication {
                 http("$requestLabelPrefix${loginRequestNames(requestNamePrefix)[1]}")
                     .get("#{$callbackUrlKey}")
                     .disableFollowRedirect()
-                    .check(status().`is`(302)),
+                    .check(status().`is`(302))
+                    .check(
+                        header("Location")
+                            .transformWithSession { location, session ->
+                                val expected = if (expectedDestinationKey == null) "/" else session.getString(expectedDestinationKey)
+                                expected != null && isExpectedCallbackDestination(location, config.baseUrl, expected)
+                            }.`is`(true),
+                    ),
             ).exitHereIfFailed()
     }
 

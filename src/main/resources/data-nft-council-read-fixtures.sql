@@ -10,6 +10,7 @@ WITH users AS MATERIALIZED (
     JOIN local_council c ON c.id = u.local_council_id
     JOIN local_council_user target ON target.local_council_id = u.local_council_id
         AND target.id <> u.id AND target.id % 2 = 1
+        AND (current_setting('prsdb.spike_fixture_mode', true) IS DISTINCT FROM 'on' OR target.id % 4 = 3)
     WHERE u.id > 100 AND u.id % 2 = 0 AND u.is_manager
       AND u.subject_identifier LIKE 'urn:fdc:gov.uk:2022:%'
       AND u.email LIKE '%@example.com'
@@ -24,7 +25,8 @@ WITH users AS MATERIALIZED (
           SELECT 1 FROM organisational_landlord_user o WHERE o.subject_identifier = u.subject_identifier
       )
     ORDER BY u.local_council_id, u.id, target.id
-    LIMIT 101
+     LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 113
+                WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 53 ELSE 101 END
 ), properties AS MATERIALIZED (
     SELECT p.id AS "propertyId", a.single_line_address AS address, a.uprn::text AS uprn,
            a.local_council_id AS "councilId", pr.number AS "propertyRegistrationNumber",

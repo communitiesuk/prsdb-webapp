@@ -145,6 +145,7 @@ object OrganisationRegistrationJourney {
                     subject,
                     CONFIRMATION_AUTHENTICATION_PREFIX,
                     requestLabelPrefix = labelPrefix,
+                    expectedDestinationKey = NEXT,
                 ),
             ).exec(
                 http(prefix + label(variant, "confirmation"))
@@ -176,7 +177,7 @@ object OrganisationRegistrationJourney {
                     .disableFollowRedirect()
                     .check(status().`is`(200))
                     .check(
-                        css(".govuk-summary-list__key:contains('Landlord number') + .govuk-summary-list__value")
+                        css(".govuk-summary-list__key:contains('${OrganisationMessages.landlordNumber}') + .govuk-summary-list__value")
                             .find()
                             .transformWithSession { number, session -> normalise(number) == session.getString(REGISTRATION_NUMBER) }
                             .`is`(true),

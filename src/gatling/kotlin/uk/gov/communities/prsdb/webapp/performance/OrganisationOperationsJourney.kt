@@ -81,6 +81,9 @@ object OrganisationOperationsJourney {
         kind: String,
     ): String = "org-team-$runId-${fixture.organisationId}-$kind@example.com"
 
+    fun checkTeamAccess(config: BasicRunConfig): ChainBuilder =
+        exec(teamPage(config, "Preparation: organisation team access")).exitHereIfFailed()
+
     fun team(
         config: BasicRunConfig,
         fixture: OrganisationFixture,
@@ -196,7 +199,7 @@ object OrganisationOperationsJourney {
                 .check(
                     header("Location").transform {
                         val resolved = HttpDestination.resolve(it, config.baseUrl)
-                        require(URI.create(resolved).path == SIGN_IN) { "Organisation invitation did not require sign-in: $resolved" }
+                        require(URI.create(resolved).path == SIGN_IN) { "Organisation invitation did not require sign-in" }
                         resolved
                     }.saveAs(SIGN_IN_ENTRY),
                 ),
@@ -217,6 +220,7 @@ object OrganisationOperationsJourney {
                     subject,
                     authenticationPrefix,
                     requestLabelPrefix = labelPrefix,
+                    expectedDestinationKey = PAGE,
                 ),
             )
     }
@@ -275,7 +279,7 @@ object OrganisationOperationsJourney {
     ) = http(name).get { HttpDestination.withCacheBuster(config.baseUrl + DETAILS) }
         .disableFollowRedirect()
         .check(status().`is`(200))
-        .check(css(row("Landlord number")).transform { it.trim() }.`is`(registration))
+        .check(css(row(OrganisationMessages.landlordNumber)).transform { it.trim() }.`is`(registration))
 
     private fun teamPage(
         config: BasicRunConfig,

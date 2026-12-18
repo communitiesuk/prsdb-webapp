@@ -1,8 +1,11 @@
 import {spawn, spawnSync} from 'node:child_process';
-import {chmod, cp, lstat, mkdir, open, readdir} from 'node:fs/promises';
+import {createReadStream} from 'node:fs';
+import {appendFile, chmod, cp, lstat, mkdir, open, readdir, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {randomUUID} from 'node:crypto';
+import {createHash, randomUUID} from 'node:crypto';
+import {createInterface} from 'node:readline';
 import {pathToFileURL} from 'node:url';
+import {assessSpikeRate, parseSpikeLog} from './nft-spike-rate.mjs';
 
 const bucket = 'prsdb-seed-data-nft';
 const region = 'eu-west-2';
@@ -14,6 +17,7 @@ const stages = new Set([
   'organisationProfileUpdates',
   'certificateUploads',
   'prepareRampTeam',
+  'spikePreparationPreflight',
   'prepareRampAgents',
   'prepareRampJoint',
   'rampedJourneys',
@@ -26,7 +30,48 @@ const stages = new Set([
   'agentAccessJourneys',
   'prepareJointInvitations',
   'jointAcceptanceJourneys',
+  'spikeLoad',
+  'spikeRecovery',
 ]);
+
+const preparationCompletionRequests = {
+  spikePreparationPreflight: 'Preparation: organisation team access',
+  prepareRampTeam: 'Organisation team invite kept: members',
+  prepareRampAgents: 'Prepare access delegation: Letting agent: delegated property details',
+  prepareRampJoint: 'Joint landlord: pending invitations',
+};
+
+export function assessPreparationReport(stage, requests, expected) {
+  const completionRequest = preparationCompletionRequests[stage];
+  if (!completionRequest || !Number.isSafeInteger(expected) || expected < 1) throw new Error('Invalid preparation receipt');
+  const completed = requests.filter(request =>
+    request.name.replace(/^Warm-up: /, '') === completionRequest && request.success === true).length;
+  return {expected, completed};
+}
+
+export function preparationReceipt({runId, attempt, launchId, contractId, stage, startedAt, endedAt, expected, completed, outcome, reason}) {
+  return {
+    contract_id: contractId ?? null, run_id: `${runId}-${attempt}`, launch_id: launchId,
+    stage, request: preparationCompletionRequests[stage],
+    started_at: new Date(startedAt).toISOString(), ended_at: new Date(endedAt).toISOString(),
+    expected: expected ?? null, completed, outcome, reason,
+    origin: null, path: null, http_status: null, correlation_id: null,
+    load_started: false, recovery_required: true,
+  };
+}
+
+export function preparationFailureReason(error, fallback) {
+  const known = new Set([
+    'Truncated or invalid Gatling record', 'Invalid Gatling string length', 'Invalid Gatling string encoding',
+    'Invalid Gatling string reference', 'Invalid Gatling string index', 'Invalid Gatling record count',
+    'Invalid Gatling boolean', 'Missing Gatling run record', 'Request record after completion',
+    'Invalid Gatling request timestamps', 'Invalid Gatling user event', 'Invalid Gatling user event order',
+    'Invalid Gatling group', 'Unsupported Gatling record', 'Incomplete or unsupported Gatling run',
+    'Incomplete Gatling user events', 'Incomplete spike phase boundary', 'Incomplete spike peak',
+  ]);
+  if (error?.code === 'ENOENT') return 'report_missing';
+  return known.has(error?.message) ? error.message.toLowerCase().replaceAll(' ', '_') : fallback;
+}
 
 function requireRunIdentity(env) {
   const {GITHUB_RUN_ID: runId, GITHUB_RUN_ATTEMPT: attempt, RUNNER_TEMP: runnerTemp} = env;
@@ -83,6 +128,17 @@ async function validateReportTree(directory) {
   }
   await visit(directory, true);
   if (!hasIndex || !hasSimulationLog) throw reportError('missing');
+}
+
+async function gatlingLogIsTruncated(paths) {
+  const truncatedRecord = /Log file is truncated after record \d+, can only generate partial results\./;
+  for (const path of paths) {
+    const lines = createInterface({input: createReadStream(path), crlfDelay: Infinity});
+    for await (const line of lines) {
+      if (truncatedRecord.test(line)) return true;
+    }
+  }
+  return false;
 }
 
 async function retainStageReport({cwd, outputDirectory, stage, previousReports}) {
@@ -280,12 +336,108 @@ export async function runGatlingStage({
   const aborted = Boolean(childResult.signal || childResult.requestedSignal);
   let reportStatus;
   try {
+    if (await gatlingLogIsTruncated([stdoutPath, stderrPath])) throw reportError('truncated');
     await retainStageReport({cwd, outputDirectory, stage, previousReports});
     reportStatus = 'complete';
   } catch (error) {
     reportStatus = error.reportStatus ?? 'failed';
   }
-  const exitCode = gradleExitCode === 0 && reportStatus !== 'complete' ? 1 : gradleExitCode;
+  let rateStatus;
+  let preparationStatus;
+  let spikeStarted;
+  if (env.NFT_SPIKE_FIXTURE_MODE === 'true' && preparationCompletionRequests[stage]) {
+    let expected = stage === 'spikePreparationPreflight' ? 1 : undefined;
+    let completed = null;
+    let reason = 'report_unavailable';
+    try {
+      if (stage !== 'spikePreparationPreflight') {
+        const values = args.filter(arg => arg.startsWith('-Dgatling.basic.iterations='));
+        if (values.length !== 1 || !/^[1-9][0-9]*$/.test(values[0].split('=')[1])) {
+          reason = 'invalid_iteration_count';
+          throw new Error(reason);
+        }
+        expected = Number(values[0].split('=')[1]) + 1;
+      }
+      if (reportStatus !== 'complete') throw new Error('Incomplete stage');
+      const path = join(outputDirectory, 'reports', stage, 'simulation.log');
+      const info = await lstat(path);
+      reason = 'invalid_report';
+      if (!info.isFile() || info.isSymbolicLink() || info.size > 128 * 1024 * 1024) throw new Error('Unsafe log');
+      completed = assessPreparationReport(stage, parseSpikeLog(await readFile(path)).requests, expected).completed;
+      preparationStatus = completed === expected ? 'complete' : 'failed';
+      reason = completed === expected ? 'complete' : 'completion_count_mismatch';
+    } catch (error) {
+      reason = preparationFailureReason(error, reason);
+      preparationStatus = 'unknown';
+    }
+    if (gradleExitCode !== 0) {
+      preparationStatus = 'failed';
+      reason = `${reason};process_failed`;
+    }
+    log(`NFT_PREPARATION_RECEIPT ${JSON.stringify(preparationReceipt({
+      runId, attempt, launchId, stage, startedAt, endedAt: now(), expected, completed, outcome: preparationStatus, reason,
+      contractId: env.NFT_SPIKE_RESTORE_CONTRACT
+        ? createHash('sha256').update(env.NFT_SPIKE_RESTORE_CONTRACT).digest('hex') : null,
+    }))}`);
+  }
+  if (stage === 'spikeLoad') {
+    let started = 'unknown';
+    let startReason = 'report_unavailable';
+    try {
+      if (reportStatus !== 'complete') throw new Error('Incomplete stage');
+      const path = join(outputDirectory, 'reports', stage, 'simulation.log');
+      const info = await lstat(path);
+      startReason = 'invalid_report';
+      if (!info.isFile() || info.isSymbolicLink() || info.size > 128 * 1024 * 1024) throw new Error('Unsafe log');
+      const data = parseSpikeLog(await readFile(path));
+      if (data.version !== '3.16.0' ||
+          data.simulation !== 'uk.gov.communities.prsdb.webapp.performance.SpikeLoadSimulation' ||
+          !data.scenarios.includes('Baseline paid and council warmup') || !data.scenarios.includes('Spike phase anchor')) {
+        throw new Error('Unsupported spike report');
+      }
+      const phaseStarted = data.users.some(user => user.start && user.scenario !== 'Baseline paid and council warmup');
+      const warmupCompleted = data.users.some(user => !user.start && user.scenario === 'Baseline paid and council warmup');
+      started = phaseStarted ? 'true' : gradleExitCode === 0 && warmupCompleted ? 'false' : 'unknown';
+      startReason = 'user_events';
+    } catch (error) {
+      startReason = preparationFailureReason(error, startReason);
+    }
+    if (env.GITHUB_OUTPUT) await appendFile(env.GITHUB_OUTPUT, `spike_started=${started}\n`);
+    spikeStarted = started;
+    log(`NFT_SPIKE_STARTED status=${started} reason=${startReason}`);
+  }
+  if (stage === 'spikeLoad' && env.NFT_SPIKE_PROFILE === 'long') {
+    let failureReason = 'report_unavailable';
+    try {
+      if (reportStatus !== 'complete') throw new Error('Incomplete stage');
+      const path = join(outputDirectory, 'reports', stage, 'simulation.log');
+      const info = await lstat(path);
+      failureReason = 'invalid_report_or_rate_assessment';
+      if (!info.isFile() || info.isSymbolicLink() || info.size > 128 * 1024 * 1024) throw new Error('Unsafe log');
+      const assessment = assessSpikeRate(parseSpikeLog(await readFile(path)), {scenarioCount: 7_142, peakMinutes: 15});
+      for (const minute of assessment.minutes) {
+        log(`NFT_SPIKE_RATE minute=${minute.minute} lower=${minute.lower} upper=${minute.upper} ` +
+          `lower_per_second=${(minute.lower / 60).toFixed(2)} upper_per_second=${(minute.upper / 60).toFixed(2)} ` +
+          `eligible_ok_lower=${minute.eligibleOkLower} eligible_ko_lower=${minute.eligibleKoLower} ` +
+          `unknown=${minute.unknown} status=${minute.status}`);
+      }
+      rateStatus = assessment.minutes.every(minute => minute.status === 'met') ? 'met' :
+        assessment.minutes.some(minute => minute.status === 'below') ? 'below' : 'indeterminate';
+      log(`NFT_SPIKE_RATE status=${rateStatus} boundary_uncertainty_ms=${assessment.boundaryUncertaintyMs}`);
+    } catch (error) {
+      rateStatus = 'indeterminate';
+      log(`NFT_SPIKE_RATE status=indeterminate reason=${preparationFailureReason(error, failureReason)}`);
+    }
+  }
+  if (stage === 'spikeLoad' && env.GITHUB_OUTPUT) {
+    const runtimeStatus = gradleExitCode === 0 && reportStatus === 'complete' ? 'success' : 'failure';
+    const rate = env.NFT_SPIKE_PROFILE === 'long' ? rateStatus ?? 'indeterminate' : 'not_applicable';
+    await appendFile(env.GITHUB_OUTPUT, `spike_runtime=${runtimeStatus}\nspike_rate=${rate}\n`);
+  }
+  const exitCode = gradleExitCode === 0 &&
+    (reportStatus !== 'complete' || (stage === 'spikeLoad' && spikeStarted !== 'true') ||
+      (rateStatus && rateStatus !== 'met') ||
+      (preparationStatus && preparationStatus !== 'complete')) ? 1 : gradleExitCode;
   const status = aborted ? 'aborted' : exitCode === 0 ? 'complete' : 'failed';
   log(`NFT_GATLING stage=${stage} status=${status} elapsed_seconds=${elapsedSeconds()} exit_code=${exitCode}`);
   log(`NFT_GATLING stage=${stage} gradle_exit_code=${gradleExitCode} report_status=${reportStatus} exit_code=${exitCode}`);

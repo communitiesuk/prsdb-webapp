@@ -116,33 +116,44 @@ same revision as the deployed app.
 - Get approval for an exclusive test window, and check there is no other NFT deployment, Terraform
   apply or unowned work in progress. The workflow checks for active NFT deploy and apply workflows,
   but this is not atomic and does not cover local applies or manual AWS changes.
-- Confirm the restore task definition pins the intended seed dump (version, size and SHA-256) and its
-  matching certificate. Use the latest verified seed, not the latest object in the bucket.
+- Confirm the restore task definition pins the intended seed dump (version, size and SHA-256), its
+  certificate key/version, and `certificate.dump_*` metadata matching the dump tuple. The preflight
+  also confirms that the explicitly versioned certificate object exists and is non-empty; these checks
+  do not prove that the certificate was used to generate the archive. Use the latest verified seed,
+  not the latest object in the bucket.
 - Confirm in GOV.UK Notify that the NFT key is a TEST key, so no emails are delivered. Secret names
   and feature flags are not enough evidence. Do not run if this cannot be confirmed.
 - Check that queues and dead-letter queues are empty and the database has no pending modifications.
 
 ### Dispatch
 
-Dispatch **Run Performance Tests** from the `nft` branch. The deployed app must match the workflow
-revision; if `expected-app-sha` is set it must equal the workflow SHA.
+Dispatch **Run Performance Tests** from the `nft` branch. Both modes validate the workflow SHA and,
+when supplied, require `expected-app-sha` to match it. The existing deployed-image verification and
+restore identity checks still apply before the database restore; earlier maintenance steps may already have run.
 
 | Input | Purpose |
 |---|---|
-| `force` | Run even if NFT has not changed since the last successful run |
+| `test-type` | Defaults to `baseline`; choose `spike` to run the spike on demand even when the workflow SHA is unchanged |
+| `spike-profile` | `short` or `long` for spike runs; baseline always uses `short` |
+| `force` | Baseline only: run even if NFT has not changed since the previous successful run |
+| `fail-smoke`, `fail-gatling`, `fail-seed-verification` | Baseline-only deliberate recovery exercises; rejected for spike runs |
 | `resize-database` | Default `true`. Scale the database up for the run and restore its original class afterwards |
 | `restore-task-definition` | Use an exact restore task revision instead of the latest active managed revision |
-| `fail-smoke`, `fail-gatling`, `fail-seed-verification` | Deliberately fail at that stage, for approved recovery exercises only |
 
-The workflow:
+Both modes use the same guarded NFT restore and recovery lifecycle:
 
 1. Stops scheduled tasks and writers, and scales the database up if requested.
 2. Restores the pinned dump inside the VPC, then migrates and verifies it.
 3. Starts the app, an isolated email and scan-result worker, and the One Login simulator.
-4. Exports fixtures read-only and runs the sequential correctness checks.
-5. Runs the concurrent ramp, then further sequential checks.
+4. Exports fixtures read-only and runs the selected mode's checks and load workload. Spike runs use
+   larger profile-sized fixture pools and additional preparation checks; fixture sufficiency and
+   repeatability have not yet been established by live rehearsal.
+5. Runs the selected load phases and correctness checks.
 6. Resets the database to the QA baseline, restores its original class, then restarts the recorded app
    and worker revisions, schedules and autoscaling, and verifies the QA fixtures.
+
+Spike runs do not write the baseline success marker. If the latest successful run was a spike, the next baseline
+run proceeds rather than skipping based on an older marker.
 
 ```mermaid
 flowchart TD
@@ -223,3 +234,89 @@ the previous seed until the new one is verified.
 - The email and scan-result worker checks do not prove the real virus-scanning path works.
 - NFT uses a production-sized database during the run, but its data and storage history differ from
   production.
+
+## Spike preparation and validation
+
+Select `test-type: spike` on the NFT branch to run the spike independently of the baseline change check.
+Choose either `spike-profile: short` or `long`; a baseline run always uses the short profile even if the
+spike selector is set to long. Spike runs reject `force` and all deliberate-failure inputs. Both
+baseline and spike dispatches must match the deployed application revision, and the restore task and
+seed identity checks remain required.
+
+The spike uses the workflow's current journeys and messages, with larger profile-sized fixture pools
+for paid registration, council reads, organisation teams, agents and joint landlords. Fixture-count
+checks and static contracts do not prove invitation preparation, journey repeatability, or capacity.
+Main's GOV.UK Pay mock stores payment state in memory per application task, so paid journeys cannot be
+assumed reliable when mock requests reach different tasks.
+
+The protected NFT environment must provide `NFT_SPIKE_RESTORE_CONTRACT` as the reviewed JSON output of the
+corresponding infrastructure `spike_restore_contract`. Before stopping writers, the workflow checks the exact approved
+task ARN and dump tuple, verifies the task's `certificate.dump_*` metadata matches that tuple, and confirms that the
+certificate key/version names an existing, non-empty object at that exact version. This is a metadata and object
+existence preflight; it does not prove that the certificate object was used to generate the archive. Any supplied task
+override and the recovery checkpoint must match the reviewed active task revision in the dedicated NFT spike family;
+revision `:1` remains rejected. The contract has no archive validity window, and is rechecked against the recovery
+checkpoint immediately before load. Recovery also validates immutable task, dump tuple and pinned certificate
+reference; existing checkpoints containing the former validity field remain recoverable. A replacement seed requires
+a separately reviewed contract and matching approved tuple. The workload does not read Terraform state.
+
+An immutable seed is not automatically suitable indefinitely: verify the current fixture selectors, uniqueness and
+counts, journey-specific dates and certificate behaviour before a run. Static fixture checks do not prove successful
+invitation preparation, repeatable journeys or capacity; two clean-reset rehearsals and a separately assessed live
+capacity test remain necessary.
+
+The workflow checks an authenticated protected team page before bulk invitation preparation. Its preparation receipts
+report stage, expected and completed requests where measurable, outcome, run and contract identity and timestamps
+without invitation tokens or URL queries. Fields unavailable from a report, including counts for workflow-only steps,
+route, HTTP status and HTTP correlation ID, are explicitly unknown rather than guessed. A failed stage blocks its
+dependent token exports and load. The summary separately labels
+preparation failure, invalid or insufficient load, failed runtime or correctness checks, inconclusive attribution and
+QA recovery failure, allowing multiple labels. A failed correctness check does not establish whether the application,
+simulator or harness caused it. Recovery includes app, worker, QA and schedule outcomes and never erases the original
+failure.
+
+For the long profile, the Gatling event log provides bounds on eligible request starts in each peak minute, including
+failed requests. The gate remains **12,000 known eligible generator-side starts in every peak minute**. Its lower bound
+counts only known eligible starts guaranteed to be inside the minute; its upper bound also includes unknown requests
+that might be eligible. A minute is met when the lower bound reaches 12,000, below target when the upper bound is under
+12,000, and otherwise indeterminate. Unknown council or other request names therefore cannot invalidate a proven
+lower bound or be counted as eligible. The phase anchor bounds minute boundaries; uncertain boundaries can leave the
+comparison indeterminate. `eligible_ok_lower` and `eligible_ko_lower` separate known eligible successes and failures
+within the guaranteed minute, not totals or attribution of failures. A recorded start does not prove the application
+received it. Missing, incomplete or unsupported logs leave the rate unproven. The 12,000/minute target corresponds to
+the selected 200/second rate, but its suitability and the latency/business acceptance criteria still require review, and
+meeting it alone proves no capacity. Short-profile rate is not assessed against this long-profile target.
+
+The spike-start result uses the scheduled phase's anchor or a measured-scenario start, not warmup alone. A failed
+process without such evidence leaves start unknown. A prepared run confirmed not to have started is reported as
+`load_not_started`; a false or unknown start fails the spike stage even when the process exits successfully. Runtime
+describes the Gatling process and report capture, not a proven application cause.
+
+For focused local checks (Java 25 and installed project dependencies):
+
+```bash
+./gradlew performanceTest --tests '*OneLoginAuthenticationTests' --tests '*AuthenticationCacheHttpContractTests' \
+  --tests '*OrganisationRegistrationHttpContractTests' --tests '*OrganisationOperationsHttpContractTests' \
+  --tests '*OrganisationHttpContractTests' --tests '*RampScheduleTests' -x buildFrontendAssets --console=plain
+node --test src/test/js/nftSpikeRestoreContract.test.js src/test/js/nftVpcRestore.test.js \
+  src/test/js/nftPreparationReceipt.test.js \
+  src/test/js/nftSpikeFixtures.test.js src/test/js/nftSpikeWorkflow.test.js src/test/js/nftGatlingOutput.test.js \
+  src/test/js/nftSpikeRate.test.js src/test/js/nftSpikeResult.test.js
+./gradlew ktlintGatlingSourceSetCheck --console=plain
+actionlint .github/workflows/run-performance-tests.yml
+```
+
+These checks do not prove that the selected workload works against a deployed application, that fixtures are suitable,
+or that live recovery is reliable. A live rehearsal has not yet been verified. Before a live run, perform **two
+independent clean-reset rehearsals** against a disposable restore of the exact approved seed: verify migrations and
+fixture/address consistency, export fresh profile-sized unique fixture pools, run the authentication and protected-page
+preflight, prepare invitations, then export and reconcile same-run tokens and counts. Reset from the immutable seed
+again before the second rehearsal; do not reuse its mutated database. Retain sanitized receipts and separate recovery
+results. A full 15-minute emulation is not required for this focused gate.
+
+The long schedule contains 32 scheduled minutes excluding warmup, drain, preparation and restore, with 7,840
+scheduled spike-plus-recovery journey starts and 70 to 420 starts per minute. Those figures are neither concurrent
+users nor page requests per second. Two clean rehearsals establish neither NFT capacity nor live-provider capacity:
+an authorized live run still needs measured eligible per-minute load, generator and service health, functional
+outcomes and independently verified QA recovery. Authentication simulator transport failures remain unattributed until
+investigated.

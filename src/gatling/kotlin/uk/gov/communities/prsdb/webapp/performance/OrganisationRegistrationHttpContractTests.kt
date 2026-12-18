@@ -123,11 +123,17 @@ class OrganisationRegistrationHttpContractTests {
                         <input type="hidden" name="phoneNumber" value="07700900000"><input type="hidden" name="maxLoCAchieved" value="P0">
                         <textarea name="authRequestClaims">{}</textarea></form>"""
                 path == "/login/oauth2/code/one-login" && query == "code=login" -> {
+                    val destination =
+                        if (awaitingReauthentication) {
+                            "$CONFIRMATION?journeyId=reg"
+                        } else {
+                            "/"
+                        }
                     if (awaitingReauthentication) {
                         awaitingReauthentication = false
                         reauthentications.incrementAndGet()
                     }
-                    response.redirect("/")
+                    response.redirect(destination)
                 }
                 path == "/id-verification/oauth2/authorize/one-login" ->
                     response.redirect(

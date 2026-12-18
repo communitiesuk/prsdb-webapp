@@ -3,8 +3,21 @@ import {spawnSync} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {journeyFixtures, uuidFor} from './nftJourneyFixtures.js';
+import {previousSuccessfulSha, shouldRunForNftHead} from '../../../scripts/performance-tests/nft-change-check.mjs';
 
-test('normal performance dispatch is restricted to the NFT branch and matching application revision', async () => {
+test('startup fixtures are reverified after the temporary task switch and before any load', async () => {
+  const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
+  const prepare = workflow.indexOf('      - name: Prepare environment\n');
+  const verify = workflow.indexOf('      - name: Verify initialized fixtures before load\n');
+  const load = workflow.indexOf('nft-gatling.mjs basicJourneys');
+  assert.ok(prepare > 0 && verify > prepare && load > verify);
+  const step = workflow.slice(verify).split('\n      - ')[0];
+  assert.match(step, /uses: \.\/\.github\/actions\/verify-nft-database/);
+  assert.match(step, /mode: initialized/);
+  assert.doesNotMatch(step, /continue-on-error/);
+});
+
+test('baseline and spike dispatches are restricted to NFT and matching application revision', async () => {
   const {runInNewContext} = await import('node:vm');
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
   const changesJob = workflow.split('\n  changes:\n')[1].split('\n  compile-gatling:\n')[0];
@@ -14,26 +27,32 @@ test('normal performance dispatch is restricted to the NFT branch and matching a
   assert.match(workflow, /^on:\n  workflow_dispatch:/m);
   assert.equal(allowed(github), true);
   for (const override of [
+    {ref: 'refs/heads/feature-branch'},
     {ref: 'refs/heads/feat/PDJB-553-nft-latency-gates-and-harness-fixes'},
     {ref: 'refs/heads/main'},
     {event_name: 'push'},
     {repository: 'someone/fork'},
   ]) assert.equal(allowed({...github, ...override}), false);
-  assert.doesNotMatch(changesJob, /pull-requests: read|pulls\/2575/);
-  const guard = changesJob.split('      - name: Validate application revision\n')[1].split('\n      - name:')[0];
+  assert.doesNotMatch(changesJob, /pulls\/2575/);
+  const guard = changesJob.split('      - name: Validate performance dispatch\n')[1].split('\n      - name:')[0];
   assert.doesNotMatch(guard, /continue-on-error/);
-  assert.match(guard, /EXPECTED_APP_SHA: \$\{\{ inputs.expected-app-sha }}/);
+  assert.match(guard, /REQUESTED_APP_SHA: \$\{\{ inputs.expected-app-sha }}/);
   const shell = guard.split('        run: |\n')[1].split('\n').map(line => line.replace(/^          /, '')).join('\n');
   const sha = 'a'.repeat(40);
-  const run = (expected, workflowSha = sha) => spawnSync('bash', ['-eu', '-c', shell], {
-    env: {...process.env, GITHUB_SHA: workflowSha, EXPECTED_APP_SHA: expected}, encoding: 'utf8',
-  });
-  assert.equal(run('').status, 0);
-  assert.equal(run(sha).status, 0);
-  assert.notEqual(run('b'.repeat(40)).status, 0);
-  assert.notEqual(run('invalid').status, 0);
-  assert.notEqual(run('', 'invalid').status, 0);
-  assert.ok(changesJob.indexOf('Validate application revision') < changesJob.indexOf('id: changes'));
+  const run = ({type = 'baseline', expected = '', workflowSha = sha, profile = 'short', diagnostics = 'false'} = {}) =>
+    spawnSync('bash', ['-eu', '-c', shell], {
+      env: {...process.env, GITHUB_SHA: workflowSha, REQUESTED_APP_SHA: expected,
+        TEST_TYPE: type, REQUESTED_SPIKE_PROFILE: profile, DIAGNOSTIC_INPUTS: diagnostics}, encoding: 'utf8',
+    });
+  assert.equal(run().status, 0);
+  assert.equal(run({type: 'spike', profile: 'long', expected: sha}).status, 0);
+  assert.equal(run({profile: 'long'}).status, 0);
+  assert.notEqual(run({expected: 'b'.repeat(40)}).status, 0);
+  assert.notEqual(run({expected: 'invalid'}).status, 0);
+  assert.notEqual(run({workflowSha: 'invalid'}).status, 0);
+  assert.notEqual(run({type: 'spike', diagnostics: 'true'}).status, 0);
+  assert.notEqual(run({type: 'invalid'}).status, 0);
+  assert.ok(changesJob.indexOf('Validate performance dispatch') < changesJob.indexOf('id: changes'));
   for (const name of [
     'compile-gatling', 'restore-dataset', 'performance-tests', 'stop-writers-for-reset', 'cleanup-database-sessions',
     'reset-database', 'resize-database-after-reset', 'restore-app-after-database-reset', 'restore-async-after-database-reset',
@@ -44,6 +63,7 @@ test('normal performance dispatch is restricted to the NFT branch and matching a
   }
   const marker = workflow.split('\n  marker:\n')[1].split('    runs-on:')[0];
   assert.match(marker, /always\(\) && github\.ref == 'refs\/heads\/nft' &&/);
+  assert.match(marker, /inputs\.test-type == 'baseline'/);
 });
 
 test('combined workflow requires paid and council exports and preserves full-run-only success markers', async () => {
@@ -64,6 +84,7 @@ test('combined workflow requires paid and council exports and preserves full-run
   const environment = Object.fromEntries([...summary.matchAll(/^\s+([A-Z_0-9]+): \$\{\{ steps\.[^.]+\.outcome }}/gm)]
     .map(([, name]) => [name, 'success']));
   environment.GITHUB_STEP_SUMMARY = '/dev/null';
+  environment.NFT_SPIKE_FIXTURE_MODE = 'false';
   const shell = summary.split('        run: |\n')[1].split('\n').map(line => line.replace(/^          /, '')).join('\n');
   assert.equal(spawnSync('bash', ['-euo', 'pipefail', '-c', shell], {env: environment, encoding: 'utf8'}).status, 0);
   for (const variable of ['EXPORT_PAID_REGISTRATION', 'EXPORT_COUNCIL_READ', 'RAMPED_JOURNEYS']) {
@@ -73,10 +94,37 @@ test('combined workflow requires paid and council exports and preserves full-run
       }).status, 0, `${variable} ${outcome || 'missing'} must fail`);
     }
   }
+  const spike = {...environment, NFT_SPIKE_FIXTURE_MODE: 'true', RAMPED_JOURNEYS: 'skipped', RESTORED_7: 'skipped',
+    RESTORED_8: 'skipped', RESTORED_9: 'skipped', RESTORED_11: 'skipped', RESTORED_12: 'skipped',
+    RESTORED_13: 'skipped', RESTORED_15: 'skipped'};
+  const runSpike = env => spawnSync('bash', ['-eo', 'pipefail', '-c', shell], {env, encoding: 'utf8'});
+  assert.equal(runSpike(spike).status, 0);
+  for (const variable of ['SPIKE_AND_RECOVERY', 'SPIKE_AGENT_FIXTURES', 'SPIKE_JOINT_FIXTURES', 'RESTORED_14']) {
+    for (const outcome of ['failure', 'skipped', '']) {
+      assert.notEqual(runSpike({...spike, [variable]: outcome}).status, 0, `spike ${variable} ${outcome || 'missing'} must fail`);
+    }
+  }
   const markerCondition = workflow.split('\n  marker:\n')[1].split('    runs-on:')[0];
   assert.ok(markerCondition.includes("github.ref == 'refs/heads/nft'"));
   assert.ok(markerCondition.includes("needs.changes.outputs.run == 'true'"));
   assert.ok(!markerCondition.includes("== 'skipped'"));
+});
+
+test('a latest successful run without a baseline marker forces the next baseline check', async () => {
+  const calls = [];
+  const messages = [];
+  const gh = async args => {
+    calls.push(args);
+    if (args[0] === 'run') return JSON.stringify([{databaseId: 123}]);
+    return JSON.stringify({artifacts: [{name: 'spike-result', expired: false}]});
+  };
+
+  const previous = await previousSuccessfulSha(gh, message => messages.push(message));
+
+  assert.equal(previous, null);
+  assert.equal(shouldRunForNftHead({currentSha: 'a'.repeat(40), previousSuccessfulSha: previous}), true);
+  assert.equal(calls.length, 2);
+  assert.match(messages[0], /no retained NFT SHA marker/);
 });
 
 test('compile and load runners use the workflow revision without historical workload selection', async () => {
@@ -112,10 +160,18 @@ test('concurrent preparation precedes ramp and correctness journeys use fresh ex
 
 test('workflow token matchers select current prepared invitations and reject mismatches', async () => {
   const {runInNewContext} = await import('node:vm');
+  const {assertUniqueFixtures, selectMatchedFixtures} = await import('../../../scripts/performance-tests/nft-spike-fixtures.mjs');
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
-  const scripts = [...workflow.matchAll(/node --input-type=module -[^\n]*<<'NODE'\n([\s\S]*?)\n          NODE/g)]
-    .map(match => match[1].replace(/^ {10}/gm, '').replace(/^import .*;\n/gm, ''));
+  const steps = workflow.split('\n      - name: ').map(step => ({
+    id: step.match(/^\s+id: (\w+)$/m)?.[1],
+    script: step.match(/node --input-type=module -[^\n]*<<'NODE'\n([\s\S]*?)\n          NODE/)?.[1]
+      ?.replace(/^ {10}/gm, '').replace(/^import .*;\n/gm, ''),
+  })).filter(step => step.script);
+  const spikeIds = ['spikePhases', 'validateSpikeAgentFixtures', 'validateSpikeJointFixtures'];
+  const scripts = steps.filter(step => !spikeIds.includes(step.id)).map(step => step.script);
+  const spikeScripts = Object.fromEntries(steps.filter(step => spikeIds.includes(step.id)).map(step => [step.id, step.script]));
   assert.equal(scripts.length, 7);
+  assert.deepEqual(Object.keys(spikeScripts).sort(), [...spikeIds].sort());
   const team = journeyFixtures('organisation-team-ramp');
   const teamPrepared = team.map(({invitationToken, invitedEmail, ...row}) => row);
   const teamCurrent = team.map(row => ({...row, invitedEmail: `org-team-123-2-${row.organisationId}-kept@example.com`}));
@@ -140,16 +196,19 @@ test('workflow token matchers select current prepared invitations and reject mis
     '/runner/nft-organisation-team-preparation-fixtures.json': organisation.slice(22),
     '/runner/nft-organisation-team-fixtures.json': sequentialTeam,
   });
-  const execute = (index, files, ...paths) => {
+  const executeScript = (script, files, ...paths) => {
     const writes = {};
-    runInNewContext(scripts[index], {
+    runInNewContext(script, {
       process: {argv: ['node', '-', ...paths], env: {RUNNER_TEMP: '/runner', GITHUB_RUN_ID: '123', GITHUB_RUN_ATTEMPT: '2'}},
       readFileSync: path => JSON.stringify(files[path]),
       writeFileSync: (path, data, options) => { assert.equal(options.mode, 0o600); writes[path] = JSON.parse(data); },
       join: (...parts) => parts.join('/'),
+      assertUniqueFixtures,
+      selectMatchedFixtures,
     });
     return writes;
   };
+  const execute = (index, files, ...paths) => executeScript(scripts[index], files, ...paths);
   const files = makeFiles();
   files['/runner/nft-agent-access-fixtures.json'] = [...agentCurrent].reverse();
   const writes = execute(0, files);
@@ -194,6 +253,47 @@ test('workflow token matchers select current prepared invitations and reject mis
     const broken = structuredClone(makeFiles());
     mutate(broken[path]);
     assert.throws(() => execute(index, broken, ...args), /invitations? .*match/i);
+  }
+  const spikeTeamPrepared = journeyFixtures('organisation-team-ramp-preparation', 52);
+  const spikeAgent = journeyFixtures('agent', 80);
+  const spikeAgentCurrent = spikeAgent.map(row => ({...row, token: uuidFor(row.propertyOwnershipId),
+    invitedEmail: `agent-access-${row.propertyOwnershipId}@example.test`, hasPassword: false}));
+  const spikeJoint = journeyFixtures('joint', 80);
+  const spikeJointCurrent = spikeJoint.map(row => ({...row, token: uuidFor(row.propertyOwnershipId), invitationId: row.propertyOwnershipId}));
+  const spikeFiles = () => structuredClone({
+    '/runner/nft-organisation-team-ramp-preparation-fixtures.json': spikeTeamPrepared,
+    '/runner/nft-organisation-team-ramp-fixtures.json': spikeTeamPrepared.map(row => ({...row,
+      invitationToken: uuidFor(row.organisationId), invitedEmail: `org-team-123-2-${row.organisationId}-kept@example.com`})),
+    '/runner/nft-agent-fixtures.json': spikeAgent,
+    '/runner/nft-agent-access-fixtures.json': [...spikeAgentCurrent].reverse(),
+    '/runner/nft-joint-fixtures.json': spikeJoint,
+    '/runner/nft-joint-accept-fixtures.json': spikeJointCurrent,
+  });
+  const spikeWrites = executeScript(spikeScripts.spikePhases, spikeFiles());
+  assert.equal(spikeWrites['/runner/nft-ramp-team.json'].length, 52);
+  assert.deepEqual(spikeWrites['/runner/nft-ramp-agent.json'], spikeAgentCurrent.slice(0, 52));
+  assert.deepEqual(spikeWrites['/runner/nft-ramp-agent-correctness.json'], spikeAgentCurrent.slice(52));
+  assert.deepEqual(spikeWrites['/runner/nft-ramp-joint.json'], spikeJointCurrent.slice(0, 52));
+  assert.deepEqual(spikeWrites['/runner/nft-ramp-joint-correctness.json'], spikeJointCurrent.slice(52));
+  for (const [path, mutate, error] of [
+    ['/runner/nft-agent-access-fixtures.json', rows => rows.pop(), /do not match/],
+    ['/runner/nft-joint-accept-fixtures.json', rows => { rows[0].invitedEmail = 'wrong@example.com'; }, /do not match/],
+  ]) {
+    const broken = spikeFiles();
+    mutate(broken[path]);
+    assert.throws(() => executeScript(spikeScripts.spikePhases, broken), error);
+  }
+  for (const [id, family, reserved] of [
+    ['validateSpikeAgentFixtures', 'agent', spikeWrites['/runner/nft-ramp-agent-correctness.json']],
+    ['validateSpikeJointFixtures', 'joint', spikeWrites['/runner/nft-ramp-joint-correctness.json']],
+  ]) {
+    const paths = ['/runner/reserved.json', `/runner/nft-${family}-fixtures.json`, '/runner/current.json'];
+    const writes = executeScript(spikeScripts[id], {[paths[0]]: reserved}, ...paths);
+    assert.deepEqual(writes[paths[1]], reserved);
+    assert.deepEqual(writes[paths[2]], reserved);
+    for (const invalid of [reserved.slice(1), reserved.map((row, i) => i === 0 ? {...row, token: 'not-a-token'} : row)]) {
+      assert.throws(() => executeScript(spikeScripts[id], {[paths[0]]: invalid}, ...paths), /reserved .* fixtures are incomplete/);
+    }
   }
 });
 

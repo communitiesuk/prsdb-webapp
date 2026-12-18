@@ -7,7 +7,8 @@ WITH owners AS (
     GROUP BY lip.user_id
     HAVING count(*) >= 2
     ORDER BY lip.user_id
-    LIMIT 101
+    LIMIT CASE WHEN current_setting('prsdb.spike_profile', true) = 'long' THEN 470
+               WHEN current_setting('prsdb.spike_fixture_mode', true) = 'on' THEN 230 ELSE 101 END
 ), fixtures AS (
     SELECT owners.user_id AS subject,
            first_state.journey_id AS "resumeJourneyId",

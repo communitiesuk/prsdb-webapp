@@ -17,6 +17,21 @@ function requireCondition(condition, message) {
 
 const asyncName = 'nft-async-worker';
 const restoreTaskFamily = 'prsdb-nft-vpc-restore-performance';
+const longSpikeTaskFamily = 'prsdb-nft-vpc-restore-spike-15m';
+const longSpikeDigest = '68c3b3e557183b82f2b1cb62fb138f1237eb385ee2b183036ec627c8a6d859af';
+const longSpikeDumpVersion = 'zv2WNRUtLyGKfdMKVPj97DbkEOV91zfo';
+const longSpikeCertificateVersion = 'Slbxit8aPt6zL27XiKXCsUQGWx.vRNnO';
+const longSpikeContract = {
+  task_definition_arn: null,
+  dump: {
+    bucket: 'prsdb-seed-data-nft', key: `spike-seeds/pdjb-554/${longSpikeDigest}/seed-data.dump`,
+    version: longSpikeDumpVersion, bytes: '1640429632', sha256: longSpikeDigest,
+  },
+  certificate: {
+    key: 'seeding/certificate_template.png', version: longSpikeCertificateVersion,
+    dump_version: longSpikeDumpVersion, dump_bytes: '1640429632', dump_sha256: longSpikeDigest,
+  },
+};
 const restoreContainerName = 'nft-vpc-restore';
 const certificateBucket = 'prsdb-uploaded-files-nft';
 const maintenanceGroup = 'nft-scheduled-tasks-group';
@@ -53,9 +68,29 @@ function immutableVersion(value) {
     !/^(?:null|none|undefined)$/i.test(value) && !/[\x00-\x1f\x7f]/.test(value);
 }
 
+export function validateLongSpikeContract(contract) {
+  const arn = contract?.task_definition_arn;
+  requireCondition(isLongSpikeTask(arn) &&
+    isDeepStrictEqual({...contract, task_definition_arn: null}, longSpikeContract),
+  'Long spike release contract does not match the approved tuple');
+}
+
+function isLongSpikeTask(arn) {
+  const match = typeof arn === 'string' && arn.startsWith(`${taskPrefix}${longSpikeTaskFamily}:`) &&
+    arn.slice(`${taskPrefix}${longSpikeTaskFamily}:`.length).match(/^[1-9][0-9]*$/);
+  return Boolean(match && BigInt(match[0]) >= 2n);
+}
+
+function isManagedRestoreTask(arn) {
+  const prefix = `${taskPrefix}${restoreTaskFamily}:`;
+  return typeof arn === 'string' && arn.startsWith(prefix) && /^\d+$/.test(arn.slice(prefix.length));
+}
+
 function restoreDefinitionIdentity(taskDefinition, taskDefinitionArn) {
+  const longSpike = isLongSpikeTask(taskDefinitionArn);
   requireCondition(taskDefinition?.taskDefinitionArn === taskDefinitionArn &&
-    taskDefinition.family === restoreTaskFamily && taskDefinition.status === 'ACTIVE' &&
+    taskDefinition.family === (longSpike ? longSpikeTaskFamily : restoreTaskFamily) &&
+    taskDefinition.status === 'ACTIVE' &&
     taskDefinition.containerDefinitions?.length === 1,
   'Expected the active managed NFT restore task definition');
   const [container] = taskDefinition.containerDefinitions;
@@ -65,6 +100,15 @@ function restoreDefinitionIdentity(taskDefinition, taskDefinitionArn) {
   const names = entries.map(({name}) => name);
   requireCondition(new Set(names).size === names.length, 'Managed NFT restore task environment has duplicate names');
   const environment = Object.fromEntries(entries.map(({name, value}) => [name, value]));
+  if (longSpike) {
+    requireCondition(environment.NFT_DUMP_BUCKET === 'prsdb-seed-data-nft' &&
+      environment.NFT_DUMP_KEY === `spike-seeds/pdjb-554/${longSpikeDigest}/seed-data.dump` &&
+      environment.NFT_DUMP_VERSION === longSpikeDumpVersion &&
+      environment.NFT_DUMP_BYTES === '1640429632' && environment.NFT_DUMP_SHA256 === longSpikeDigest &&
+      environment.NFT_CERTIFICATE_KEY === 'seeding/certificate_template.png' &&
+      environment.NFT_CERTIFICATE_VERSION === longSpikeCertificateVersion,
+    'Long spike restore task metadata does not match the reviewed dump tuple and pinned certificate key/version');
+  }
   const dumpVersion = environment.NFT_DUMP_VERSION;
   const dumpBytesValue = environment.NFT_DUMP_BYTES;
   const dumpBytes = Number(dumpBytesValue);
@@ -82,7 +126,7 @@ function restoreDefinitionIdentity(taskDefinition, taskDefinitionArn) {
     environment.NFT_CERTIFICATE_DUMP_VERSION === dumpVersion &&
     environment.NFT_CERTIFICATE_DUMP_BYTES === dumpBytesValue &&
     environment.NFT_CERTIFICATE_DUMP_SHA256 === dumpSha256,
-  'Managed NFT restore certificate identity or dump binding is invalid; publish matching immutable seed metadata');
+  'Pinned certificate key/version is invalid or certificate.dump_* metadata does not match the dump tuple');
   return {taskDefinitionArn, dumpVersion, dumpBytes, dumpSha256, certificateKey, certificateVersion};
 }
 
@@ -118,23 +162,30 @@ export async function resolveRestoreTaskDefinition(config, overrides = {}) {
   requireCondition(/^\d+-\d+$/.test(config.runId ?? ''), 'Expected GitHub run ID and attempt');
   const deps = runtime(overrides);
   const {aws, state, persist} = deps;
+  const spikeProfile = config.spikeProfile ?? 'short';
+  requireCondition(spikeProfile === 'short' || spikeProfile === 'long', 'Invalid NFT spike profile');
+  if (spikeProfile === 'long') {
+    validateLongSpikeContract(config.spikeRestoreContract);
+    requireCondition(!config.taskDefinition || config.taskDefinition === config.spikeRestoreContract.task_definition_arn,
+      'Long spike requires the exact approved restore task from the contract');
+  }
   await identity(aws);
   requireCondition(state.runId === undefined || state.runId === config.runId,
     'NFT recovery checkpoint belongs to another workflow');
-  let taskDefinitionArn = config.taskDefinition || state.taskDefinition;
+  let taskDefinitionArn = config.taskDefinition || (spikeProfile === 'long' ? config.spikeRestoreContract.task_definition_arn : state.taskDefinition);
   if (!taskDefinitionArn) {
     const listed = await aws('ecs', 'list-task-definitions', {
       familyPrefix: restoreTaskFamily, status: 'ACTIVE', sort: 'DESC', maxResults: 100,
     });
-    const matching = listed.taskDefinitionArns?.filter(arn =>
-      new RegExp(`^${taskPrefix}${restoreTaskFamily}:\\d+$`).test(arn));
+    const matching = listed.taskDefinitionArns?.filter(isManagedRestoreTask);
     requireCondition(Array.isArray(matching) && matching.length > 0,
       'Active managed NFT restore task revision could not be resolved');
     taskDefinitionArn = matching.sort((left, right) =>
       Number(right.slice(right.lastIndexOf(':') + 1)) - Number(left.slice(left.lastIndexOf(':') + 1)))[0];
   }
   requireCondition(
-    new RegExp(`^${taskPrefix}${restoreTaskFamily}:\\d+$`).test(taskDefinitionArn),
+    spikeProfile === 'long' ? taskDefinitionArn === config.spikeRestoreContract.task_definition_arn :
+      isManagedRestoreTask(taskDefinitionArn),
     'Restore task override is not an exact managed NFT restore revision',
   );
   const {taskDefinition} = await aws('ecs', 'describe-task-definition', {taskDefinition: taskDefinitionArn});
@@ -143,10 +194,11 @@ export async function resolveRestoreTaskDefinition(config, overrides = {}) {
     'NFT recovery checkpoint belongs to another restore task revision');
   requireCondition(state.restoreDefinition === undefined ||
     isDeepStrictEqual(state.restoreDefinition, restoreDefinition),
-  'NFT recovery checkpoint has a different immutable dump or certificate identity');
+  'NFT recovery checkpoint has a different dump tuple or pinned certificate reference');
   await checkCertificate(aws, restoreDefinition);
   state.taskDefinition = taskDefinitionArn;
   state.restoreDefinition = restoreDefinition;
+  if (spikeProfile === 'long') state.spikeRestoreContract = config.spikeRestoreContract;
   state.runId = config.runId;
   state.expectedSha = config.expectedSha;
   state.resetSha = config.resetSha;
@@ -256,6 +308,11 @@ export async function pauseMaintenanceSchedules(config, overrides = {}) {
   const {aws, state, log} = deps;
   await identity(aws);
   requireCertificateCheckpoint(state, config);
+  if (isLongSpikeTask(config.taskDefinition)) {
+    validateLongSpikeContract(state.spikeRestoreContract);
+    requireCondition(state.spikeRestoreContract.task_definition_arn === config.taskDefinition,
+      'Long spike task does not match the approved contract');
+  }
   requireCondition(state.runId === config.runId && state.taskDefinition === config.taskDefinition &&
     Array.isArray(state.maintenanceScheduleSnapshot) && state.maintenanceScheduleSnapshot.length === maintenanceSchedules.size,
   'NFT maintenance schedule snapshot is missing or belongs to another workflow');
@@ -765,6 +822,17 @@ export async function stopNftWriters(config, overrides = {}) {
     'NFT maintenance schedules must be paused and drained before stopping writers');
   await identity(aws);
   requireCertificateCheckpoint(state, config);
+  if (isLongSpikeTask(config.taskDefinition)) {
+    if (state.originalApp && Object.hasOwn(state.spikeRestoreContract ?? {}, 'validity')) {
+      // Older recovery checkpoints may still contain the retired validity field.
+      const {validity, ...legacyContract} = state.spikeRestoreContract;
+      validateLongSpikeContract(legacyContract);
+    } else {
+      validateLongSpikeContract(state.spikeRestoreContract);
+    }
+    requireCondition(state.spikeRestoreContract.task_definition_arn === config.taskDefinition,
+      'Long spike task does not match the approved contract');
+  }
   await noScheduledWriters(aws);
   const {simulator} = await servicesFactory(aws)();
   const asyncWorker = await asyncService(aws);
@@ -775,7 +843,7 @@ export async function stopNftWriters(config, overrides = {}) {
   requireCondition(state.taskDefinition === undefined || state.taskDefinition === config.taskDefinition,
     'NFT recovery checkpoint belongs to another restore task revision');
   requireCondition(isDeepStrictEqual(state.restoreDefinition, restoreDefinition),
-    'NFT recovery checkpoint has a different immutable dump or certificate identity');
+    'NFT recovery checkpoint has a different dump tuple or pinned certificate reference');
   state.taskDefinition = config.taskDefinition;
   state.restoreDefinition = restoreDefinition;
   state.runId = config.runId;
@@ -1040,7 +1108,7 @@ export async function restoreInVpc(config, overrides = {}) {
   const restoreDefinition = restoreDefinitionIdentity(taskDefinition, config.taskDefinition);
   requireCondition(state.restoreDefinition !== undefined &&
     isDeepStrictEqual(state.restoreDefinition, restoreDefinition),
-  'NFT restore task or immutable dump or certificate identity changed after compatibility checks');
+  'NFT restore task dump tuple or pinned certificate reference changed after compatibility checks');
   const essential = taskDefinition.containerDefinitions.filter(container => container.essential !== false);
   requireCondition(taskDefinition.containerDefinitions.length === 1 &&
     essential.length === 1 && essential[0].name === 'nft-vpc-restore',
@@ -1306,6 +1374,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     requireCondition(path, 'NFT_RESTORE_STATE_PATH is required');
     const config = {
       taskDefinition: process.env.NFT_RESTORE_TASK_DEFINITION,
+      spikeProfile: process.env.NFT_SPIKE_PROFILE,
       runId: `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`,
       expectedSha: process.env.EXPECTED_NFT_SHA,
       resetVerified: process.env.NFT_DATABASE_RESET_PASSED === 'true',
@@ -1314,6 +1383,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       resetCompatibleSha: process.env.NFT_RESET_COMPATIBLE_APP_SHA,
       recoveryVerified: process.env.NFT_MAINTENANCE_RECOVERY_VERIFIED === 'true',
     };
+    if (config.spikeProfile === 'long' && ['resolve-task-definition', 'check-spike-contract'].includes(command)) {
+      try {
+        config.spikeRestoreContract = JSON.parse(process.env.NFT_SPIKE_RESTORE_CONTRACT);
+      } catch {
+        throw new SafeRecoveryError('Long spike release contract is missing or malformed');
+      }
+    }
     const state = await readFile(path, 'utf8').then(JSON.parse).catch(error => {
       if (['resolve-task-definition', 'snapshot-maintenance', 'stop'].includes(command) && error.code === 'ENOENT') return {};
       if (command === 'report-recovery-status') {
@@ -1349,6 +1425,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const taskDefinition = await resolveRestoreTaskDefinition(config, deps);
       requireCondition(process.env.GITHUB_OUTPUT, 'GITHUB_OUTPUT is required to publish the managed restore revision');
       await writeFile(process.env.GITHUB_OUTPUT, `task_definition=${taskDefinition}\n`, {flag: 'a'});
+    }
+    else if (command === 'check-spike-contract') {
+      requireCondition(state.runId === config.runId && state.taskDefinition === config.taskDefinition &&
+        state.taskDefinition === config.spikeRestoreContract?.task_definition_arn &&
+        isDeepStrictEqual(state.spikeRestoreContract, config.spikeRestoreContract),
+      'Long spike recovery checkpoint does not match the approved contract');
+      validateLongSpikeContract(config.spikeRestoreContract);
     }
     else if (command === 'report-recovery-status') {
       requireCondition(process.env.GITHUB_OUTPUT, 'GITHUB_OUTPUT is required to publish recovery status');
