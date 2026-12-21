@@ -16,6 +16,10 @@ import uk.gov.communities.prsdb.webapp.services.LandlordRegistrationService
 // This mirrors LandlordRegistrationCyaStepConfig and must be kept in sync with it. It is a separate class
 // because the assisted registration journey collects a smaller set of answers (no email/phone verification,
 // no organisation support) and registers the landlord via a system operator rather than self-registration.
+
+// If new fields are shown on the CYA page, update assistedLandlordDetailsSummaryRows.
+// This will mean that we show these fields in the letters sent to the ADS landlord too.
+// Double check this is desired and if so that we have appropriate handlers for them.
 @JourneyFrameworkComponent
 class AssistedLandlordRegistrationCyaStepConfig(
     private val landlordRegistrationService: LandlordRegistrationService,
