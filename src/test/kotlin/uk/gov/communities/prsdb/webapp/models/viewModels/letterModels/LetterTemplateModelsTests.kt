@@ -32,6 +32,14 @@ class LetterTemplateModelsTests {
                     ),
                     "/letters/SuperiorLandlordAddedToPropertyLetter.md",
                 ),
+                LetterTemplateTestData(
+                    AssistedLandlordRegistrationConfirmationLetter(
+                        landlordName = "John Smith",
+                        lrn = "L-CCCC-CCCC",
+                        registrationDetails = "Name: John Smith\nHome address:\n1 Example Street\nBS1 1AA",
+                    ),
+                    "/letters/AssistedLandlordRegistrationConfirmationLetter.md",
+                ),
             )
     }
 

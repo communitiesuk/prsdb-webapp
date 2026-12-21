@@ -5,11 +5,11 @@ import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
-import org.mockito.kotlin.eq
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
@@ -25,7 +25,10 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.landlordRegistrationJourneyPages.SelectAddressFormPageAssistedLandlordRegistration
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordRegistrationConfirmationEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.AssistedLandlordRegistrationConfirmationLetter
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemplateModel
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
+import uk.gov.communities.prsdb.webapp.services.LetterNotificationService
 
 class AssistedLandlordRegistrationJourneyTests : IntegrationTestWithMutableData(listOf("data-mockuser-system-operator.sql")) {
     @Autowired
@@ -33,6 +36,9 @@ class AssistedLandlordRegistrationJourneyTests : IntegrationTestWithMutableData(
 
     @MockitoBean
     private lateinit var confirmationEmailSender: EmailNotificationService<LandlordRegistrationConfirmationEmail>
+
+    @MockitoBean
+    private lateinit var letterNotificationService: LetterNotificationService<LetterTemplateModel>
 
     @Test
     fun `operator can register an individual landlord`(page: Page) {
@@ -98,6 +104,21 @@ class AssistedLandlordRegistrationJourneyTests : IntegrationTestWithMutableData(
         confirmationPage.goToDashboardButton.clickAndWait()
         assertPageIs(page, SystemOperatorDashboardPage::class)
 
-        verify(confirmationEmailSender).sendEmail(eq(ADS_USER_SENTINEL_EMAIL_ADDRESS), any())
+        verify(confirmationEmailSender, never()).sendEmail(any(), any())
+        val letter = argumentCaptor<AssistedLandlordRegistrationConfirmationLetter>()
+        verify(letterNotificationService).sendLetter(any(), letter.capture())
+        assertEquals(lrn, letter.firstValue.lrn)
+        assertEquals(
+            listOf(
+                "Name: Updated landlord",
+                "Date of birth: 2 January 1980",
+                "Phone number: 07123456789",
+                "Home address:",
+                "1 PRSDB Square",
+                "EG1 2AA",
+                "England",
+            ).joinToString("\n"),
+            letter.firstValue.registrationDetails,
+        )
     }
 }

@@ -19,20 +19,20 @@ class LetterFormatUtilsTests {
 
     @Test
     fun `toLetterText puts single values on the same line as their heading`() {
-        val rows = listOf(SummaryListRowViewModel("heading.name", "Kim Chi"))
+        val rows = listOf(SummaryListRowViewModel("heading.name", "John Smith"))
 
-        assertEquals("Name: Kim Chi", rows.toLetterText(messageSource))
+        assertEquals("Name: John Smith", rows.toLetterText(messageSource))
     }
 
     @Test
     fun `toLetterText puts each list value on its own line after the heading`() {
         val rows =
             listOf(
-                SummaryListRowViewModel("heading.name", "Kim Chi"),
+                SummaryListRowViewModel("heading.name", "John Smith"),
                 SummaryListRowViewModel("heading.address", listOf("1 Example Street", "Bristol", "BS1 1AA")),
             )
 
-        assertEquals("Name: Kim Chi\nHome address:\n1 Example Street\nBristol\nBS1 1AA", rows.toLetterText(messageSource))
+        assertEquals("Name: John Smith\nHome address:\n1 Example Street\nBristol\nBS1 1AA", rows.toLetterText(messageSource))
     }
 
     @Test

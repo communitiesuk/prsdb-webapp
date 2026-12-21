@@ -19,9 +19,9 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import org.springframework.context.support.StaticMessageSource
 import org.springframework.test.util.ReflectionTestUtils
 import org.springframework.transaction.support.TransactionSynchronizationManager
-import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
 import uk.gov.communities.prsdb.webapp.constants.enums.OrgType
@@ -32,15 +32,20 @@ import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.PrsdbUser
 import uk.gov.communities.prsdb.webapp.database.entity.RegistrationNumber
+import uk.gov.communities.prsdb.webapp.exceptions.PersistentLetterSendException
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.LetterAddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordRegistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.OrganisationalLandlordRegistrationConfirmationEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.AssistedLandlordRegistrationConfirmationLetter
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemplateModel
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
+import java.util.Locale
 
 @ExtendWith(MockitoExtension::class)
 class LandlordRegistrationServiceTests {
@@ -72,6 +77,17 @@ class LandlordRegistrationServiceTests {
     @Mock
     private lateinit var mockAssistedConfirmationService: AssistedLandlordRegistrationConfirmationService
 
+    @Mock
+    private lateinit var mockLetterNotificationService: LetterNotificationService<LetterTemplateModel>
+
+    private val messageSource =
+        StaticMessageSource().apply {
+            addMessage("registerAsALandlord.checkAnswers.rowHeading.name", Locale.getDefault(), "Name")
+            addMessage("registerAsALandlord.checkAnswers.rowHeading.dateOfBirth", Locale.getDefault(), "Date of birth")
+            addMessage("registerAsALandlord.checkAnswers.rowHeading.telephoneNumber", Locale.getDefault(), "Phone number")
+            addMessage("registerAsALandlord.checkAnswers.rowHeading.homeAddress", Locale.getDefault(), "Home address")
+        }
+
     private lateinit var landlordRegistrationService: LandlordRegistrationService
 
     private val baseUser = PrsdbUser("user-123")
@@ -92,6 +108,8 @@ class LandlordRegistrationServiceTests {
                 mockAbsoluteUrlProvider,
                 mockCurrentUserService,
                 mockAssistedConfirmationService,
+                mockLetterNotificationService,
+                messageSource,
             )
     }
 
@@ -304,7 +322,6 @@ class LandlordRegistrationServiceTests {
         @BeforeEach
         fun setup() {
             whenever(mockPrsdbUserService.findOrCreatePrsdbUser(any())).thenAnswer { PrsdbUser(it.getArgument(0)) }
-            whenever(mockAbsoluteUrlProvider.buildLandlordDashboardUri()).thenReturn(URI("https://www.example.com/landlord/dashboard"))
             whenever(
                 mockLandlordService.createIndividualLandlord(
                     any(),
@@ -357,32 +374,67 @@ class LandlordRegistrationServiceTests {
             )
             assertEquals(subjects.allValues, users.allValues.map { it.id })
 
-            // TODO PDJB-1952: Update confirmation sender verification once
-            //  which notifications ADS users should receive by letter has been decided
-            verify(mockRegistrationConfirmationSender, times(2)).sendEmail(eq(ADS_USER_SENTINEL_EMAIL_ADDRESS), any())
             verify(mockAssistedConfirmationService, times(2)).setLastLandlordRegisteredThisSession(landlord.id)
         }
 
         @Test
-        fun `registration confirmation is recorded only after the transaction commits`() {
+        fun `registerAssistedIndividualLandlord posts a confirmation letter instead of sending an email`() {
+            val address = AddressDataModel.fromAddress(landlord.address)
+
+            registerAssistedLandlord()
+
+            verify(mockRegistrationConfirmationSender, never()).sendEmail(any(), any())
+            verify(mockLetterNotificationService).sendLetter(
+                LetterAddressDataModel.fromNameAndAddress(landlord.name, address),
+                AssistedLandlordRegistrationConfirmationLetter(
+                    landlordName = landlord.name,
+                    lrn = RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
+                    registrationDetails =
+                        (
+                            listOf(
+                                "Name: ${landlord.name}",
+                                "Date of birth: 1 January 1990",
+                                "Phone number: ${landlord.phoneNumber}",
+                                "Home address:",
+                            ) + address.toMultiLineAddress().lines()
+                        ).joinToString("\n"),
+                ),
+            )
+        }
+
+        @Test
+        fun `registerAssistedIndividualLandlord still succeeds when the confirmation letter fails to send`() {
+            whenever(mockLetterNotificationService.sendLetter(any(), any())).thenThrow(PersistentLetterSendException("failed"))
+
+            assertEquals(landlord, registerAssistedLandlord())
+            verify(mockAssistedConfirmationService).setLastLandlordRegisteredThisSession(landlord.id)
+        }
+
+        @Test
+        fun `registration confirmation is recorded and the letter is sent only after the transaction commits`() {
             TransactionSynchronizationManager.initSynchronization()
             try {
-                landlordRegistrationService.registerAssistedIndividualLandlord(
-                    landlord.name,
-                    landlord.phoneNumber,
-                    AddressDataModel.fromAddress(landlord.address),
-                    landlord.dateOfBirth!!,
-                    landlord.countryOfResidence,
-                    landlord.hasAcceptedPrivacyNotice,
-                )
+                registerAssistedLandlord()
 
                 verify(mockAssistedConfirmationService, never()).setLastLandlordRegisteredThisSession(any())
+                verify(mockLetterNotificationService, never()).sendLetter(any(), any())
                 TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
                 verify(mockAssistedConfirmationService).setLastLandlordRegisteredThisSession(landlord.id)
+                verify(mockLetterNotificationService).sendLetter(any(), any())
             } finally {
                 TransactionSynchronizationManager.clearSynchronization()
             }
         }
+
+        private fun registerAssistedLandlord() =
+            landlordRegistrationService.registerAssistedIndividualLandlord(
+                landlord.name,
+                landlord.phoneNumber,
+                AddressDataModel.fromAddress(landlord.address),
+                landlord.dateOfBirth!!,
+                landlord.countryOfResidence,
+                landlord.hasAcceptedPrivacyNotice,
+            )
     }
 
     @Nested
