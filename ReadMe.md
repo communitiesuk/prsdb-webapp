@@ -144,8 +144,12 @@ which calls `exitProcess()` once seeding completes — this is expected behaviou
 **Run configuration:** use (or copy) the `local-nft-seeder` Run Configuration in IntelliJ
 (`.run/local-nft-seeder.run.xml`). It activates the profiles `local`, `web-server-deactivated`,
 `nft-data-seeder`, and automatically runs `local_resources_up` (starts local Postgres/Redis via Docker) and
-`flywayClean-local-except-address` (resets the schema, preserving the address/local council reference data) before
+`flywayClean-local-except-address` (resets the schema, preserving the address data) before
 each run.
+
+If the seeder fails at startup because the preserved address table doesn't match the migrations (for example after
+switching branches), run `DROP SCHEMA temp CASCADE;` against the local database, then use `flywayClean-local` for a
+full reset. The address data is regenerated on the next run.
 
 To run from the CLI instead:
 

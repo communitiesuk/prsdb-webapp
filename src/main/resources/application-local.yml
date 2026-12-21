@@ -283,8 +283,8 @@ spring:
       on-profile: nft-data-seeder
 
   flyway:
-    baseline-on-migrate: true
-    baseline-version: 1
+    # db/callbacks swaps the address data stashed by the flywayClean-local-except-address run config back in
+    locations: classpath:db/migrations,classpath:db/callbacks
 
   sql:
     init:

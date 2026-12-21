@@ -18,6 +18,19 @@ test('database reset does not install JDK 25 for Flyway-only tasks', () => {
   assert.doesNotMatch(reset, /Set up Java for NFT reset/);
 });
 
+test('database reset validates the database against the checked-out migrations before cleaning it', () => {
+  const reset = workflows.find(([name]) => name === 'reset database')[1];
+  const validate = reset.indexOf('Run gradle flywayValidate');
+  assert.notEqual(validate, -1);
+  assert(validate < reset.indexOf('Run gradle flywayClean'));
+});
+
+test('database reset migrates from the baseline and swaps the address data back in', () => {
+  const reset = workflows.find(([name]) => name === 'reset database')[1];
+  assert.doesNotMatch(reset, /FLYWAY_BASELINE_ON_MIGRATE|FLYWAY_BASELINE_VERSION/);
+  assert.match(reset, /FLYWAY_LOCATIONS: filesystem:src\/main\/resources\/db\/migrations,filesystem:src\/main\/resources\/db\/callbacks/);
+});
+
 for (const [workflowName, workflow] of workflows) {
   const sessionStep = workflow.match(
     /      - name: Start SSM port-forwarding Session[\s\S]*?        run: \|\n([\s\S]*?)(?=\n      - name:)/,

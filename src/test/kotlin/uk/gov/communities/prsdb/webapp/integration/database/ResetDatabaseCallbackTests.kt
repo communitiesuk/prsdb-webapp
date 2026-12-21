@@ -1,0 +1,154 @@
+package uk.gov.communities.prsdb.webapp.integration.database
+
+import org.flywaydb.core.Flyway
+import org.flywaydb.core.api.FlywayException
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.testcontainers.postgresql.PostgreSQLContainer
+import org.testcontainers.utility.DockerImageName
+import java.sql.DriverManager
+
+class ResetDatabaseCallbackTests {
+    @Test
+    fun `a reset keeps the address data and rebuilds everything else from the migrations`() {
+        val freshDatabase = createMigratedDatabase("fresh")
+        val database = createMigratedDatabase("reset_keeps_addresses")
+        val addressId = database.insertAddress()
+        database.execute("COMMENT ON TABLE address IS '$LOADER_PROGRESS_COMMENT'")
+
+        database.clean()
+        database.migrateWithCallbacks()
+
+        assertEquals("1", database.query("SELECT count(*) FROM address WHERE id = $addressId"))
+        assertEquals(LOADER_PROGRESS_COMMENT, database.query("SELECT obj_description('public.address'::regclass)"))
+        assertFalse(database.schemaExists("temp"))
+        assertEquals(dumpSchema(freshDatabase), dumpSchema(database))
+    }
+
+    @Test
+    fun `a reset fails and keeps the stashed tables when the local councils do not match`() {
+        val database = createMigratedDatabase("reset_council_mismatch")
+        database.execute("UPDATE local_council SET custodian_code = 'changed' WHERE custodian_code = '114'")
+
+        database.clean()
+
+        assertThrows<FlywayException> { database.migrateWithCallbacks() }
+        assertTrue(database.tableExists("temp", "address"))
+        assertTrue(database.tableExists("temp", "local_council"))
+    }
+
+    @Test
+    fun `a reset fails and keeps the stashed tables when the address table has changed shape`() {
+        val database = createMigratedDatabase("reset_address_mismatch")
+        database.execute("ALTER TABLE address ADD COLUMN unexpected_column TEXT")
+
+        database.clean()
+
+        assertThrows<FlywayException> { database.migrateWithCallbacks() }
+        assertTrue(database.tableExists("temp", "address"))
+        assertTrue(database.tableExists("temp", "local_council"))
+    }
+
+    @Test
+    fun `a reset does not clean when tables from an earlier reset are still stashed`() {
+        val database = createMigratedDatabase("reset_stash_exists")
+        database.execute("CREATE SCHEMA temp")
+
+        assertThrows<FlywayException> { database.clean() }
+        assertTrue(database.tableExists("public", "address"))
+    }
+
+    private fun createMigratedDatabase(name: String): String {
+        DriverManager.getConnection(postgres.jdbcUrl, postgres.username, postgres.password).use { connection ->
+            connection.createStatement().use { it.execute("CREATE DATABASE $name") }
+        }
+        name.migrateWithCallbacks()
+        return name
+    }
+
+    private fun String.insertAddress(): String =
+        query(
+            """
+            INSERT INTO address (uprn, single_line_address, postcode, local_council_id)
+            SELECT 1, '1 Example Street, EG1 1AA', 'EG1 1AA', id FROM local_council WHERE custodian_code = '114'
+            RETURNING id
+            """,
+        )
+
+    private fun String.clean() = flyway(CALLBACKS).clean()
+
+    private fun String.migrateWithCallbacks() = flyway(MIGRATIONS, CALLBACKS).migrate()
+
+    private fun String.flyway(vararg locations: String) =
+        Flyway
+            .configure()
+            .dataSource(jdbcUrl(), postgres.username, postgres.password)
+            .locations(*locations)
+            .cleanDisabled(false)
+            .load()
+
+    private fun String.jdbcUrl() = "jdbc:postgresql://${postgres.host}:${postgres.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT)}/$this"
+
+    private fun String.execute(sql: String) {
+        DriverManager.getConnection(jdbcUrl(), postgres.username, postgres.password).use { connection ->
+            connection.createStatement().use { it.execute(sql) }
+        }
+    }
+
+    private fun String.query(sql: String): String =
+        DriverManager.getConnection(jdbcUrl(), postgres.username, postgres.password).use { connection ->
+            connection.createStatement().use { statement ->
+                statement.executeQuery(sql).use { result ->
+                    result.next()
+                    result.getString(1)
+                }
+            }
+        }
+
+    private fun String.schemaExists(schema: String) = query("SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = '$schema')") == "t"
+
+    private fun String.tableExists(
+        schema: String,
+        table: String,
+    ) = query("SELECT to_regclass('$schema.$table') IS NOT NULL") == "t"
+
+    private fun dumpSchema(database: String): String {
+        val result =
+            postgres.execInContainer(
+                "pg_dump",
+                "--username=${postgres.username}",
+                "--dbname=$database",
+                "--schema-only",
+                "--no-owner",
+                "--no-privileges",
+                "--exclude-table=flyway_schema_history",
+            )
+        assertEquals(0, result.exitCode, result.stderr)
+        return result.stdout
+            .lines()
+            .filterNot { it.startsWith("\\restrict ") || it.startsWith("\\unrestrict ") }
+            .filterNot { it.startsWith("COMMENT ON TABLE public.address ") }
+            .joinToString("\n")
+    }
+
+    companion object {
+        private const val MIGRATIONS = "classpath:db/migrations"
+        private const val CALLBACKS = "classpath:db/callbacks"
+        private const val LOADER_PROGRESS_COMMENT = "dataPackageVersionId=test-package"
+
+        private val postgres = PostgreSQLContainer(DockerImageName.parse("postgres:16"))
+
+        @JvmStatic
+        @BeforeAll
+        fun startDatabase() = postgres.start()
+
+        @JvmStatic
+        @AfterAll
+        fun stopDatabase() = postgres.stop()
+    }
+}
