@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.services
 
 import jakarta.transaction.Transactional
 import kotlinx.datetime.toJavaLocalDate
+import org.springframework.context.MessageSource
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.constants.enums.CharityRegulator
 import uk.gov.communities.prsdb.webapp.constants.enums.OrgType
@@ -10,13 +11,19 @@ import uk.gov.communities.prsdb.webapp.database.entity.IndividualLandlord
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.OrganisationalLandlord
 import uk.gov.communities.prsdb.webapp.helpers.LandlordScheduledDeactivationDateHelper
+import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper.Companion.sendNotificationAndLogFailures
 import uk.gov.communities.prsdb.webapp.helpers.TransactionHelper.Companion.runAfterTransactionCommits
 import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.GoverningBodyMemberDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.LetterAddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LandlordRegistrationConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.OrganisationalLandlordRegistrationConfirmationEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.AssistedLandlordRegistrationConfirmationLetter
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemplateModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.toLetterText
+import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.assistedLandlordDetailsSummaryRows
 import java.time.LocalDate
 import java.util.UUID
 
@@ -31,9 +38,42 @@ class LandlordRegistrationService(
     private val absoluteUrlProvider: AbsoluteUrlProvider,
     private val currentUserService: CurrentUserService,
     private val confirmationService: AssistedLandlordRegistrationConfirmationService,
+    private val letterNotificationService: LetterNotificationService<LetterTemplateModel>,
+    private val messageSource: MessageSource,
 ) {
     @Transactional
     fun registerIndividualLandlord(
+        baseUserId: String,
+        name: String,
+        email: String,
+        phoneNumber: String,
+        address: AddressDataModel,
+        dateOfBirth: LocalDate,
+        countryOfResidence: String,
+        isVerified: Boolean,
+        hasAcceptedPrivacyNotice: Boolean,
+        nonEnglandOrWalesAddress: String? = null,
+    ): IndividualLandlord {
+        val landlord =
+            createIndividualLandlord(
+                baseUserId = baseUserId,
+                name = name,
+                email = email,
+                phoneNumber = phoneNumber,
+                address = address,
+                dateOfBirth = dateOfBirth,
+                countryOfResidence = countryOfResidence,
+                isVerified = isVerified,
+                hasAcceptedPrivacyNotice = hasAcceptedPrivacyNotice,
+                nonEnglandOrWalesAddress = nonEnglandOrWalesAddress,
+            )
+
+        sendRegistrationConfirmationEmail(landlord, email)
+
+        return landlord
+    }
+
+    private fun createIndividualLandlord(
         baseUserId: String,
         name: String,
         email: String?,
@@ -47,23 +87,18 @@ class LandlordRegistrationService(
     ): IndividualLandlord {
         val baseUser = prsdbUserService.findOrCreatePrsdbUser(baseUserId)
 
-        val landlord =
-            landlordService.createIndividualLandlord(
-                baseUser = baseUser,
-                name = name,
-                email = email,
-                phoneNumber = phoneNumber,
-                addressDataModel = address,
-                countryOfResidence = countryOfResidence,
-                isVerified = isVerified,
-                hasAcceptedPrivacyNotice = hasAcceptedPrivacyNotice,
-                nonEnglandOrWalesAddress = nonEnglandOrWalesAddress,
-                dateOfBirth = dateOfBirth,
-            )
-
-        sendRegistrationConfirmationEmail(landlord)
-
-        return landlord
+        return landlordService.createIndividualLandlord(
+            baseUser = baseUser,
+            name = name,
+            email = email,
+            phoneNumber = phoneNumber,
+            addressDataModel = address,
+            countryOfResidence = countryOfResidence,
+            isVerified = isVerified,
+            hasAcceptedPrivacyNotice = hasAcceptedPrivacyNotice,
+            nonEnglandOrWalesAddress = nonEnglandOrWalesAddress,
+            dateOfBirth = dateOfBirth,
+        )
     }
 
     @Transactional
@@ -76,7 +111,7 @@ class LandlordRegistrationService(
         hasAcceptedPrivacyNotice: Boolean,
     ): IndividualLandlord {
         val landlord =
-            registerIndividualLandlord(
+            createIndividualLandlord(
                 baseUserId = "ads-ind:landlord:prsdb:${UUID.randomUUID().toString().replace("-", "")}",
                 name = name,
                 email = null,
@@ -90,6 +125,17 @@ class LandlordRegistrationService(
 
         runAfterTransactionCommits {
             confirmationService.setLastLandlordRegisteredThisSession(landlord.id)
+            sendNotificationAndLogFailures("the registration confirmation letter for assisted landlord ${landlord.id}") {
+                letterNotificationService.sendLetter(
+                    LetterAddressDataModel.fromNameAndAddress(name, address),
+                    AssistedLandlordRegistrationConfirmationLetter(
+                        landlordName = name,
+                        lrn = RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),
+                        registrationDetails =
+                            assistedLandlordDetailsSummaryRows(name, dateOfBirth, phoneNumber, address).toLetterText(messageSource),
+                    ),
+                )
+            }
         }
 
         return landlord
@@ -171,10 +217,12 @@ class LandlordRegistrationService(
         return landlord
     }
 
-    private fun sendRegistrationConfirmationEmail(landlord: IndividualLandlord) {
-        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
+    private fun sendRegistrationConfirmationEmail(
+        landlord: IndividualLandlord,
+        email: String,
+    ) {
         registrationConfirmationSender.sendEmail(
-            landlord.email.orAdsUserSentinel(),
+            email,
             LandlordRegistrationConfirmationEmail(
                 landlord.name,
                 RegistrationNumberDataModel.fromRegistrationNumber(landlord.registrationNumber).toString(),

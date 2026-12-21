@@ -10,7 +10,7 @@ import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AbstractCheckY
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.NameFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PhoneNumberFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PrivacyNoticeFormModel
-import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.assistedLandlordDetailsSummaryRows
 import uk.gov.communities.prsdb.webapp.services.LandlordRegistrationService
 
 // This mirrors LandlordRegistrationCyaStepConfig and must be kept in sync with it. It is a separate class
@@ -51,48 +51,21 @@ class AssistedLandlordRegistrationCyaStepConfig(
     ): Destination = defaultDestination
 
     private fun getSummaryList(state: AssistedLandlordRegistrationState) =
-        buildList {
-            addAll(this@AssistedLandlordRegistrationCyaStepConfig.getIdentityRows(state))
-            addAll(this@AssistedLandlordRegistrationCyaStepConfig.getPhoneRow(state))
-            addAll(this@AssistedLandlordRegistrationCyaStepConfig.getAddressRows(state))
-        }
-
-    private fun getIdentityRows(state: AssistedLandlordRegistrationState): List<SummaryListRowViewModel> =
-        listOf(
-            SummaryListRowViewModel.forCheckYourAnswersPage(
-                "registerAsALandlord.checkAnswers.rowHeading.name",
-                state.nameStep.formModel.notNullValue(NameFormModel::name),
-                Destination.VisitableStep(state.nameStep, state.getCyaJourneyId(state.nameStep)),
-            ),
-            SummaryListRowViewModel.forCheckYourAnswersPage(
-                "registerAsALandlord.checkAnswers.rowHeading.dateOfBirth",
-                state.dateOfBirthStep.formModel.toLocalDate(),
+        assistedLandlordDetailsSummaryRows(
+            name = state.nameStep.formModel.notNullValue(NameFormModel::name),
+            dateOfBirth = state.dateOfBirthStep.formModel.toLocalDate(),
+            phoneNumber = state.phoneNumberStep.formModel.notNullValue(PhoneNumberFormModel::phoneNumber),
+            address = state.addressTask.getAddress(),
+            nameChangeDestination = Destination.VisitableStep(state.nameStep, state.getCyaJourneyId(state.nameStep)),
+            dateOfBirthChangeDestination =
                 Destination.VisitableStep(state.dateOfBirthStep, state.getCyaJourneyId(state.dateOfBirthStep)),
-            ),
-        )
-
-    private fun getPhoneRow(state: AssistedLandlordRegistrationState): List<SummaryListRowViewModel> =
-        listOf(
-            SummaryListRowViewModel.forCheckYourAnswersPage(
-                "registerAsALandlord.checkAnswers.rowHeading.telephoneNumber",
-                state.phoneNumberStep.formModel.notNullValue(PhoneNumberFormModel::phoneNumber),
+            phoneNumberChangeDestination =
                 Destination.VisitableStep(state.phoneNumberStep, state.getCyaJourneyId(state.phoneNumberStep)),
-            ),
-        )
-
-    private fun getAddressRows(state: AssistedLandlordRegistrationState): List<SummaryListRowViewModel> =
-        listOf(
-            SummaryListRowViewModel.forCheckYourAnswersPage(
-                "registerAsALandlord.checkAnswers.rowHeading.homeAddress",
-                state.addressTask
-                    .getAddress()
-                    .toMultiLineAddress()
-                    .split("\n"),
+            addressChangeDestination =
                 Destination.VisitableStep(
                     state.addressTask.addressInUkStep,
                     state.getCyaJourneyId(state.addressTask.addressInUkStep),
                 ),
-            ),
         )
 }
 
