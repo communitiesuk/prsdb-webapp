@@ -14,6 +14,7 @@ class UploadService(
     private val safeFileDeleter: SafeFileDeleter,
     private val uploadRepository: FileUploadRepository,
 ) {
+    // TODO PDJB-2537: Remove this when the PRESIGNED_POST_UPLOADS flag is removed
     fun uploadFile(
         objectKey: String,
         inputStream: InputStream,
@@ -29,6 +30,26 @@ class UploadService(
                 objectKey = uploadResult.objectKey,
                 eTag = uploadResult.eTag,
                 versionId = uploadResult.versionId,
+                extension = extension,
+                status = FileUploadStatus.QUARANTINED,
+                fileName = fileName,
+            )
+
+        return uploadRepository.save(fileUpload)
+    }
+
+    fun saveUploadedFileOrNull(
+        objectKey: String,
+        extension: String,
+        fileName: String,
+    ): FileUpload? {
+        val uploadedFile = uploader.getUploadedFileOrNull(objectKey) ?: return null
+
+        val fileUpload =
+            FileUpload(
+                objectKey = uploadedFile.objectKey,
+                eTag = uploadedFile.eTag,
+                versionId = uploadedFile.versionId,
                 extension = extension,
                 status = FileUploadStatus.QUARANTINED,
                 fileName = fileName,

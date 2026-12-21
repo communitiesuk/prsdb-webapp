@@ -39,6 +39,7 @@ class UploadServiceTests {
     @InjectMocks
     private lateinit var uploadService: UploadService
 
+    // TODO PDJB-2537: Remove this test when the PRESIGNED_POST_UPLOADS flag is removed
     @Test
     fun `uploadFile uploads the input stream to a file and saves the result as quarantined`() {
         // Arrange
@@ -62,6 +63,7 @@ class UploadServiceTests {
         assertEquals(FileUploadStatus.QUARANTINED, result.status)
     }
 
+    // TODO PDJB-2537: Remove this test when the PRESIGNED_POST_UPLOADS flag is removed
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = ["testDocument.pdf", "testDocument.PDF"])
     fun `uploadFile stores the fileName when one is provided`() {
@@ -83,6 +85,7 @@ class UploadServiceTests {
         assertEquals(fileName, result!!.fileName)
     }
 
+    // TODO PDJB-2537: Remove this test when the PRESIGNED_POST_UPLOADS flag is removed
     @Test
     fun `uploadFile passes the file name to the uploader`() {
         // Arrange
@@ -99,6 +102,7 @@ class UploadServiceTests {
         verify(mockUploader).uploadFile(eq(proposedObjectKey), any(), eq("certificate.pdf"))
     }
 
+    // TODO PDJB-2537: Remove this test when the PRESIGNED_POST_UPLOADS flag is removed
     @Test
     fun `when uploading fails, uploadFile does not save a result and returns null`() {
         // Given
@@ -110,6 +114,35 @@ class UploadServiceTests {
         val result = uploadService.uploadFile(proposedObjectKey, InputStream.nullInputStream(), "txt")
 
         // Then
+        verify(mockRepository, never()).save(any())
+        assertNull(result)
+    }
+
+    @Test
+    fun `saveUploadedFileOrNull saves the uploaded file as quarantined`() {
+        // Arrange
+        val uploadedFile = UploadedFileLocator("prefix/cert.pdf", "etag", "v1")
+        whenever(mockUploader.getUploadedFileOrNull("prefix/cert.pdf")).thenReturn(uploadedFile)
+        whenever(mockRepository.save(any())).thenAnswer { it.arguments[0] }
+
+        // Act
+        val result = uploadService.saveUploadedFileOrNull("prefix/cert.pdf", "pdf", "cert.pdf")
+
+        // Assert
+        assertEquals(uploadedFile, UploadedFileLocator(result!!.objectKey, result.eTag, result.versionId))
+        assertEquals(FileUploadStatus.QUARANTINED, result.status)
+        assertEquals("cert.pdf", result.fileName)
+    }
+
+    @Test
+    fun `saveUploadedFileOrNull does not save a result and returns null when there is no uploaded file`() {
+        // Arrange
+        whenever(mockUploader.getUploadedFileOrNull("prefix/cert.pdf")).thenReturn(null)
+
+        // Act
+        val result = uploadService.saveUploadedFileOrNull("prefix/cert.pdf", "pdf", "cert.pdf")
+
+        // Assert
         verify(mockRepository, never()).save(any())
         assertNull(result)
     }

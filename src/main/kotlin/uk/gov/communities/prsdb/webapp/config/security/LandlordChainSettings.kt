@@ -11,5 +11,6 @@ fun HttpSecurity.applyLandlordChainSettings(
 ): HttpSecurity =
     this
         .csrf { it.csrfTokenRepository(csrfTokenRepository) }
+        // TODO PDJB-2537: Remove this filter when the PRESIGNED_POST_UPLOADS flag is removed
         .addFilterBefore(MultipartFormDataFilter(csrfTokenRepository), CsrfFilter::class.java)
         .applySecurityHeaders(contentSecurityPolicy)

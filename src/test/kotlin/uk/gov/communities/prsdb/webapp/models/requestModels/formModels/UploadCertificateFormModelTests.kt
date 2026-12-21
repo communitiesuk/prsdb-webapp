@@ -96,6 +96,7 @@ class UploadCertificateFormModelTests {
         assertFalse(isContentLengthValid)
     }
 
+    // TODO PDJB-2537: Remove this test when the PRESIGNED_POST_UPLOADS flag is removed
     @Test
     fun `fromUploadedFile returns a corresponding UploadCertificateFormModel`() {
         val fileName = "fileName"
@@ -117,6 +118,16 @@ class UploadCertificateFormModelTests {
             )
 
         assertTrue(ReflectionEquals(returnedModel).matches(expectedModel))
+    }
+
+    @Test
+    fun `fromFileName derives the content type from the file name`() {
+        // Act
+        val formModel = UploadCertificateFormModel.fromFileName("cert.PDF")
+
+        // Assert
+        assertEquals("cert.PDF", formModel.name)
+        assertEquals("application/pdf", formModel.contentType)
     }
 
     @ParameterizedTest(name = "for the {0} class")

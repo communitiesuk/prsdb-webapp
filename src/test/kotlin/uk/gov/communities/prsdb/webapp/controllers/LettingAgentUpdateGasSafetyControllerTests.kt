@@ -163,6 +163,7 @@ class LettingAgentUpdateGasSafetyControllerTests(
             }
     }
 
+    // TODO PDJB-2537: Remove these tests when the PRESIGNED_POST_UPLOADS flag is removed
     @Nested
     inner class PostFileUploadStep {
         private val journeyId = "test-journey-id"

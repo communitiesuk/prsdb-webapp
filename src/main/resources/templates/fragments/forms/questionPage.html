@@ -1,3 +1,4 @@
+<!--/* TODO PDJB-2537: Remove the enctype and formId parameters when the PRESIGNED_POST_UPLOADS flag is removed */-->
 <th:block th:fragment="questionPage(title, formModel, formContent, backUrl, sectionHeaderInfo)" th:with="enctype=${enctype ?: 'application/x-www-form-urlencoded'}, formId=${formId}">
     <th:block id="question-fragment-content"
               th:replace="~{fragments/layout :: layout(${title}, ~{::#question-fragment-content/content()}, ${#fields.hasErrors('${formModel.*}')}, ${backUrl}, null)}">

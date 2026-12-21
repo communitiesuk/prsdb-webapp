@@ -3,19 +3,26 @@ package uk.gov.communities.prsdb.webapp.services
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.reactivestreams.Subscriber
 import org.reactivestreams.Subscription
 import software.amazon.awssdk.core.async.BlockingInputStreamAsyncRequestBody
 import software.amazon.awssdk.http.SdkHttpResponse
+import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse
 import software.amazon.awssdk.services.s3.model.PutObjectResponse
+import software.amazon.awssdk.services.s3.model.S3Exception
 import software.amazon.awssdk.transfer.s3.S3TransferManager
 import software.amazon.awssdk.transfer.s3.model.CompletedUpload
 import software.amazon.awssdk.transfer.s3.model.Upload
@@ -34,6 +41,7 @@ import java.util.function.Consumer
 
 class AwsS3FileUploaderTests {
     private lateinit var transferManager: S3TransferManager
+    private val s3Client: S3Client = mock()
     private lateinit var upload: Upload
     private lateinit var completionFuture: CompletableFuture<CompletedUpload>
     private lateinit var requestBody: BlockingInputStreamAsyncRequestBody
@@ -48,12 +56,13 @@ class AwsS3FileUploaderTests {
         whenever(upload.completionFuture()).thenReturn(completionFuture)
     }
 
+    // TODO PDJB-2537: Remove this test when the PRESIGNED_POST_UPLOADS flag is removed
     @Test
     fun `uploadFile returns the uploaded object's location without cancelling the upload`() {
         // Arrange
         stubUpload(subscribeImmediately = true)
         completionFuture.complete(completedUpload())
-        val uploader = AwsS3FileUploader(transferManager, "quarantine-bucket")
+        val uploader = AwsS3FileUploader(transferManager, s3Client, "quarantine-bucket")
 
         // Act
         val locator = uploader.uploadFile("object-key", "file contents".byteInputStream(), "file.pdf")
@@ -64,11 +73,12 @@ class AwsS3FileUploaderTests {
         assertFalse(completionFuture.isCancelled)
     }
 
+    // TODO PDJB-2537: Remove this test when the PRESIGNED_POST_UPLOADS flag is removed
     @Test
     fun `uploadFile cancels the request body and upload when the S3 client does not start reading in time`() {
         // Arrange
         stubUpload(subscribeImmediately = false)
-        val uploader = AwsS3FileUploader(transferManager, "quarantine-bucket", subscribeTimeout = Duration.ofSeconds(1))
+        val uploader = AwsS3FileUploader(transferManager, s3Client, "quarantine-bucket", subscribeTimeout = Duration.ofSeconds(1))
 
         // Act
         assertThrows<IllegalStateException> {
@@ -81,6 +91,7 @@ class AwsS3FileUploaderTests {
         assertInstanceOf(CancellationException::class.java, crtSubscriber.error.getNow(null))
     }
 
+    // TODO PDJB-2537: Remove this test when the PRESIGNED_POST_UPLOADS flag is removed
     @Test
     fun `uploadFile cancels the upload when reading the uploaded file fails`() {
         // Arrange
@@ -89,7 +100,7 @@ class AwsS3FileUploaderTests {
             object : InputStream() {
                 override fun read(): Int = throw IOException("Client aborted")
             }
-        val uploader = AwsS3FileUploader(transferManager, "quarantine-bucket")
+        val uploader = AwsS3FileUploader(transferManager, s3Client, "quarantine-bucket")
 
         // Act
         val thrown = assertThrows<UncheckedIOException> { uploader.uploadFile("object-key", failingStream, "file.pdf") }
@@ -100,12 +111,13 @@ class AwsS3FileUploaderTests {
         assertInstanceOf(IOException::class.java, crtSubscriber.error.getNow(null))
     }
 
+    // TODO PDJB-2537: Remove this test when the PRESIGNED_POST_UPLOADS flag is removed
     @Test
     @Timeout(5)
     fun `uploadFile cancels the upload when S3 does not finish in time`() {
         // Arrange
         stubUpload(subscribeImmediately = true)
-        val uploader = AwsS3FileUploader(transferManager, "quarantine-bucket", completionTimeout = Duration.ofMillis(100))
+        val uploader = AwsS3FileUploader(transferManager, s3Client, "quarantine-bucket", completionTimeout = Duration.ofMillis(100))
 
         // Act
         val thrown =
@@ -116,6 +128,34 @@ class AwsS3FileUploaderTests {
         // Assert
         assertInstanceOf(TimeoutException::class.java, thrown.cause)
         assertTrue(completionFuture.isCompletedExceptionally)
+    }
+
+    @Test
+    fun `getUploadedFileOrNull returns the uploaded object's location without quotes around the ETag`() {
+        // Arrange
+        whenever(s3Client.headObject(any<HeadObjectRequest>()))
+            .thenReturn(HeadObjectResponse.builder().eTag("\"etag\"").versionId("version").build())
+        val uploader = AwsS3FileUploader(transferManager, s3Client, "quarantine-bucket")
+
+        // Act
+        val locator = uploader.getUploadedFileOrNull("object-key")
+
+        // Assert
+        assertEquals(UploadedFileLocator("object-key", "etag", "version"), locator)
+        val requestCaptor = argumentCaptor<HeadObjectRequest>()
+        verify(s3Client).headObject(requestCaptor.capture())
+        assertEquals("quarantine-bucket", requestCaptor.firstValue.bucket())
+        assertEquals("object-key", requestCaptor.firstValue.key())
+    }
+
+    @Test
+    fun `getUploadedFileOrNull returns null when there is no object for the key`() {
+        // Arrange
+        whenever(s3Client.headObject(any<HeadObjectRequest>())).thenThrow(S3Exception.builder().statusCode(404).build())
+        val uploader = AwsS3FileUploader(transferManager, s3Client, "quarantine-bucket")
+
+        // Act, Assert
+        assertNull(uploader.getUploadedFileOrNull("object-key"))
     }
 
     private fun stubUpload(subscribeImmediately: Boolean) {

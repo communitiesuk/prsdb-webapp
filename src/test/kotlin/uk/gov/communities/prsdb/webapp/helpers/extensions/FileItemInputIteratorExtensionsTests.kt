@@ -9,6 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
+// TODO PDJB-2537: Remove these tests when the PRESIGNED_POST_UPLOADS flag is removed
 class FileItemInputIteratorExtensionsTests {
     @Test
     fun `getFirstFileField returns null when the iterator is empty`() {
