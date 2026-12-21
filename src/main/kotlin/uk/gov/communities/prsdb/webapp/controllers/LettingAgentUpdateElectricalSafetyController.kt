@@ -53,6 +53,7 @@ class LettingAgentUpdateElectricalSafetyController(
         return propertyCompliance.getMostRecentlyUpdated()
     }
 
+    // TODO PDJB-2537: Remove this endpoint when the PRESIGNED_POST_UPLOADS flag is removed
     @PostMapping("/{*stepPath}", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun postFileUploadStep(
         @PathVariable token: UUID,

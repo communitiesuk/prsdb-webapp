@@ -1,12 +1,16 @@
 package uk.gov.communities.prsdb.webapp.integration
 
+import com.microsoft.playwright.Browser
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
+import com.microsoft.playwright.options.FilePayload
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_GAS_SAFETY_URL
+import uk.gov.communities.prsdb.webapp.constants.PRESIGNED_POST_UPLOADS
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.CheckGasCertUploadsFormPagePropertyRegistration
@@ -16,6 +20,8 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.HasGasSupplyFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.ProvideGasCertLaterFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyStateSessionBuilder
+import java.nio.file.Files
+import java.nio.file.Path
 import java.util.regex.Pattern
 import kotlin.test.assertEquals
 
@@ -122,8 +128,14 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
         }
     }
 
+    // TODO PDJB-2537: Remove these tests when the PRESIGNED_POST_UPLOADS flag is removed
     @Nested
-    inner class UploadGasCertStepTests {
+    inner class StreamedUploadGasCertStepTests {
+        @BeforeEach
+        fun disablePresignedPostUploads() {
+            featureFlagManager.disableFeature(PRESIGNED_POST_UPLOADS)
+        }
+
         @Test
         fun `Submitting a multipart body that ends inside the CSRF part headers returns a 400 error`() {
             val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
@@ -236,6 +248,80 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
             "Content-Disposition: form-data; name=\"certificate\"; filename=\"$fileName\"\r\n" +
             "Content-Type: application/pdf\r\n\r\n" +
             content
+    }
+
+    @Nested
+    inner class UploadGasCertStepTests {
+        // TODO PDJB-2537: Remove this setup when the PRESIGNED_POST_UPLOADS flag is removed
+        @BeforeEach
+        fun enablePresignedPostUploads() {
+            featureFlagManager.enableFeature(PRESIGNED_POST_UPLOADS)
+        }
+
+        @Test
+        fun `the upload form posts to the quarantine bucket without a CSRF field`(browser: Browser) {
+            withJavaScriptDisabled(browser) { page, navigator ->
+                navigator.skipToPropertyRegistrationUploadGasCertPage()
+                val uploadForm = page.locator("form[enctype='multipart/form-data']")
+
+                assertThat(uploadForm).hasAttribute("action", Pattern.compile(".*/local/s3/prsdb-quarantine-integration$"))
+                assertThat(uploadForm.locator("input[name='_csrf']")).hasCount(0)
+                assertThat(uploadForm.locator("input[type='file']")).hasAttribute("name", "file")
+            }
+        }
+
+        @Test
+        fun `with JavaScript disabled, uploading a valid file navigates to the check uploads page`(browser: Browser) {
+            withJavaScriptDisabled(browser) { page, navigator ->
+                val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+
+                uploadPage.uploadGasCertificate(certificatePath("validFile.png"))
+
+                val checkUploadsPage = assertPageIs(page, CheckGasCertUploadsFormPagePropertyRegistration::class)
+                assertThat(checkUploadsPage.table.getCell(0, 0)).containsText("validFile.png")
+            }
+        }
+
+        @Test
+        fun `with JavaScript disabled, uploading a file with a name of exactly 255 characters navigates to the check uploads page`(
+            browser: Browser,
+        ) {
+            withJavaScriptDisabled(browser) { page, navigator ->
+                val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+                val fileName = "a".repeat(251) + ".png"
+                val fileContent = Files.readAllBytes(certificatePath("validFile.png"))
+
+                page.setInputFiles("input[type=\"file\"]", FilePayload(fileName, "image/png", fileContent))
+                uploadPage.form.submit()
+
+                val checkUploadsPage = assertPageIs(page, CheckGasCertUploadsFormPagePropertyRegistration::class)
+                assertThat(checkUploadsPage.table.getCell(0, 0)).containsText(fileName)
+            }
+        }
+
+        @Test
+        fun `with JavaScript disabled, uploading a file of the wrong type shows an error`(browser: Browser) {
+            withJavaScriptDisabled(browser) { _, navigator ->
+                val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+
+                uploadPage.uploadGasCertificate(certificatePath("invalidFileType.bmp"))
+
+                assertThat(uploadPage.form.getErrorMessage()).containsText("The selected file must be a PDF, JPEG or PNG")
+            }
+        }
+
+        @Test
+        fun `with JavaScript disabled, submitting without a file shows an error`(browser: Browser) {
+            withJavaScriptDisabled(browser) { _, navigator ->
+                val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+
+                uploadPage.form.submit()
+
+                assertThat(uploadPage.form.getErrorMessage()).containsText("Select a gas safety certificate")
+            }
+        }
+
+        private fun certificatePath(fileName: String) = Path.of("src/test/resources/data/certificates/$fileName")
     }
 
     @Nested

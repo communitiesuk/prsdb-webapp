@@ -9,6 +9,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.UploadedFileLocator
 import uk.gov.communities.prsdb.webapp.services.FileUploader
 import java.io.File
 import java.io.InputStream
+import java.time.Instant
 
 @PrsdbWebService
 @Primary
@@ -19,6 +20,7 @@ class LocalFileUploader(
 ) : FileUploader {
     private val forbiddenFilenameCharacters = listOf(':', '<', '>', '"', '?', '*', '&', '\\', ',')
 
+    // TODO PDJB-2537: Remove this, and the helpers and scan simulator it uses, when the PRESIGNED_POST_UPLOADS flag is removed
     override fun uploadFile(
         objectKey: String,
         inputStream: InputStream,
@@ -47,6 +49,15 @@ class LocalFileUploader(
             )
         localVirusScanSimulator.simulateScan(locator, fileName)
         return locator
+    }
+
+    // Object keys can be longer than the e_tag and version_id columns, so the file's last modified time stands in for both
+    override fun getUploadedFileOrNull(objectKey: String): UploadedFileLocator? {
+        val file = File(".local-uploads/$objectKey")
+        if (!file.isFile) return null
+
+        val version = Instant.ofEpochMilli(file.lastModified()).toString()
+        return UploadedFileLocator(objectKey = objectKey, eTag = version, versionId = version)
     }
 
     private fun makeAllDirectories(cleanObjectKey: String) {

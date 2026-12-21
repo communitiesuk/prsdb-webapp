@@ -21,7 +21,7 @@ class FileUpload() : ModifiableAuditableEntity() {
     @Column(nullable = false)
     lateinit var status: FileUploadStatus
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 1024)
     lateinit var objectKey: String
         private set
 

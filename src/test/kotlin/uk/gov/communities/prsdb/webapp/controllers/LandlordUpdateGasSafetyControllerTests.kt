@@ -68,6 +68,7 @@ class LandlordUpdateGasSafetyControllerTests(
 
     private val validFileUploadCookie = Cookie(FILE_UPLOAD_COOKIE_NAME, "valid-token")
 
+    // TODO PDJB-2537: Remove these tests when the PRESIGNED_POST_UPLOADS flag is removed
     @Nested
     inner class PostFileUploadStep {
         private val httpEntity =

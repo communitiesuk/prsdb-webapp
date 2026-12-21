@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
+import uk.gov.communities.prsdb.webapp.constants.PRESIGNED_POST_UPLOADS
 import uk.gov.communities.prsdb.webapp.database.repository.VirusScanCallbackRepository
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.PropertyDetailsPageLandlordView
@@ -149,6 +150,9 @@ class UpdateGasSafetyJourneyTests : IntegrationTestWithMutableData("data-local.s
 
     @Test
     fun `A metadata-only gas cert upload with valid metadata and forged upload fields is rejected and nothing is stored`(page: Page) {
+        // TODO PDJB-2537: Take the CSRF token from another form and remove this when the PRESIGNED_POST_UPLOADS flag is removed
+        featureFlagManager.disableFeature(PRESIGNED_POST_UPLOADS)
+
         val propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId)
         propertyDetailsPage.tabs.goToComplianceInformation()
         propertyDetailsPage.gasSafetyCard.getAction("Change").link.clickAndWait()
