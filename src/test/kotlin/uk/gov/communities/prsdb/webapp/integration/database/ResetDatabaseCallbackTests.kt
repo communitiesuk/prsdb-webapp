@@ -13,6 +13,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.DockerImageName
 import java.io.File
 import java.sql.DriverManager
+import java.sql.SQLException
 
 class ResetDatabaseCallbackTests {
     @Test
@@ -88,18 +89,52 @@ class ResetDatabaseCallbackTests {
         database.clean()
         assertStashError(assertThrows<FlywayException> { database.migrateWithCallbacks() })
 
-        database.execute(recoveryGuideScript("-- Remap the stashed addresses to the migrated local council ids"))
+        database.execute(recoveryGuideScript())
         database.clean()
         database.migrateWithCallbacks()
 
-        assertEquals(
-            otherCode,
-            database.query(
-                "SELECT c.custodian_code FROM address a JOIN local_council c ON c.id = a.local_council_id WHERE a.id = $addressId",
-            ),
-        )
+        assertEquals(otherCode, database.councilCodeOfAddress(addressId))
         assertFalse(database.schemaExists("temp"))
     }
+
+    @Test
+    fun `the recovery guide's script moves a removed council's stashed addresses to the council it is mapped to`() {
+        val database = createMigratedDatabase("reset_maps_removed_council")
+        val addressId = database.insertAddress()
+        val otherCode =
+            database.query("SELECT custodian_code FROM local_council WHERE custodian_code <> '114' ORDER BY id LIMIT 1")
+        database.stashAddressesForRemovedCouncil()
+
+        database.execute(recoveryGuideScript(removedCouncils = """{"removed": "$otherCode"}"""))
+        database.clean()
+        database.migrateWithCallbacks()
+
+        assertEquals(otherCode, database.councilCodeOfAddress(addressId))
+    }
+
+    @Test
+    fun `the recovery guide's script leaves a removed council's stashed addresses without a council when mapped to null`() {
+        val database = createMigratedDatabase("reset_nulls_removed_council")
+        val addressId = database.insertAddress()
+        database.stashAddressesForRemovedCouncil()
+
+        database.execute(recoveryGuideScript(removedCouncils = """{"removed": null}"""))
+        database.clean()
+        database.migrateWithCallbacks()
+
+        assertEquals("t", database.query("SELECT local_council_id IS NULL FROM address WHERE id = $addressId"))
+    }
+
+    private fun String.stashAddressesForRemovedCouncil() {
+        execute("UPDATE local_council SET custodian_code = 'removed' WHERE custodian_code = '114'")
+        clean()
+        assertStashError(assertThrows<FlywayException> { migrateWithCallbacks() })
+        val unmappedError = assertThrows<SQLException> { execute(recoveryGuideScript()) }
+        assertTrue(unmappedError.message!!.contains("add them to removed_councils: removed"), unmappedError.message)
+    }
+
+    private fun String.councilCodeOfAddress(addressId: String) =
+        query("SELECT c.custodian_code FROM address a JOIN local_council c ON c.id = a.local_council_id WHERE a.id = $addressId")
 
     @Test
     fun `a reset does not clean when the stash from an earlier reset is incomplete`() {
@@ -132,10 +167,15 @@ class ResetDatabaseCallbackTests {
             exception.message,
         )
 
-    private fun recoveryGuideScript(firstLine: String): String {
+    private fun recoveryGuideScript(removedCouncils: String = "{}"): String {
+        val firstLine = "-- Remap the stashed addresses to the migrated local council ids"
         val guide = File("docs/DatabaseResetRecoveryReadMe.md").readText()
         val script = Regex("```sql\n(${Regex.escape(firstLine)}\n.*?)```", RegexOption.DOT_MATCHES_ALL).find(guide)
-        return checkNotNull(script) { "The recovery guide has no SQL block starting \"$firstLine\"" }.groupValues[1]
+        val emptyMapping = "removed_councils CONSTANT JSONB := '{}';"
+        return checkNotNull(script) { "The recovery guide has no SQL block starting \"$firstLine\"" }
+            .groupValues[1]
+            .also { assertTrue(it.contains(emptyMapping)) }
+            .replace(emptyMapping, "removed_councils CONSTANT JSONB := '$removedCouncils';")
     }
 
     private fun createMigratedDatabase(name: String): String {
