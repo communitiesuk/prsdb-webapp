@@ -28,7 +28,18 @@ class RootControllerTests(
 
     @Test
     @WithMockUser
-    fun `index redirects a signed-in user with no dashboard to landlord registration`() {
+    fun `redirectDashboardToRoot redirects the dashboard path to the root page`() {
+        mvc
+            .get("/dashboard")
+            .andExpect {
+                status { is3xxRedirection() }
+                redirectedUrl("/")
+            }
+    }
+
+    @Test
+    @WithMockUser
+    fun `index redirects a signed-in user with no landlord account to landlord registration`() {
         whenever(dashboardUrlProvider.getDashboardUrlForCurrentUser()).thenReturn(null)
 
         mvc
