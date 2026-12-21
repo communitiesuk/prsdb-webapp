@@ -9,13 +9,16 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
+import uk.gov.communities.prsdb.webapp.helpers.CertificateUploadHelper
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.CertificateUpload
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.GasSafetyDetailState
 import uk.gov.communities.prsdb.webapp.journeys.shared.Complete
 import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
 import uk.gov.communities.prsdb.webapp.services.UploadedFileIdService
+import uk.gov.communities.prsdb.webapp.services.UploadedObjectKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.VirusScanCallbackService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysTrueValidator
 
@@ -29,6 +32,15 @@ class UploadGasCertStepConfigTests {
 
     @Mock
     lateinit var fileUploadCookieService: FileUploadCookieService
+
+    @Mock
+    lateinit var uploadedObjectKeyParameterService: UploadedObjectKeyParameterService
+
+    @Mock
+    lateinit var certificateUploadHelper: CertificateUploadHelper
+
+    @Mock
+    lateinit var featureFlagManager: FeatureFlagManager
 
     @Mock
     lateinit var memberIdService: CollectionKeyParameterService
@@ -98,8 +110,11 @@ class UploadGasCertStepConfigTests {
             UploadGasCertStepConfig(
                 virusScanCallbackService,
                 fileUploadCookieService,
+                uploadedObjectKeyParameterService,
+                certificateUploadHelper,
                 memberIdService,
                 UploadedFileIdService().apply { recordUploadedFileId(uploadedFileId) },
+                featureFlagManager,
             )
         stepConfig.urlPath = UploadGasCertStep.ROUTE_SEGMENT
         stepConfig.validator = AlwaysTrueValidator()

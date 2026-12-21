@@ -2,6 +2,8 @@ package uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -11,6 +13,7 @@ import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -18,15 +21,22 @@ import org.springframework.context.annotation.ClassPathScanningCandidateComponen
 import org.springframework.core.ResolvableType
 import org.springframework.core.type.filter.AssignableTypeFilter
 import org.springframework.validation.BeanPropertyBindingResult
+import org.springframework.validation.BindingResult
+import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
+import uk.gov.communities.prsdb.webapp.constants.PRESIGNED_POST_UPLOADS
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
+import uk.gov.communities.prsdb.webapp.helpers.CertificateUploadHelper
 import uk.gov.communities.prsdb.webapp.journeys.AbstractRequestableStepConfig
+import uk.gov.communities.prsdb.webapp.journeys.Destination
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.CertificateUpload
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.states.GasSafetyDetailState
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.GasSafetyUploadCertificateFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.UploadCertificateFormModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.UploadFormViewModel
 import uk.gov.communities.prsdb.webapp.services.CollectionKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.FileUploadCookieService
 import uk.gov.communities.prsdb.webapp.services.UploadedFileIdService
+import uk.gov.communities.prsdb.webapp.services.UploadedObjectKeyParameterService
 import uk.gov.communities.prsdb.webapp.services.VirusScanCallbackService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysTrueValidator
 
@@ -41,6 +51,15 @@ class AbstractUploadCertificateStepConfigTests {
 
     @Mock
     lateinit var fileUploadCookieService: FileUploadCookieService
+
+    @Mock
+    lateinit var uploadedObjectKeyParameterService: UploadedObjectKeyParameterService
+
+    @Mock
+    lateinit var certificateUploadHelper: CertificateUploadHelper
+
+    @Mock
+    lateinit var featureFlagManager: FeatureFlagManager
 
     @Mock
     lateinit var memberIdService: CollectionKeyParameterService
@@ -163,6 +182,98 @@ class AbstractUploadCertificateStepConfigTests {
         verify(mockState).highestAssignedGasMemberId = 3
     }
 
+    @Test
+    fun `with presigned POST uploads enabled, the step adds the upload form`() {
+        // Arrange
+        val stepConfig = setupStepConfig()
+        val form: UploadFormViewModel = mock()
+        // TODO PDJB-2537: Remove the checkFeature(PRESIGNED_POST_UPLOADS) stub when the flag is removed
+        whenever(featureFlagManager.checkFeature(PRESIGNED_POST_UPLOADS)).thenReturn(true)
+        whenever(certificateUploadHelper.createUploadForm(UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(form)
+
+        // Act
+        val content = stepConfig.getStepSpecificContent(mockState)
+
+        // Assert
+        assertEquals(
+            mapOf(
+                "fieldSetHeading" to "forms.uploadCertificate.gasSafety.fieldSetHeading",
+                "fieldSetHint" to null,
+                "uploadForm" to form,
+            ),
+            content,
+        )
+        verifyNoInteractions(fileUploadCookieService)
+    }
+
+    // TODO PDJB-2537: Remove this test when the PRESIGNED_POST_UPLOADS flag is removed
+    @Test
+    fun `with presigned POST uploads disabled, the step issues the multipart upload cookie`() {
+        // Arrange
+        val stepConfig = setupStepConfig()
+        whenever(featureFlagManager.checkFeature(PRESIGNED_POST_UPLOADS)).thenReturn(false)
+
+        // Act
+        val content = stepConfig.getStepSpecificContent(mockState)
+
+        // Assert
+        assertEquals(
+            mapOf(
+                "fieldSetHeading" to "forms.uploadCertificate.gasSafety.fieldSetHeading",
+                "fieldSetHint" to null,
+            ),
+            content,
+        )
+        verify(fileUploadCookieService).addFileUploadCookieToResponse()
+        verifyNoInteractions(certificateUploadHelper)
+    }
+
+    @Test
+    fun `reaching the step with a valid upload submits it and goes to the next destination`() {
+        // Arrange
+        val stepConfig = setupStepConfig()
+        val formData = mapOf("name" to "cert.pdf")
+        val bindingResult = BeanPropertyBindingResult(GasSafetyUploadCertificateFormModel(), "formModel")
+        val nextDestination = Destination.Template("next-step")
+        whenever(uploadedObjectKeyParameterService.getParameterOrNull()).thenReturn("prefix/cert.pdf")
+        whenever(certificateUploadHelper.completeUpload("prefix/cert.pdf", UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(formData)
+        whenever(mockState.uploadGasCertStep).thenReturn(uploadGasCertStep)
+        whenever(uploadGasCertStep.validateSubmittedData(formData)).thenReturn(bindingResult)
+        whenever(uploadGasCertStep.getNextDestination()).thenReturn(nextDestination)
+
+        // Act
+        stepConfig.afterStepIsReached(mockState)
+        val destination = stepConfig.resolveChosenTemplate(mockState, "template-name")
+
+        // Assert
+        verify(uploadGasCertStep).submitFormData(bindingResult)
+        verify(uploadGasCertStep).saveStateIfAllowed()
+        assertSame(nextDestination, destination)
+    }
+
+    @Test
+    fun `reaching the step with an invalid upload renders the template with its errors`() {
+        // Arrange
+        val stepConfig = setupStepConfig()
+        val formData = mapOf("name" to "cert.bmp")
+        val bindingResult = BeanPropertyBindingResult(GasSafetyUploadCertificateFormModel(), "formModel")
+        bindingResult.rejectValue("certificate", "anyCode", "forms.uploadCertificate.error.wrongType")
+        whenever(uploadedObjectKeyParameterService.getParameterOrNull()).thenReturn("prefix/cert.bmp")
+        whenever(certificateUploadHelper.completeUpload("prefix/cert.bmp", UploadGasCertStep.ROUTE_SEGMENT)).thenReturn(formData)
+        whenever(mockState.uploadGasCertStep).thenReturn(uploadGasCertStep)
+        whenever(uploadGasCertStep.validateSubmittedData(formData)).thenReturn(bindingResult)
+
+        // Act
+        stepConfig.afterStepIsReached(mockState)
+        val destination = stepConfig.resolveChosenTemplate(mockState, "template-name")
+
+        // Assert
+        verify(uploadGasCertStep, never()).submitFormData(any())
+        val template = assertInstanceOf(Destination.Template::class.java, destination)
+        assertEquals("template-name", template.templateName)
+        assertEquals(mapOf(BindingResult.MODEL_KEY_PREFIX + "formModel" to bindingResult), template.content)
+    }
+
     private fun getFormModelClass(stepConfigClass: Class<*>): Class<*> =
         ResolvableType
             .forClass(stepConfigClass)
@@ -175,8 +286,11 @@ class AbstractUploadCertificateStepConfigTests {
             UploadGasCertStepConfig(
                 virusScanCallbackService,
                 fileUploadCookieService,
+                uploadedObjectKeyParameterService,
+                certificateUploadHelper,
                 memberIdService,
                 UploadedFileIdService().apply { recordUploadedFileId(uploadedFileId) },
+                featureFlagManager,
             )
         stepConfig.urlPath = UploadGasCertStep.ROUTE_SEGMENT
         stepConfig.validator = AlwaysTrueValidator()

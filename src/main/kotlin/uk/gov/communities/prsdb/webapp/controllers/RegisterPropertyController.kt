@@ -201,6 +201,7 @@ class RegisterPropertyController(
         principal: Principal,
     ): ModelAndView = dispatchJourneyStep(stepPath, principal) { postStepModelAndView(formData) }
 
+    // TODO PDJB-2537: Remove this endpoint when the PRESIGNED_POST_UPLOADS flag is removed
     @PostMapping("/{*stepPath}", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun postFileUploadJourneyData(
         @PathVariable stepPath: String,

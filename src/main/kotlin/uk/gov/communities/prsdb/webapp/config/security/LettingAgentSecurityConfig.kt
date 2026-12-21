@@ -21,6 +21,7 @@ class LettingAgentSecurityConfig(
     @Bean
     @Order(2)
     fun lettingAgentSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
+        // TODO PDJB-2537: Remove the MultipartFormDataFilter when the PRESIGNED_POST_UPLOADS flag is removed
         http
             .securityMatcher(LETTING_AGENT_ROUTES_PATTERN)
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.ALWAYS) }

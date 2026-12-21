@@ -17,6 +17,7 @@ import uk.gov.communities.prsdb.webapp.constants.UPDATE_CONFLICT_ERROR_PATH_SEGM
 @PrsdbController
 @RequestMapping(ERROR_PATH_SEGMENT)
 class CustomErrorController : ErrorController {
+    // TODO PDJB-2537: Remove this page, and the prsdb-infra WAF rules that redirect to it, when the PRESIGNED_POST_UPLOADS flag is removed
     @GetMapping(FILE_TOO_LARGE_PATH_SEGMENT)
     fun fileTooLargeErrorPage() = "error/fileTooLarge"
 

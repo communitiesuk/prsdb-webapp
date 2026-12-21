@@ -14,8 +14,8 @@ import java.io.File
 class LocalDequarantiningFileCopier : DequarantiningFileCopier {
     override fun copyFile(fileUpload: FileUpload): UploadedFileLocator? {
         if (File(".local-uploads/${fileUpload.objectKey}").isFile) {
-            File(".local-uploads/safe").mkdir()
             val destinationFile = File(".local-uploads/safe/${fileUpload.objectKey}")
+            destinationFile.parentFile.mkdirs()
             destinationFile.outputStream().use { outputStream ->
                 File(".local-uploads/${fileUpload.objectKey}").inputStream().use { inputStream ->
                     inputStream.copyTo(outputStream)
@@ -23,8 +23,8 @@ class LocalDequarantiningFileCopier : DequarantiningFileCopier {
             }
             return UploadedFileLocator(
                 objectKey = fileUpload.objectKey,
-                eTag = fileUpload.objectKey,
-                versionId = fileUpload.objectKey,
+                eTag = fileUpload.eTag,
+                versionId = fileUpload.versionId,
             )
         } else {
             return null

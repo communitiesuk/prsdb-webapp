@@ -6,6 +6,7 @@ import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import uk.gov.communities.prsdb.webapp.helpers.MaximumLengthInputStream.Companion.withMaxLength
 import kotlin.test.assertEquals
 
+// TODO PDJB-2537: Remove these tests when the PRESIGNED_POST_UPLOADS flag is removed
 class MaximumLengthInputStreamTests {
     @Test
     fun `reading from a max size stream that is large enough allows the full stream to be read`() {
