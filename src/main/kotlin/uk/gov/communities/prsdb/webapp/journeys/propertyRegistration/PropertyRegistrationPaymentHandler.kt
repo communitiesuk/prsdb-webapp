@@ -8,6 +8,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.services.AddressAvailabilityService
 import uk.gov.communities.prsdb.webapp.services.CurrentUserService
+import uk.gov.communities.prsdb.webapp.services.CurrentUserService.RegisteredUserDetails
 import uk.gov.communities.prsdb.webapp.services.PaymentService
 import java.time.LocalDate
 
@@ -17,11 +18,13 @@ class PropertyRegistrationPaymentHandler(
     private val propertyRegistrationDataModelFactory: PropertyRegistrationDataModelFactory,
     private val addressAvailabilityService: AddressAvailabilityService,
     private val currentUserService: CurrentUserService,
+    private val cyaLetterTextHelper: PropertyRegistrationCyaLetterTextHelper,
 ) : PaymentHandler {
     override fun getQuote(quoteDate: LocalDate) = paymentService.getPropertyRegistrationPaymentQuote(quoteDate)
 
     override fun createPayment(quote: PropertyPaymentQuote): PaymentCreationResult {
         val payer = currentUserService.getRegisteredUserDetails()
+        checkConfirmationLetterCanBeBuilt(payer)
         return paymentService.createPropertyRegistrationPayment(
             state.journeyId,
             state.loggedInLandlordEmailAtStartOfJourney,
@@ -34,12 +37,15 @@ class PropertyRegistrationPaymentHandler(
     override fun createMotoPayment(
         quote: PropertyPaymentQuote,
         cardholderName: CardholderName,
-    ) = paymentService.createPropertyRegistrationMotoPayment(
-        state.journeyId,
-        state.loggedInLandlordEmailAtStartOfJourney,
-        quote,
-        cardholderName,
-    )
+    ): PaymentCreationResult {
+        checkConfirmationLetterCanBeBuilt(currentUserService.getRegisteredUserDetails())
+        return paymentService.createPropertyRegistrationMotoPayment(
+            state.journeyId,
+            state.loggedInLandlordEmailAtStartOfJourney,
+            quote,
+            cardholderName,
+        )
+    }
 
     override fun getStoredPaymentStatus(paymentReference: String) =
         paymentService.getStoredPropertyRegistrationPaymentStatus(state.journeyId, paymentReference)
@@ -47,7 +53,25 @@ class PropertyRegistrationPaymentHandler(
     override fun finalisePayment(
         paymentId: String,
         govUkPayStatus: PaymentStatus,
-    ) = paymentService.finalisePayment(paymentId, govUkPayStatus, propertyRegistrationDataModelFactory.fromJourneyState(state))
+    ): PaymentStatus {
+        val registrationData =
+            propertyRegistrationDataModelFactory
+                .fromJourneyState(state)
+                .copy(confirmationLetterDetails = getConfirmationLetterDetailsOrNull(currentUserService.getRegisteredUserDetails()))
+        return paymentService.finalisePayment(paymentId, govUkPayStatus, registrationData)
+    }
+
+    // Throws before the payment is created, so the landlord can't pay for a registration whose confirmation can't be sent
+    private fun checkConfirmationLetterCanBeBuilt(user: RegisteredUserDetails) {
+        getConfirmationLetterDetailsOrNull(user)
+    }
+
+    // ADS users have no email address, so they're posted the details they entered on the check your answers page
+    private fun getConfirmationLetterDetailsOrNull(user: RegisteredUserDetails): String? {
+        if (!user.email.isNullOrBlank()) return null
+        checkNotNull(user.address) { "ADS user for journey ${state.journeyId} has no postal address for their confirmation letter" }
+        return cyaLetterTextHelper.getLetterText(state)
+    }
 
     override fun isPropertyAlreadyRegistered(): Boolean {
         val uprn = state.propertyDetailsTask.addressTask.getAddress().uprn ?: return false
@@ -61,6 +85,7 @@ class PropertyRegistrationPaymentHandlerFactory(
     private val propertyRegistrationDataModelFactory: PropertyRegistrationDataModelFactory,
     private val addressAvailabilityService: AddressAvailabilityService,
     private val currentUserService: CurrentUserService,
+    private val cyaLetterTextHelper: PropertyRegistrationCyaLetterTextHelper,
 ) {
     fun create(state: PropertyRegistrationJourneyState): PaymentHandler =
         PropertyRegistrationPaymentHandler(
@@ -69,5 +94,6 @@ class PropertyRegistrationPaymentHandlerFactory(
             propertyRegistrationDataModelFactory,
             addressAvailabilityService,
             currentUserService,
+            cyaLetterTextHelper,
         )
 }

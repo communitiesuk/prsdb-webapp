@@ -77,6 +77,10 @@ The email worker doesn't retry these emails and moves them straight to the dead 
 If a notification has a letter template, use `EmailOrLetterNotificationService.sendEmailOrLetter` to post it to ADS users instead.
 See [Sending letters](#sending-letters).
 
+The property registration confirmation isn't emailed to ADS users. Instead, it's posted as a letter
+(`PROPERTY_REGISTRATION_CONFIRMATION_LETTER`) to the address on their landlord account, with the details they entered
+on the check your answers page.
+
 ### Sending emails synchronously
 Use `EmailNotificationService.sendEmailSynchronously(recipientAddress, email)` when queueing is not appropriate.
 This method always calls the existing delivery service directly instead of adding the email to the queue.
