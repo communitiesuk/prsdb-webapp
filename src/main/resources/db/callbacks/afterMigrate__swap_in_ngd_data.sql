@@ -3,8 +3,9 @@
 -- exists. Runs in one transaction, so if a check fails the swap changes nothing and the stash stays in temp.
 --
 -- If a check fails, the schema has still been rebuilt but address is empty. Make temp.address match public.address,
--- then re-run the reset, which reuses the stash (see beforeClean__save_ngd_data.sql). See "Recovering a failed database
--- reset" in ReadMe.md. The error messages start with "NGD address stash:", which reset-database.yml looks for.
+-- then re-run the reset, which reuses the stash (see beforeClean__save_ngd_data.sql and
+-- docs/DatabaseResetRecoveryReadMe.md). The error messages start with "NGD address stash:", which reset-database.yml
+-- looks for.
 DO
 $$
 DECLARE

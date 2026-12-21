@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.testcontainers.postgresql.PostgreSQLContainer
 import org.testcontainers.utility.DockerImageName
+import java.io.File
 import java.sql.DriverManager
 
 class ResetDatabaseCallbackTests {
@@ -71,6 +72,36 @@ class ResetDatabaseCallbackTests {
     }
 
     @Test
+    fun `a re-run reset reuses the stash once the recovery guide's script has remapped the local councils`() {
+        val database = createMigratedDatabase("reset_remaps_councils")
+        val addressId = database.insertAddress()
+        val otherCode =
+            database.query("SELECT custodian_code FROM local_council WHERE custodian_code <> '114' ORDER BY id LIMIT 1")
+        // Swapping two councils' custodian codes makes the stash's ids mean different councils from the migrated ones
+        database.execute(
+            """
+            UPDATE local_council SET custodian_code = 'x' WHERE custodian_code = '114';
+            UPDATE local_council SET custodian_code = '114' WHERE custodian_code = '$otherCode';
+            UPDATE local_council SET custodian_code = '$otherCode' WHERE custodian_code = 'x';
+            """,
+        )
+        database.clean()
+        assertStashError(assertThrows<FlywayException> { database.migrateWithCallbacks() })
+
+        database.execute(recoveryGuideScript("-- Remap the stashed addresses to the migrated local council ids"))
+        database.clean()
+        database.migrateWithCallbacks()
+
+        assertEquals(
+            otherCode,
+            database.query(
+                "SELECT c.custodian_code FROM address a JOIN local_council c ON c.id = a.local_council_id WHERE a.id = $addressId",
+            ),
+        )
+        assertFalse(database.schemaExists("temp"))
+    }
+
+    @Test
     fun `a reset does not clean when the stash from an earlier reset is incomplete`() {
         val database = createMigratedDatabase("reset_stash_incomplete")
         database.execute("CREATE SCHEMA temp")
@@ -100,6 +131,12 @@ class ResetDatabaseCallbackTests {
             exception.message!!.contains("NGD address stash:"),
             exception.message,
         )
+
+    private fun recoveryGuideScript(firstLine: String): String {
+        val guide = File("docs/DatabaseResetRecoveryReadMe.md").readText()
+        val script = Regex("```sql\n(${Regex.escape(firstLine)}\n.*?)```", RegexOption.DOT_MATCHES_ALL).find(guide)
+        return checkNotNull(script) { "The recovery guide has no SQL block starting \"$firstLine\"" }.groupValues[1]
+    }
 
     private fun createMigratedDatabase(name: String): String {
         DriverManager.getConnection(postgres.jdbcUrl, postgres.username, postgres.password).use { connection ->

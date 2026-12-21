@@ -44,7 +44,7 @@ test('database reset explains how to recover when the address stash cannot be sw
     assert(run.includes(`grep -q "${prefix}"`));
     assert.match(run, /::error::.*\$\{\{ env\.RECOVERY_DOCS }}/);
   }
-  assert.match(reset, /RECOVERY_DOCS: https:\/\/github\.com\/communitiesuk\/prsdb-webapp#recovering-a-failed-database-reset/);
+  assert.match(reset, /RECOVERY_DOCS: https:\/\/github\.com\/communitiesuk\/prsdb-webapp\/blob\/main\/docs\/DatabaseResetRecoveryReadMe\.md/);
 });
 
 for (const [workflowName, workflow] of workflows) {

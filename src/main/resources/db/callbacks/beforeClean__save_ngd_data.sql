@@ -3,7 +3,7 @@
 --
 -- If an earlier reset failed and left its stash in the temp schema, this reuses that stash instead, so re-running the
 -- reset carries on from it. It only does so if the stash is complete and public.address is empty, so neither copy of
--- the address data is ever thrown away. See "Recovering a failed database reset" in ReadMe.md.
+-- the address data is ever thrown away. See docs/DatabaseResetRecoveryReadMe.md.
 DO
 $$
 BEGIN

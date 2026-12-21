@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       FLYWAY_URL: jdbc:postgresql://localhost:5432/prsdb
-      RECOVERY_DOCS: https://github.com/communitiesuk/prsdb-webapp#recovering-a-failed-database-reset
+      RECOVERY_DOCS: https://github.com/communitiesuk/prsdb-webapp/blob/main/docs/DatabaseResetRecoveryReadMe.md
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
