@@ -6,12 +6,12 @@ import org.junit.jupiter.api.Test
 
 class ContentSecurityPolicyTests {
     @Test
-    fun `directives allow connecting and submitting forms to the origin of an absolute upload URL`() {
+    fun `directives allow submitting forms to the origin of an absolute upload URL`() {
         // Act
         val directives = ContentSecurityPolicy("https://bucket.s3.eu-west-2.amazonaws.com").directives
 
         // Assert
-        assertTrue(directives.contains("connect-src 'self' https://plausible.io https://bucket.s3.eu-west-2.amazonaws.com; "))
+        assertTrue(directives.contains("connect-src 'self' https://plausible.io; "))
         assertTrue(directives.contains("form-action 'self' https://bucket.s3.eu-west-2.amazonaws.com https://*.account.gov.uk "))
     }
 

@@ -13,7 +13,7 @@ class ContentSecurityPolicy(
             val uploadSource = uploadOrigin?.let { " $it" } ?: ""
             return "default-src 'self'; " +
                 "script-src 'self' 'nonce-' $PLAUSIBLE_URL; " +
-                "connect-src 'self' $PLAUSIBLE_URL$uploadSource; " +
+                "connect-src 'self' $PLAUSIBLE_URL; " +
                 "img-src 'self'; " +
                 "style-src 'self'; " +
                 "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; " +
