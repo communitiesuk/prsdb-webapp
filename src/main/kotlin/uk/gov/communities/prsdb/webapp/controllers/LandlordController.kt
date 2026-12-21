@@ -29,7 +29,7 @@ import uk.gov.communities.prsdb.webapp.services.UsersIncompletePropertyService
 
 @AllowIfLandlord
 @PrsdbController
-@RequestMapping(LANDLORD_BASE_URL, "/", ACTING_AS_LANDLORD_BASE_URL)
+@RequestMapping(LANDLORD_BASE_URL, ACTING_AS_LANDLORD_BASE_URL)
 class LandlordController(
     private val userToLandlordService: UserToLandlordService,
     private val propertyOwnershipService: PropertyOwnershipService,

@@ -17,11 +17,7 @@ class DashboardUrlProvider(
     private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
 ) {
     fun getDashboardNavLinksForCurrentUser(currentUri: String): List<NavigationLinkViewModel> {
-        val authorities =
-            SecurityContextHolder.getContext().authentication
-                ?.authorities
-                ?.mapNotNull { it.authority }
-                ?: return emptyList()
+        val authorities = getCurrentAuthorities() ?: return emptyList()
 
         if (actingAsLandlordSessionService.isActingAsLandlord()) {
             return listOf(
@@ -32,6 +28,11 @@ class DashboardUrlProvider(
 
         return listOfNotNull(getDashboardUrl(authorities)?.let { navLink(it, "navLink.dashboard.title", currentUri) })
     }
+
+    fun getDashboardUrlForCurrentUser(): String? = getDashboardUrl(getCurrentAuthorities() ?: return null)
+
+    private fun getCurrentAuthorities(): List<String>? =
+        SecurityContextHolder.getContext().authentication?.authorities?.mapNotNull { it.authority }
 
     private fun getDashboardUrl(authorities: List<String>): String? =
         when {
