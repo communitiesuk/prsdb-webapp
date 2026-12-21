@@ -12,5 +12,12 @@
     "enumName": "SUPERIOR_LANDLORD_ADDED_TO_PROPERTY_LETTER",
     "subject": "Check these details are correct",
     "bodyLocation": "/letters/SuperiorLandlordAddedToPropertyLetter.md"
+  },
+  {
+    "test_id": "32e4d114-cf7c-4018-be7a-b99c9ef369ae",
+    "prod_id": "545787a9-6b7a-4c03-b76c-e730831bf214",
+    "enumName": "ASSISTED_LANDLORD_REGISTRATION_CONFIRMATION_LETTER",
+    "subject": "You have registered as a landlord",
+    "bodyLocation": "/letters/AssistedLandlordRegistrationConfirmationLetter.md"
   }
 ]
