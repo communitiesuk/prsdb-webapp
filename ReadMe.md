@@ -165,7 +165,7 @@ SPRING_PROFILES_ACTIVE=local,web-server-deactivated,nft-data-seeder ./gradlew bo
 |------------------------------|---------------------------------|------------------|-------------------------------------------------------------------------------------------------------------|
 | `nft-seed.system-operators`   | `NFT_SEED_SYSTEM_OPERATORS`     | 5                | Number of system operator users to create.                                                                  |
 | `nft-seed.local-council-users`| `NFT_SEED_LOCAL_COUNCIL_USERS`  | 10               | Number of local council users to create.                                                                    |
-| `nft-seed.landlords`          | `NFT_SEED_LANDLORDS`            | 30               | Total number of landlords to create (individual + organisation, ~95%/5% split). `0` creates as many as needed to meet both property targets using the portfolio distribution. |
+| `nft-seed.landlords`          | `NFT_SEED_LANDLORDS`            | 0                | Total number of landlords to create (individual + organisation, ~95%/5% split). `0` creates as many as needed to meet both property targets using the portfolio distribution. A fixed count fails the seeder if the landlords run out before the property targets are met. |
 | `nft-seed.properties`         | `NFT_SEED_PROPERTIES`           | 40               | Completed property registrations to create, in addition to the incomplete registrations below.              |
 | `nft-seed.incomplete-properties` | `NFT_SEED_INCOMPLETE_PROPERTIES` | 5             | Incomplete registrations to create, allocated separate addresses from completed properties.                 |
 | `nft-seed.minimum-free-addresses` | `NFT_SEED_MINIMUM_FREE_ADDRESSES` | 0            | Minimum unallocated lookup addresses to retain after seeding.                                                |
@@ -189,7 +189,6 @@ To test at a larger, more realistic scale locally (e.g. to catch batching/perfor
 the small `local` defaults), override the scale-related env vars before running, e.g.:
 
 ```bash
-export NFT_SEED_LANDLORDS=500
 export NFT_SEED_PROPERTIES=800
 export NFT_SEED_GENERATED_ADDRESSES=2000
 ```
