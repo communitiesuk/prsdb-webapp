@@ -38,6 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       FLYWAY_URL: jdbc:postgresql://localhost:5432/prsdb
+      RECOVERY_DOCS: https://github.com/communitiesuk/prsdb-webapp#recovering-a-failed-database-reset
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -119,18 +120,36 @@ jobs:
             exit 1
           fi
 
-      # The callbacks stash the address data before cleaning and swap it back in after migrating. If the swap fails,
-      # see the recovery notes in src/main/resources/db/callbacks/afterMigrate__swap_in_ngd_data.sql.
+      # The callbacks stash the address data before cleaning and swap it back in after migrating. If an earlier reset
+      # failed, cleaning reuses its stash. Errors from the callbacks start with "NGD address stash:".
       - name: Run gradle flywayClean
         env:
           FLYWAY_LOCATIONS: filesystem:src/main/resources/db/callbacks
           FLYWAY_CLEAN_DISABLED: false
-        run: ./gradlew flywayClean --no-daemon
+        run: |
+          set -o pipefail
+          if ! ./gradlew flywayClean --no-daemon 2>&1 | tee "$RUNNER_TEMP/flyway-clean.log"; then
+            if grep -q "NGD address stash:" "$RUNNER_TEMP/flyway-clean.log"; then
+              echo "::error::An earlier reset left address data stashed in the temp schema, and it can't be reused as it is (see the NGD address stash error above). Nothing has been cleaned. Follow ${{ env.RECOVERY_DOCS }}"
+            else
+              echo "::error::Cleaning the database failed. Any address data already stashed in the temp schema will be reused when the reset is re-run. See ${{ env.RECOVERY_DOCS }}"
+            fi
+            exit 1
+          fi
 
       - name: Run gradle flywayMigrate
         env:
           FLYWAY_LOCATIONS: filesystem:src/main/resources/db/migrations,filesystem:src/main/resources/db/callbacks
-        run: ./gradlew flywayMigrate --no-daemon
+        run: |
+          set -o pipefail
+          if ! ./gradlew flywayMigrate --no-daemon 2>&1 | tee "$RUNNER_TEMP/flyway-migrate.log"; then
+            if grep -q "NGD address stash:" "$RUNNER_TEMP/flyway-migrate.log"; then
+              echo "::error::The schema has been rebuilt, but the address data doesn't match it (see the NGD address stash error above), so it is still stashed in the temp schema and address is empty. Make temp.address match public.address, then re-run the reset. Follow ${{ env.RECOVERY_DOCS }}"
+            else
+              echo "::error::Migrating the database failed. The address data is stashed in the temp schema and will be swapped back in when the reset is re-run after the migration is fixed and deployed. See ${{ env.RECOVERY_DOCS }}"
+            fi
+            exit 1
+          fi
 
       - name: Terminate SSM port-forwarding session
         if: (success() || failure()) && steps.start-session.outputs.SSM_SESSION_ID != ''

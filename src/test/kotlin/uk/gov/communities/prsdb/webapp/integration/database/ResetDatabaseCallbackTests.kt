@@ -37,7 +37,7 @@ class ResetDatabaseCallbackTests {
 
         database.clean()
 
-        assertThrows<FlywayException> { database.migrateWithCallbacks() }
+        assertStashError(assertThrows<FlywayException> { database.migrateWithCallbacks() })
         assertTrue(database.tableExists("temp", "address"))
         assertTrue(database.tableExists("temp", "local_council"))
     }
@@ -49,19 +49,57 @@ class ResetDatabaseCallbackTests {
 
         database.clean()
 
-        assertThrows<FlywayException> { database.migrateWithCallbacks() }
+        assertStashError(assertThrows<FlywayException> { database.migrateWithCallbacks() })
         assertTrue(database.tableExists("temp", "address"))
         assertTrue(database.tableExists("temp", "local_council"))
     }
 
     @Test
-    fun `a reset does not clean when tables from an earlier reset are still stashed`() {
-        val database = createMigratedDatabase("reset_stash_exists")
+    fun `a re-run reset reuses the stash from a failed reset once it has been fixed`() {
+        val database = createMigratedDatabase("reset_reuses_stash")
+        val addressId = database.insertAddress()
+        database.execute("ALTER TABLE address ADD COLUMN unexpected_column TEXT")
+        database.clean()
+        assertThrows<FlywayException> { database.migrateWithCallbacks() }
+
+        database.execute("ALTER TABLE temp.address DROP COLUMN unexpected_column")
+        database.clean()
+        database.migrateWithCallbacks()
+
+        assertEquals("1", database.query("SELECT count(*) FROM address WHERE id = $addressId"))
+        assertFalse(database.schemaExists("temp"))
+    }
+
+    @Test
+    fun `a reset does not clean when the stash from an earlier reset is incomplete`() {
+        val database = createMigratedDatabase("reset_stash_incomplete")
         database.execute("CREATE SCHEMA temp")
 
-        assertThrows<FlywayException> { database.clean() }
+        assertStashError(assertThrows<FlywayException> { database.clean() })
         assertTrue(database.tableExists("public", "address"))
     }
+
+    @Test
+    fun `a reset does not clean when both the stash and the public address table hold addresses`() {
+        val database = createMigratedDatabase("reset_two_address_copies")
+        database.execute(
+            """
+            CREATE SCHEMA temp;
+            CREATE TABLE temp.address (LIKE public.address INCLUDING ALL);
+            CREATE TABLE temp.local_council (LIKE public.local_council INCLUDING ALL);
+            """,
+        )
+        database.insertAddress()
+
+        assertStashError(assertThrows<FlywayException> { database.clean() })
+        assertEquals("1", database.query("SELECT count(*) FROM public.address"))
+    }
+
+    private fun assertStashError(exception: FlywayException) =
+        assertTrue(
+            exception.message!!.contains("NGD address stash:"),
+            exception.message,
+        )
 
     private fun createMigratedDatabase(name: String): String {
         DriverManager.getConnection(postgres.jdbcUrl, postgres.username, postgres.password).use { connection ->

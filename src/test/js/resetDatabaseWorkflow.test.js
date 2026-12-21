@@ -31,6 +31,22 @@ test('database reset migrates from the baseline and swaps the address data back 
   assert.match(reset, /FLYWAY_LOCATIONS: filesystem:src\/main\/resources\/db\/migrations,filesystem:src\/main\/resources\/db\/callbacks/);
 });
 
+test('database reset explains how to recover when the address stash cannot be swapped in or reused', async () => {
+  const reset = workflows.find(([name]) => name === 'reset database')[1];
+  const prefix = 'NGD address stash:';
+  for (const callback of ['beforeClean__save_ngd_data.sql', 'afterMigrate__swap_in_ngd_data.sql']) {
+    const sql = await readFile(new URL(`../../main/resources/db/callbacks/${callback}`, import.meta.url), 'utf8');
+    assert(sql.includes(`RAISE EXCEPTION '${prefix}`), `${callback} errors must start with "${prefix}"`);
+  }
+  for (const step of ['flywayClean', 'flywayMigrate']) {
+    const run = reset.match(new RegExp(`- name: Run gradle ${step}[\\s\\S]*?(?=\\n      - name:)`))?.[0];
+    assert(run, `The ${step} step must remain present`);
+    assert(run.includes(`grep -q "${prefix}"`));
+    assert.match(run, /::error::.*\$\{\{ env\.RECOVERY_DOCS }}/);
+  }
+  assert.match(reset, /RECOVERY_DOCS: https:\/\/github\.com\/communitiesuk\/prsdb-webapp#recovering-a-failed-database-reset/);
+});
+
 for (const [workflowName, workflow] of workflows) {
   const sessionStep = workflow.match(
     /      - name: Start SSM port-forwarding Session[\s\S]*?        run: \|\n([\s\S]*?)(?=\n      - name:)/,

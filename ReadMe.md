@@ -147,9 +147,9 @@ which calls `exitProcess()` once seeding completes — this is expected behaviou
 `flywayClean-local-except-address` (resets the schema, preserving the address data) before
 each run.
 
-If the seeder fails at startup because the preserved address table doesn't match the migrations (for example after
-switching branches), run `DROP SCHEMA temp CASCADE;` against the local database, then use `flywayClean-local` for a
-full reset. The address data is regenerated on the next run.
+If the seeder fails at startup because the stashed address table doesn't match the migrations (for example after
+switching branches), run `DROP SCHEMA temp CASCADE;` against the local database, then run the seeder again. The
+address data is regenerated. See also [Recovering a failed database reset](#recovering-a-failed-database-reset).
 
 To run from the CLI instead:
 
@@ -323,6 +323,35 @@ before running the migrations. After the migrations have run Spring Boot will th
 `spring.sql.init.data-locations` in `application-local.yml` to populate the database with seed data. That list ends
 with the integration tests' `ALWAYS_APPENDED_SCRIPTS` (see `docs/IntegrationTestReadMe.md`), which must stay after the
 ordinary seeds since they fill in data for whatever those inserted.
+
+#### Recovering a failed database reset
+
+The Reset database workflow (`.github/workflows/reset-database.yml`) keeps the NGD address data. Before cleaning, it
+moves the `address` and `local_council` tables into a `temp` schema. After migrating,
+`afterMigrate__swap_in_ngd_data.sql` checks that the stashed tables still match the migrated ones and swaps `address`
+back in. If a reset fails, its error annotation says which of the cases below applies. To run SQL against an
+environment's database, see
+[Connecting to the database](https://github.com/communitiesuk/prsdb-infra#connecting-to-the-database) in the infra
+README.
+
+- **The database doesn't match the checked-out migrations** (validate step): nothing has changed. Finish or re-run the
+  environment's deploy, then re-run the reset.
+- **The stashed address data doesn't match the rebuilt schema** (migrate step, `NGD address stash: the stashed ...`):
+  the schema has been rebuilt, `address` is empty and the address data is still in `temp`. Usually a migration has
+  changed the `address` table since the last reset.
+  1. Make `temp.address` match `public.address`, for example by running that migration's `ALTER TABLE` or
+     `CREATE INDEX` against `temp.address` instead.
+  2. Re-run the reset. It reuses the stash and swaps it in.
+
+  If the local councils don't match, or you don't want to fix the stash, run `DROP SCHEMA temp CASCADE;` and re-run
+  the reset instead. `NgdAddressLoader` then reloads all the addresses, which takes a long time.
+- **A migration fails** (migrate step, any other error): the address data is stashed in `temp`. Fix the migration and
+  deploy it, then re-run the reset.
+- **An earlier reset's stash can't be reused** (clean step, `NGD address stash: ...`): nothing has been cleaned.
+  - If both `temp.address` and `public.address` hold data, choose one. Run `DROP TABLE public.address CASCADE;` to
+    keep the stash, or `DROP SCHEMA temp CASCADE;` to keep `public.address`, then re-run the reset.
+  - If `temp` doesn't hold both tables, it has been changed by hand. Check what is in it, run
+    `DROP SCHEMA temp CASCADE;` once nothing in it is needed, then re-run the reset.
 
 ### Updating Local Council Data
 
