@@ -7,6 +7,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.security.test.context.support.WithMockUser
 import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
+import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_BASE_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.LocalCouncilDashboardController.Companion.LOCAL_COUNCIL_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController.Companion.LANDLORD_REGISTRATION_ROUTE
@@ -86,6 +87,42 @@ class RootControllerTests(
             .andExpect {
                 status { is3xxRedirection() }
                 redirectedUrl(SYSTEM_OPERATOR_DASHBOARD_URL)
+            }
+    }
+
+    @Test
+    fun `landlordIndex redirects an unauthenticated user to sign in`() {
+        mvc
+            .get(LANDLORD_BASE_URL)
+            .andExpect {
+                status { is3xxRedirection() }
+                redirectedUrl("/oauth2/authorization/one-login")
+            }
+    }
+
+    @Test
+    @WithMockUser
+    fun `landlordIndex redirects a signed-in user with no landlord account to landlord registration`() {
+        whenever(dashboardUrlProvider.getDashboardUrlForCurrentUser()).thenReturn(null)
+
+        mvc
+            .get(LANDLORD_BASE_URL)
+            .andExpect {
+                status { is3xxRedirection() }
+                redirectedUrl(LANDLORD_REGISTRATION_ROUTE)
+            }
+    }
+
+    @Test
+    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
+    fun `landlordIndex redirects a landlord to the landlord dashboard`() {
+        whenever(dashboardUrlProvider.getDashboardUrlForCurrentUser()).thenReturn(LANDLORD_DASHBOARD_URL)
+
+        mvc
+            .get(LANDLORD_BASE_URL)
+            .andExpect {
+                status { is3xxRedirection() }
+                redirectedUrl(LANDLORD_DASHBOARD_URL)
             }
     }
 }

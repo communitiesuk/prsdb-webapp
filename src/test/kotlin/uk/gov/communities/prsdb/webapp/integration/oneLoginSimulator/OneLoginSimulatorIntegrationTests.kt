@@ -46,6 +46,17 @@ class OneLoginSimulatorIntegrationTests : OneLoginSimulatorIntegrationTestBase()
         BasePage.Companion.assertPageIs(page, PrivacyNoticePageLandlordRegistration::class)
     }
 
+    // Deployed environments rewrite "/" on the landlord domain to "/landlord"
+    @Test
+    fun `unregistered user visiting the landlord root is redirected to landlord registration`(page: Page) {
+        navigator.navigate("/landlord")
+        assertTrue(page.url().startsWith(simulator.baseUrl), "Expected simulator page but was ${page.url()}")
+
+        OneLoginSimulatorPage(page).submitSubject(UNREGISTERED_SUBJECT)
+
+        BasePage.Companion.assertPageIs(page, PrivacyNoticePageLandlordRegistration::class)
+    }
+
     @Test
     fun `identity verification authorization request includes the expected claims`(page: Page) {
         page.navigate("http://localhost:$port/id-verification/oauth2/authorize/one-login")
