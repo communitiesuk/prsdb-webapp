@@ -14,13 +14,13 @@ import uk.gov.service.notify.NotificationClient
 import uk.gov.service.notify.NotificationClientException
 
 @Service
-class NotifyLetterNotificationService<LetterModel : LetterTemplateModel>(
+class NotifyLetterDeliveryService(
     private val notificationClient: NotificationClient,
     private val notifyIdService: NotifyIdService,
-) : LetterNotificationService<LetterModel> {
-    override fun sendLetter(
+) : LetterDeliveryService {
+    override fun deliverLetter(
         recipientAddress: LetterAddressDataModel,
-        letter: LetterModel,
+        letter: LetterTemplateModel,
     ) {
         val templateParameters = letter.toHashMap()
         require(templateParameters.keys.none { isReservedAddressKey(it) }) {

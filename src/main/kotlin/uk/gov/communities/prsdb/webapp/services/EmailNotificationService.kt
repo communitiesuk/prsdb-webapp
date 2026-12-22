@@ -11,13 +11,13 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTempla
 @Service
 class EmailNotificationService<in EmailModel : EmailTemplateModel>(
     private val emailDeliveryService: EmailDeliveryService,
-    private val emailQueueService: EmailQueueService,
+    private val notificationQueueService: NotificationQueueService,
 ) {
     fun sendEmail(
         recipientAddress: String,
         email: EmailModel,
     ) {
-        emailQueueService.enqueue(recipientAddress, email)
+        notificationQueueService.enqueueEmail(recipientAddress, email)
     }
 
     fun sendEmailToLandlord(
