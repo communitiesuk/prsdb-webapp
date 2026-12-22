@@ -18,6 +18,8 @@ const val GATLING_POST_ENDPOINT = "pdjb-238-gatling-post-endpoint"
 
 const val EMAILS_INTERNAL_AUDIT = "pdjb-2465-emails-internal-audit"
 
+const val PRESIGNED_POST_UPLOADS = "pdjb-726-presigned-post-uploads"
+
 val featureFlagNames =
     listOf(
         FAILOVER_TEST_ENDPOINTS,
@@ -25,4 +27,5 @@ val featureFlagNames =
         PASSWORD_BENCHMARK_ENDPOINT,
         GATLING_POST_ENDPOINT,
         EMAILS_INTERNAL_AUDIT,
+        PRESIGNED_POST_UPLOADS,
     )
