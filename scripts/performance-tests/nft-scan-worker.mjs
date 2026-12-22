@@ -21,7 +21,9 @@ export function cloneForScanWorker(task, appTask, {runId, expectedSha}) {
   const workerEnv = environment(worker);
   const appEnv = environment(app ?? {});
   const profiles = workerEnv.SPRING_PROFILES_ACTIVE?.split(',').map(value => value.trim()).sort().join(',');
-  requireCondition(['email-worker,nft,web-server-deactivated', 'email-worker,nft,scan-result-worker,web-server-deactivated']
+  // TODO PDJB-2551: Remove the email-worker profiles once the NFT async worker uses notification-worker
+  requireCondition(['nft,notification-worker,web-server-deactivated', 'nft,notification-worker,scan-result-worker,web-server-deactivated',
+    'email-worker,nft,web-server-deactivated', 'email-worker,nft,scan-result-worker,web-server-deactivated']
     .includes(profiles), 'Unexpected candidate worker profiles');
   requireCondition(app?.image?.startsWith(`${account}.dkr.ecr.${region}.amazonaws.com/`) &&
     app.image.endsWith(`-${expectedSha}`), 'Candidate worker image is not the deployed candidate');

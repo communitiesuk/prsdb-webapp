@@ -26,7 +26,7 @@ function workerTasks() {
     executionRoleArn: 'arn:aws:iam::448120078528:role/nft-ecs-task-execution',
   });
   worker.containerDefinitions[0].name = 'prsdb-async-worker';
-  worker.containerDefinitions[0].environment[0].value = 'web-server-deactivated,email-worker,nft';
+  worker.containerDefinitions[0].environment[0].value = 'web-server-deactivated,notification-worker,nft';
   worker.containerDefinitions[0].image = 'older-worker-image';
   return {app, worker};
 }
@@ -44,9 +44,17 @@ test('scan-only clone preserves baseline and worker roles but uses the exact can
   assert.deepEqual(worker, original);
 });
 
+// TODO: PDJB-2551: Remove this
+test('scan-only clone accepts a worker still using the legacy email-worker profile', () => {
+  const {app, worker} = workerTasks();
+  worker.containerDefinitions[0].environment[0].value = 'web-server-deactivated,email-worker,nft';
+  const copy = cloneForScanWorker(worker, app, {runId: '123-1', expectedSha: 'a'.repeat(40)});
+  assert.equal(environment(copy.containerDefinitions[0]).SPRING_PROFILES_ACTIVE, 'web-server-deactivated,scan-result-worker,nft');
+});
+
 test('scan-only clone fails closed for ambiguous profiles, images, roles and database destinations', () => {
   for (const change of [
-    ({worker}) => { worker.containerDefinitions[0].environment[0].value = 'local,email-worker'; },
+    ({worker}) => { worker.containerDefinitions[0].environment[0].value = 'local,notification-worker'; },
     ({worker}) => { worker.taskRoleArn = 'unapproved-role'; },
     ({app}) => { app.containerDefinitions[0].image = 'unapproved-image'; },
     ({worker}) => { worker.containerDefinitions[0].command = ['override']; },
