@@ -59,7 +59,7 @@ Then when you run the app locally the emails will be sent when they are triggere
 
 ### Sending emails asynchronously
 `EmailNotificationService.sendEmail` adds emails to an SQS queue instead of sending them straight to Notify.
-The email worker then sends the emails on the queue and retries any that fail.
+The notification worker (`notification-worker` profile) then sends the emails on the queue and retries any that fail.
 Emails that still can't be sent are moved to a dead letter queue, which raises an alarm.
 Once the problem is fixed, you can resend them by redriving the dead letter queue in the AWS console.
 
@@ -72,10 +72,10 @@ Locally, ElasticMQ (started by `docker-compose.local.yml`) is used in place of S
 ### Emails to ADS users
 Users with assisted digital support (ADS) don't have an email address.
 Until it's decided how they should be notified (PDJB-1952), emails to them are sent to the sentinel address `ADS_USER_SENTINEL_EMAIL_ADDRESS` (`ads-user@prsdb.invalid`) instead of being skipped.
-The email worker doesn't retry these emails and moves them straight to the dead letter queue, so the attempts can be tracked.
+The notification worker doesn't retry these emails and moves them straight to the dead letter queue, so the attempts can be tracked.
 
 If a notification has a letter template, use `EmailOrLetterNotificationService.sendEmailOrLetter` to post it to ADS users instead.
-See [Sending letters](#sending-letters).
+See [Sending letters asynchronously](#sending-letters-asynchronously).
 
 ### Sending emails synchronously
 Use `EmailNotificationService.sendEmailSynchronously(recipientAddress, email)` when queueing is not appropriate.
@@ -153,8 +153,12 @@ Letter templates follow the same process as emails, but live in `src/main/resour
 
 `LetterTemplateModelsTests` checks each letter model in its `templateList` matches its markdown template and doesn't use personalisation keys reserved for the recipient address (such as `address_line_1` or `postcode`), and `NotifyTemplateTests` checks the letter templates against Notify alongside the email templates.
 
-### Sending letters
-Use `LetterNotificationService.sendLetter(recipientAddress, letter)`, where `recipientAddress` is created with `LetterAddressDataModel.fromNameAndAddress(name, address)`, which adds the recipient's name and condenses the address to Notify's 7-line limit.
+### Sending letters asynchronously
+`LetterNotificationService.sendLetter(recipientAddress, letter)` adds letters to the same SQS queue as emails instead of sending them straight to Notify.
+The async worker then sends the letters on the queue and retries any that fail.
+Letters that still can't be sent are moved to the dead letter queue.
+
+Create `recipientAddress` with `LetterAddressDataModel.fromNameAndAddress(name, address)`, which adds the recipient's name and condenses the address to Notify's 7-line limit.
 - An address must follow [Notify's address rules](https://docs.notifications.service.gov.uk/java.html#send-a-letter):
   - The address must have at least 3 lines.
   - Address must be no more than 7 lines.
@@ -166,11 +170,15 @@ Use `LetterNotificationService.sendLetter(recipientAddress, letter)`, where `rec
   - Address lines must not start with any of the following characters: `@ ( ) = [ ] " \ / , < >`
     ([Notify's validation](https://github.com/alphagov/notifications-utils/blob/19fb1303290242bdf1183979e01c0b6c62b6f3c3/notifications_utils/recipient_validation/postal_address.py#L33) also rejects `~`, although its docs do not list it).
 
-  Notify rejects addresses that break these rules, and `sendLetter` throws a `PersistentLetterSendException`.
+  Notify rejects addresses that break these rules, and the letter send fails with a `PersistentLetterSendException`.
 - Letter personalisation must not use the address keys (`address_line_1` to `address_line_7` or `postcode`), as these are set from the recipient address.
   Like Notify, this check ignores case, spaces, underscores and hyphens, so keys such as `Post Code` are also rejected.
 - A successful send means Notify has accepted the letter, not that it has been delivered.
-- Letters are not retried automatically. Retrying after a failure may send a duplicate letter, so check Notify before retrying a `PersistentLetterSendException` whose outcome is unknown.
+- A `TransientLetterSendException` is retried with backoff.
+  A `PersistentLetterSendException` or an invalid letter is retried every 30 seconds without backoff, so it reaches the dead letter queue within a few minutes.
+  `sendLetter` only throws if the letter can't be added to the queue (a `TransientLetterSendException`), so Notify errors aren't reported to the caller.
+  A `PersistentLetterSendException` can mean Notify's response was unreadable, so the letter may already have been posted.
+  Check the Notify dashboard for each letter and delete any that were sent before redriving, or they'll be posted again.
 
 To email a recipient if they have an email address and post them a letter otherwise, use `EmailOrLetterNotificationService.sendEmailOrLetter(recipientName, emailAddress, postalAddress, buildEmail, buildLetter)`.
 It only builds the email or letter that it sends, and throws a `PrsdbWebException` if the recipient has neither an email address nor a postal address.
@@ -185,6 +193,7 @@ PDJB-2533 will improve how letters are sent to different kinds of recipient.
 ### Sending letters locally
 Letters are stubbed locally in the same way as emails, and are printed to the console instead.
 Letters whose last address line matches a postcode in `local.letters` in `application-local.yml` always fail, so error handling can be tested.
+Letters to `TE99 9TF` fail with a transient error and are retried, and letters to `PE99 9PF` fail with a persistent error and are moved to `prsdb-notification-dead-letter-queue` in ElasticMQ.
 
 The `use-notify` profile switches both emails and letters to real Notify calls.
 To inspect letter output without calling Notify, keep `local` active, remove `use-notify`, and restart the app.
