@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
-import uk.gov.communities.prsdb.webapp.services.NotifyLetterNotificationService
+import uk.gov.communities.prsdb.webapp.services.NotifyLetterDeliveryService
 import uk.gov.communities.prsdb.webapp.testHelpers.NotifyTemplateMetadataFactory
 
 class LetterTemplateModelsTests {
@@ -93,7 +93,7 @@ class LetterTemplateModelsTests {
         val modelHashMap = testData.model.toHashMap()
 
         // Assert
-        val reservedKeys = modelHashMap.keys.filter { NotifyLetterNotificationService.isReservedAddressKey(it) }
+        val reservedKeys = modelHashMap.keys.filter { NotifyLetterDeliveryService.isReservedAddressKey(it) }
         Assertions.assertTrue(reservedKeys.isEmpty(), "Reserved address keys found: $reservedKeys")
     }
 

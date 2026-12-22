@@ -22,10 +22,10 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemp
 import uk.gov.service.notify.NotificationClient
 import uk.gov.service.notify.NotificationClientException
 
-class NotifyLetterNotificationServiceTests {
+class NotifyLetterDeliveryServiceTests {
     private lateinit var notifyClient: NotificationClient
     private lateinit var notifyIdService: NotifyIdService
-    private lateinit var letterNotificationService: NotifyLetterNotificationService<TestLetterTemplate>
+    private lateinit var letterDeliveryService: NotifyLetterDeliveryService
 
     private val recipientAddress = LetterAddressDataModel(listOf("The Occupier", "10 High Street", "SW1A 1AA"))
 
@@ -34,7 +34,7 @@ class NotifyLetterNotificationServiceTests {
         notifyClient = mock()
         notifyIdService = mock()
 
-        letterNotificationService = NotifyLetterNotificationService(notifyClient, notifyIdService)
+        letterDeliveryService = NotifyLetterDeliveryService(notifyClient, notifyIdService)
     }
 
     private class TestLetterTemplate(
@@ -47,7 +47,7 @@ class NotifyLetterNotificationServiceTests {
     }
 
     @Test
-    fun `sendLetter sends a matching letter using the notification client`() {
+    fun `deliverLetter sends a matching letter using the notification client`() {
         // Arrange
         val letter = TestLetterTemplate(hashMapOf("heading" to "Example heading"), LetterTemplate.FREEHOLDER_ADDED_TO_PROPERTY_LETTER)
         val expectedNotifyIdValue = "some id value"
@@ -55,7 +55,7 @@ class NotifyLetterNotificationServiceTests {
         whenever(notifyIdService.getNotifyIdValue(LetterTemplate.FREEHOLDER_ADDED_TO_PROPERTY_LETTER)).thenReturn(expectedNotifyIdValue)
 
         // Act
-        letterNotificationService.sendLetter(recipientAddress, letter)
+        letterDeliveryService.deliverLetter(recipientAddress, letter)
 
         // Assert
         Mockito
@@ -89,23 +89,23 @@ class NotifyLetterNotificationServiceTests {
             "POST CODE",
         ],
     )
-    fun `sendLetter rejects letter personalisation that would replace or extend the recipient address`(key: String) {
+    fun `deliverLetter rejects letter personalisation that would replace or extend the recipient address`(key: String) {
         // Arrange
         val letter = TestLetterTemplate(hashMapOf(key to "Another address"), LetterTemplate.FREEHOLDER_ADDED_TO_PROPERTY_LETTER)
 
         // Act & Assert
-        assertThrows<IllegalArgumentException> { letterNotificationService.sendLetter(recipientAddress, letter) }
+        assertThrows<IllegalArgumentException> { letterDeliveryService.deliverLetter(recipientAddress, letter) }
         Mockito.verifyNoInteractions(notifyClient)
     }
 
     @ParameterizedTest
     @ValueSource(strings = ["address", "postcode area", "address line", "property address line 1", "postcode_1"])
-    fun `sendLetter allows letter personalisation keys that only resemble the recipient address keys`(key: String) {
+    fun `deliverLetter allows letter personalisation keys that only resemble the recipient address keys`(key: String) {
         // Arrange
         val letter = TestLetterTemplate(hashMapOf(key to "Some value"), LetterTemplate.FREEHOLDER_ADDED_TO_PROPERTY_LETTER)
 
         // Act
-        letterNotificationService.sendLetter(recipientAddress, letter)
+        letterDeliveryService.deliverLetter(recipientAddress, letter)
 
         // Assert
         Mockito.verify(notifyClient).sendLetter(any(), any(), any())
@@ -122,7 +122,7 @@ class NotifyLetterNotificationServiceTests {
         // Act
         val thrownException =
             assertThrows<PersistentLetterSendException> {
-                letterNotificationService.sendLetter(recipientAddress, TestLetterTemplate())
+                letterDeliveryService.deliverLetter(recipientAddress, TestLetterTemplate())
             }
 
         // Assert
@@ -142,7 +142,7 @@ class NotifyLetterNotificationServiceTests {
         // Act & Assert
         val thrownException =
             assertThrows<PersistentLetterSendException> {
-                letterNotificationService.sendLetter(recipientAddress, TestLetterTemplate())
+                letterDeliveryService.deliverLetter(recipientAddress, TestLetterTemplate())
             }
         assertEquals(innerException, thrownException.cause)
     }
@@ -162,7 +162,7 @@ class NotifyLetterNotificationServiceTests {
         // Act
         val thrownException =
             assertThrows<PersistentLetterSendException> {
-                letterNotificationService.sendLetter(recipientAddress, TestLetterTemplate())
+                letterDeliveryService.deliverLetter(recipientAddress, TestLetterTemplate())
             }
 
         // Assert
@@ -184,7 +184,7 @@ class NotifyLetterNotificationServiceTests {
         // Act
         val thrownException =
             assertThrows<PersistentLetterSendException> {
-                letterNotificationService.sendLetter(recipientAddress, TestLetterTemplate())
+                letterDeliveryService.deliverLetter(recipientAddress, TestLetterTemplate())
             }
 
         // Assert
@@ -204,7 +204,7 @@ class NotifyLetterNotificationServiceTests {
         // Act & Assert
         val thrownException =
             assertThrows<TransientLetterSendException> {
-                letterNotificationService.sendLetter(recipientAddress, TestLetterTemplate())
+                letterDeliveryService.deliverLetter(recipientAddress, TestLetterTemplate())
             }
         assertEquals(innerException, thrownException.cause)
     }

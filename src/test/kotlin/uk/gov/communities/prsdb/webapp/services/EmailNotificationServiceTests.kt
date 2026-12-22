@@ -26,13 +26,13 @@ class EmailNotificationServiceTests {
     }
 
     private val emailDeliveryService: EmailDeliveryService = mock()
-    private val emailQueueService: EmailQueueService = mock()
+    private val notificationQueueService: NotificationQueueService = mock()
     private val emailNotificationService =
-        EmailNotificationService<EmailTemplateModel>(emailDeliveryService, emailQueueService)
+        EmailNotificationService<EmailTemplateModel>(emailDeliveryService, notificationQueueService)
 
     private fun queuedRecipients(): List<String> {
         val recipientCaptor = argumentCaptor<String>()
-        verify(emailQueueService, atLeast(0)).enqueue(recipientCaptor.capture(), any())
+        verify(notificationQueueService, atLeast(0)).enqueueEmail(recipientCaptor.capture(), any())
         return recipientCaptor.allValues
     }
 
@@ -43,7 +43,7 @@ class EmailNotificationServiceTests {
         emailNotificationService.sendEmailSynchronously("recipient@example.com", email)
 
         verify(emailDeliveryService).deliverEmail("recipient@example.com", email)
-        verifyNoInteractions(emailQueueService)
+        verifyNoInteractions(notificationQueueService)
     }
 
     @Test
@@ -52,7 +52,7 @@ class EmailNotificationServiceTests {
 
         emailNotificationService.sendEmail("recipient@example.com", email)
 
-        verify(emailQueueService).enqueue("recipient@example.com", email)
+        verify(notificationQueueService).enqueueEmail("recipient@example.com", email)
         verifyNoInteractions(emailDeliveryService)
     }
 
@@ -63,7 +63,7 @@ class EmailNotificationServiceTests {
 
         emailNotificationService.sendEmail(ADS_USER_SENTINEL_EMAIL_ADDRESS, email)
 
-        verify(emailQueueService).enqueue(ADS_USER_SENTINEL_EMAIL_ADDRESS, email)
+        verify(notificationQueueService).enqueueEmail(ADS_USER_SENTINEL_EMAIL_ADDRESS, email)
         verifyNoInteractions(emailDeliveryService)
     }
 
@@ -74,7 +74,7 @@ class EmailNotificationServiceTests {
 
         emailNotificationService.sendEmailToLandlord(landlord, email)
 
-        verify(emailQueueService).enqueue("individual@example.com", email)
+        verify(notificationQueueService).enqueueEmail("individual@example.com", email)
         assertEquals(listOf("individual@example.com"), queuedRecipients())
     }
 
@@ -90,7 +90,7 @@ class EmailNotificationServiceTests {
 
         emailNotificationService.sendEmailToLandlord(organisationalLandlord, email)
 
-        verify(emailQueueService).enqueue("admin@example.com", email)
+        verify(notificationQueueService).enqueueEmail("admin@example.com", email)
         assertEquals(listOf("admin@example.com"), queuedRecipients())
     }
 
@@ -106,8 +106,8 @@ class EmailNotificationServiceTests {
 
         emailNotificationService.sendEmailToLandlord(organisationalLandlord, email)
 
-        verify(emailQueueService).enqueue("admin-one@example.com", email)
-        verify(emailQueueService).enqueue("admin-two@example.com", email)
+        verify(notificationQueueService).enqueueEmail("admin-one@example.com", email)
+        verify(notificationQueueService).enqueueEmail("admin-two@example.com", email)
         assertEquals(setOf("admin-one@example.com", "admin-two@example.com"), queuedRecipients().toSet())
     }
 
@@ -120,7 +120,7 @@ class EmailNotificationServiceTests {
             emailNotificationService.sendEmailToLandlord(organisationalLandlord, email)
         }
 
-        verifyNoInteractions(emailDeliveryService, emailQueueService)
+        verifyNoInteractions(emailDeliveryService, notificationQueueService)
     }
 
     @Test

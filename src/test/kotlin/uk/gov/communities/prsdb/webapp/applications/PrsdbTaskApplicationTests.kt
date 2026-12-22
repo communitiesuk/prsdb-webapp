@@ -34,22 +34,22 @@ import uk.gov.communities.prsdb.webapp.config.factories.ReleaseDateFlipStrategyF
 import uk.gov.communities.prsdb.webapp.database.audit.AuditTaskNameRecorder
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordSearchRepositoryImpl
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipSearchRepositoryImpl
-import uk.gov.communities.prsdb.webapp.local.services.EmailDeliveryStubService
-import uk.gov.communities.prsdb.webapp.local.services.LetterNotificationStubService
+import uk.gov.communities.prsdb.webapp.local.services.NotificationDeliveryStubService
 import uk.gov.communities.prsdb.webapp.services.AbsoluteUrlProvider
 import uk.gov.communities.prsdb.webapp.services.DeactivationEmailService
 import uk.gov.communities.prsdb.webapp.services.DeactivationService
 import uk.gov.communities.prsdb.webapp.services.EmailNotificationService
-import uk.gov.communities.prsdb.webapp.services.EmailQueueService
 import uk.gov.communities.prsdb.webapp.services.IncompletePropertiesService
 import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationDeletionService
 import uk.gov.communities.prsdb.webapp.services.JointLandlordInvitationExpiryEmailService
 import uk.gov.communities.prsdb.webapp.services.LandlordUserEmailService
+import uk.gov.communities.prsdb.webapp.services.LetterNotificationService
 import uk.gov.communities.prsdb.webapp.services.LettingAgentAccessService
 import uk.gov.communities.prsdb.webapp.services.NgdAddressLoader
+import uk.gov.communities.prsdb.webapp.services.NotificationQueueService
 import uk.gov.communities.prsdb.webapp.services.NotifyEmailDeliveryService
 import uk.gov.communities.prsdb.webapp.services.NotifyIdService
-import uk.gov.communities.prsdb.webapp.services.NotifyLetterNotificationService
+import uk.gov.communities.prsdb.webapp.services.NotifyLetterDeliveryService
 import uk.gov.communities.prsdb.webapp.services.OrganisationalLandlordInvitationDeletionService
 import uk.gov.communities.prsdb.webapp.services.PaymentReconciliationService
 import uk.gov.communities.prsdb.webapp.services.SwapToIndividualNudgeEmailService
@@ -74,12 +74,12 @@ class PrsdbTaskApplicationTests {
         val expectedBeansByName =
             listOf(
                 PrsdbWebappApplication::class.simpleBeanName,
-                EmailDeliveryStubService::class.simpleBeanName,
+                NotificationDeliveryStubService::class.simpleBeanName,
                 NotifyEmailDeliveryService::class.simpleBeanName,
                 EmailNotificationService::class.simpleBeanName,
-                LetterNotificationStubService::class.simpleBeanName,
-                NotifyLetterNotificationService::class.simpleBeanName,
-                EmailQueueService::class.simpleBeanName,
+                NotifyLetterDeliveryService::class.simpleBeanName,
+                LetterNotificationService::class.simpleBeanName,
+                NotificationQueueService::class.simpleBeanName,
                 LocalSqsConfig::class.simpleBeanName,
                 NotifyConfig::class.simpleBeanName,
                 AbsoluteUrlProvider::class.simpleBeanName,
