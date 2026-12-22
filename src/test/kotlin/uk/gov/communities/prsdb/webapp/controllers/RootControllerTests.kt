@@ -28,8 +28,18 @@ class RootControllerTests(
     }
 
     @Test
+    fun `redirectDashboardToRoot redirects an unauthenticated user to the root page`() {
+        mvc
+            .get("/dashboard")
+            .andExpect {
+                status { is3xxRedirection() }
+                redirectedUrl("/")
+            }
+    }
+
+    @Test
     @WithMockUser
-    fun `redirectDashboardToRoot redirects the dashboard path to the root page`() {
+    fun `redirectDashboardToRoot redirects a signed-in user to the root page`() {
         mvc
             .get("/dashboard")
             .andExpect {

@@ -29,6 +29,7 @@ import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Com
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_RESOURCE_POLICY
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
 import uk.gov.communities.prsdb.webapp.constants.ASSETS_PATH_SEGMENT
+import uk.gov.communities.prsdb.webapp.constants.DASHBOARD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.ERROR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.MAINTENANCE_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PLAUSIBLE_URL
@@ -60,6 +61,8 @@ class DefaultSecurityConfig(
                 }
                 requests
                     .requestMatchers("/")
+                    .permitAll()
+                    .requestMatchers("/$DASHBOARD_PATH_SEGMENT")
                     .permitAll()
                     .requestMatchers(HEALTHCHECK_ROUTE)
                     .permitAll()
