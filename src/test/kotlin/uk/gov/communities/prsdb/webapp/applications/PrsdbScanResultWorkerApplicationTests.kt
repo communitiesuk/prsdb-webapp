@@ -39,7 +39,7 @@ import uk.gov.communities.prsdb.webapp.testHelpers.ApplicationTestHelper.Compani
 // A dedicated queue keeps this test independent of scan results other tests leave on the shared scan result queue
 @Import(TestcontainersConfiguration::class, PrsdbScanResultWorkerApplicationTests.ScanResultWorkerTestsQueueConfiguration::class)
 @SpringBootTest
-@ActiveProfiles("web-server-deactivated", "email-worker", "scan-result-worker", "local")
+@ActiveProfiles("web-server-deactivated", "notification-worker", "scan-result-worker", "local")
 @TestPropertySource(
     properties = [
         "EMAILNOTIFICATIONS_APIKEY",

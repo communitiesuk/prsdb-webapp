@@ -27,13 +27,13 @@ class TaskOrScanProcessingOnlyTests {
         fun profileCombinations() =
             listOf(
                 Arguments.of(listOf("default", "integration"), false),
-                Arguments.of(listOf("web-server-deactivated", "email-worker", "integration"), false),
-                Arguments.of(listOf("web-server-deactivated", "email-worker", "scan-result-worker", "integration"), true),
+                Arguments.of(listOf("web-server-deactivated", "notification-worker", "integration"), false),
+                Arguments.of(listOf("web-server-deactivated", "notification-worker", "scan-result-worker", "integration"), true),
                 Arguments.of(listOf("web-server-deactivated", "scan-result-worker", "integration"), true),
                 Arguments.of(listOf("web-server-deactivated", "scheduled-task", "integration"), true),
                 Arguments.of(listOf("local"), true),
                 Arguments.of(listOf("local", "web-server-deactivated"), true),
-                Arguments.of(listOf("local", "web-server-deactivated", "email-worker"), false),
+                Arguments.of(listOf("local", "web-server-deactivated", "notification-worker"), false),
             )
     }
 }
