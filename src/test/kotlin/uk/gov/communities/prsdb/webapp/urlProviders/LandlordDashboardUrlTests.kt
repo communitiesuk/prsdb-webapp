@@ -124,6 +124,8 @@ class LandlordDashboardUrlTests(
                 absoluteUrlProvider,
                 mock(),
                 mock(),
+                mock(),
+                mock(),
             )
 
         whenever(prsdbUserService.findOrCreatePrsdbUser(any()))
