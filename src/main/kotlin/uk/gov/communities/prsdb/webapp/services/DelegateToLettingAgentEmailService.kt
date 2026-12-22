@@ -29,7 +29,7 @@ class DelegateToLettingAgentEmailService(
     private val emailOrLetterNotificationService: EmailOrLetterNotificationService,
     private val currentUserService: CurrentUserService,
 ) {
-    fun sendDelegationEmailToLandlords(
+    fun sendDelegationEmailOrLetterToLandlords(
         propertyOwnershipId: Long,
         invitedLettingAgentEmail: String,
     ) {
@@ -112,9 +112,10 @@ class DelegateToLettingAgentEmailService(
                 DelegateToLettingAgentInvitationWithDeadlineEmail(
                     propertyAddress = propertyOwnership.address.toMultiLineAddress(),
                     registrationNumber =
-                        RegistrationNumberDataModel.fromRegistrationNumber(
-                            propertyOwnership.registrationNumber,
-                        ).toString(),
+                        RegistrationNumberDataModel
+                            .fromRegistrationNumber(
+                                propertyOwnership.registrationNumber,
+                            ).toString(),
                     invitationLink = invitationLink,
                     deadlineDate = deadlineDate,
                     singleLineAddress = propertyOwnership.address.singleLineAddress,
@@ -126,9 +127,10 @@ class DelegateToLettingAgentEmailService(
                 DelegateToLettingAgentInvitationEmail(
                     propertyAddress = propertyOwnership.address.toMultiLineAddress(),
                     registrationNumber =
-                        RegistrationNumberDataModel.fromRegistrationNumber(
-                            propertyOwnership.registrationNumber,
-                        ).toString(),
+                        RegistrationNumberDataModel
+                            .fromRegistrationNumber(
+                                propertyOwnership.registrationNumber,
+                            ).toString(),
                     invitationLink = invitationLink,
                     singleLineAddress = propertyOwnership.address.singleLineAddress,
                 ),

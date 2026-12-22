@@ -112,7 +112,7 @@ class DelegateToLettingAgentEmailServiceTests {
             .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyOwnershipId)).thenReturn(URI("http://property"))
 
-        emailService.sendDelegationEmailToLandlords(propertyOwnershipId, agentEmail)
+        emailService.sendDelegationEmailOrLetterToLandlords(propertyOwnershipId, agentEmail)
 
         val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
         verify(mockEmailNotificationService).sendEmail(
@@ -137,7 +137,7 @@ class DelegateToLettingAgentEmailServiceTests {
             .thenReturn(RegisteredUserDetails("Current User", null, currentUserAddress))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyOwnershipId)).thenReturn(URI("http://property"))
 
-        emailService.sendDelegationEmailToLandlords(propertyOwnershipId, agentEmail)
+        emailService.sendDelegationEmailOrLetterToLandlords(propertyOwnershipId, agentEmail)
 
         val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
         verify(mockLetterNotificationService).sendLetter(
@@ -177,7 +177,7 @@ class DelegateToLettingAgentEmailServiceTests {
             .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyOwnershipId)).thenReturn(URI("http://property"))
 
-        emailService.sendDelegationEmailToLandlords(propertyOwnershipId, agentEmail)
+        emailService.sendDelegationEmailOrLetterToLandlords(propertyOwnershipId, agentEmail)
 
         val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
         verify(mockLetterNotificationService).sendLetter(
@@ -208,7 +208,7 @@ class DelegateToLettingAgentEmailServiceTests {
         whenever(mockLetterNotificationService.sendLetter(any(), any()))
             .thenThrow(TransientLetterSendException("Notify is down"))
 
-        emailService.sendDelegationEmailToLandlords(propertyOwnershipId, agentEmail)
+        emailService.sendDelegationEmailOrLetterToLandlords(propertyOwnershipId, agentEmail)
 
         verify(mockLetterNotificationService).sendLetter(
             any(),
@@ -237,7 +237,7 @@ class DelegateToLettingAgentEmailServiceTests {
             .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyOwnershipId)).thenReturn(URI("http://property"))
 
-        emailService.sendDelegationEmailToLandlords(propertyOwnershipId, agentEmail)
+        emailService.sendDelegationEmailOrLetterToLandlords(propertyOwnershipId, agentEmail)
 
         val expectedPrn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
         verify(mockEmailNotificationService).sendEmailToLandlord(
@@ -268,7 +268,7 @@ class DelegateToLettingAgentEmailServiceTests {
             .thenReturn(RegisteredUserDetails(name = "Current User", email = "current-user@example.com"))
         whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyOwnershipId)).thenReturn(URI("http://property"))
 
-        emailService.sendDelegationEmailToLandlords(propertyOwnershipId, agentEmail)
+        emailService.sendDelegationEmailOrLetterToLandlords(propertyOwnershipId, agentEmail)
 
         verify(mockEmailNotificationService, never()).sendEmailToLandlord(any(), any())
     }

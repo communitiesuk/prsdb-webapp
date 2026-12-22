@@ -106,7 +106,7 @@ class AllowLettingAgentStepConfigTests {
 
         stepConfig.afterStepDataIsAdded(mockJourneyState)
 
-        verify(mockDelegateToLettingAgentEmailService).sendDelegationEmailToLandlords(PROPERTY_OWNERSHIP_ID, "agent@example.com")
+        verify(mockDelegateToLettingAgentEmailService).sendDelegationEmailOrLetterToLandlords(PROPERTY_OWNERSHIP_ID, "agent@example.com")
         verify(
             mockDelegateToLettingAgentEmailService,
         ).sendDelegationEmailToLettingAgent(
