@@ -189,7 +189,7 @@ class PropertyNotificationMatrixTests {
 
     @ParameterizedTest(name = "{0} -> {1}")
     @MethodSource("recipientsMatrix")
-    fun `getRecipients with all recipients included returns the expected recipients for each updater and recipient type`(
+    fun `getRecipients with all recipient types returns the expected recipients for each updater and recipient type`(
         updaterType: UpdaterType,
         recipientType: RecipientType,
         expectedRecipients: List<Pair<String?, String>>,
@@ -201,14 +201,7 @@ class PropertyNotificationMatrixTests {
             MockLettingAgentData.createLettingAgentAccess(invitedEmail = lettingAgentEmail, propertyOwnership = propertyOwnership)
 
         // Act
-        val recipients =
-            PropertyNotificationMatrix.getRecipients(
-                updater,
-                propertyOwnership,
-                lettingAgentAccess,
-                includeLettingAgentRecipients = true,
-                includeOrgEditorRecipients = true,
-            )
+        val recipients = PropertyNotificationMatrix.getRecipients(updater, propertyOwnership, lettingAgentAccess, allRecipientTypes)
 
         // Assert
         assertEquals(
@@ -218,32 +211,30 @@ class PropertyNotificationMatrixTests {
     }
 
     @Test
-    fun `getRecipients leaves out letting agents unless they are included`() {
+    fun `getRecipients leaves out letting agents and org editors by default`() {
         // Arrange
         val updater = updaterFor(UpdaterType.ORG_LANDLORD_ADMIN)
         val propertyOwnership = propertyOwnershipFor(updater)
         val lettingAgentAccess =
             MockLettingAgentData.createLettingAgentAccess(invitedEmail = lettingAgentEmail, propertyOwnership = propertyOwnership)
-        val allRecipients =
-            PropertyNotificationMatrix.getRecipients(
-                updater,
-                propertyOwnership,
-                lettingAgentAccess,
-                includeLettingAgentRecipients = true,
-                includeOrgEditorRecipients = true,
+        val nonDefaultRecipientTypes =
+            listOf(
+                RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG,
+                RecipientType.ORG_EDITOR_OTHER_LANDLORD,
+                RecipientType.LETTING_AGENT_NOT_YOU,
             )
+        val allRecipients = PropertyNotificationMatrix.getRecipients(updater, propertyOwnership, lettingAgentAccess, allRecipientTypes)
 
         // Act
-        val recipients =
-            PropertyNotificationMatrix.getRecipients(updater, propertyOwnership, lettingAgentAccess, includeOrgEditorRecipients = true)
+        val recipients = PropertyNotificationMatrix.getRecipients(updater, propertyOwnership, lettingAgentAccess)
 
         // Assert
-        assertTrue(allRecipients.any { it.first == RecipientType.LETTING_AGENT_NOT_YOU })
-        assertEquals(allRecipients.filterNot { it.first == RecipientType.LETTING_AGENT_NOT_YOU }, recipients)
+        assertTrue(nonDefaultRecipientTypes.all { type -> allRecipients.any { it.first == type } })
+        assertEquals(allRecipients.filterNot { it.first in nonDefaultRecipientTypes }, recipients)
     }
 
     @Test
-    fun `getRecipients leaves out org editors unless they are included`() {
+    fun `getRecipients includes letting agents when andLettingAgents is added`() {
         // Arrange
         val updater = updaterFor(UpdaterType.ORG_LANDLORD_ADMIN)
         val propertyOwnership = propertyOwnershipFor(updater)
@@ -251,22 +242,37 @@ class PropertyNotificationMatrixTests {
             MockLettingAgentData.createLettingAgentAccess(invitedEmail = lettingAgentEmail, propertyOwnership = propertyOwnership)
         val orgEditorRecipientTypes =
             listOf(RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG, RecipientType.ORG_EDITOR_OTHER_LANDLORD)
-        val allRecipients =
-            PropertyNotificationMatrix.getRecipients(
-                updater,
-                propertyOwnership,
-                lettingAgentAccess,
-                includeLettingAgentRecipients = true,
-                includeOrgEditorRecipients = true,
-            )
+        val allRecipients = PropertyNotificationMatrix.getRecipients(updater, propertyOwnership, lettingAgentAccess, allRecipientTypes)
 
         // Act
         val recipients =
-            PropertyNotificationMatrix.getRecipients(updater, propertyOwnership, lettingAgentAccess, includeLettingAgentRecipients = true)
+            PropertyNotificationMatrix.getRecipients(updater, propertyOwnership, lettingAgentAccess) {
+                defaultRecipients()
+                andLettingAgents()
+            }
 
         // Assert
-        assertTrue(orgEditorRecipientTypes.all { type -> allRecipients.any { it.first == type } })
         assertEquals(allRecipients.filterNot { it.first in orgEditorRecipientTypes }, recipients)
+    }
+
+    @Test
+    fun `getRecipients includes org editors when andOrgEditors is added`() {
+        // Arrange
+        val updater = updaterFor(UpdaterType.ORG_LANDLORD_ADMIN)
+        val propertyOwnership = propertyOwnershipFor(updater)
+        val lettingAgentAccess =
+            MockLettingAgentData.createLettingAgentAccess(invitedEmail = lettingAgentEmail, propertyOwnership = propertyOwnership)
+        val allRecipients = PropertyNotificationMatrix.getRecipients(updater, propertyOwnership, lettingAgentAccess, allRecipientTypes)
+
+        // Act
+        val recipients =
+            PropertyNotificationMatrix.getRecipients(updater, propertyOwnership, lettingAgentAccess) {
+                defaultRecipients()
+                andOrgEditors()
+            }
+
+        // Assert
+        assertEquals(allRecipients.filterNot { it.first == RecipientType.LETTING_AGENT_NOT_YOU }, recipients)
     }
 
     @Test
@@ -307,6 +313,12 @@ class PropertyNotificationMatrixTests {
             ),
             recipients,
         )
+    }
+
+    private val allRecipientTypes: PropertyNotificationMatrix.Companion.RecipientTypeBuilder.() -> Unit = {
+        defaultRecipients()
+        andLettingAgents()
+        andOrgEditors()
     }
 
     private fun updaterFor(updaterType: UpdaterType): Updater =

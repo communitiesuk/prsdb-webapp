@@ -68,7 +68,10 @@ class PropertyUpdateEmailService(
             )
 
         PropertyNotificationMatrix
-            .getRecipients(updater, propertyOwnership, lettingAgentAccess, includeLettingAgentRecipients = true)
+            .getRecipients(updater, propertyOwnership, lettingAgentAccess, {
+                defaultRecipients()
+                andLettingAgents()
+            })
             .forEach { (recipientType, recipient) ->
                 updateEmailService.sendEmail(
                     recipient.email,

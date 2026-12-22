@@ -15,16 +15,19 @@ Rows are the updater (who made the change) and columns are the `RecipientType`s.
 | `OrgLandlordEditorUpdater`  |     X      |                X                 |                 e                 |           X            |              X              |             X              |              e              |                X                 |            l            |
 | `LettingAgentUpdater`       |     X      |                                  |                                   |                        |              X              |             X              |              e              |                X                 |                         |
 
-X = always included
-l = included if includeLettingAgentRecipients is true
-e = included if includeOrgEditorRecipients is true
+When calling `getRecipients()` you can include the following potential recipient types by including the following methods in the recipient builder call.
+
+X = included by `defaultRecipients()`
+l = included if `andLettingAgents()` is added
+e = included if `andOrgEditors()` is added
 
 - `..._IN_YOUR_ORG` and `YOUR_WHOLE_ORG_EMAIL` are the updater's own organisation. The `..._IN_YOUR_ORG` refers to other org members than the updater.
 - `..._OTHER_LANDLORD` are the property's other landlords. For a letting agent updater, that's every landlord on the property.
 - `LETTING_AGENT_NOT_YOU` is the property's letting agent, if it has one. This is unless the updater is the letting agent, which would be counted as `YOURSELF`.
-- `getRecipients` leaves out `LETTING_AGENT_NOT_YOU` unless `includeLettingAgentRecipients` is true.
-- `getRecipients` leaves out `ORG_LANDLORD_EDITOR_IN_YOUR_ORG` and `ORG_EDITOR_OTHER_LANDLORD` unless `includeOrgEditorRecipients` is true.
-- If one email address is in more than one recipient type (ignoring case), `getRecipients` only keeps it once, for the earliest recipient type in the `RecipientType` enum.
+- `getRecipients` uses `defaultRecipients()` if no recipient type builder is passed.
+- Note that we will not email a recipient type if they do not exist, for instance including `INDIVIDUAL_OTHER_LANDLORD` won't email an individual joint landlord if the property doesn't have any.
+Instead, you are defining that if the property does have a joint landlord, do email them.
+- If one email address is in more than one included recipient type (ignoring case), `getRecipients` only keeps it once, for the earliest recipient type in the `RecipientType` enum.
 
 ## What we show as the updater
 

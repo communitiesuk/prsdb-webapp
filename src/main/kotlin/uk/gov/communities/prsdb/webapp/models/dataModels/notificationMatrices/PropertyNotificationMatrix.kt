@@ -54,20 +54,12 @@ class PropertyNotificationMatrix {
             }
         }
 
-        private fun recipientIsLettingAgent(recipientType: RecipientType): Boolean = recipientType == RecipientType.LETTING_AGENT_NOT_YOU
-
-        private fun recipientIsOrgEditor(recipientType: RecipientType): Boolean =
-            recipientType == RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG ||
-                recipientType == RecipientType.ORG_EDITOR_OTHER_LANDLORD
-
         /**
          * Given an updater, get every recipient to message, paired with the recipient type they were found for.
          * Emails to letting agents or other org editors are left out unless they're included.
          *
-         * Note that the above flags will still return Yourself as a recipient even if the updater is a letting agent and includeLettingAgentRecipients is false.
-         * This is since we assume that in all cases you'll want to email yourself,
-         * the flags are intended for determining whether you want to tell the letting agent if they're not the updater.
-         * The same is true for org editors, we'll always want to email confirmation to the editor that made the change.
+         * addFilterRecipientTypes allows for passing a builder method for defining what recipients types to send to.
+         * It's functionally a wrapper around a list of recipient types.
          *
          * If the same email (ignoring case) is found for more than one recipient type, only the one with the earliest recipient type is kept.
          */
@@ -75,18 +67,53 @@ class PropertyNotificationMatrix {
             updater: Updater,
             propertyOwnership: PropertyOwnership,
             lettingAgentAccess: LettingAgentAccess?,
-            includeLettingAgentRecipients: Boolean = false,
-            includeOrgEditorRecipients: Boolean = false,
-        ): List<Pair<RecipientType, Recipient>> =
-            getPossibleRecipientTypesFor(updater)
-                .filter { includeLettingAgentRecipients || !recipientIsLettingAgent(it) }
-                .filter { includeOrgEditorRecipients || !recipientIsOrgEditor(it) }
+            addFilterRecipientTypes: RecipientTypeBuilder.() -> Unit = { defaultRecipients() },
+        ): List<Pair<RecipientType, Recipient>> {
+            val recipientTypeBuilder = RecipientTypeBuilder()
+            recipientTypeBuilder.addFilterRecipientTypes()
+            val recipientTypes = recipientTypeBuilder.toRecipientTypeList()
+
+            return getPossibleRecipientTypesFor(updater)
+                .filter { recipientTypes.contains(it) }
                 .flatMap { recipientType ->
                     getRecipientsForRecipientType(updater, recipientType, propertyOwnership, lettingAgentAccess)
                         .map { recipientType to it }
                 }.sortedBy { (recipientType, _) -> recipientType.ordinal }
                 // TODO: PDJB-1952: Make sure an ADS user won't receive the same letter twice
                 .distinctBy { (_, recipient) -> recipient.email.lowercase() }
+        }
+
+        /**
+         * Small builder class for construction a list of recipient types
+         */
+        class RecipientTypeBuilder(
+            var recipientTypes: List<RecipientType> = emptyList(),
+        ) {
+            private fun addRecipientTypes(vararg recipientTypes: RecipientType) {
+                this.recipientTypes += recipientTypes.toList()
+            }
+
+            fun defaultRecipients() {
+                addRecipientTypes(
+                    RecipientType.YOURSELF,
+                    RecipientType.ORG_LANDLORD_ADMIN_IN_YOUR_ORG,
+                    RecipientType.YOUR_WHOLE_ORG_EMAIL,
+                    RecipientType.INDIVIDUAL_OTHER_LANDLORD,
+                    RecipientType.ORG_ADMIN_OTHER_LANDLORD,
+                    RecipientType.WHOLE_ORG_EMAIL_OTHER_LANDLORD,
+                )
+            }
+
+            fun andOrgEditors() {
+                addRecipientTypes(RecipientType.ORG_LANDLORD_EDITOR_IN_YOUR_ORG, RecipientType.ORG_EDITOR_OTHER_LANDLORD)
+            }
+
+            fun andLettingAgents() {
+                addRecipientTypes(RecipientType.LETTING_AGENT_NOT_YOU)
+            }
+
+            fun toRecipientTypeList() = recipientTypes.toList()
+        }
 
         /**
          * Given a recipient type and the updater, get a list of name/emails to message.
