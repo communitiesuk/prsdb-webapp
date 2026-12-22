@@ -18,5 +18,7 @@ data class DelegateToLettingAgentConfirmationLetter(
             "property address" to propertyAddress,
             "prn" to prn,
             "letting agent email" to lettingAgentEmail,
+            "contact details" to LETTER_CONTACT_DETAILS,
+            "footer" to LETTER_FOOTER,
         )
 }

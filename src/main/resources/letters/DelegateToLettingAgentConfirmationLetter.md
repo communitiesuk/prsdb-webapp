@@ -32,11 +32,6 @@ You can ask us to remove this letting agent or property manager at any time.
 
 If the invited email address is wrong, or if you were not expecting this letter, you can contact us.
 
-Phone: 0303 444 7000
-Monday to Friday, 9am to 6pm (except public holidays)
+((contact details))
 
-Email: registerrentalproperty@communities.gov.uk
-
-Thank you,
-
-Ministry of Housing, Communities and Local Government
+((footer))
