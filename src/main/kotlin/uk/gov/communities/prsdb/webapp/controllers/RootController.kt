@@ -26,9 +26,8 @@ class RootController(
 
     // Deployed environments rewrite "/" on the landlord domain to this route. The landlord security chain handles sign in.
     // This must not redirect to "/", as that would be rewritten back to this route.
-    // Returns CharSequence rather than String so that AbsoluteUrlProvider can proxy this method's return type.
     @GetMapping(LANDLORD_BASE_URL, ACTING_AS_LANDLORD_BASE_URL)
-    fun landlordIndex(): CharSequence = redirectToDashboardOrLandlordRegistration()
+    fun landlordIndex(): String = redirectToDashboardOrLandlordRegistration()
 
     @GetMapping("/$DASHBOARD_PATH_SEGMENT")
     fun redirectDashboardToRoot(): String = "redirect:/"
