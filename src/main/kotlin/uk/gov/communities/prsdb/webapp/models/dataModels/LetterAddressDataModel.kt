@@ -9,7 +9,7 @@ data class LetterAddressDataModel(
         }
     }
 
-    // Notify takes the address as personalisation - see LetterNotificationService.sendLetter
+    // Notify takes the address as personalisation - see LetterDeliveryService.deliverLetter
     fun toPersonalisation(): Map<String, String> = addressLines.mapIndexed { index, line -> "address_line_${index + 1}" to line }.toMap()
 
     companion object {

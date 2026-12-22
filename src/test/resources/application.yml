@@ -36,6 +36,10 @@ email-queue:
     visibility-timeout-multiplier: 2.0
     max-visibility-timeout-seconds: 10
 
+# Interim config so NotificationQueueService can start before email-queue is renamed to notification-queue
+notification-queue:
+  name: prsdb-email-queue
+
 scan-result-queue:
   name: prsdb-scan-result-queue
   listener:
