@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.services
 
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
+import uk.gov.communities.prsdb.webapp.helpers.NotificationHelper.Companion.sendNotificationAndLogFailures
 import uk.gov.communities.prsdb.webapp.helpers.extensions.orAdsUserSentinel
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.CancelDelegationJointLandlordNotificationEmail
@@ -11,6 +12,8 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.DelegateToL
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.DelegateToLettingAgentInvitationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.DelegateToLettingAgentInvitationWithDeadlineEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.JointLandlordDelegateToLettingAgentNotificationEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdater
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.DelegateToLettingAgentConfirmationLetter
 import java.util.UUID
 
 @PrsdbWebService
@@ -18,16 +21,15 @@ class DelegateToLettingAgentEmailService(
     private val propertyOwnershipService: PropertyOwnershipService,
     private val userToLandlordService: UserToLandlordService,
     private val absoluteUrlProvider: AbsoluteUrlProvider,
-    private val confirmationEmailService: EmailNotificationService<DelegateToLettingAgentConfirmationEmail>,
-    private val notificationEmailService: EmailNotificationService<JointLandlordDelegateToLettingAgentNotificationEmail>,
     private val cancelLandlordConfirmationEmailService: EmailNotificationService<CancelDelegationLandlordConfirmationEmail>,
     private val cancelJointLandlordNotificationEmailService: EmailNotificationService<CancelDelegationJointLandlordNotificationEmail>,
     private val cancelLettingAgentNotificationEmailService: EmailNotificationService<CancelDelegationLettingAgentNotificationEmail>,
     private val invitationEmailService: EmailNotificationService<DelegateToLettingAgentInvitationEmail>,
     private val invitationWithDeadlineEmailService: EmailNotificationService<DelegateToLettingAgentInvitationWithDeadlineEmail>,
+    private val emailOrLetterNotificationService: EmailOrLetterNotificationService,
     private val currentUserService: CurrentUserService,
 ) {
-    fun sendDelegationEmailToLandlords(
+    fun sendDelegationEmailOrLetterToLandlords(
         propertyOwnershipId: Long,
         invitedLettingAgentEmail: String,
     ) {
@@ -35,31 +37,64 @@ class DelegateToLettingAgentEmailService(
         val actingLandlord = userToLandlordService.getCurrentLandlordForUser()
         val currentUser = currentUserService.getRegisteredUserDetails()
         val propertyRecordUrl = absoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id).toString()
+        val propertyAddress = propertyOwnership.address.toMultiLineAddress()
+        val prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString()
 
-        // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
-        confirmationEmailService.sendEmail(
-            currentUser.email.orAdsUserSentinel(),
-            DelegateToLettingAgentConfirmationEmail(
+        sendNotificationAndLogFailures(
+            "the delegate-to-letting-agent confirmation for property ownership ${propertyOwnership.id}",
+        ) {
+            emailOrLetterNotificationService.sendEmailOrLetter(
                 recipientName = currentUser.name,
-                propertyAddress = propertyOwnership.address.toMultiLineAddress(),
-                prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
-                lettingAgentEmail = invitedLettingAgentEmail,
-                propertyRecordUrl = propertyRecordUrl,
-            ),
-        )
+                emailAddress = currentUser.email,
+                postalAddress = currentUser.address,
+                buildEmail = {
+                    DelegateToLettingAgentConfirmationEmail(
+                        recipientName = currentUser.name,
+                        propertyAddress = propertyAddress,
+                        prn = prn,
+                        lettingAgentEmail = invitedLettingAgentEmail,
+                        propertyRecordUrl = propertyRecordUrl,
+                    )
+                },
+                buildLetter = {
+                    DelegateToLettingAgentConfirmationLetter(
+                        recipientName = currentUser.name,
+                        updater = PropertyUpdater.YOU,
+                        propertyAddress = propertyAddress,
+                        prn = prn,
+                        lettingAgentEmail = invitedLettingAgentEmail,
+                    )
+                },
+            )
+        }
         // TODO: PDJB-1274: Update emails to account for other users in the org
 
         propertyOwnership.otherLandlordsTo(actingLandlord).forEach { landlord ->
-            notificationEmailService.sendEmailToLandlord(
-                landlord,
-                JointLandlordDelegateToLettingAgentNotificationEmail(
-                    recipientName = landlord.name,
-                    propertyAddress = propertyOwnership.address.toMultiLineAddress(),
-                    lettingAgentEmail = invitedLettingAgentEmail,
-                    propertyRecordUrl = propertyRecordUrl,
-                    prn = RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
-                ),
-            )
+            sendNotificationAndLogFailures(
+                "the delegate-to-letting-agent joint landlord notification for property ownership ${propertyOwnership.id}",
+            ) {
+                emailOrLetterNotificationService.sendEmailOrLetterToLandlord(
+                    landlord,
+                    buildEmail = {
+                        JointLandlordDelegateToLettingAgentNotificationEmail(
+                            recipientName = landlord.name,
+                            propertyAddress = propertyAddress,
+                            lettingAgentEmail = invitedLettingAgentEmail,
+                            propertyRecordUrl = propertyRecordUrl,
+                            prn = prn,
+                        )
+                    },
+                    buildLetter = {
+                        DelegateToLettingAgentConfirmationLetter(
+                            recipientName = landlord.name,
+                            updater = PropertyUpdater.JOINT_LANDLORD,
+                            propertyAddress = propertyAddress,
+                            prn = prn,
+                            lettingAgentEmail = invitedLettingAgentEmail,
+                        )
+                    },
+                )
+            }
         }
     }
 
@@ -77,9 +112,10 @@ class DelegateToLettingAgentEmailService(
                 DelegateToLettingAgentInvitationWithDeadlineEmail(
                     propertyAddress = propertyOwnership.address.toMultiLineAddress(),
                     registrationNumber =
-                        RegistrationNumberDataModel.fromRegistrationNumber(
-                            propertyOwnership.registrationNumber,
-                        ).toString(),
+                        RegistrationNumberDataModel
+                            .fromRegistrationNumber(
+                                propertyOwnership.registrationNumber,
+                            ).toString(),
                     invitationLink = invitationLink,
                     deadlineDate = deadlineDate,
                     singleLineAddress = propertyOwnership.address.singleLineAddress,
@@ -91,9 +127,10 @@ class DelegateToLettingAgentEmailService(
                 DelegateToLettingAgentInvitationEmail(
                     propertyAddress = propertyOwnership.address.toMultiLineAddress(),
                     registrationNumber =
-                        RegistrationNumberDataModel.fromRegistrationNumber(
-                            propertyOwnership.registrationNumber,
-                        ).toString(),
+                        RegistrationNumberDataModel
+                            .fromRegistrationNumber(
+                                propertyOwnership.registrationNumber,
+                            ).toString(),
                     invitationLink = invitationLink,
                     singleLineAddress = propertyOwnership.address.singleLineAddress,
                 ),
