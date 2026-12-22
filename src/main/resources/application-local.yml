@@ -283,8 +283,8 @@ spring:
       on-profile: nft-data-seeder
 
   flyway:
-    baseline-on-migrate: true
-    baseline-version: 1
+    # db/callbacks swaps the address data stashed by the flywayClean-local-except-address run config back in
+    locations: classpath:db/migrations,classpath:db/callbacks
 
   sql:
     init:
@@ -298,7 +298,9 @@ nft-seed:
   certificate-version-id: local-file-uploader
   system-operators: ${NFT_SEED_SYSTEM_OPERATORS:5}
   local-council-users: ${NFT_SEED_LOCAL_COUNCIL_USERS:10}
-  landlords: ${NFT_SEED_LANDLORDS:30}
+  # 0 derives the landlords from the portfolio distribution until both property targets are met, as deployed NFT does.
+  # A fixed count can run out of landlords before the property targets are met, which fails the seeder.
+  landlords: ${NFT_SEED_LANDLORDS:0}
   properties: ${NFT_SEED_PROPERTIES:40}
   incomplete-properties: ${NFT_SEED_INCOMPLETE_PROPERTIES:5}
   batch-size: ${NFT_SEED_BATCH_SIZE:10}

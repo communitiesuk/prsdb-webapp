@@ -144,8 +144,12 @@ which calls `exitProcess()` once seeding completes — this is expected behaviou
 **Run configuration:** use (or copy) the `local-nft-seeder` Run Configuration in IntelliJ
 (`.run/local-nft-seeder.run.xml`). It activates the profiles `local`, `web-server-deactivated`,
 `nft-data-seeder`, and automatically runs `local_resources_up` (starts local Postgres/Redis via Docker) and
-`flywayClean-local-except-address` (resets the schema, preserving the address/local council reference data) before
+`flywayClean-local-except-address` (resets the schema, preserving the address data) before
 each run.
+
+If the seeder fails at startup because the stashed address table doesn't match the migrations (for example after
+switching branches), run `DROP SCHEMA temp CASCADE;` against the local database, then run the seeder again. The
+address data is regenerated. See also the [database reset recovery guide](docs/DatabaseResetRecoveryReadMe.md).
 
 To run from the CLI instead:
 
@@ -161,7 +165,7 @@ SPRING_PROFILES_ACTIVE=local,web-server-deactivated,nft-data-seeder ./gradlew bo
 |------------------------------|---------------------------------|------------------|-------------------------------------------------------------------------------------------------------------|
 | `nft-seed.system-operators`   | `NFT_SEED_SYSTEM_OPERATORS`     | 5                | Number of system operator users to create.                                                                  |
 | `nft-seed.local-council-users`| `NFT_SEED_LOCAL_COUNCIL_USERS`  | 10               | Number of local council users to create.                                                                    |
-| `nft-seed.landlords`          | `NFT_SEED_LANDLORDS`            | 30               | Total number of landlords to create (individual + organisation, ~95%/5% split). `0` creates as many as needed to meet both property targets using the portfolio distribution. |
+| `nft-seed.landlords`          | `NFT_SEED_LANDLORDS`            | 0                | Total number of landlords to create (individual + organisation, ~95%/5% split). `0` creates as many as needed to meet both property targets using the portfolio distribution. A fixed count fails the seeder if the landlords run out before the property targets are met. |
 | `nft-seed.properties`         | `NFT_SEED_PROPERTIES`           | 40               | Completed property registrations to create, in addition to the incomplete registrations below.              |
 | `nft-seed.incomplete-properties` | `NFT_SEED_INCOMPLETE_PROPERTIES` | 5             | Incomplete registrations to create, allocated separate addresses from completed properties.                 |
 | `nft-seed.minimum-free-addresses` | `NFT_SEED_MINIMUM_FREE_ADDRESSES` | 0            | Minimum unallocated lookup addresses to retain after seeding.                                                |
@@ -185,7 +189,6 @@ To test at a larger, more realistic scale locally (e.g. to catch batching/perfor
 the small `local` defaults), override the scale-related env vars before running, e.g.:
 
 ```bash
-export NFT_SEED_LANDLORDS=500
 export NFT_SEED_PROPERTIES=800
 export NFT_SEED_GENERATED_ADDRESSES=2000
 ```
@@ -319,6 +322,12 @@ before running the migrations. After the migrations have run Spring Boot will th
 `spring.sql.init.data-locations` in `application-local.yml` to populate the database with seed data. That list ends
 with the integration tests' `ALWAYS_APPENDED_SCRIPTS` (see `docs/IntegrationTestReadMe.md`), which must stay after the
 ordinary seeds since they fill in data for whatever those inserted.
+
+#### Recovering a failed database reset
+
+The Reset database workflow (`.github/workflows/reset-database.yml`) keeps the NGD address data by stashing it in a
+`temp` schema while the schema is rebuilt. If a reset fails, see the
+[database reset recovery guide](docs/DatabaseResetRecoveryReadMe.md).
 
 ### Updating Local Council Data
 

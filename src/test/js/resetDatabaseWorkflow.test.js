@@ -18,6 +18,35 @@ test('database reset does not install JDK 25 for Flyway-only tasks', () => {
   assert.doesNotMatch(reset, /Set up Java for NFT reset/);
 });
 
+test('database reset validates the database against the checked-out migrations before cleaning it', () => {
+  const reset = workflows.find(([name]) => name === 'reset database')[1];
+  const validate = reset.indexOf('Run gradle flywayValidate');
+  assert.notEqual(validate, -1);
+  assert(validate < reset.indexOf('Run gradle flywayClean'));
+});
+
+test('database reset migrates from the baseline and swaps the address data back in', () => {
+  const reset = workflows.find(([name]) => name === 'reset database')[1];
+  assert.doesNotMatch(reset, /FLYWAY_BASELINE_ON_MIGRATE|FLYWAY_BASELINE_VERSION/);
+  assert.match(reset, /FLYWAY_LOCATIONS: filesystem:src\/main\/resources\/db\/migrations,filesystem:src\/main\/resources\/db\/callbacks/);
+});
+
+test('database reset explains how to recover when the address stash cannot be swapped in or reused', async () => {
+  const reset = workflows.find(([name]) => name === 'reset database')[1];
+  const prefix = 'NGD address stash:';
+  for (const callback of ['beforeClean__save_ngd_data.sql', 'afterMigrate__swap_in_ngd_data.sql']) {
+    const sql = await readFile(new URL(`../../main/resources/db/callbacks/${callback}`, import.meta.url), 'utf8');
+    assert(sql.includes(`RAISE EXCEPTION '${prefix}`), `${callback} errors must start with "${prefix}"`);
+  }
+  for (const step of ['flywayClean', 'flywayMigrate']) {
+    const run = reset.match(new RegExp(`- name: Run gradle ${step}[\\s\\S]*?(?=\\n      - name:)`))?.[0];
+    assert(run, `The ${step} step must remain present`);
+    assert(run.includes(`grep -q "${prefix}"`));
+    assert.match(run, /::error::.*\$\{\{ env\.RECOVERY_DOCS }}/);
+  }
+  assert.match(reset, /RECOVERY_DOCS: https:\/\/github\.com\/communitiesuk\/prsdb-webapp\/blob\/main\/docs\/DatabaseResetRecoveryReadMe\.md/);
+});
+
 for (const [workflowName, workflow] of workflows) {
   const sessionStep = workflow.match(
     /      - name: Start SSM port-forwarding Session[\s\S]*?        run: \|\n([\s\S]*?)(?=\n      - name:)/,
