@@ -12,5 +12,19 @@
     "enumName": "SUPERIOR_LANDLORD_ADDED_TO_PROPERTY_LETTER",
     "subject": "Check these details are correct",
     "bodyLocation": "/letters/SuperiorLandlordAddedToPropertyLetter.md"
+  },
+  {
+    "test_id": "c1a869da-6970-4b9b-b5ac-4f678aa937f5",
+    "prod_id": "512279b5-46dc-424a-b520-1399e3ff4931",
+    "enumName": "DELEGATE_TO_LETTING_AGENT_CONFIRMATION_LETTER",
+    "subject": "A letting agent or property manager can now update a rental property’s registration",
+    "bodyLocation": "/letters/DelegateToLettingAgentConfirmationLetter.md"
+  },
+  {
+    "test_id": "10a8e06c-96fe-4b06-9ae0-65cf2e8d8121",
+    "prod_id": "b0fc4962-9034-4f02-abed-23eb8190e796",
+    "enumName": "CANCEL_DELEGATION_LANDLORD_CONFIRMATION_LETTER",
+    "subject": "((updater)) changed who can update your rental property registration",
+    "bodyLocation": "/letters/CancelDelegationLandlordConfirmationLetter.md"
   }
 ]

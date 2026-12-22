@@ -104,6 +104,22 @@ New form models that use standard Bean Validation annotations instead of `@Valid
 a review finding. Validation error messages should always use message keys from the messages properties file, not
 hardcoded strings.
 
+## Form Model Properties
+
+Form model properties are bound from the submitted form data, so a user can set any of them by adding a field to the
+request. Only use form model properties for information the user is meant to submit. A form model property that holds
+anything else (e.g. a server-side ID, a flag recording that a server-side action succeeded, or a value used only to
+drive validation) is a review finding unless one of these applies:
+
+- **The value is held outside the form model instead.** Prefer a `@RequestScope` bean to pass server-side values
+  between parts of a request. For example, `UploadedFileIdService` records the ID of an uploaded certificate, and
+  `AbstractUploadCertificateStepConfig.afterPrimaryValidation` checks it, rather than storing the ID or an "upload
+  succeeded" flag on `UploadCertificateFormModel`.
+- **The value is always set explicitly before validation.** If a form model validation needs a value the user doesn't
+  submit, the code must always overwrite it server-side, so any malicious user input is discarded. For example,
+  `UploadCertificateFormModel.fromUploadedFile` always sets `name`, `contentType` and `contentLength` from the
+  uploaded file. Check that every code path sets the value, not just the happy path.
+
 ## Entities and Auditing
 
 All JPA entities should extend one of:

@@ -46,7 +46,7 @@ class AllowLettingAgentStepConfig(
             val propertyOwnership = propertyOwnershipService.getPropertyOwnership(state.propertyOwnershipId)
             val invitation = lettingAgentAccessService.createInvitation(propertyOwnership, invitedEmailAddress)
             lettingAgentSessionService.addDelegatedPropertyOwnershipToSession(state.propertyOwnershipId, invitedEmailAddress)
-            delegateToLettingAgentEmailService.sendDelegationEmailToLandlords(state.propertyOwnershipId, invitedEmailAddress)
+            delegateToLettingAgentEmailService.sendDelegationEmailOrLetterToLandlords(state.propertyOwnershipId, invitedEmailAddress)
             delegateToLettingAgentEmailService.sendDelegationEmailToLettingAgent(
                 propertyOwnership,
                 invitedEmailAddress,

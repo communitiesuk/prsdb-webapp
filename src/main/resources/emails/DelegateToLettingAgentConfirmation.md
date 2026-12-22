@@ -16,7 +16,7 @@ Rental property number: ((prn))
 
 This letting agent or property manager can now provide details about:
 
-* if your property needs a license
+* if your property needs a licence
 * compliance certificates
 * the current tenancy
 

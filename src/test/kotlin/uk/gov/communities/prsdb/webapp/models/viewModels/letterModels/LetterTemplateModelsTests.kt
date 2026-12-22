@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.PropertyUpdater
 import uk.gov.communities.prsdb.webapp.services.NotifyLetterNotificationService
 import uk.gov.communities.prsdb.webapp.testHelpers.NotifyTemplateMetadataFactory
 
@@ -31,6 +32,26 @@ class LetterTemplateModelsTests {
                         privacyNoticeUrl = "example.test/landlord/privacy-notice",
                     ),
                     "/letters/SuperiorLandlordAddedToPropertyLetter.md",
+                ),
+                LetterTemplateTestData(
+                    DelegateToLettingAgentConfirmationLetter(
+                        recipientName = "Jamie Jameson",
+                        updater = PropertyUpdater.YOU,
+                        propertyAddress = "12 Real Street\nBristol\nBS8 1AA",
+                        prn = "P-CCCC-CCCC",
+                        lettingAgentEmail = "agent@example.com",
+                    ),
+                    "/letters/DelegateToLettingAgentConfirmationLetter.md",
+                ),
+                LetterTemplateTestData(
+                    CancelDelegationLandlordConfirmationLetter(
+                        recipientName = "Jamie Jameson",
+                        updater = PropertyUpdater.JOINT_LANDLORD,
+                        propertyAddress = "12 Real Street\nBristol\nBS8 1AA",
+                        prn = "P-CCCC-CCCC",
+                        lettingAgentEmail = "agent@example.com",
+                    ),
+                    "/letters/CancelDelegationLandlordConfirmationLetter.md",
                 ),
             )
     }
