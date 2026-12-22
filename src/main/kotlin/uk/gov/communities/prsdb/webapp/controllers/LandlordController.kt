@@ -36,9 +36,6 @@ class LandlordController(
     private val usersIncompletePropertyService: UsersIncompletePropertyService,
     private val backUrlStorageService: BackUrlStorageService,
 ) {
-    @GetMapping
-    fun index(): CharSequence = "redirect:$LANDLORD_DASHBOARD_URL"
-
     @GetMapping("/$DASHBOARD_PATH_SEGMENT")
     fun landlordDashboard(model: Model): String {
         val landlord = userToLandlordService.getCurrentLandlordForUser()

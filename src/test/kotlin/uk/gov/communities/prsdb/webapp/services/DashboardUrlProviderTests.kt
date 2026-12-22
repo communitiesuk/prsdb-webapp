@@ -204,7 +204,25 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `getDashboardUrlForCurrentUser returns the landlord dashboard URL for a landlord`() {
+    fun `getDashboardUrlForCurrentUser returns the landlord dashboard URL for an individual landlord`() {
+        // Arrange
+        setAuthenticatedRoles(ROLE_INDIVIDUAL_LANDLORD)
+
+        // Act, Assert
+        assertEquals(LANDLORD_DASHBOARD_URL, dashboardUrlProvider.getDashboardUrlForCurrentUser())
+    }
+
+    @Test
+    fun `getDashboardUrlForCurrentUser returns the landlord dashboard URL for an org admin`() {
+        // Arrange
+        setAuthenticatedRoles(ROLE_ORG_ADMIN)
+
+        // Act, Assert
+        assertEquals(LANDLORD_DASHBOARD_URL, dashboardUrlProvider.getDashboardUrlForCurrentUser())
+    }
+
+    @Test
+    fun `getDashboardUrlForCurrentUser returns the landlord dashboard URL for an org editor`() {
         // Arrange
         setAuthenticatedRoles(ROLE_ORG_EDITOR)
 

@@ -18,7 +18,6 @@ import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.
 import uk.gov.communities.prsdb.webapp.config.interceptors.RobotsTagInterceptor.Companion.X_ROBOTS_TAG_VALUE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
-import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.ComplianceCertStatus
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.OUTSTANDING_ACTIONS_URL
@@ -50,58 +49,6 @@ class LandlordControllerTests(
 
     @MockitoBean
     private lateinit var usersIncompletePropertyService: UsersIncompletePropertyService
-
-    @Test
-    fun `index returns a redirect for unauthenticated user`() {
-        mvc
-            .get("/$LANDLORD_PATH_SEGMENT")
-            .andExpect {
-                status { is3xxRedirection() }
-            }
-    }
-
-    @WithMockUser
-    @Test
-    fun `index returns 403 for unauthorized user`() {
-        mvc
-            .get("/$LANDLORD_PATH_SEGMENT")
-            .andExpect {
-                status { isForbidden() }
-            }
-    }
-
-    @Test
-    @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-    fun `index returns a redirect for authorised user`() {
-        mvc
-            .get("/$LANDLORD_PATH_SEGMENT")
-            .andExpect {
-                status { is3xxRedirection() }
-                redirectedUrl(LANDLORD_DASHBOARD_URL)
-            }
-    }
-
-    @Test
-    @WithMockUser(roles = ["ORG_ADMIN"])
-    fun `index returns a redirect for an org admin`() {
-        mvc
-            .get("/$LANDLORD_PATH_SEGMENT")
-            .andExpect {
-                status { is3xxRedirection() }
-                redirectedUrl(LANDLORD_DASHBOARD_URL)
-            }
-    }
-
-    @Test
-    @WithMockUser(roles = ["ORG_EDITOR"])
-    fun `index returns a redirect for an org editor`() {
-        mvc
-            .get("/$LANDLORD_PATH_SEGMENT")
-            .andExpect {
-                status { is3xxRedirection() }
-                redirectedUrl(LANDLORD_DASHBOARD_URL)
-            }
-    }
 
     @Test
     fun `landlordDashboard returns a redirect for unauthenticated user`() {
