@@ -18,7 +18,6 @@ import uk.gov.communities.prsdb.webapp.database.repository.JointLandlordInvitati
 import uk.gov.communities.prsdb.webapp.database.repository.LandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.LettingAgentAccessRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepository
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.PropertyDetailsPageLandlordView
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.leavePropertyJourneyPages.ConfirmPageLeaveProperty
@@ -60,7 +59,6 @@ class PropertyDeactivationJourneyTests : IntegrationTestWithMutableData("data-lo
         assertTrue(jointLandlordInvitationRepository.findByRegisteredOwnershipId(propertyOwnershipId).isEmpty())
 
         val detailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId)
-        BaseComponent.assertThat(detailsPage.deregisterPropertyLink).isHidden()
         detailsPage.deactivatePropertyLink.clickAndWait()
 
         val confirmPage =

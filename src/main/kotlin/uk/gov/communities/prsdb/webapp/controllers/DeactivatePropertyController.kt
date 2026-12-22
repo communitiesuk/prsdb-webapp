@@ -10,9 +10,7 @@ import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
 import org.springframework.web.util.UriTemplate
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfLandlord
-import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATE_PROPERTY_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
@@ -32,8 +30,6 @@ class DeactivatePropertyController(
     private val propertyDeactivationJourneyFactory: PropertyDeactivationJourneyFactory,
     private val propertyOwnershipService: PropertyOwnershipService,
 ) {
-    // TODO PDJB-2149: Remove this annotation when the ACTIVE_INACTIVE flag is removed
-    @AvailableWhenFeatureEnabled(ACTIVE_INACTIVE)
     @GetMapping("/{*stepPath}")
     fun getJourneyStep(
         @PathVariable stepPath: String,
@@ -43,8 +39,6 @@ class DeactivatePropertyController(
         return dispatchJourneyStep(stepPath, propertyOwnershipId) { getStepModelAndView() }
     }
 
-    // TODO PDJB-2149: Remove this annotation when the ACTIVE_INACTIVE flag is removed
-    @AvailableWhenFeatureEnabled(ACTIVE_INACTIVE)
     @PostMapping("/{*stepPath}")
     fun postJourneyData(
         @PathVariable stepPath: String,

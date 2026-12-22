@@ -5,7 +5,7 @@
         <div id="dashboard-banner"
              th:replace="~{fragments/banners/dashboardBanner :: dashboardBanner(#{systemOperator.dashboard.banner.heading}, ~{::#dashboard-banner/content()})}">
         </div>
-        <section class="prsd-dashboard__section" th:if="${searchPropertyUrl}">
+        <section class="prsd-dashboard__section">
             <h2 class="govuk-heading-l" th:text="#{systemOperator.dashboard.searchAndView.heading}">systemOperator.dashboard.searchAndView.heading</h2>
             <div class="govuk-grid-row">
                 <div class="govuk-grid-column-one-third-from-desktop govuk-grid-column-one-half prsd-dashboard__stretched-button-container">
@@ -38,9 +38,14 @@
                         systemOperator.dashboard.metrics.button
                     </a>
                 </div>
-                <div th:if="${registerLandlordUrl}" class="govuk-grid-column-one-quarter prsd-dashboard__stretched-button-container">
+                <div class="govuk-grid-column-one-quarter prsd-dashboard__stretched-button-container">
                     <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(${registerLandlordUrl}, #{systemOperator.dashboard.registerLandlord.button})}">
                         systemOperator.dashboard.registerLandlord.button
+                    </a>
+                </div>
+                <div th:if="${systemHealthUrl}" class="govuk-grid-column-one-quarter prsd-dashboard__stretched-button-container">
+                    <a th:replace="~{fragments/buttons/secondaryButtonLink :: secondaryButtonLink(${systemHealthUrl}, #{systemOperator.dashboard.systemHealth.button})}">
+                        systemOperator.dashboard.systemHealth.button
                     </a>
                 </div>
                 <div th:if="${manageSystemOperatorsUrl}" class="govuk-grid-column-one-quarter prsd-dashboard__stretched-button-container">

@@ -20,9 +20,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.PEOPLE_RESPONSIBLE_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.ROLE_INDIVIDUAL_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
@@ -57,7 +54,6 @@ import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPropertyManager
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createPropertyOwnership
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createSuperiorLandlord
-import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData.Companion.statusDerivingService
 import java.time.LocalDate
 import java.util.UUID
 import kotlin.test.Test
@@ -98,20 +94,11 @@ class PropertyDetailsControllerTests(
     @MockitoBean
     private lateinit var pageViewAuditService: PageViewAuditService
 
-    // TODO PDJB-2016 and PDJB-2149: remove this mock when the ASSOCIATED_PARTIES and ACTIVE_INACTIVE flags are removed
-    @MockitoBean
-    private lateinit var featureFlagManager: FeatureFlagManager
-
     @BeforeEach
     fun setUp() {
-        // TODO PDJB-2016: remove this stubbing when the ASSOCIATED_PARTIES feature flag is removed
-        whenever(featureFlagManager.checkFeature(ASSOCIATED_PARTIES)).thenReturn(true)
         val propertyCompliance = PropertyComplianceBuilder.createWithInDateCerts()
-        val complianceStatus = statusDerivingService.getComplianceStatus(propertyCompliance)
         whenever(propertyComplianceService.getComplianceForPropertyOrNull(any()))
             .thenReturn(propertyCompliance)
-        whenever(propertyComplianceService.getComplianceStatus(any()))
-            .thenReturn(complianceStatus)
         whenever(
             notificationBannerViewModelService.getPropertyDetailsNotificationBanner(
                 anyOrNull(),
@@ -136,6 +123,9 @@ class PropertyDetailsControllerTests(
         @BeforeEach
         fun setUpLandlord() {
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
+
+            val activeProperty = createPropertyOwnership()
+            whenever(propertyOwnershipService.retrievePropertyOwnershipById(activeProperty.id)).thenReturn(activeProperty)
         }
 
         @Test
@@ -415,88 +405,22 @@ class PropertyDetailsControllerTests(
 
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `getPropertyDetails passes markedJointLandlord false when property is individual`() {
-            val propertyOwnership = createPropertyOwnership(markedJointLandlord = false)
-
-            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
-                .thenReturn(propertyOwnership)
-            whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
-                .thenReturn(Pair(emptyList(), emptyList()))
-
-            mvc
-                .get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
-                .andExpect {
-                    status { isOk() }
-                    model { attribute("markedJointLandlord", false) }
-                }
-        }
-
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `getPropertyDetails passes markedJointLandlord true when property is joint`() {
-            val propertyOwnership = createPropertyOwnership(markedJointLandlord = true)
-
-            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
-                .thenReturn(propertyOwnership)
-            whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
-                .thenReturn(Pair(emptyList(), emptyList()))
-
-            mvc
-                .get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
-                .andExpect {
-                    status { isOk() }
-                    model { attribute("markedJointLandlord", true) }
-                }
-        }
-
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `getPropertyDetails shows the deactivate link and not the deregister link`() {
+        fun `getPropertyDetails shows the deactivate link`() {
             val propertyOwnership = createPropertyOwnership()
 
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-            whenever(propertyOwnershipService.retrievePropertyOwnershipById(propertyOwnership.id)).thenReturn(propertyOwnership)
             whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
                 .thenReturn(propertyOwnership)
             whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
                 .thenReturn(Pair(emptyList(), emptyList()))
 
             val deactivatePropertyLink = DeactivatePropertyController.getPropertyDeactivationPath(propertyOwnership.id)
-            val deregisterPropertyLink = DeregisterPropertyController.getPropertyDeregistrationPath(propertyOwnership.id)
 
             mvc
                 .get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
                 .andExpect {
                     status { isOk() }
-                    model { attribute("isActiveInactiveEnabled", true) }
                     model { attribute("deactivatePropertyLink", deactivatePropertyLink) }
                     content { string(containsString("href=\"$deactivatePropertyLink\"")) }
-                    content { string(not(containsString("href=\"$deregisterPropertyLink\""))) }
-                }
-        }
-
-        // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `getPropertyDetails shows the deregister link and not the deactivate link when ACTIVE_INACTIVE is disabled`() {
-            val propertyOwnership = createPropertyOwnership()
-
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
-            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
-                .thenReturn(propertyOwnership)
-            whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
-                .thenReturn(Pair(emptyList(), emptyList()))
-
-            val deactivatePropertyLink = DeactivatePropertyController.getPropertyDeactivationPath(propertyOwnership.id)
-            val deregisterPropertyLink = DeregisterPropertyController.getPropertyDeregistrationPath(propertyOwnership.id)
-
-            mvc
-                .get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
-                .andExpect {
-                    status { isOk() }
-                    model { attribute("isActiveInactiveEnabled", false) }
-                    content { string(containsString("href=\"$deregisterPropertyLink\"")) }
-                    content { string(not(containsString("href=\"$deactivatePropertyLink\""))) }
                 }
         }
 
@@ -505,8 +429,6 @@ class PropertyDetailsControllerTests(
         fun `getPropertyDetails shows the deactivation success banner when the flash attribute is present`() {
             val propertyOwnership = createPropertyOwnership()
 
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-            whenever(propertyOwnershipService.retrievePropertyOwnershipById(propertyOwnership.id)).thenReturn(propertyOwnership)
             whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
                 .thenReturn(propertyOwnership)
             whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
@@ -642,32 +564,6 @@ class PropertyDetailsControllerTests(
                     status { isOk() }
                     model { attributeDoesNotExist("propertyManagerSummaryCard") }
                 }
-        }
-
-        // TODO PDJB-2016: delete this class when the ASSOCIATED_PARTIES feature flag is removed
-        @Nested
-        inner class BeforeAssociatedParties {
-            @BeforeEach
-            fun disableAssociatedParties() {
-                whenever(featureFlagManager.checkFeature(ASSOCIATED_PARTIES)).thenReturn(false)
-            }
-
-            @Test
-            @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-            fun `getPropertyDetails does not add a property manager card`() {
-                val propertyOwnership = createPropertyOwnership().apply { propertyManager = createPropertyManager() }
-                whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
-                    .thenReturn(propertyOwnership)
-                whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
-                    .thenReturn(Pair(emptyList(), emptyList()))
-
-                mvc
-                    .get(PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
-                    .andExpect {
-                        status { isOk() }
-                        model { attributeDoesNotExist("propertyManagerSummaryCard") }
-                    }
-            }
         }
 
         @Test
@@ -840,7 +736,6 @@ class PropertyDetailsControllerTests(
         @BeforeEach
         fun setUpDeactivated() {
             whenever(userToLandlordService.getCurrentLandlordForUser()).thenReturn(landlord)
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
             whenever(propertyOwnershipService.retrievePropertyOwnershipById(inactivePropertyOwnership.id)).thenReturn(null)
         }
 
@@ -866,7 +761,7 @@ class PropertyDetailsControllerTests(
                 model {
                     attributeDoesNotExist(
                         "notificationBanner",
-                        "deregisterPropertyLink",
+                        "deactivatePropertyLink",
                         "delegatesToLettingAgent",
                         "lettingAgentPanelLink",
                         "inviteJointLandlordUrl",
@@ -918,19 +813,6 @@ class PropertyDetailsControllerTests(
             verify(pageViewAuditService, never()).recordLandlordView(any(), any())
         }
 
-        // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-        @Test
-        @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
-        fun `getPropertyDetails does not show the deactivated view when the active inactive flag is off`() {
-            whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
-            whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(inactivePropertyOwnership.id))
-                .thenThrow(ResponseStatusException(HttpStatus.NOT_FOUND))
-
-            mvc.get(path).andExpect { status { isNotFound() } }
-
-            verify(propertyOwnershipService, never()).getInactivePropertyOwnershipForCurrentLandlord(any())
-        }
-
         @Test
         @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
         fun `getPropertyDetails shows the normal view for an active property`() {
@@ -947,7 +829,7 @@ class PropertyDetailsControllerTests(
                 .andExpect {
                     status { isOk() }
                     model { attribute("isDeactivated", false) }
-                    model { attributeExists("deregisterPropertyLink") }
+                    model { attributeExists("deactivatePropertyLink") }
                 }
         }
     }
@@ -1313,41 +1195,6 @@ class PropertyDetailsControllerTests(
 
             val rows = (result.modelAndView?.model?.get("propertyDetails") as PropertyDetailsViewModel).registrationDetails
             assertTrue(rows.none { it.fieldHeading == "systemOperator.notes.key" })
-        }
-
-        // TODO PDJB-2016: delete this class when the ASSOCIATED_PARTIES feature flag is removed
-        @Nested
-        inner class BeforeAssociatedParties {
-            @BeforeEach
-            fun disableAssociatedParties() {
-                whenever(featureFlagManager.checkFeature(ASSOCIATED_PARTIES)).thenReturn(false)
-            }
-
-            @Test
-            @WithMockUser(roles = ["LOCAL_COUNCIL_USER"])
-            fun `getPropertyDetailsLocalCouncilView does not add associated party cards`() {
-                // Arrange
-                val propertyOwnership =
-                    createPropertyOwnership(ownershipType = OwnershipType.LEASEHOLD_ONLY).apply {
-                        propertyManager = createPropertyManager()
-                    }
-                propertyOwnership.freeholders.add(createFreeholder(propertyOwnership))
-                propertyOwnership.superiorLandlords.add(createSuperiorLandlord(propertyOwnership))
-                whenever(propertyOwnershipService.getPropertyOwnershipIfCurrentUserAuthorized(eq(propertyOwnership.id)))
-                    .thenReturn(propertyOwnership)
-                whenever(jointLandlordInvitationService.getPendingAndExpiredInvitations(propertyOwnership))
-                    .thenReturn(Pair(emptyList(), emptyList()))
-
-                // Act & Assert
-                mvc
-                    .get(PropertyDetailsController.getPropertyDetailsForLocalCouncilUserPath(propertyOwnership.id))
-                    .andExpect {
-                        status { isOk() }
-                        model { attributeDoesNotExist("freeholderSummaryCards") }
-                        model { attributeDoesNotExist("superiorLandlordSummaryCards") }
-                        model { attributeDoesNotExist("propertyManagerSummaryCard") }
-                    }
-            }
         }
     }
 

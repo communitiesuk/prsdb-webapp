@@ -19,13 +19,10 @@ import org.springframework.web.util.UriTemplate
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfLandlord
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
 import uk.gov.communities.prsdb.webapp.config.filters.MultipartFormDataFilter
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.CONTEXT_ID_URL_PARAMETER
 import uk.gov.communities.prsdb.webapp.constants.JOINT_LANDLORD_INVITATION_LIFETIME_IN_DAYS
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.REGISTER_PROPERTY_JOURNEY_URL
 import uk.gov.communities.prsdb.webapp.constants.RESUME_PAGE_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
@@ -67,7 +64,6 @@ class RegisterPropertyController(
     private val certificateUploadHelper: CertificateUploadHelper,
     private val propertyComplianceService: PropertyComplianceService,
     private val userToLandlordService: UserToLandlordService,
-    private val featureFlagManager: FeatureFlagManager,
     private val paymentService: PaymentService,
     private val jointLandlordInvitationService: JointLandlordInvitationService,
 ) {
@@ -104,14 +100,11 @@ class RegisterPropertyController(
             RegistrationNumberDataModel.fromRegistrationNumber(propertyOwnership.registrationNumber).toString(),
         )
 
-        // TODO PDJB-1734: Remove this check when we remove the PAYMENTS flag
-        if (featureFlagManager.checkFeature(PAYMENTS)) {
-            val payment =
-                checkNotNull(paymentService.getLatestSucceededPaymentForProperty(propertyOwnership)) {
-                    "No succeeded payment was found for property ownership ${propertyOwnership.id}"
-                }
-            model.addAttribute("paymentSummaryViewModel", PaymentSummaryViewModel.from(payment, propertyOwnership.renewalDate))
-        }
+        val payment =
+            checkNotNull(paymentService.getLatestSucceededPaymentForProperty(propertyOwnership)) {
+                "No succeeded payment was found for property ownership ${propertyOwnership.id}"
+            }
+        model.addAttribute("paymentSummaryViewModel", PaymentSummaryViewModel.from(payment, propertyOwnership.renewalDate))
 
         val isOccupied = propertyOwnership.isOccupied
         val propertyCompliance =
@@ -163,11 +156,7 @@ class RegisterPropertyController(
         model.addAttribute("registerPropertyUrl", PROPERTY_REGISTRATION_ROUTE)
         model.addAttribute("propertyDetailsUrl", PropertyDetailsController.getPropertyDetailsPath(propertyOwnership.id))
 
-        // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
-        val showLandlordReactivated =
-            featureFlagManager.checkFeature(ACTIVE_INACTIVE) &&
-                propertyRegistrationConfirmationService.wasLandlordReactivatedByLastRegistration()
-        model.addAttribute("landlordReactivated", showLandlordReactivated)
+        model.addAttribute("landlordReactivated", propertyRegistrationConfirmationService.wasLandlordReactivatedByLastRegistration())
         model.addAttribute("isOrganisationLandlord", isOrganisationLandlord)
 
         return "registerPropertyConfirmation"
@@ -181,7 +170,7 @@ class RegisterPropertyController(
             (
                 propertyCompliance == null ||
                     propertyCompliance.isGasSafetyCertMissing == true ||
-                    propertyComplianceService.isElectricalSafetyMissing(propertyCompliance) ||
+                    propertyCompliance.isElectricalSafetyMissing ||
                     propertyCompliance.epcHasFaults
             )
 

@@ -6,10 +6,35 @@ import software.amazon.awssdk.services.cloudwatch.model.Dimension
 import software.amazon.awssdk.services.cloudwatch.model.Statistic
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.models.dataModels.ReportingPeriod
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
+import java.time.Duration
+import javax.imageio.ImageIO
 
 @Profile("local")
 @PrsdbWebService
 class StubCloudWatchMetricsClient : CloudWatchMetricsClient {
+    override fun getDashboard(
+        dashboardName: String,
+        timeout: Duration,
+    ): String =
+        (1..16).joinToString(prefix = """{"widgets":[""", postfix = "]}") {
+            """{"type":"metric","properties":{"title":"Local metric $it","region":"eu-west-2"}}"""
+        }
+
+    override fun getMetricWidgetImage(
+        widget: String,
+        region: String,
+        timeout: Duration,
+    ): ByteArray {
+        val image = BufferedImage(600, 300, BufferedImage.TYPE_INT_RGB)
+        val graphics = image.createGraphics()
+        graphics.drawString("Local CloudWatch preview", 20, 30)
+        graphics.drawPolyline(intArrayOf(20, 140, 280, 380, 580), intArrayOf(180, 140, 200, 80, 120), 5)
+        graphics.dispose()
+        return ByteArrayOutputStream().apply { ImageIO.write(image, "png", this) }.toByteArray()
+    }
+
     override fun getMetricStatistic(
         namespace: String,
         metricName: String,

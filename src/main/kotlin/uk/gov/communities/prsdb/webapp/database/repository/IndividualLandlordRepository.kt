@@ -6,17 +6,12 @@ import java.time.Instant
 
 // The underscore tells JPA to access fields relating to the referenced table
 @Suppress("ktlint:standard:function-naming")
-interface IndividualLandlordRepository :
-    JpaRepository<IndividualLandlord, Long>,
-    LandlordSearchRepository {
+interface IndividualLandlordRepository : JpaRepository<IndividualLandlord, Long> {
     fun findByBaseUser_Id(subjectId: String): IndividualLandlord?
 
     fun existsByBaseUser_Id(subjectId: String): Boolean
 
     fun findByBaseUser_IdIn(subjectIds: Collection<String>): List<IndividualLandlord>
-
-    // TODO PDJB-2149: Remove this function when the ACTIVE_INACTIVE flag is removed
-    fun deleteByBaseUser_Id(subjectId: String)
 
     fun countByCreatedDateBetween(
         start: Instant,

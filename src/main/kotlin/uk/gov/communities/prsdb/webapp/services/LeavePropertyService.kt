@@ -5,8 +5,6 @@ import jakarta.transaction.Transactional
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.PROPERTIES_LEFT_THIS_SESSION
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
@@ -26,7 +24,6 @@ class LeavePropertyService(
     private val userToLandlordService: UserToLandlordService,
     private val currentUserService: CurrentUserService,
     private val deactivationService: DeactivationService,
-    private val featureFlagManager: FeatureFlagManager,
     private val absoluteUrlProvider: AbsoluteUrlProvider,
 ) {
     fun getPropertyOwnershipIfUserCanLeave(propertyOwnershipId: Long): PropertyOwnership {
@@ -63,8 +60,7 @@ class LeavePropertyService(
             ) {
                 // TODO PDJB-1952: Decide whether ADS users receive this notification by letter or not at all.
                 val email = currentUser.email.orAdsUserSentinel()
-                // TODO PDJB-2149: Remove the feature flag check when ACTIVE_INACTIVE is removed
-                if (landlordWasDeactivated && featureFlagManager.checkFeature(ACTIVE_INACTIVE)) {
+                if (landlordWasDeactivated) {
                     confirmationAccountDeactivatedEmailSender.sendEmail(
                         email,
                         JointLandlordYouLeftConfirmationAccountDeactivated(

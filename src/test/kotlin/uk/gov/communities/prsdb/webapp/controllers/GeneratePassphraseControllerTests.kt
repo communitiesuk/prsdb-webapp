@@ -4,6 +4,7 @@ import kotlinx.serialization.SerializationException
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.json.JSONException
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
@@ -24,9 +25,6 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.web.context.WebApplicationContext
 import uk.gov.communities.prsdb.webapp.config.MessageSourceConfig
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.PASSPHRASE_EMAIL
-import uk.gov.communities.prsdb.webapp.constants.PASSPHRASE_SMS
 import uk.gov.communities.prsdb.webapp.controllers.GeneratePassphraseController.Companion.GENERATE_PASSPHRASE_URL
 import uk.gov.communities.prsdb.webapp.exceptions.EmailNotifyResponseException
 import uk.gov.communities.prsdb.webapp.exceptions.NotificationSendFailureReason
@@ -58,8 +56,10 @@ class GeneratePassphraseControllerTests(
     @MockitoBean
     private lateinit var emailNotificationService: EmailNotificationService<PassphraseEmail>
 
-    @MockitoBean
-    private lateinit var featureFlagManager: FeatureFlagManager
+    @BeforeEach
+    fun setUp() {
+        whenever(passphraseService.generatePassphrase()).thenReturn("time anything costume")
+    }
 
     @Test
     fun `generatePassphrase redirects unauthenticated users`() {
@@ -200,24 +200,7 @@ class GeneratePassphraseControllerTests(
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `generatePassphrase hides SMS sending when the flag is disabled`() {
-        whenever(passphraseService.generatePassphrase()).thenReturn("time anything costume")
-
-        mvc.get(GENERATE_PASSPHRASE_URL).andExpect {
-            content {
-                string(not(containsString("Send text message")))
-                string(containsString("Use this passphrase in a letter"))
-                string(containsString("long-lived secret"))
-                string(not(containsString("What happens next")))
-            }
-        }
-    }
-
-    @Test
-    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `generatePassphrase shows the SMS form when enabled`() {
-        enableSms()
-
+    fun `generatePassphrase shows the SMS form`() {
         mvc.get(GENERATE_PASSPHRASE_URL).andExpect {
             content {
                 string(containsString("Send text message"))
@@ -391,31 +374,32 @@ class GeneratePassphraseControllerTests(
             }
 
         verify(smsNotificationService).sendSms(eq("07400123456"), any())
-        mvc.get(GENERATE_PASSPHRASE_URL) {
-            flashAttrs = mapOf("attemptedPassphrase" to "time anything costume", "status" to "generatePassphrase.sms.$status")
-        }.andExpect {
-            content { string(containsString(guidance)) }
-        }
+        mvc
+            .get(GENERATE_PASSPHRASE_URL) {
+                flashAttrs = mapOf("attemptedPassphrase" to "time anything costume", "status" to "generatePassphrase.sms.$status")
+            }.andExpect {
+                content { string(containsString(guidance)) }
+            }
     }
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
     fun `sendSms requires a CSRF token`() {
-        enableSms()
-        mvc.post(GENERATE_PASSPHRASE_URL) {
-            param("channel", "sms")
-        }.andExpect { status { isForbidden() } }
+        mvc
+            .post(GENERATE_PASSPHRASE_URL) {
+                param("channel", "sms")
+            }.andExpect { status { isForbidden() } }
         verifyNoInteractions(smsNotificationService)
     }
 
     @Test
     @WithMockUser(roles = ["LANDLORD"])
     fun `sendSms forbids non system operators`() {
-        enableSms()
-        mvc.post(GENERATE_PASSPHRASE_URL) {
-            with(csrf())
-            param("channel", "sms")
-        }.andExpect { status { isForbidden() } }
+        mvc
+            .post(GENERATE_PASSPHRASE_URL) {
+                with(csrf())
+                param("channel", "sms")
+            }.andExpect { status { isForbidden() } }
         verifyNoInteractions(smsNotificationService)
     }
 
@@ -425,42 +409,18 @@ class GeneratePassphraseControllerTests(
     fun `sending a passphrase requires a supported channel`(channel: String) {
         val (session, token) = generateSmsForm()
 
-        mvc.post(GENERATE_PASSPHRASE_URL) {
-            this.session = session
-            with(csrf())
-            if (channel.isNotEmpty()) {
-                param("channel", channel)
-            }
-            param("phoneNumber", "07400123456")
-            param("passphraseToken", token)
-        }.andExpect { status { isBadRequest() } }
+        mvc
+            .post(GENERATE_PASSPHRASE_URL) {
+                this.session = session
+                with(csrf())
+                if (channel.isNotEmpty()) {
+                    param("channel", channel)
+                }
+                param("phoneNumber", "07400123456")
+                param("passphraseToken", token)
+            }.andExpect { status { isBadRequest() } }
 
         verifyNoInteractions(smsNotificationService, emailNotificationService)
-    }
-
-    @Test
-    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `generatePassphrase shows only email sending when only its flag is enabled`() {
-        enableEmail()
-
-        mvc.get(GENERATE_PASSPHRASE_URL).andExpect {
-            content {
-                string(containsString("Send email"))
-                string(not(containsString("Send text message")))
-                string(containsString("_csrf"))
-                string(containsString("Use this passphrase in a letter"))
-            }
-        }
-    }
-
-    @Test
-    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `generatePassphrase hides email sending when only SMS is enabled`() {
-        enableSms()
-
-        mvc.get(GENERATE_PASSPHRASE_URL).andExpect {
-            content { string(not(containsString("Send email"))) }
-        }
     }
 
     @Test
@@ -526,7 +486,6 @@ class GeneratePassphraseControllerTests(
     @ValueSource(strings = ["", "not an email", "name@invalid"])
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
     fun `invalid email retains both send forms with the same phrase and token`(emailAddress: String) {
-        enableSms()
         val (session, token) = generateEmailForm()
 
         val result =
@@ -560,29 +519,30 @@ class GeneratePassphraseControllerTests(
     @ValueSource(booleans = [true, false])
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
     fun `an attempt on either channel consumes the token for both channels`(emailFirst: Boolean) {
-        enableSms()
         val (session, token) = generateEmailForm()
-        mvc.post(GENERATE_PASSPHRASE_URL) {
-            this.session = session
-            with(csrf())
-            param("channel", if (emailFirst) "email" else "sms")
-            param("emailAddress", "recipient@example.com")
-            param("phoneNumber", "07400123456")
-            param("passphraseToken", token)
-        }.andExpect { status { is3xxRedirection() } }
+        mvc
+            .post(GENERATE_PASSPHRASE_URL) {
+                this.session = session
+                with(csrf())
+                param("channel", if (emailFirst) "email" else "sms")
+                param("emailAddress", "recipient@example.com")
+                param("phoneNumber", "07400123456")
+                param("passphraseToken", token)
+            }.andExpect { status { is3xxRedirection() } }
 
-        mvc.post(GENERATE_PASSPHRASE_URL) {
-            this.session = session
-            with(csrf())
-            param("channel", if (emailFirst) "sms" else "email")
-            param("emailAddress", "recipient@example.com")
-            param("phoneNumber", "07400123456")
-            param("passphraseToken", token)
-        }.andExpect {
-            flash {
-                attribute("status", "generatePassphrase.expired")
+        mvc
+            .post(GENERATE_PASSPHRASE_URL) {
+                this.session = session
+                with(csrf())
+                param("channel", if (emailFirst) "sms" else "email")
+                param("emailAddress", "recipient@example.com")
+                param("phoneNumber", "07400123456")
+                param("passphraseToken", token)
+            }.andExpect {
+                flash {
+                    attribute("status", "generatePassphrase.expired")
+                }
             }
-        }
 
         if (emailFirst) {
             verify(emailNotificationService).sendEmailSynchronously(any(), any())
@@ -605,55 +565,88 @@ class GeneratePassphraseControllerTests(
         val (session, token) = generateEmailForm()
         val exception =
             when (failure) {
-                "invalid" -> PersistentEmailSendException(NotificationSendFailureReason.INVALID_REQUEST, "Invalid request")
-                "technical" -> PersistentEmailSendException(NotificationSendFailureReason.TECHNICAL, "Technical problem")
-                "daily" -> PersistentEmailSendException(NotificationSendFailureReason.DAILY_LIMIT, "Daily limit")
-                "minute" -> TransientEmailSentException(NotificationSendFailureReason.MINUTE_LIMIT, "Rate limited")
-                "uncertain-transient" -> TransientEmailSentException(NotificationSendFailureReason.UNKNOWN, "Unknown outcome")
-                "validation" ->
+                "invalid" -> {
+                    PersistentEmailSendException(NotificationSendFailureReason.INVALID_REQUEST, "Invalid request")
+                }
+
+                "technical" -> {
+                    PersistentEmailSendException(NotificationSendFailureReason.TECHNICAL, "Technical problem")
+                }
+
+                "daily" -> {
+                    PersistentEmailSendException(NotificationSendFailureReason.DAILY_LIMIT, "Daily limit")
+                }
+
+                "minute" -> {
+                    TransientEmailSentException(NotificationSendFailureReason.MINUTE_LIMIT, "Rate limited")
+                }
+
+                "uncertain-transient" -> {
+                    TransientEmailSentException(NotificationSendFailureReason.UNKNOWN, "Unknown outcome")
+                }
+
+                "validation" -> {
                     EmailNotifyResponseException(
                         NotificationSendFailureReason.INVALID_REQUEST,
                         "Invalid request",
                         IllegalArgumentException(),
                     )
-                "allowlist" -> NotifyAllowlistException(NotificationSendFailureReason.TECHNICAL, "Not allowed")
-                "serialization" -> SerializationException("Unreadable error")
-                "json" -> JSONException("Unreadable response")
-                "invalid-response" -> IllegalArgumentException("Invalid response")
-                else -> PersistentEmailSendException(NotificationSendFailureReason.UNKNOWN, "Unknown outcome")
+                }
+
+                "allowlist" -> {
+                    NotifyAllowlistException(NotificationSendFailureReason.TECHNICAL, "Not allowed")
+                }
+
+                "serialization" -> {
+                    SerializationException("Unreadable error")
+                }
+
+                "json" -> {
+                    JSONException("Unreadable response")
+                }
+
+                "invalid-response" -> {
+                    IllegalArgumentException("Invalid response")
+                }
+
+                else -> {
+                    PersistentEmailSendException(NotificationSendFailureReason.UNKNOWN, "Unknown outcome")
+                }
             }
         doThrow(exception).whenever(emailNotificationService).sendEmailSynchronously(any(), any())
 
-        mvc.post(GENERATE_PASSPHRASE_URL) {
-            this.session = session
-            with(csrf())
-            param("channel", "email")
-            param("emailAddress", "recipient@example.com")
-            param("passphraseToken", token)
-        }.andExpect {
-            status { is3xxRedirection() }
-            flash {
-                attribute(
-                    "status",
-                    when (failure) {
-                        "invalid", "validation" -> "generatePassphrase.email.invalid"
-                        "technical", "allowlist" -> "generatePassphrase.email.technical"
-                        "daily" -> "generatePassphrase.email.dailyLimit"
-                        "minute" -> "generatePassphrase.email.minuteLimit"
-                        else -> "generatePassphrase.email.unknown"
-                    },
-                )
+        mvc
+            .post(GENERATE_PASSPHRASE_URL) {
+                this.session = session
+                with(csrf())
+                param("channel", "email")
+                param("emailAddress", "recipient@example.com")
+                param("passphraseToken", token)
+            }.andExpect {
+                status { is3xxRedirection() }
+                flash {
+                    attribute(
+                        "status",
+                        when (failure) {
+                            "invalid", "validation" -> "generatePassphrase.email.invalid"
+                            "technical", "allowlist" -> "generatePassphrase.email.technical"
+                            "daily" -> "generatePassphrase.email.dailyLimit"
+                            "minute" -> "generatePassphrase.email.minuteLimit"
+                            else -> "generatePassphrase.email.unknown"
+                        },
+                    )
+                }
             }
-        }
-        mvc.post(GENERATE_PASSPHRASE_URL) {
-            this.session = session
-            with(csrf())
-            param("channel", "email")
-            param("emailAddress", "recipient@example.com")
-            param("passphraseToken", token)
-        }.andExpect {
-            flash { attribute("status", "generatePassphrase.expired") }
-        }
+        mvc
+            .post(GENERATE_PASSPHRASE_URL) {
+                this.session = session
+                with(csrf())
+                param("channel", "email")
+                param("emailAddress", "recipient@example.com")
+                param("passphraseToken", token)
+            }.andExpect {
+                flash { attribute("status", "generatePassphrase.expired") }
+            }
 
         verify(emailNotificationService).sendEmailSynchronously("recipient@example.com", PassphraseEmail("time anything costume"))
     }
@@ -664,24 +657,26 @@ class GeneratePassphraseControllerTests(
         val (session, token) = generateEmailForm()
         mvc.get(GENERATE_PASSPHRASE_URL) { this.session = session }
 
-        mvc.post(GENERATE_PASSPHRASE_URL) {
-            this.session = session
-            with(csrf())
-            param("channel", "email")
-            param("emailAddress", "recipient@example.com")
-            param("passphraseToken", token)
-        }.andExpect {
-            flash { attribute("status", "generatePassphrase.expired") }
-        }
+        mvc
+            .post(GENERATE_PASSPHRASE_URL) {
+                this.session = session
+                with(csrf())
+                param("channel", "email")
+                param("emailAddress", "recipient@example.com")
+                param("passphraseToken", token)
+            }.andExpect {
+                flash { attribute("status", "generatePassphrase.expired") }
+            }
         verifyNoInteractions(emailNotificationService)
     }
 
     @Test
     fun `sendEmail redirects unauthenticated users`() {
-        mvc.post(GENERATE_PASSPHRASE_URL) {
-            with(csrf())
-            param("channel", "email")
-        }.andExpect { status { is3xxRedirection() } }
+        mvc
+            .post(GENERATE_PASSPHRASE_URL) {
+                with(csrf())
+                param("channel", "email")
+            }.andExpect { status { is3xxRedirection() } }
         verifyNoInteractions(emailNotificationService)
     }
 
@@ -689,59 +684,47 @@ class GeneratePassphraseControllerTests(
     @ValueSource(strings = ["", "unknown-token"])
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
     fun `sendEmail rejects a missing or unknown token`(token: String) {
-        enableEmail()
-
-        mvc.post(GENERATE_PASSPHRASE_URL) {
-            with(csrf())
-            param("channel", "email")
-            param("emailAddress", "recipient@example.com")
-            param("passphraseToken", token)
-        }.andExpect {
-            flash { attribute("status", "generatePassphrase.expired") }
-        }
+        mvc
+            .post(GENERATE_PASSPHRASE_URL) {
+                with(csrf())
+                param("channel", "email")
+                param("emailAddress", "recipient@example.com")
+                param("passphraseToken", token)
+            }.andExpect {
+                flash { attribute("status", "generatePassphrase.expired") }
+            }
         verifyNoInteractions(emailNotificationService)
     }
 
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
     fun `sendEmail requires a CSRF token`() {
-        enableEmail()
-        mvc.post(GENERATE_PASSPHRASE_URL) {
-            param("channel", "email")
-        }.andExpect { status { isForbidden() } }
+        mvc
+            .post(GENERATE_PASSPHRASE_URL) {
+                param("channel", "email")
+            }.andExpect { status { isForbidden() } }
         verifyNoInteractions(emailNotificationService)
     }
 
     @Test
     @WithMockUser(roles = ["LANDLORD"])
     fun `sendEmail forbids non system operators`() {
-        mvc.post(GENERATE_PASSPHRASE_URL) {
-            with(csrf())
-            param("channel", "email")
-        }.andExpect { status { isForbidden() } }
+        mvc
+            .post(GENERATE_PASSPHRASE_URL) {
+                with(csrf())
+                param("channel", "email")
+            }.andExpect { status { isForbidden() } }
         verifyNoInteractions(emailNotificationService)
     }
 
-    private fun enableEmail() {
-        whenever(featureFlagManager.checkFeature(PASSPHRASE_EMAIL)).thenReturn(true)
-        whenever(passphraseService.generatePassphrase()).thenReturn("time anything costume")
-    }
-
     private fun generateEmailForm(): Pair<MockHttpSession, String> {
-        enableEmail()
         val session = MockHttpSession()
         val result = mvc.get(GENERATE_PASSPHRASE_URL) { this.session = session }.andReturn()
         val form = result.modelAndView!!.model["emailFormModel"] as SendPassphraseEmailFormModel
         return session to form.passphraseToken
     }
 
-    private fun enableSms() {
-        whenever(featureFlagManager.checkFeature(PASSPHRASE_SMS)).thenReturn(true)
-        whenever(passphraseService.generatePassphrase()).thenReturn("time anything costume")
-    }
-
     private fun generateSmsForm(): Pair<MockHttpSession, String> {
-        enableSms()
         val session = MockHttpSession()
         val result = mvc.get(GENERATE_PASSPHRASE_URL) { this.session = session }.andReturn()
         val form = result.modelAndView!!.model["smsFormModel"] as SendPassphraseSmsFormModel

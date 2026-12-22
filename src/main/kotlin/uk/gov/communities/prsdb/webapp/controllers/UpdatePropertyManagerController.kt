@@ -8,9 +8,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.servlet.ModelAndView
 import org.springframework.web.util.UriTemplate
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AllowIfLandlord
-import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROPERTY_DETAILS_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
@@ -30,8 +28,6 @@ class UpdatePropertyManagerController(
     private val journeyFactory: UpdatePropertyManagerJourneyFactory,
     private val propertyOwnershipService: PropertyOwnershipService,
 ) {
-    // TODO PDJB-2016: Remove this annotation when the ASSOCIATED_PARTIES flag is removed
-    @AvailableWhenFeatureEnabled(ASSOCIATED_PARTIES)
     @GetMapping("/{*stepPath}")
     fun getUpdateStep(
         principal: Principal,
@@ -42,8 +38,6 @@ class UpdatePropertyManagerController(
         return dispatchJourneyStep(stepPath, propertyOwnershipId, principal) { getStepModelAndView() }
     }
 
-    // TODO PDJB-2016: Remove this annotation when the ASSOCIATED_PARTIES flag is removed
-    @AvailableWhenFeatureEnabled(ASSOCIATED_PARTIES)
     @PostMapping("/{*stepPath}")
     fun postUpdateStep(
         principal: Principal,

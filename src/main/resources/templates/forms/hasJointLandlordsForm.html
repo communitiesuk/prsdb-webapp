@@ -8,19 +8,21 @@
 <html th:replace="~{fragments/forms/complexQuestionPage :: complexQuestionPage(#{${fieldSetHeading}}, ${formModel}, ~{::#form-content}, ~{::#question-content}, ${backUrl}, ${sectionHeaderInfo})}">
 <th:block id="question-content">
     <h1 class="govuk-heading-l" th:text="#{${fieldSetHeading}}"></h1>
-    <p class="govuk-body" th:text="#{jointLandlords.hasJointLandlords.paragraph.one}"></p>
-    <p class="govuk-body" th:text="#{jointLandlords.hasJointLandlords.paragraph.two}"></p>
-    <details  id="details" th:replace="~{fragments/details :: details(#{jointLandlords.hasJointLandlords.link.one}, ~{::#details/content()})}" >
-        <div class="govuk-details__text" th:text="#{jointLandlords.hasJointLandlords.paragraph.three}"></div>
-        <div class="govuk-details__text" th:text="#{jointLandlords.hasJointLandlords.paragraph.four}"></div>
+    <p class="govuk-body" th:text="#{jointLandlords.hasJointLandlords.paragraph}"></p>
+    <details  id="details" th:replace="~{fragments/details :: details(#{jointLandlords.hasJointLandlords.details.summary}, ~{::#details/content()})}" >
+        <div class="govuk-details__text" th:text="#{jointLandlords.hasJointLandlords.details.paragraph.one}"></div>
+        <div class="govuk-details__text" th:text="#{jointLandlords.hasJointLandlords.details.paragraph.two}"></div>
         <div class="govuk-details__text">
-            <span th:text="#{jointLandlords.hasJointLandlords.paragraph.five}"></span>
-            <a class="govuk-link" th:href="${findLegalAdviceUrl}" th:text="#{jointLandlords.hasJointLandlords.link.two}" rel="noreferrer noopener" target="_blank">
-            </a><span th:remove="tag" th:text="#{jointLandlords.hasJointLandlords.afterLink}"></span>
+            <span th:text="#{jointLandlords.hasJointLandlords.details.beforeLink}"></span>
+            <a class="govuk-link" th:href="${findLegalAdviceUrl}" th:text="#{jointLandlords.hasJointLandlords.details.link}" rel="noreferrer noopener" target="_blank">
+            </a><span th:remove="tag" th:text="#{jointLandlords.hasJointLandlords.details.afterLink}"></span>
         </div>
     </details>
-    <h2 class="govuk-heading-m" th:text="#{jointLandlords.hasJointLandlords.subHeading.one}"></h2>
-    <p class="govuk-body" th:text="#{jointLandlords.hasJointLandlords.paragraph.six}"></p>
+    <h2 class="govuk-heading-m" th:text="#{jointLandlords.hasJointLandlords.ifJointLandlords.heading}"></h2>
+    <p class="govuk-body" th:text="#{jointLandlords.hasJointLandlords.ifJointLandlords.paragraph.one}"></p>
+    <p class="govuk-body" th:text="#{jointLandlords.hasJointLandlords.ifJointLandlords.paragraph.two}"></p>
+    <div class="govuk-inset-text" th:text="#{jointLandlords.hasJointLandlords.ifJointLandlords.insetText}"></div>
+    <p class="govuk-body" th:text="#{jointLandlords.hasJointLandlords.ifJointLandlords.paragraph.three}"></p>
 </th:block>
 <th:block id="form-content">
     <th:block id="fieldset-content"

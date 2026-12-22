@@ -5,7 +5,6 @@ localCouncilView:
 systemOperatorView:
   actAsLandlordButton: Act as this landlord
   viewTeamMembersLink: View team members
-removeRecord: Delete account
 personalDetails:
   heading: Personal details
   lrn: Landlord number
@@ -35,8 +34,6 @@ registeredProperties:
     label: Not licensed
   none:
     beforeLink: No registered properties.
-    # TODO PDJB-2149: Remove link when the ACTIVE_INACTIVE feature flag is removed
-    link: Register a property
 activeProperties:
   tabHeading: "Active properties ({0})"
   heading: Active properties
@@ -53,7 +50,6 @@ update:
         heading: Company details
 org:
   heading: Landlord registration
-  removeRecord: Delete organisation
   tabs:
     organisationDetails: Organisation details
     organisationContacts: Organisation contacts

@@ -4,7 +4,6 @@ import kotlinx.datetime.DateTimeUnit.Companion.DAY
 import kotlinx.datetime.DateTimeUnit.Companion.YEAR
 import kotlinx.datetime.plus
 import kotlinx.datetime.toJavaLocalDate
-import org.mockito.kotlin.mock
 import org.springframework.test.util.ReflectionTestUtils
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
@@ -18,8 +17,6 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.ComplianceStatusDataMod
 import uk.gov.communities.prsdb.webapp.models.dataModels.ElectricalSafetyDetailsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.EpcDetailsDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.GasSafetyDetailsDataModel
-import uk.gov.communities.prsdb.webapp.services.AfterPdjb1666EicDateService
-import uk.gov.communities.prsdb.webapp.services.PropertyComplianceService
 import java.time.Instant
 import java.time.LocalDate
 
@@ -66,9 +63,8 @@ class MockPropertyComplianceData {
             certType: CertificateType? = null,
             eicrExpiryDate: LocalDate? = null,
             eicIssueDate: LocalDate? = null,
-            eicExpiryDate: LocalDate? = null,
             uploadIds: List<Long> = emptyList(),
-        ) = ElectricalSafetyDetailsDataModel(certType, eicrExpiryDate, eicIssueDate, eicExpiryDate, uploadIds)
+        ) = ElectricalSafetyDetailsDataModel(certType, eicrExpiryDate, eicIssueDate, uploadIds)
 
         fun createEpcDetailsDataModel(
             certificateNumber: String? = null,
@@ -101,25 +97,7 @@ class MockPropertyComplianceData {
         val defaultEpcExpiryDate = DateTimeHelper().getCurrentDateInUK().plus(5, DAY).toJavaLocalDate()
         val defaultGoodEpcEnergyRating = "C"
 
-        // Derives dates and statuses through the real service so tests do not duplicate the production rules.
-        val statusDerivingService: PropertyComplianceService by lazy {
-            PropertyComplianceService(
-                mock(),
-                mock(),
-                mock(),
-                mock(),
-                mock(),
-                mock(),
-                mock(),
-                mock(),
-                mock(),
-                mock(),
-                AfterPdjb1666EicDateService(),
-                MockFeatureFlagConfig.createFeatureFlagManagerWithGas14MonthExpiryEnabled(),
-            )
-        }
-
         fun createComplianceStatus(propertyCompliance: PropertyCompliance): ComplianceStatusDataModel =
-            statusDerivingService.getComplianceStatus(propertyCompliance)
+            ComplianceStatusDataModel.fromPropertyCompliance(propertyCompliance)
     }
 }

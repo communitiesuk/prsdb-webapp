@@ -28,13 +28,6 @@
     "bodyLocation": "/emails/LocalCouncilAdminInvitation.md"
   },
   {
-    "test_id": "52b635dd-2a57-4f90-a2ca-f2c3f84bd36c",
-    "prod_id": "b04f9192-3c44-4877-b174-d396b658d493",
-    "enumName": "LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844",
-    "subject": "You have registered as a landlord",
-    "bodyLocation": "/emails/LandlordRegistrationConfirmationBefore844.md"
-  },
-  {
     "test_id": "1c9aa650-ae82-434b-b48d-0950ef01bc08",
     "prod_id": "9215bbe6-ba23-4216-b4fb-39aaf3120a2d",
     "enumName": "LANDLORD_REGISTRATION_CONFIRMATION_EMAIL",
@@ -42,48 +35,12 @@
     "bodyLocation": "/emails/LandlordRegistrationConfirmation.md"
   },
   {
-    "test_id": "7a38db03-197b-4c6c-802d-54be40632d42",
-    "prod_id": "d3ba9bd3-0fe1-4bb1-9060-05278e3a4fe6",
+    "test_id": "a3b4668f-91f5-44f6-9443-e491d2909266",
+    "prod_id": "a3d6e43b-5575-44bb-bf5a-55e1bbb0a7bc",
     "enumName": "PROPERTY_REGISTRATION_CONFIRMATION",
     "subject": "You have registered ((single line address))",
     "bodyLocation": "/emails/PropertyRegistrationConfirmation.md"
   },
-  {
-    "test_id": "a3b4668f-91f5-44f6-9443-e491d2909266",
-    "prod_id": "a3d6e43b-5575-44bb-bf5a-55e1bbb0a7bc",
-    "enumName": "PROPERTY_REGISTRATION_CONFIRMATION_WITH_PAYMENT",
-    "subject": "You have registered ((single line address))",
-    "bodyLocation": "/emails/PropertyRegistrationConfirmationWithPayment.md"
-  },
-  {
-    "test_id": "1ff837d1-47ed-4ae3-b6b5-7435275b271a",
-    "prod_id": "d66b4055-49f7-45ea-9e32-cb59bc171399",
-    "enumName": "PROPERTY_DEREGISTRATION_CONFIRMATION",
-    "subject": "Your rental property has been deregistered",
-    "bodyLocation": "/emails/PropertyDeregistrationConfirmation.md"
-  },
-  {
-    "test_id": "41ea8121-b8f1-4517-bc81-09ee31a50be4",
-    "prod_id": "ea077980-a809-4fdc-ac00-eaf83b4b66de",
-    "enumName": "PROPERTY_DEREGISTRATION_INVITEE_CANCELLATION",
-    "subject": "Your invitation to join a rental property has been cancelled",
-    "bodyLocation": "/emails/PropertyDeregistrationInviteeCancellation.md"
-  },
-  {
-    "test_id": "6d516640-de68-4ec6-b6a9-a1ef85f4b67f",
-    "prod_id": "479dd5f3-1292-4565-ba22-a99f1c1a926d",
-    "enumName": "LANDLORD_NO_PROPERTIES_DEREGISTRATION_CONFIRMATION",
-    "subject": "You’re no longer registered as a landlord",
-    "bodyLocation": "/emails/LandlordNoPropertiesDeregistrationConfirmation.md"
-  },
-  {
-    "test_id": "e89e7c12-6116-4a99-b7a5-b3cbb797b4cb",
-    "prod_id": "28d0cf62-6e1e-4731-bdac-eed169d30983",
-    "enumName": "LANDLORD_WITH_PROPERTIES_DEREGISTRATION_CONFIRMATION",
-    "subject": "You’re no longer registered as a landlord",
-    "bodyLocation": "/emails/LandlordWithPropertiesDeregistrationConfirmation.md"
-  },
-
   {
     "test_id": "0f6855d0-c689-4391-a217-871f41ef00b4",
     "prod_id": "69afaf4b-3a54-4373-8763-7651a23b9af6",
@@ -92,11 +49,25 @@
     "bodyLocation": "/emails/VirusScanUnsuccessful.md"
   },
   {
-    "test_id": "936eab97-cf32-4cb1-abb4-79f1975a8c6c",
-    "prod_id": "e5b1770e-589b-4e1c-b31c-3a3d8a84ddfd",
+    "test_id": "3efa77a5-5907-4706-bac9-b4bcf362ccd2",
+    "prod_id": "a34fc2a3-ac65-4b5c-90e2-512fe7e45eb5",
     "enumName": "PROPERTY_UPDATE_CONFIRMATION",
     "subject": "An update was made to ((single line address))",
     "bodyLocation": "/emails/PropertyUpdateConfirmation.md"
+  },
+  {
+    "test_id": "dde01bbb-b2bd-4387-abab-5345afa60296",
+    "prod_id": "1be78c74-3fdf-4f93-90b0-14b7860725ef",
+    "enumName": "PROPERTY_UPDATE_CONFIRMATION_NO_RECIPIENT_NAME",
+    "subject": "An update was made to ((single line address))",
+    "bodyLocation": "/emails/PropertyUpdateConfirmationNoRecipientName.md"
+  },
+  {
+    "test_id": "936eab97-cf32-4cb1-abb4-79f1975a8c6c",
+    "prod_id": "e5b1770e-589b-4e1c-b31c-3a3d8a84ddfd",
+    "enumName": "PROPERTY_UPDATE_CONFIRMATION_BEFORE_2465",
+    "subject": "An update was made to ((single line address))",
+    "bodyLocation": "/emails/PropertyUpdateConfirmationBefore2465.md"
   },
   {
     "test_id": "b0310d14-a5ce-47d2-b1cc-07c1acc3205d",
@@ -261,18 +232,11 @@
     "bodyLocation": "/emails/SwitchToIndividualConfirmation.md"
   },
   {
-    "test_id": "688e273d-cbce-47df-9345-3ca5ea714ba3",
-    "prod_id": "49804036-db19-4430-9ae3-81f1249a2119",
+    "test_id": "d729adcc-1d68-4046-959d-ff5237686764",
+    "prod_id": "66dd7f76-4a3e-4b9f-b0ba-cbad3eba1d43",
     "enumName": "SWAP_TO_INDIVIDUAL_NUDGE_EMAIL",
     "subject": "Confirm that you’re the only landlord for a rental property",
     "bodyLocation": "/emails/SwapToIndividualNudge.md"
-  },
-  {
-    "test_id": "a78136a3-183c-483f-b9db-c2f64ce1f115",
-    "prod_id": "1c21afd0-943e-4613-a441-203869e0559a",
-    "enumName": "JOINT_LANDLORD_OTHER_LANDLORD_LEFT_NOTIFICATION_BEFORE_PDJB_844",
-    "subject": "((leaving landlord)) is no longer registered as a landlord for a property",
-    "bodyLocation": "/emails/JointLandlordOtherLandlordLeftNotificationBeforePdjb844.md"
   },
   {
     "test_id": "e6d6f973-3dbf-47d4-a815-e547c6781d2d",
@@ -317,25 +281,11 @@
     "bodyLocation": "/emails/PropertyReactivationConfirmationWithPayment.md"
   },
   {
-    "test_id": "64ef660b-54b8-4c3d-a11f-8440aee5244c",
-    "prod_id": "591e2252-1c40-4d0b-8f5d-49356db8c029",
-    "enumName": "ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL_BEFORE_844",
-    "subject": "Confirmation of landlord registration",
-    "bodyLocation": "/emails/OrganisationalLandlordRegistrationConfirmationBefore844.md"
-  },
-  {
-    "test_id": "ac8a16fa-1cbf-490d-8da8-2790837327cc",
-    "prod_id": "82f61bfe-cd0b-4df4-a872-742ec2168555",
+    "test_id": "24776cb8-20b1-4d83-9076-a3d665190f93",
+    "prod_id": "5a1e3805-70d2-4fe0-a46c-536f89a96a19",
     "enumName": "ORGANISATIONAL_LANDLORD_REGISTRATION_CONFIRMATION_EMAIL",
     "subject": "Registered as a landlord",
     "bodyLocation": "/emails/OrganisationalLandlordRegistrationConfirmation.md"
-  },
-  {
-    "test_id": "726180c6-c955-433f-8007-14869bdf4947",
-    "prod_id": "8baadf3a-d8b8-4ea3-b9d0-20762e766a26",
-    "enumName": "ORGANISATIONAL_LANDLORD_DEREGISTRATION_CONFIRMATION_EMAIL",
-    "subject": "Your organisation has been removed from Register your rental property",
-    "bodyLocation": "/emails/OrganisationalLandlordDeregistrationConfirmation.md"
   },
   {
     "test_id": "a51807b1-e7cb-4243-94a0-e3b995aadbca",
@@ -499,8 +449,8 @@
     "bodyLocation": "/emails/PropertyManagerAddedToProperty.md"
   },
   {
-    "test_id": "85537491-2296-47db-ae43-9dbd1cc1b495",
-    "prod_id": "c05fcce1-0436-4f60-909a-2b96d69ba325",
+    "test_id": "4be39a48-8538-47dd-9b60-54372c10c282",
+    "prod_id": "86bf0c86-aaa6-45a9-b950-6afd879c9b33",
     "enumName": "JOINT_LANDLORD_PROPERTY_REACTIVATED_NOTIFICATION",
     "subject": "A joint landlord reactivated a property",
     "bodyLocation": "/emails/JointLandlordPropertyReactivatedNotification.md"

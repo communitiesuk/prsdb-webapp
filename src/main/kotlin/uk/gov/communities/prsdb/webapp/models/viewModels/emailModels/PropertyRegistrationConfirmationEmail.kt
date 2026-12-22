@@ -21,8 +21,7 @@ data class PropertyRegistrationConfirmationEmail(
     val epcProvideLater: Boolean = false,
     val tenancyProvideLater: Boolean = false,
     val landlordReactivated: Boolean = false,
-    // TODO PDJB-1734: Make non-nullable when the PAYMENTS flag is removed
-    val paymentDetails: PaymentDetails? = null,
+    val paymentDetails: PaymentDetails,
 ) : EmailTemplateModel {
     data class PaymentDetails(
         val amountInPence: Int,
@@ -50,13 +49,7 @@ data class PropertyRegistrationConfirmationEmail(
     private val renewalDateKey = "renewal date"
     private val footerKey = "footer"
 
-    // TODO PDJB-1734: Always use PROPERTY_REGISTRATION_CONFIRMATION_WITH_PAYMENT when the PAYMENTS flag is removed
-    override val template =
-        if (paymentDetails != null) {
-            EmailTemplate.PROPERTY_REGISTRATION_CONFIRMATION_WITH_PAYMENT
-        } else {
-            EmailTemplate.PROPERTY_REGISTRATION_CONFIRMATION
-        }
+    override val template = EmailTemplate.PROPERTY_REGISTRATION_CONFIRMATION
 
     override fun toHashMap(): HashMap<String, String> {
         val missingDetails = buildMissingDetailsList()
@@ -64,41 +57,34 @@ data class PropertyRegistrationConfirmationEmail(
         val showLettingAgentDetails = isDelegatedToLettingAgent && isOccupied
         val hasJointLandlords = !jointLandlordEmails.isNullOrEmpty()
 
-        val baseMap =
-            hashMapOf(
-                recipientNameKey to recipientName,
-                singleLineAddressKey to singleLineAddress,
-                addressKey to multiLineAddress,
-                prnKey to prn,
-                propertyUrlKey to propertyUrl,
-                hasRemainingActionsKey to (showMissingDetails || showLettingAgentDetails || hasJointLandlords).toNotifyYesNo(),
-                hasMissingDetailsKey to showMissingDetails.toNotifyYesNo(),
-                missingDetailsListKey to if (showMissingDetails) formatAsBulletList(missingDetails) else "",
-                missingDetailsDeadlineTextKey to
-                    if (showMissingDetails) "^ Add these details before ${formatDeadline()}." else "",
-                hasDelegatedToLettingAgentKey to showLettingAgentDetails.toNotifyYesNo(),
-                lettingAgentProvideListKey to if (showLettingAgentDetails) buildLettingProvideList() else "",
-                lettingAgentDeadlineTextKey to
-                    if (showLettingAgentDetails) {
-                        "^ These details must be provided by ${formatDeadline()}. " +
-                            "We’ll notify you by email when any of this information is added."
-                    } else {
-                        ""
-                    },
-                hasJointLandlordsKey to hasJointLandlords.toNotifyYesNo(),
-                landlordInvitesKey to if (hasJointLandlords) formatAsBulletList(jointLandlordEmails) else "",
-                landlordReactivatedKey to landlordReactivated.toNotifyYesNo(),
-                footerKey to GET_HELP_EMAIL_FOOTER,
-            )
-
-        // TODO PDJB-1734: Always add the payment details when the PAYMENTS flag is removed
-        paymentDetails?.let {
-            baseMap[paymentAmountKey] = PaymentHelper.formatPence(it.amountInPence)
-            baseMap[paymentDateKey] = it.paymentDate.format(DATE_FORMATTER)
-            baseMap[renewalDateKey] = it.renewalDate.format(DATE_FORMATTER)
-        }
-
-        return baseMap
+        return hashMapOf(
+            recipientNameKey to recipientName,
+            singleLineAddressKey to singleLineAddress,
+            addressKey to multiLineAddress,
+            prnKey to prn,
+            propertyUrlKey to propertyUrl,
+            hasRemainingActionsKey to (showMissingDetails || showLettingAgentDetails || hasJointLandlords).toNotifyYesNo(),
+            hasMissingDetailsKey to showMissingDetails.toNotifyYesNo(),
+            missingDetailsListKey to if (showMissingDetails) formatAsBulletList(missingDetails) else "",
+            missingDetailsDeadlineTextKey to
+                if (showMissingDetails) "^ Add these details before ${formatDeadline()}." else "",
+            hasDelegatedToLettingAgentKey to showLettingAgentDetails.toNotifyYesNo(),
+            lettingAgentProvideListKey to if (showLettingAgentDetails) buildLettingProvideList() else "",
+            lettingAgentDeadlineTextKey to
+                if (showLettingAgentDetails) {
+                    "^ These details must be provided by ${formatDeadline()}. " +
+                        "We’ll notify you by email when any of this information is added."
+                } else {
+                    ""
+                },
+            hasJointLandlordsKey to hasJointLandlords.toNotifyYesNo(),
+            landlordInvitesKey to if (hasJointLandlords) formatAsBulletList(jointLandlordEmails) else "",
+            landlordReactivatedKey to landlordReactivated.toNotifyYesNo(),
+            paymentAmountKey to PaymentHelper.formatPence(paymentDetails.amountInPence),
+            paymentDateKey to paymentDetails.paymentDate.format(DATE_FORMATTER),
+            renewalDateKey to paymentDetails.renewalDate.format(DATE_FORMATTER),
+            footerKey to GET_HELP_EMAIL_FOOTER,
+        )
     }
 
     private fun formatDeadline(): String =

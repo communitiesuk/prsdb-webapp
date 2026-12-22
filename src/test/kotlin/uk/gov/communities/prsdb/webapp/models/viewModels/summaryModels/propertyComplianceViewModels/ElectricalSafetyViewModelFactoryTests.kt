@@ -23,7 +23,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.UploadedF
 import uk.gov.communities.prsdb.webapp.services.UploadService
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
-import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData.Companion.statusDerivingService
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData.Companion.createComplianceStatus
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -40,7 +40,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                 "Provide this later (before ${args[0]})"
             }
         return ElectricalSafetyViewModelFactory(uploadService, messageSource)
-            .fromEntity(propertyCompliance, statusDerivingService.getComplianceStatus(propertyCompliance))
+            .fromEntity(propertyCompliance, createComplianceStatus(propertyCompliance))
     }
 
     @ParameterizedTest(name = "{0}")
@@ -52,7 +52,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
         val insetTextKey =
             electricalSafetyViewModelFactory.getInsetTextKey(
                 propertyCompliance,
-                statusDerivingService.getComplianceStatus(propertyCompliance),
+                createComplianceStatus(propertyCompliance),
             )
 
         assertEquals(expectedKey, insetTextKey)
@@ -65,7 +65,8 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
         val propertyCompliance = eicWithIssueDate(issueDate)
 
         // Act
-        val rows = electricalSafetyViewModelFactory.fromEntity(propertyCompliance, complianceStatusWithEicIssueDate(propertyCompliance))
+        val rows =
+            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, createComplianceStatus(propertyCompliance))
 
         // Assert
         assertEquals(
@@ -92,7 +93,8 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
         val propertyCompliance = eicWithIssueDate(issueDate)
 
         // Act
-        val rows = electricalSafetyViewModelFactory.fromEntity(propertyCompliance, complianceStatusWithEicIssueDate(propertyCompliance))
+        val rows =
+            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, createComplianceStatus(propertyCompliance))
 
         // Assert
         assertEquals(
@@ -113,24 +115,6 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
         )
     }
 
-    // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-    @Test
-    fun `fromEntity shows the EIC expiry date when the compliance status has no EIC issue date`() {
-        // Arrange
-        val issueDate = LocalDate.now(DateTimeHelper.UK_ZONE).minusYears(1)
-        val propertyCompliance = eicWithIssueDate(issueDate)
-
-        // Act
-        val rows =
-            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, statusDerivingService.getComplianceStatus(propertyCompliance))
-
-        // Assert
-        assertEquals(
-            SummaryListRowViewModel("propertyDetails.complianceInformation.expiryDate", issueDate.plusYears(5)),
-            rows[2],
-        )
-    }
-
     @Test
     fun `fromEntity continues to show an EICR expiry date`() {
         // Arrange
@@ -138,12 +122,12 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
         val propertyCompliance =
             PropertyComplianceBuilder()
                 .withPropertyOwnership()
-                .withElectricalSafety(expiryDate = expiryDate, certType = CertificateType.Eicr)
+                .withEicr(expiryDate = expiryDate)
                 .build()
 
         // Act
         val rows =
-            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, statusDerivingService.getComplianceStatus(propertyCompliance))
+            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, createComplianceStatus(propertyCompliance))
 
         // Assert
         assertEquals(
@@ -166,7 +150,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
 
         // Act
         val rows =
-            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, statusDerivingService.getComplianceStatus(propertyCompliance))
+            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, createComplianceStatus(propertyCompliance))
 
         // Assert
         assertEquals(1, rows.size)
@@ -180,12 +164,12 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
         val propertyCompliance =
             PropertyComplianceBuilder()
                 .withPropertyOwnership()
-                .withElectricalSafetyExpiryDate(expiryDate, CertificateType.Eicr)
+                .withEicrExpiryDate(expiryDate)
                 .build()
 
         // Act
         val rows =
-            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, statusDerivingService.getComplianceStatus(propertyCompliance))
+            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, createComplianceStatus(propertyCompliance))
 
         // Assert
         assertEquals(
@@ -207,7 +191,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
 
         // Act
         val rows =
-            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, statusDerivingService.getComplianceStatus(propertyCompliance))
+            electricalSafetyViewModelFactory.fromEntity(propertyCompliance, createComplianceStatus(propertyCompliance))
 
         // Assert
         assertEquals(
@@ -224,13 +208,8 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
     private fun eicWithIssueDate(issueDate: LocalDate): PropertyCompliance =
         PropertyComplianceBuilder()
             .withPropertyOwnership()
-            .withElectricalSafety(certType = CertificateType.Eic)
-            .withEicIssueDate(issueDate)
+            .withEic(issueDate)
             .build()
-
-    // statusDerivingService has EIC_ISSUE_DATE off, so add the issue date the service sets when the flag is on
-    private fun complianceStatusWithEicIssueDate(propertyCompliance: PropertyCompliance) =
-        statusDerivingService.getComplianceStatus(propertyCompliance).copy(eicIssueDate = propertyCompliance.eicIssueDate)
 
     companion object {
         private val mockMessageSource: MessageSource = mock()
@@ -249,7 +228,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                 .withPropertyOwnershipWithOccupancy(false)
                 .withGasSafetyCert()
                 .withElectricalSafetyFileUploads()
-                .withElectricalSafetyExpiryDate()
+                .withEicrExpiryDate()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -258,15 +237,14 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
             PropertyComplianceBuilder()
                 .withPropertyOwnershipWithOccupancy(false)
                 .withGasSafetyCert()
-                .withElectricalSafety(certType = CertificateType.Eic)
+                .withEic(compliantEicIssueDate)
                 .withEpc()
                 .build()
-                .apply { eicIssueDate = compliantEicIssueDate }
         private val compliantWithFileName =
             PropertyComplianceBuilder()
                 .withPropertyOwnershipWithOccupancy(false)
                 .withGasSafetyCert()
-                .withElectricalSafety(
+                .withEicr(
                     fileUpload =
                         FileUpload(
                             FileUploadStatus.SCANNED,
@@ -282,7 +260,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
             PropertyComplianceBuilder()
                 .withPropertyOwnershipWithOccupancy(false)
                 .withGasSafetyCert()
-                .withElectricalSafety(
+                .withEicr(
                     fileUpload =
                         FileUpload(
                             FileUploadStatus.QUARANTINED,
@@ -298,7 +276,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
             PropertyComplianceBuilder()
                 .withPropertyOwnershipWithOccupancy(false)
                 .withGasSafetyCert()
-                .withElectricalSafety(
+                .withEicr(
                     fileUpload =
                         FileUpload(
                             FileUploadStatus.DELETED,
@@ -360,6 +338,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                                 ),
                             ),
                         certificateDate = compliant.eicrExpiryDate,
+                        dateHeading = "propertyDetails.complianceInformation.expiryDate",
                     ),
                 ),
                 arguments(
@@ -378,6 +357,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                                 ),
                             ),
                         certificateDate = compliantViaPluralUploads.eicrExpiryDate,
+                        dateHeading = "propertyDetails.complianceInformation.expiryDate",
                     ),
                 ),
                 arguments(
@@ -395,7 +375,8 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                                     url = DOWNLOAD_URL,
                                 ),
                             ),
-                        certificateDate = compliantEicIssueDate.plusYears(5),
+                        certificateDate = compliantEicIssueDate,
+                        dateHeading = "propertyDetails.complianceInformation.issueDate",
                     ),
                 ),
                 arguments(
@@ -414,6 +395,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                                 ),
                             ),
                         certificateDate = compliantWithFileName.eicrExpiryDate,
+                        dateHeading = "propertyDetails.complianceInformation.expiryDate",
                     ),
                 ),
                 arguments(
@@ -431,6 +413,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                                 ),
                             ),
                         certificateDate = quarantinedUpload.eicrExpiryDate,
+                        dateHeading = "propertyDetails.complianceInformation.expiryDate",
                     ),
                 ),
                 arguments(
@@ -444,7 +427,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                             TagValue.VALID,
                         ),
                         SummaryListRowViewModel(
-                            "propertyDetails.complianceInformation.electricalSafety.whichCertificate",
+                            "propertyDetails.complianceInformation.electricalSafety.certificateType",
                             "propertyDetails.complianceInformation.electricalSafety.eicr.certificate",
                         ),
                         SummaryListRowViewModel(
@@ -475,6 +458,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                             ),
                         certificateDate = expiredAfterUpload.eicrExpiryDate,
                         isValidCertificate = false,
+                        dateHeading = "propertyDetails.complianceInformation.expiryDate",
                     ),
                 ),
                 arguments(
@@ -558,7 +542,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
             uploadedFiles: List<UploadedFileUrl>,
             certificateDate: Any?,
             isValidCertificate: Boolean = true,
-            dateHeading: String = "propertyDetails.complianceInformation.expiryDate",
+            dateHeading: String,
         ): List<SummaryListRowViewModel> =
             listOfNotNull(
                 SummaryListRowViewModel(
@@ -566,7 +550,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                     if (isValidCertificate) TagValue.VALID else TagValue.EXPIRED,
                 ),
                 SummaryListRowViewModel(
-                    "propertyDetails.complianceInformation.electricalSafety.whichCertificate",
+                    "propertyDetails.complianceInformation.electricalSafety.certificateType",
                     "$certKeyPrefix.certificate",
                 ),
                 certificateDate?.let {
@@ -591,7 +575,7 @@ class ElectricalSafetyViewModelFactoryTests : ComplianceViewModelFactoryTests() 
                     TagValue.EXPIRED,
                 ),
                 SummaryListRowViewModel(
-                    "propertyDetails.complianceInformation.electricalSafety.whichCertificate",
+                    "propertyDetails.complianceInformation.electricalSafety.certificateType",
                     "$certKeyPrefix.certificate",
                 ),
                 expiryDate?.let {

@@ -25,13 +25,7 @@ data class OutstandingActionsDataModel(
         get() = isOccupied && (hasPropertyDetailsAction || complianceStatus?.shouldShowOnComplianceActionsPage == true)
 
     companion object {
-        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled argument
-        fun fromPropertyOwnership(
-            propertyOwnership: PropertyOwnership,
-            eicIssueDate: LocalDate?,
-            electricalSafetyExpiryDate: LocalDate?,
-            isGas14MonthExpiryEnabled: Boolean,
-        ): OutstandingActionsDataModel =
+        fun fromPropertyOwnership(propertyOwnership: PropertyOwnership): OutstandingActionsDataModel =
             OutstandingActionsDataModel(
                 propertyOwnershipId = propertyOwnership.id,
                 singleLineAddress = propertyOwnership.address.singleLineAddress,
@@ -40,14 +34,7 @@ data class OutstandingActionsDataModel(
                 isTenancyProvideLater = propertyOwnership.tenancyProvideLater == true,
                 provideLaterDeadline = propertyOwnership.provideLaterDeadline,
                 complianceStatus =
-                    propertyOwnership.propertyCompliance?.let {
-                        ComplianceStatusDataModel.fromPropertyCompliance(
-                            propertyCompliance = it,
-                            eicIssueDate = eicIssueDate,
-                            electricalSafetyExpiryDate = electricalSafetyExpiryDate,
-                            isGas14MonthExpiryEnabled = isGas14MonthExpiryEnabled,
-                        )
-                    },
+                    propertyOwnership.propertyCompliance?.let { ComplianceStatusDataModel.fromPropertyCompliance(it) },
             )
     }
 }

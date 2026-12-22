@@ -7,12 +7,16 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.controllers.LettingAgentUpdateHouseholdsAndTenantsController
+import uk.gov.communities.prsdb.webapp.controllers.LettingAgentUpdateLicensingController
 import uk.gov.communities.prsdb.webapp.controllers.LettingAgentUpdateRentFrequencyAndAmountController
+import uk.gov.communities.prsdb.webapp.controllers.LettingAgentUpdateRentIncludesBillsController
 import uk.gov.communities.prsdb.webapp.controllers.LettingAgentUpdateTenancyDetailsController
 import uk.gov.communities.prsdb.webapp.database.entity.License
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.HouseholdStep
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.LicensingTypeStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentFrequencyStep
+import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.RentIncludesBillsStep
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createOccupiedPropertyOwnership
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData.Companion.createUnoccupiedPropertyOwnership
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockMessageSource
@@ -241,7 +245,7 @@ class LettingAgentPropertyDetailsViewModelTests {
 
         val rentIncludesBillsRow =
             viewModel.tenancySection.first {
-                it.fieldHeading == "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills.rowName"
+                it.fieldHeading == "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills"
             }
         val actionUrl = rentIncludesBillsRow.actions.singleOrNull()?.url
         assertTrue(actionUrl != null && actionUrl.contains(tokenForActionLink.toString()))
@@ -257,7 +261,7 @@ class LettingAgentPropertyDetailsViewModelTests {
 
         val rentIncludesBillsRow =
             viewModel.tenancySection.first {
-                it.fieldHeading == "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills.rowName"
+                it.fieldHeading == "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentIncludesBills"
             }
         assertTrue(rentIncludesBillsRow.actions.isEmpty())
     }
@@ -296,7 +300,7 @@ class LettingAgentPropertyDetailsViewModelTests {
 
         val rentFrequencyRow =
             viewModel.tenancySection.single {
-                it.fieldHeading == "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency.rowName"
+                it.fieldHeading == "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency"
             }
         assertEquals(
             LettingAgentUpdateRentFrequencyAndAmountController.getUpdateRentFrequencyAndAmountRoute(tokenForActionLink) +
@@ -314,7 +318,7 @@ class LettingAgentPropertyDetailsViewModelTests {
 
         val rentFrequencyRow =
             viewModel.tenancySection.single {
-                it.fieldHeading == "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency.rowName"
+                it.fieldHeading == "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentFrequency"
             }
         assertTrue(rentFrequencyRow.actions.isEmpty())
     }
@@ -398,6 +402,49 @@ class LettingAgentPropertyDetailsViewModelTests {
         val actionUrl = furnishedStatusRow.actions.singleOrNull()?.url
         assertTrue(actionUrl != null && actionUrl.contains(token.toString()))
         assertTrue(actionUrl!!.endsWith("/property-furnished"))
+    }
+
+    @Test
+    fun `the licence number, bills included and rent amount rows link to the start of the letting-agent update journeys`() {
+        val propertyOwnership =
+            createOccupiedPropertyOwnership(
+                license = License(LicensingType.HMO_MANDATORY_LICENCE, "L1234"),
+                licenseProvideLater = false,
+                tenancyProvideLater = false,
+            )
+
+        val viewModel =
+            LettingAgentPropertyDetailsViewModel(
+                propertyOwnership,
+                validCompliance(propertyOwnership),
+                mockMessageSource,
+                token = tokenForActionLink,
+            )
+
+        fun actionUrl(
+            rows: List<SummaryListRowViewModel>,
+            heading: String,
+        ) = rows
+            .single { it.fieldHeading == heading }
+            .actions
+            .single()
+            .url
+
+        assertEquals(
+            LettingAgentUpdateLicensingController.getUpdateLicensingRoute(tokenForActionLink) +
+                "/${LicensingTypeStep.ROUTE_SEGMENT}",
+            actionUrl(viewModel.licensingSection, "propertyDetails.propertyRecord.licensingInformation.licensingNumber"),
+        )
+        assertEquals(
+            LettingAgentUpdateRentIncludesBillsController.getUpdateRentIncludesBillsRoute(tokenForActionLink) +
+                "/${RentIncludesBillsStep.ROUTE_SEGMENT}",
+            actionUrl(viewModel.tenancySection, "propertyDetails.propertyRecord.tenancyAndRentalInformation.billsIncluded"),
+        )
+        assertEquals(
+            LettingAgentUpdateRentFrequencyAndAmountController.getUpdateRentFrequencyAndAmountRoute(tokenForActionLink) +
+                "/${RentFrequencyStep.ROUTE_SEGMENT}",
+            actionUrl(viewModel.tenancySection, "propertyDetails.propertyRecord.tenancyAndRentalInformation.rentAmount"),
+        )
     }
 
     @Test

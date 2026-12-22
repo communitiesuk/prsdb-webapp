@@ -6,18 +6,13 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.toJavaLocalDate
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Named.named
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.Arguments.arguments
-import org.junit.jupiter.params.provider.MethodSource
 import org.mockito.ArgumentCaptor.captor
 import org.mockito.Mock
 import org.mockito.Mockito.lenient
@@ -25,19 +20,14 @@ import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.test.util.ReflectionTestUtils
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.EIC_ISSUE_DATE
-import uk.gov.communities.prsdb.webapp.constants.GAS_CERTIFICATE_14_MONTH_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
-import uk.gov.communities.prsdb.webapp.constants.enums.ComplianceCertStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.FileUploadStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
@@ -49,7 +39,6 @@ import uk.gov.communities.prsdb.webapp.database.entity.PropertyCompliance
 import uk.gov.communities.prsdb.webapp.database.repository.FileUploadRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyComplianceRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepository
-import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import uk.gov.communities.prsdb.webapp.exceptions.UpdateConflictException
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.models.dataModels.ElectricalSafetyDetailsDataModel
@@ -58,7 +47,6 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.GasSafetyDetailsDataMod
 import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.ComplianceUpdateConfirmationEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LettingAgentComplianceUpdateNotificationEmail
-import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData
 import java.math.BigDecimal
@@ -101,10 +89,6 @@ class PropertyComplianceServiceTests {
     @Mock
     private lateinit var mockCurrentUserService: CurrentUserService
 
-    // TODO: PDJB-1926 / PDJB-1679: Remove mockFeatureFlagManager once both the 14 month gas expiry and EIC_ISSUE_DATE flags are removed
-    @Mock
-    private lateinit var mockFeatureFlagManager: FeatureFlagManager
-
     private lateinit var propertyComplianceService: PropertyComplianceService
 
     private val propertyOwnershipId = 1L
@@ -139,13 +123,7 @@ class PropertyComplianceServiceTests {
                 mockUserToLandlordService,
                 mockPropertyOwnershipService,
                 mockCurrentUserService,
-                AfterPdjb1666EicDateService(),
-                mockFeatureFlagManager,
             )
-        // TODO: PDJB-1926: Remove this stub
-        lenient()
-            .`when`(mockFeatureFlagManager.checkFeature(GAS_CERTIFICATE_14_MONTH_EXPIRY))
-            .thenReturn(true)
         lenient()
             .`when`(mockAbsoluteUrlProvider.buildLandlordDashboardUri())
             .thenReturn(URI("https://test.example.com"))
@@ -187,196 +165,6 @@ class PropertyComplianceServiceTests {
         val returnedPropertyCompliance = propertyComplianceService.getComplianceForPropertyOrNull(propertyOwnershipId)
 
         assertNull(returnedPropertyCompliance)
-    }
-
-    @Test
-    fun `getNumberOfNonCompliantPropertiesForLandlord returns a count of the landlord's non-compliant occupied properties`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val nonCompliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithMissingCerts(propertyIsOccupied = true),
-                PropertyComplianceBuilder.createWithExpiredCerts(propertyIsOccupied = true),
-                PropertyComplianceBuilder.createWithInDateCertsAndLowEpcRating(propertyIsOccupied = true),
-            )
-        val compliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithInDateCerts(propertyIsOccupied = true),
-                PropertyComplianceBuilder.createWithCertExemptions(propertyIsOccupied = true),
-            )
-        val compliances = nonCompliantProperties + compliantProperties
-
-        whenever(
-            mockPropertyComplianceRepository.findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(
-                landlord.id,
-            ),
-        ).thenReturn(compliances)
-
-        // Act
-        val returnedCount = propertyComplianceService.getNumberOfNonCompliantPropertiesForLandlord(landlord)
-
-        // Assert
-        assertEquals(nonCompliantProperties.size, returnedCount)
-    }
-
-    @Test
-    fun `getNumberOfNonCompliantPropertiesForLandlord only includes non-compliant unoccupied properties if they are expired`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val nonCompliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithMissingCerts(propertyIsOccupied = false),
-                PropertyComplianceBuilder.createWithExpiredCerts(propertyIsOccupied = false),
-                PropertyComplianceBuilder.createWithInDateCertsAndLowEpcRating(propertyIsOccupied = false),
-            )
-        val compliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithInDateCerts(propertyIsOccupied = false),
-                PropertyComplianceBuilder.createWithCertExemptions(propertyIsOccupied = false),
-            )
-        val compliances = nonCompliantProperties + compliantProperties
-
-        whenever(
-            mockPropertyComplianceRepository.findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(
-                landlord.id,
-            ),
-        ).thenReturn(compliances)
-
-        // Act
-        val returnedCount = propertyComplianceService.getNumberOfNonCompliantPropertiesForLandlord(landlord)
-
-        // Assert
-        assertEquals(1, returnedCount)
-    }
-
-    // TODO PDJB-2006: Delete the getNonCompliantPropertiesForLandlord tests when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    @Test
-    fun `getNonCompliantPropertiesForLandlord returns the landlord's non-compliant occupied properties`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val nonCompliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithMissingCerts(propertyIsOccupied = true),
-                PropertyComplianceBuilder.createWithExpiredCerts(propertyIsOccupied = true),
-                PropertyComplianceBuilder.createWithInDateCertsAndLowEpcRating(propertyIsOccupied = true),
-            )
-        val compliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithInDateCerts(propertyIsOccupied = true),
-                PropertyComplianceBuilder.createWithCertExemptions(propertyIsOccupied = true),
-            )
-        val compliances = nonCompliantProperties + compliantProperties
-
-        whenever(
-            mockPropertyComplianceRepository.findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(
-                landlord.id,
-            ),
-        ).thenReturn(compliances)
-
-        val expectedNonCompliantProperties =
-            nonCompliantProperties.map { propertyComplianceService.getComplianceStatus(it) }
-
-        // Act
-        val returnedNonCompliantProperties =
-            propertyComplianceService.getNonCompliantPropertiesForLandlord(
-                landlord,
-                0,
-            )
-
-        // Assert
-        assertEquals(expectedNonCompliantProperties, returnedNonCompliantProperties.content)
-    }
-
-    @Test
-    fun `getNonCompliantPropertiesForLandlord returns the only expired non-compliant unoccupied properties`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val nonCompliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithMissingCerts(propertyIsOccupied = false),
-                PropertyComplianceBuilder.createWithExpiredCerts(propertyIsOccupied = false),
-                PropertyComplianceBuilder.createWithInDateCertsAndLowEpcRating(propertyIsOccupied = false),
-            )
-        val compliantProperties =
-            listOf(
-                PropertyComplianceBuilder.createWithInDateCerts(propertyIsOccupied = false),
-                PropertyComplianceBuilder.createWithCertExemptions(propertyIsOccupied = false),
-            )
-        val compliances = nonCompliantProperties + compliantProperties
-
-        whenever(
-            mockPropertyComplianceRepository.findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(
-                landlord.id,
-            ),
-        ).thenReturn(compliances)
-
-        val expectedNonCompliantProperties =
-            listOf(propertyComplianceService.getComplianceStatus(nonCompliantProperties[1]))
-
-        // Act
-        val returnedNonCompliantProperties =
-            propertyComplianceService.getNonCompliantPropertiesForLandlord(
-                landlord,
-                0,
-            )
-
-        // Assert
-        assertEquals(expectedNonCompliantProperties, returnedNonCompliantProperties.content)
-    }
-
-    @Suppress("ktlint:standard:max-line-length")
-    @Test
-    fun `getNonCompliantPropertiesForLandlord anchors the provide-later deadline to the registration date when the property was occupied since registration`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val registrationInstant = LocalDate.of(2025, 3, 1).atStartOfDay(DateTimeHelper.UK_ZONE).toInstant()
-        val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(createdDate = registrationInstant)
-        val compliance =
-            PropertyComplianceBuilder()
-                .withPropertyOwnership(propertyOwnership)
-                .withHasGasSupply()
-                .withGasSafetyCertProvideLater()
-                .build()
-
-        whenever(
-            mockPropertyComplianceRepository.findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(
-                landlord.id,
-            ),
-        ).thenReturn(listOf(compliance))
-
-        // Act
-        val returnedProperties = propertyComplianceService.getNonCompliantPropertiesForLandlord(landlord, 0)
-
-        // Assert
-        assertEquals(
-            registrationInstant.atZone(DateTimeHelper.UK_ZONE).toLocalDate().plusDays(PROVIDE_LATER_DEADLINE_DAYS.toLong()),
-            returnedProperties.content.single().provideLaterDeadline,
-        )
-    }
-
-    @Test
-    fun `getNonCompliantPropertiesForLandlord leaves the provide-later deadline null when the property was occupied after registration`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(hasOccupancyBeenUpdated = true)
-        val compliance =
-            PropertyComplianceBuilder()
-                .withPropertyOwnership(propertyOwnership)
-                .withHasGasSupply()
-                .withGasSafetyCertProvideLater()
-                .build()
-
-        whenever(
-            mockPropertyComplianceRepository.findAllByPropertyOwnership_OwnershipLinks_Landlord_IdAndPropertyOwnership_IsActiveTrue(
-                landlord.id,
-            ),
-        ).thenReturn(listOf(compliance))
-
-        // Act
-        val returnedProperties = propertyComplianceService.getNonCompliantPropertiesForLandlord(landlord, 0)
-
-        // Assert
-        assertNull(returnedProperties.content.single().provideLaterDeadline)
     }
 
     private fun createOccupiedPropertyOwnership() =
@@ -452,26 +240,6 @@ class PropertyComplianceServiceTests {
             val captor = captor<PropertyCompliance>()
             verify(mockPropertyComplianceRepository).save(captor.capture())
             assertEquals(CertificateType.Eic, captor.value.electricalCertType)
-            assertEquals(LocalDate.of(2024, 3, 20), captor.value.eicIssueDate)
-            assertNull(captor.value.eicrExpiryDate)
-        }
-
-        // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-        @Test
-        fun `stores an issue date 5 years before the EIC expiry date when an EIC expiry date is provided`() {
-            whenever(mockPropertyOwnershipRepository.findByRegistrationNumber_Number(registrationNumberValue))
-                .thenReturn(mockPropertyOwnership)
-            whenever(mockPropertyComplianceRepository.save(any<PropertyCompliance>()))
-                .thenAnswer { it.arguments[0] }
-
-            propertyComplianceService.saveRegistrationComplianceData(
-                registrationNumberValue = registrationNumberValue,
-                electricalCertType = CertificateType.Eic,
-                eicExpiryDate = LocalDate.of(2029, 3, 20),
-            )
-
-            val captor = captor<PropertyCompliance>()
-            verify(mockPropertyComplianceRepository).save(captor.capture())
             assertEquals(LocalDate.of(2024, 3, 20), captor.value.eicIssueDate)
             assertNull(captor.value.eicrExpiryDate)
         }
@@ -737,7 +505,6 @@ class PropertyComplianceServiceTests {
                         certType = CertificateType.Eicr,
                         eicrExpiryDate = eicrExpiryDate,
                         eicIssueDate = null,
-                        eicExpiryDate = null,
                         uploadIds = listOf(20L),
                     ),
                 epc =
@@ -1568,31 +1335,6 @@ class PropertyComplianceServiceTests {
             assertEquals(CertificateType.Eic, captor.value.electricalCertType)
         }
 
-        // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-        @Test
-        fun `stores an issue date 5 years before the EIC expiry date when an EIC expiry date is provided`() {
-            setMockPrincipal()
-            val compliance = createComplianceWithLastModifiedDate()
-            compliance.eicrExpiryDate = LocalDate.of(2027, 1, 1)
-            whenever(mockPropertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId)).thenReturn(compliance)
-            whenever(mockPropertyComplianceRepository.save(any<PropertyCompliance>())).thenAnswer { it.arguments[0] }
-
-            propertyComplianceService.updateElectricalSafety(
-                propertyOwnershipId = propertyOwnershipId,
-                initialLastModifiedDate = initialLastModifiedDate,
-                electricalSafety =
-                    MockPropertyComplianceData.createElectricalSafetyDetailsDataModel(
-                        certType = CertificateType.Eic,
-                        eicExpiryDate = LocalDate.of(2030, 3, 20),
-                    ),
-            )
-
-            val captor = captor<PropertyCompliance>()
-            verify(mockPropertyComplianceRepository).save(captor.capture())
-            assertEquals(LocalDate.of(2025, 3, 20), captor.value.eicIssueDate)
-            assertNull(captor.value.eicrExpiryDate)
-        }
-
         @Test
         fun `stores an EICR as an expiry date and clears any EIC issue date`() {
             setMockPrincipal()
@@ -1617,51 +1359,8 @@ class PropertyComplianceServiceTests {
             assertNull(captor.value.eicIssueDate)
         }
 
-        // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
         @Test
-        fun `sends EIC confirmation email with the expiry date when the EIC issue date flag is disabled`() {
-            setMockPrincipal()
-            val compliance = createComplianceWithLastModifiedDate()
-            val issueDate = LocalDate.now().minusYears(1)
-
-            whenever(mockFeatureFlagManager.checkFeature(EIC_ISSUE_DATE)).thenReturn(false)
-            whenever(mockPropertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId))
-                .thenReturn(compliance)
-            whenever(mockPropertyComplianceRepository.save(any<PropertyCompliance>()))
-                .thenAnswer { it.arguments[0] }
-
-            propertyComplianceService.updateElectricalSafety(
-                propertyOwnershipId = propertyOwnershipId,
-                initialLastModifiedDate = initialLastModifiedDate,
-                electricalSafety =
-                    MockPropertyComplianceData.createElectricalSafetyDetailsDataModel(
-                        certType = CertificateType.Eic,
-                        eicIssueDate = issueDate,
-                    ),
-            )
-
-            verify(mockComplianceUpdateConfirmationSender).sendEmail(
-                eq(requireNotNull(mockLoggedInLandlord.email)),
-                eq(
-                    ComplianceUpdateConfirmationEmail(
-                        landlordName = mockLoggedInLandlord.name,
-                        multiLineAddress = mockPropertyOwnership.address.toMultiLineAddress(),
-                        registrationNumber = RegistrationNumberDataModel.fromRegistrationNumber(mockPropertyOwnership.registrationNumber),
-                        dashboardUrl = URI("https://test.example.com"),
-                        newCertificateUrl = URI("https://test.example.com/compliance"),
-                        complianceUpdateType = ComplianceUpdateConfirmationEmail.UpdateType.CERTIFICATE_ADDED,
-                        certificateType = "electrical safety certificate",
-                        certificateTypeLabel = "Electrical safety certificate (EIC)",
-                        certificateDate = issueDate.plusYears(5).format(dateFormatter),
-                        certificateDateHeading = "Expiry date",
-                    ),
-                ),
-            )
-        }
-
-        // TODO PDJB-1679: Remove the flag stub when the EIC_ISSUE_DATE flag is removed
-        @Test
-        fun `sends EIC confirmation and joint landlord emails with the issue date when the EIC issue date flag is enabled`() {
+        fun `sends EIC confirmation and joint landlord emails with the issue date`() {
             val otherLandlord =
                 MockLandlordData.createIndividualLandlord(
                     baseUser = MockLandlordData.createPrsdbUser("other-base-user-id"),
@@ -1676,7 +1375,6 @@ class PropertyComplianceServiceTests {
             ReflectionTestUtils.setField(compliance, "lastModifiedDate", initialLastModifiedDate)
             val issueDate = LocalDate.now().minusYears(1)
 
-            whenever(mockFeatureFlagManager.checkFeature(EIC_ISSUE_DATE)).thenReturn(true)
             whenever(mockPropertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId))
                 .thenReturn(compliance)
             whenever(mockPropertyComplianceRepository.save(any<PropertyCompliance>()))
@@ -1718,9 +1416,8 @@ class PropertyComplianceServiceTests {
             )
         }
 
-        // TODO PDJB-1679: Remove the flag stub when the EIC_ISSUE_DATE flag is removed
         @Test
-        fun `sends letting agent EIC notification with the issue date when the EIC issue date flag is enabled`() {
+        fun `sends letting agent EIC notification with the issue date`() {
             val propertyOwnership =
                 MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(mockLoggedInLandlord))
             val compliance = MockPropertyComplianceData.createPropertyCompliance(propertyOwnership = propertyOwnership)
@@ -1728,7 +1425,6 @@ class PropertyComplianceServiceTests {
             ReflectionTestUtils.setField(compliance, "lastModifiedDate", initialLastModifiedDate)
             val issueDate = LocalDate.now().minusYears(1)
 
-            whenever(mockFeatureFlagManager.checkFeature(EIC_ISSUE_DATE)).thenReturn(true)
             whenever(mockUserToLandlordService.getCurrentLandlordForUserOrNull()).thenReturn(null)
             whenever(mockPropertyOwnershipService.getCurrentUserIsAuthorizedToEditRecord(propertyOwnership.id)).thenReturn(true)
             whenever(mockAbsoluteUrlProvider.buildPropertyDetailsUri(propertyOwnership.id)).thenReturn(URI("http://property"))
@@ -1795,6 +1491,7 @@ class PropertyComplianceServiceTests {
                         complianceUpdateType = ComplianceUpdateConfirmationEmail.UpdateType.EXPIRED_CERTIFICATE_UNOCCUPIED,
                         certificateType = "electrical safety certificate",
                         certificateTypeLabel = "Electrical safety certificate (EIC)",
+                        certificateDateHeading = "Issue date",
                     ),
                 ),
             )
@@ -2594,292 +2291,5 @@ class PropertyComplianceServiceTests {
             verify(mockComplianceUpdateConfirmationSender, never()).sendEmail(any(), any())
             verify(mockComplianceUpdateConfirmationSender, never()).sendEmailToLandlord(any(), any())
         }
-    }
-
-    @ParameterizedTest(name = "{1} when expiry date {0}")
-    @MethodSource("provideElectricalSafetyExpiryDates")
-    fun `isElectricalSafetyExpired is`(
-        expiryDate: LocalDate,
-        expectedIsExpired: Boolean,
-    ) {
-        listOf(CertificateType.Eic, CertificateType.Eicr).forEach { certType ->
-            val propertyCompliance =
-                PropertyComplianceBuilder()
-                    .withElectricalSafety(expiryDate, certType = certType)
-                    .build()
-            assertEquals(
-                expectedIsExpired,
-                propertyComplianceService.isElectricalSafetyExpired(propertyCompliance),
-                "for $certType",
-            )
-        }
-    }
-
-    @Test
-    fun `isElectricalSafetyExpired throws when the electrical cert type is missing`() {
-        val propertyCompliance =
-            PropertyComplianceBuilder()
-                .withElectricalSafety(LocalDate.now().minusYears(1), certType = null)
-                .build()
-
-        assertThrows<PrsdbWebException> {
-            propertyComplianceService.isElectricalSafetyExpired(propertyCompliance)
-        }
-    }
-
-    @Test
-    fun `isElectricalSafetyExpired throws when the electrical cert type is missing but an EIC issue date is stored`() {
-        val propertyCompliance = PropertyComplianceBuilder().build()
-        propertyCompliance.eicIssueDate = LocalDate.now().minusYears(1)
-
-        assertThrows<PrsdbWebException> {
-            propertyComplianceService.isElectricalSafetyExpired(propertyCompliance)
-        }
-    }
-
-    @Test
-    fun `isElectricalSafetyExpired returns null when there is no electrical certificate`() {
-        val propertyCompliance = PropertyComplianceBuilder().build()
-
-        assertNull(propertyComplianceService.isElectricalSafetyExpired(propertyCompliance))
-    }
-
-    @Test
-    fun `isElectricalSafetyMissing is true when there is no electrical certificate`() {
-        val propertyCompliance = PropertyComplianceBuilder().build()
-
-        assertTrue(propertyComplianceService.isElectricalSafetyMissing(propertyCompliance))
-    }
-
-    @Test
-    fun `isElectricalSafetyMissing is false when an electrical certificate is present`() {
-        val propertyCompliance =
-            PropertyComplianceBuilder().withElectricalSafety(certType = CertificateType.Eicr).build()
-
-        assertFalse(propertyComplianceService.isElectricalSafetyMissing(propertyCompliance))
-    }
-
-    // Records created between the migrations that added the expiry date and the cert type columns hold a date
-    // with no cert type. They must keep reporting the stored date rather than appearing to have no certificate.
-    @Test
-    fun `isElectricalSafetyMissing is false when a date is stored without a cert type`() {
-        val propertyCompliance =
-            PropertyComplianceBuilder().withElectricalSafety(LocalDate.now().plusYears(1), certType = null).build()
-
-        assertFalse(propertyComplianceService.isElectricalSafetyMissing(propertyCompliance))
-    }
-
-    @Nested
-    inner class EicDateTests {
-        private fun eicComplianceWithIssueDate(issueDate: LocalDate): PropertyCompliance =
-            PropertyComplianceBuilder().withElectricalCertType(CertificateType.Eic).build().apply {
-                eicIssueDate = issueDate
-            }
-
-        @Test
-        fun `getEicIssueDate returns the stored issue date`() {
-            val propertyCompliance = eicComplianceWithIssueDate(LocalDate.of(2025, 6, 1))
-
-            assertEquals(LocalDate.of(2025, 6, 1), propertyComplianceService.getEicIssueDate(propertyCompliance))
-        }
-
-        @Test
-        fun `getEicExpiryDate derives the expiry date from the stored issue date`() {
-            val propertyCompliance = eicComplianceWithIssueDate(LocalDate.of(2025, 6, 1))
-
-            assertEquals(LocalDate.of(2030, 6, 1), propertyComplianceService.getEicExpiryDate(propertyCompliance))
-        }
-
-        @Test
-        fun `getEicIssueDate throws when the record is not an EIC`() {
-            val propertyCompliance =
-                PropertyComplianceBuilder().withElectricalSafety(certType = CertificateType.Eicr).build()
-
-            assertThrows<PrsdbWebException> { propertyComplianceService.getEicIssueDate(propertyCompliance) }
-        }
-
-        private fun eicComplianceWithLastModifiedDate(): PropertyCompliance {
-            val propertyCompliance =
-                PropertyComplianceBuilder().withElectricalSafety(certType = CertificateType.Eic).build()
-            ReflectionTestUtils.setField(propertyCompliance, "createdDate", Instant.EPOCH)
-            ReflectionTestUtils.setField(propertyCompliance, "lastModifiedDate", initialLastModifiedDate)
-            whenever(mockPropertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId))
-                .thenReturn(propertyCompliance)
-            return propertyCompliance
-        }
-
-        @Test
-        fun `setEicIssueDate stores the issue date and saves`() {
-            val propertyCompliance = eicComplianceWithLastModifiedDate()
-
-            propertyComplianceService.setEicIssueDate(propertyOwnershipId, initialLastModifiedDate, LocalDate.of(2025, 6, 1))
-
-            assertEquals(LocalDate.of(2025, 6, 1), propertyCompliance.eicIssueDate)
-            verify(mockPropertyComplianceRepository).save(propertyCompliance)
-        }
-
-        @Test
-        fun `setEicExpiryDate stores the derived issue date and saves`() {
-            val propertyCompliance = eicComplianceWithLastModifiedDate()
-
-            propertyComplianceService.setEicExpiryDate(propertyOwnershipId, initialLastModifiedDate, LocalDate.of(2030, 6, 1))
-
-            assertEquals(LocalDate.of(2025, 6, 1), propertyCompliance.eicIssueDate)
-            verify(mockPropertyComplianceRepository).save(propertyCompliance)
-        }
-
-        @Test
-        fun `setEicExpiryDate throws when the record was modified after the update session started`() {
-            eicComplianceWithLastModifiedDate()
-
-            assertThrows<UpdateConflictException> {
-                propertyComplianceService.setEicExpiryDate(
-                    propertyOwnershipId,
-                    initialLastModifiedDate.plusSeconds(1),
-                    LocalDate.of(2030, 6, 1),
-                )
-            }
-            verify(mockPropertyComplianceRepository, never()).save(any<PropertyCompliance>())
-        }
-
-        @Test
-        fun `setEicIssueDate throws when the record was modified after the update session started`() {
-            eicComplianceWithLastModifiedDate()
-
-            assertThrows<UpdateConflictException> {
-                propertyComplianceService.setEicIssueDate(
-                    propertyOwnershipId,
-                    initialLastModifiedDate.plusSeconds(1),
-                    LocalDate.of(2025, 6, 1),
-                )
-            }
-            verify(mockPropertyComplianceRepository, never()).save(any<PropertyCompliance>())
-        }
-
-        @Test
-        fun `setEicExpiryDate throws when the record is not an EIC`() {
-            val propertyCompliance =
-                PropertyComplianceBuilder().withElectricalSafety(certType = CertificateType.Eicr).build()
-            whenever(mockPropertyComplianceRepository.findByPropertyOwnership_Id(propertyOwnershipId))
-                .thenReturn(propertyCompliance)
-
-            assertThrows<PrsdbWebException> {
-                propertyComplianceService.setEicExpiryDate(propertyOwnershipId, initialLastModifiedDate, LocalDate.of(2030, 6, 1))
-            }
-            verify(mockPropertyComplianceRepository, never()).save(any<PropertyCompliance>())
-        }
-
-        @Test
-        fun `getElectricalSafetyExpiryDate derives the expiry date through the EIC date service for an EIC`() {
-            val derivedExpiryDate = LocalDate.of(2030, 6, 1)
-            val propertyCompliance = PropertyComplianceBuilder().withElectricalCertType(CertificateType.Eic).build()
-            val eicDateService = mock<EicDateService>()
-            whenever(eicDateService.expiryDateFrom(propertyCompliance)).thenReturn(derivedExpiryDate)
-
-            assertEquals(
-                derivedExpiryDate,
-                PropertyComplianceService.getElectricalSafetyExpiryDate(propertyCompliance, eicDateService),
-            )
-        }
-
-        @Test
-        fun `getElectricalSafetyExpiryDate returns the stored expiry date for an EICR without using the EIC date service`() {
-            val storedExpiryDate = LocalDate.of(2030, 6, 1)
-            val propertyCompliance =
-                PropertyComplianceBuilder()
-                    .withElectricalSafety(expiryDate = storedExpiryDate, certType = CertificateType.Eicr)
-                    .build()
-            val eicDateService = mock<EicDateService>()
-
-            assertEquals(
-                storedExpiryDate,
-                PropertyComplianceService.getElectricalSafetyExpiryDate(propertyCompliance, eicDateService),
-            )
-            verify(eicDateService, never()).expiryDateFrom(any())
-        }
-
-        @Test
-        fun `getElectricalSafetyExpiryDate returns the stored expiry date when there is no cert type`() {
-            val storedExpiryDate = LocalDate.of(2030, 6, 1)
-            val propertyCompliance =
-                PropertyComplianceBuilder()
-                    .withElectricalSafety(expiryDate = storedExpiryDate, certType = null)
-                    .build()
-            val eicDateService = mock<EicDateService>()
-
-            assertEquals(
-                storedExpiryDate,
-                PropertyComplianceService.getElectricalSafetyExpiryDate(propertyCompliance, eicDateService),
-            )
-            verify(eicDateService, never()).expiryDateFrom(any())
-        }
-
-        @Test
-        fun `getComplianceStatus uses the EIC expiry date from the EIC date service`() {
-            val expiryDate = LocalDate.of(2000, 6, 1)
-            val propertyCompliance =
-                PropertyComplianceBuilder()
-                    .withOccupiedPropertyOwnership()
-                    .withElectricalSafety(expiryDate = expiryDate, certType = CertificateType.Eic)
-                    .build()
-
-            val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
-
-            assertEquals(expiryDate, complianceStatus.electricalSafetyExpiryDate)
-            assertEquals(ComplianceCertStatus.EXPIRED, complianceStatus.electricalSafetyStatus)
-        }
-
-        @Test
-        fun `getComplianceStatus preserves EICR expiry`() {
-            val expiryDate = LocalDate.now(DateTimeHelper.UK_ZONE).plusDays(1)
-            val eicrCompliance =
-                PropertyComplianceBuilder()
-                    .withOccupiedPropertyOwnership()
-                    .withElectricalSafety(expiryDate = expiryDate, certType = CertificateType.Eicr)
-                    .build()
-            val eicrStatus = propertyComplianceService.getComplianceStatus(eicrCompliance)
-
-            assertEquals(expiryDate, eicrStatus.electricalSafetyExpiryDate)
-        }
-
-        @Test
-        fun `getComplianceStatus sets the EIC issue date when EIC_ISSUE_DATE is enabled`() {
-            whenever(mockFeatureFlagManager.checkFeature(EIC_ISSUE_DATE)).thenReturn(true)
-            val issueDate = LocalDate.of(2025, 6, 1)
-            val propertyCompliance =
-                PropertyComplianceBuilder()
-                    .withOccupiedPropertyOwnership()
-                    .withEicIssueDate(issueDate)
-                    .build()
-
-            val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
-
-            assertEquals(issueDate, complianceStatus.eicIssueDate)
-        }
-
-        // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-        @Test
-        fun `getComplianceStatus does not set the EIC issue date when EIC_ISSUE_DATE is disabled`() {
-            whenever(mockFeatureFlagManager.checkFeature(EIC_ISSUE_DATE)).thenReturn(false)
-            val propertyCompliance =
-                PropertyComplianceBuilder()
-                    .withOccupiedPropertyOwnership()
-                    .withEicIssueDate(LocalDate.of(2025, 6, 1))
-                    .build()
-
-            val complianceStatus = propertyComplianceService.getComplianceStatus(propertyCompliance)
-
-            assertNull(complianceStatus.eicIssueDate)
-        }
-    }
-
-    companion object {
-        @JvmStatic
-        private fun provideElectricalSafetyExpiryDates() =
-            arrayOf(
-                arguments(named("was yesterday", LocalDate.now().minusDays(1)), true),
-                arguments(named("is today", LocalDate.now()), false),
-                arguments(named("is tomorrow", LocalDate.now().plusDays(1)), false),
-            )
     }
 }

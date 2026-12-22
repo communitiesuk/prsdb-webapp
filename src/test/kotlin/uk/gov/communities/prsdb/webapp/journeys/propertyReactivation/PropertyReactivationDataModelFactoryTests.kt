@@ -98,7 +98,7 @@ class PropertyReactivationDataModelFactoryTests {
         whenever(epcTask.epcDetailsTask).thenReturn(epcDetailsTask)
 
         val gasSafety = GasSafetyDetailsDataModel(hasGasSupply = false, issueDate = null, uploadIds = emptyList())
-        val electricalSafety = ElectricalSafetyDetailsDataModel(CertificateType.Eicr, null, null, null, listOf(3L))
+        val electricalSafety = ElectricalSafetyDetailsDataModel(CertificateType.Eicr, null, null, listOf(3L))
         val epc = EpcDetailsDataModel(null, null, null, null, EpcExemptionReason.DUE_FOR_DEMOLITION, null)
         whenever(mockComplianceDetailsDataModelFactory.fromGasSafetyDetailState(gasSafetyDetailsTask)).thenReturn(gasSafety)
         whenever(mockComplianceDetailsDataModelFactory.fromElectricalSafetyDetailState(electricalSafetyDetailsTask))

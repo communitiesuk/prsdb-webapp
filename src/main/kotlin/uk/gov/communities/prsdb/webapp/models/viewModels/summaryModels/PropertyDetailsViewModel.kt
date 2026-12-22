@@ -17,9 +17,6 @@ class PropertyDetailsViewModel(
     propertyOwnership: PropertyOwnership,
     viewType: PropertyDetailsViewType = PropertyDetailsViewType.LANDLORD,
     messageSource: MessageSource,
-    // TODO PDJB-2016: remove this parameter and the flag-off branches below with the flag. It
-    //  defaults to the flag-on behaviour so that removing it leaves the right default.
-    associatedPartiesEnabled: Boolean = true,
     withSystemOperatorNotes: Boolean = false,
 ) : PropertyDetailsViewModelBase(
         propertyOwnership,
@@ -30,28 +27,22 @@ class PropertyDetailsViewModel(
 
     val tenancyHeadingKey: String = "propertyDetails.propertyRecord.tenancy.heading"
 
-    // The ownership information moves from the property record tab to the people responsible tab
-    // when the flag is on.
-    // TODO PDJB-2016: remove this property, showOwnershipSectionOnPropertyDetailsTab and the
-    //  th:if blocks they drive in propertyDetailsView.html and fragments/peopleResponsible.html.
-    val showPeopleResponsibleOwnership: Boolean = associatedPartiesEnabled
-
-    val showOwnershipSectionOnPropertyDetailsTab: Boolean = !showPeopleResponsibleOwnership
-
-    val peopleResponsibleTabHeadingKey: String =
-        if (associatedPartiesEnabled) {
-            "propertyDetails.peopleResponsible.heading"
-        } else {
-            "propertyDetails.landlordDetails.heading"
-        }
+    val peopleResponsibleTabHeadingKey: String = "propertyDetails.peopleResponsible.heading"
 
     val peopleResponsibleOwnershipHeadingKey: String = "propertyDetails.peopleResponsible.ownership.heading"
 
-    val peopleResponsibleOwnershipSection: List<SummaryListRowViewModel> =
-        if (showPeopleResponsibleOwnership) ownershipAnswerRows() else emptyList()
+    val peopleResponsibleOwnershipSection: List<SummaryListRowViewModel> = ownershipAnswerRows()
 
-    val showFreeholderSection: Boolean =
-        showPeopleResponsibleOwnership && propertyOwnership.ownershipType.requiresFreeholderRecords()
+    val showJointLandlordsLayout: Boolean = propertyOwnership.markedJointLandlord || propertyOwnership.landlords.size > 1
+
+    val landlordsHeadingKey: String =
+        if (showJointLandlordsLayout) {
+            "propertyDetails.landlordDetails.landlordsHeading.joint"
+        } else {
+            "propertyDetails.landlordDetails.landlordsHeading.individual"
+        }
+
+    val showFreeholderSection: Boolean = propertyOwnership.ownershipType.requiresFreeholderRecords()
 
     private val freeholderHeadingType = if (propertyOwnership.ownershipType.isJointFreeholder()) "joint" else "nonJoint"
 
@@ -71,8 +62,7 @@ class PropertyDetailsViewModel(
     val freeholderSectionUpdateUrl: String =
         UpdateFreeholdersController.getUpdateFreeholdersFirstStepRoute(propertyOwnership.id)
 
-    val showSuperiorLandlordSection: Boolean =
-        showPeopleResponsibleOwnership && propertyOwnership.ownershipType.requiresSuperiorLandlordInfo()
+    val showSuperiorLandlordSection: Boolean = propertyOwnership.ownershipType.requiresSuperiorLandlordInfo()
 
     val hasSuperiorLandlords: Boolean = propertyOwnership.superiorLandlords.isNotEmpty()
 
@@ -98,10 +88,6 @@ class PropertyDetailsViewModel(
             ),
         )
 
-    // TODO PDJB-2016: Remove showPropertyManagerSection, its guard in PropertyDetailsController and the th:if it
-    //  drives in fragments/peopleResponsible.html when the ASSOCIATED_PARTIES flag is removed.
-    val showPropertyManagerSection: Boolean = showPeopleResponsibleOwnership
-
     val hasPropertyManager: Boolean = propertyOwnership.propertyManager != null
 
     val propertyManagerUpdateUrl: String = UpdatePropertyManagerController.getUpdatePropertyManagerFirstStepRoute(propertyOwnership.id)
@@ -109,7 +95,7 @@ class PropertyDetailsViewModel(
     val showPropertyManagerUpdateLink: Boolean = viewType == PropertyDetailsViewType.LANDLORD
 
     val propertyManagerNotUsedRows: List<SummaryListRowViewModel> =
-        if (showPropertyManagerSection && !hasPropertyManager) {
+        if (!hasPropertyManager) {
             listOf(
                 rowWithViewTypeSpecificChangeLink(
                     key = "registerProperty.propertyManager.usingPropertyManager.fieldSetHeading",
@@ -133,10 +119,6 @@ class PropertyDetailsViewModel(
 
     val propertyDetailsSection: List<SummaryListRowViewModel> =
         listOf(addressRow(), localCouncilRow(), propertyTypeRow(), bedroomsRow())
-
-    // TODO PDJB-2016: remove this legacy ownership section when the ASSOCIATED_PARTIES flag is removed.
-    val ownershipSectionBeforePdjb955: List<SummaryListRowViewModel> =
-        if (showOwnershipSectionOnPropertyDetailsTab) listOf(ownershipTypeRowBeforePdjb955()) else emptyList()
 
     val correspondenceSection: List<SummaryListRowViewModel> =
         listOf(

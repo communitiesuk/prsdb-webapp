@@ -52,7 +52,7 @@ class OrganisationalLandlordContactsViewModelTests {
                 isTrust = true,
                 leadTrusteeName = "Anita Locke",
                 leadTrusteeDateOfBirth = LocalDate.of(2001, 3, 8),
-                leadTrusteeEmail = "anita.locke@keystoneliving.com",
+                leadTrusteeEmail = "anita.locke@example.com",
                 leadTrusteePhoneNumber = "0123456789",
                 leadTrusteeAddress = address,
             )

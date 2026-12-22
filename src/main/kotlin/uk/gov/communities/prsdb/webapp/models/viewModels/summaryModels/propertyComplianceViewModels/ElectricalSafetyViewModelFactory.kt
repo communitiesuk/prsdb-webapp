@@ -72,18 +72,18 @@ class ElectricalSafetyViewModelFactory(
                 val certKeyPrefix = getCertKeyPrefix(propertyCompliance.electricalCertType)
                 if (propertyCompliance.electricalCertType != null) {
                     addRow(
-                        key = "propertyDetails.complianceInformation.electricalSafety.whichCertificate",
+                        key = "propertyDetails.complianceInformation.electricalSafety.certificateType",
                         value = "$certKeyPrefix.certificate",
                     )
                 }
 
-                // TODO PDJB-1679: Remove the EIC case from the expiry date fallback when the EIC_ISSUE_DATE flag is removed
-                val eicIssueDate = complianceStatus.eicIssueDate
-                if (eicIssueDate != null) {
-                    addRow(
-                        key = "propertyDetails.complianceInformation.issueDate",
-                        value = eicIssueDate,
-                    )
+                if (propertyCompliance.electricalCertType == CertificateType.Eic) {
+                    complianceStatus.eicIssueDate?.let { issueDate ->
+                        addRow(
+                            key = "propertyDetails.complianceInformation.issueDate",
+                            value = issueDate,
+                        )
+                    }
                 } else {
                     complianceStatus.electricalSafetyExpiryDate?.let { expiryDate ->
                         addRow(
