@@ -3,14 +3,17 @@ package uk.gov.communities.prsdb.webapp.services
 import jakarta.transaction.Transactional
 import org.springframework.dao.QueryTimeoutException
 import org.springframework.data.domain.Page
-import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.PageRequest
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
+import uk.gov.communities.prsdb.webapp.constants.EIC_VALIDITY_YEARS
+import uk.gov.communities.prsdb.webapp.constants.EPC_ACCEPTABLE_RATING_RANGE
+import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
 import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_OUTSTANDING_ACTIONS_PAGE
 import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_PROPERTIES_SEARCH_PAGE
+import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
@@ -732,25 +735,35 @@ class PropertyOwnershipService(
         }
     }
 
-    fun getNumberOfOutstandingActionsForLandlord(landlord: Landlord): Int = getAllOutstandingActionsForLandlord(landlord).size
+    fun getNumberOfOutstandingActionsForLandlord(landlord: Landlord): Int =
+        propertyOwnershipRepository
+            .countActivePropertiesWithOutstandingActionsForLandlord(
+                landlordId = landlord.id,
+                today = LocalDate.now(DateTimeHelper.UK_ZONE),
+                gasValidityMonths = GAS_SAFETY_CERT_VALIDITY_MONTHS,
+                eicValidityYears = EIC_VALIDITY_YEARS,
+                eicCertType = CertificateType.Eic.ordinal,
+                eicrCertType = CertificateType.Eicr.ordinal,
+                epcRatingMin = EPC_ACCEPTABLE_RATING_RANGE.start,
+                epcRatingMax = EPC_ACCEPTABLE_RATING_RANGE.endInclusive,
+            ).toInt()
 
     fun getOutstandingActionsForLandlord(
         landlord: Landlord,
         requestedPageIndex: Int,
-    ): Page<OutstandingActionsDataModel> {
-        val allOutstandingActions = getAllOutstandingActionsForLandlord(landlord)
-        val pageRequest = PageRequest.of(requestedPageIndex, MAX_ENTRIES_IN_OUTSTANDING_ACTIONS_PAGE)
-        val fromIndex = pageRequest.offset.toInt().coerceAtMost(allOutstandingActions.size)
-        val toIndex = (fromIndex + pageRequest.pageSize).coerceAtMost(allOutstandingActions.size)
-        return PageImpl(allOutstandingActions.subList(fromIndex, toIndex), pageRequest, allOutstandingActions.size.toLong())
-    }
-
-    private fun getAllOutstandingActionsForLandlord(landlord: Landlord): List<OutstandingActionsDataModel> {
-        return retrieveAllActivePropertiesForLandlord(landlord)
-            .map { propertyOwnership ->
-                OutstandingActionsDataModel.fromPropertyOwnership(propertyOwnership)
-            }.filter { it.shouldShowOnOutstandingActionsPage }
-    }
+    ): Page<OutstandingActionsDataModel> =
+        propertyOwnershipRepository
+            .findActivePropertiesWithOutstandingActionsForLandlord(
+                landlordId = landlord.id,
+                today = LocalDate.now(DateTimeHelper.UK_ZONE),
+                gasValidityMonths = GAS_SAFETY_CERT_VALIDITY_MONTHS,
+                eicValidityYears = EIC_VALIDITY_YEARS,
+                eicCertType = CertificateType.Eic.ordinal,
+                eicrCertType = CertificateType.Eicr.ordinal,
+                epcRatingMin = EPC_ACCEPTABLE_RATING_RANGE.start,
+                epcRatingMax = EPC_ACCEPTABLE_RATING_RANGE.endInclusive,
+                pageable = PageRequest.of(requestedPageIndex, MAX_ENTRIES_IN_OUTSTANDING_ACTIONS_PAGE),
+            ).map { OutstandingActionsDataModel.fromPropertyOwnership(it) }
 
     fun doesLandlordHaveRegisteredProperties(landlord: Landlord): Boolean =
         propertyOwnershipRepository.existsByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id)

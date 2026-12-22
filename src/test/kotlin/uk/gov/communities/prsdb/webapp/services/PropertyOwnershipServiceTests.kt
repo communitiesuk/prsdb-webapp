@@ -24,6 +24,7 @@ import org.mockito.internal.matchers.apachecommons.ReflectionEquals
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doThrow
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -41,6 +42,10 @@ import org.springframework.web.server.ResponseStatusException
 import uk.gov.communities.prsdb.webapp.config.interceptors.BackLinkInterceptor.Companion.overrideBackLinkForUrl
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
+import uk.gov.communities.prsdb.webapp.constants.EIC_VALIDITY_YEARS
+import uk.gov.communities.prsdb.webapp.constants.EPC_ACCEPTABLE_RATING_RANGE
+import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
+import uk.gov.communities.prsdb.webapp.constants.MAX_ENTRIES_IN_OUTSTANDING_ACTIONS_PAGE
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
@@ -2922,13 +2927,20 @@ class PropertyOwnershipServiceTests {
         val landlord = MockLandlordData.createIndividualLandlord()
 
         @Test
-        fun `returns the number of outstanding actions across all pages`() {
+        fun `returns the repository's count of the landlord's properties with outstanding actions`() {
             // Arrange
-            val properties =
-                (1L..12L).map { MockLandlordData.createOccupiedPropertyOwnership(id = it, tenancyProvideLater = true) }
             whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(properties)
+                mockPropertyOwnershipRepository.countActivePropertiesWithOutstandingActionsForLandlord(
+                    landlordId = eq(landlord.id),
+                    today = eq(LocalDate.now(DateTimeHelper.UK_ZONE)),
+                    gasValidityMonths = eq(GAS_SAFETY_CERT_VALIDITY_MONTHS),
+                    eicValidityYears = eq(EIC_VALIDITY_YEARS),
+                    eicCertType = eq(CertificateType.Eic.ordinal),
+                    eicrCertType = eq(CertificateType.Eicr.ordinal),
+                    epcRatingMin = eq(EPC_ACCEPTABLE_RATING_RANGE.start),
+                    epcRatingMax = eq(EPC_ACCEPTABLE_RATING_RANGE.endInclusive),
+                ),
+            ).thenReturn(12L)
 
             // Act
             val numberOfOutstandingActions = propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord)
@@ -2936,29 +2948,32 @@ class PropertyOwnershipServiceTests {
             // Assert
             assertEquals(12, numberOfOutstandingActions)
         }
-
-        @Test
-        fun `counts properties with only licensing or tenancy details outstanding`() {
-            // Arrange
-            val licensingProperty = MockLandlordData.createOccupiedPropertyOwnership(id = 1, licenseProvideLater = true)
-            val tenancyProperty = MockLandlordData.createOccupiedPropertyOwnership(id = 2, tenancyProvideLater = true)
-            MockPropertyComplianceData.createPropertyComplianceForOwnership(licensingProperty)
-            MockPropertyComplianceData.createPropertyComplianceForOwnership(tenancyProperty)
-            whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(listOf(licensingProperty, tenancyProperty))
-
-            // Act
-            val numberOfOutstandingActions = propertyOwnershipService.getNumberOfOutstandingActionsForLandlord(landlord)
-
-            // Assert
-            assertEquals(2, numberOfOutstandingActions)
-        }
     }
 
     @Nested
     inner class GetOutstandingActionsForLandlord {
         val landlord = MockLandlordData.createIndividualLandlord()
+
+        private fun stubOutstandingActionsPage(
+            properties: List<PropertyOwnership>,
+            pageIndex: Int = 0,
+            totalElements: Long = properties.size.toLong(),
+        ) {
+            val pageRequest = PageRequest.of(pageIndex, MAX_ENTRIES_IN_OUTSTANDING_ACTIONS_PAGE)
+            whenever(
+                mockPropertyOwnershipRepository.findActivePropertiesWithOutstandingActionsForLandlord(
+                    landlordId = eq(landlord.id),
+                    today = eq(LocalDate.now(DateTimeHelper.UK_ZONE)),
+                    gasValidityMonths = eq(GAS_SAFETY_CERT_VALIDITY_MONTHS),
+                    eicValidityYears = eq(EIC_VALIDITY_YEARS),
+                    eicCertType = eq(CertificateType.Eic.ordinal),
+                    eicrCertType = eq(CertificateType.Eicr.ordinal),
+                    epcRatingMin = eq(EPC_ACCEPTABLE_RATING_RANGE.start),
+                    epcRatingMax = eq(EPC_ACCEPTABLE_RATING_RANGE.endInclusive),
+                    pageable = eq(pageRequest),
+                ),
+            ).thenReturn(PageImpl(properties, pageRequest, totalElements))
+        }
 
         private fun addGasSafetyCertProvideLaterCompliance(propertyOwnership: PropertyOwnership) {
             ReflectionTestUtils.setField(
@@ -2984,28 +2999,12 @@ class PropertyOwnershipServiceTests {
         }
 
         @Test
-        fun `does not show an in-date EIC as an outstanding action`() {
-            // Arrange
-            val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership()
-            addEicCompliance(propertyOwnership, LocalDate.now().minusYears(1))
-            whenever(mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id))
-                .thenReturn(listOf(propertyOwnership))
-
-            // Act
-            val outstandingActions = propertyOwnershipService.getOutstandingActionsForLandlord(landlord, 0)
-
-            // Assert
-            assertTrue(outstandingActions.content.isEmpty())
-        }
-
-        @Test
         fun `outstanding actions include the EIC issue date and derived expiry date`() {
             // Arrange
             val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership()
             val issueDate = LocalDate.now().minusYears(6)
             addEicCompliance(propertyOwnership, issueDate)
-            whenever(mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id))
-                .thenReturn(listOf(propertyOwnership))
+            stubOutstandingActionsPage(listOf(propertyOwnership))
 
             // Act
             val outstandingActions = propertyOwnershipService.getOutstandingActionsForLandlord(landlord, 0)
@@ -3017,45 +3016,21 @@ class PropertyOwnershipServiceTests {
         }
 
         @Test
-        fun `returns only the landlord's properties with outstanding actions`() {
+        fun `returns the requested page of outstanding actions mapped from the repository page`() {
             // Arrange
-            val tenancyProvideLaterProperty = MockLandlordData.createOccupiedPropertyOwnership(id = 1, tenancyProvideLater = true)
-            val gasProvideLaterProperty = MockLandlordData.createOccupiedPropertyOwnership(id = 2)
-            addGasSafetyCertProvideLaterCompliance(gasProvideLaterProperty)
-            val propertyWithNothingOutstanding = MockLandlordData.createOccupiedPropertyOwnership(id = 3)
-            MockPropertyComplianceData.createPropertyComplianceForOwnership(propertyWithNothingOutstanding)
-
-            whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(listOf(tenancyProvideLaterProperty, gasProvideLaterProperty, propertyWithNothingOutstanding))
-
-            // Act
-            val outstandingActions = propertyOwnershipService.getOutstandingActionsForLandlord(landlord, 0)
-
-            // Assert
-            assertEquals(
-                listOf(
-                    OutstandingActionsDataModel.fromPropertyOwnership(tenancyProvideLaterProperty),
-                    OutstandingActionsDataModel.fromPropertyOwnership(gasProvideLaterProperty),
-                ),
-                outstandingActions.content,
-            )
-        }
-
-        @Test
-        fun `returns the requested page of outstanding actions`() {
-            // Arrange
-            val properties =
-                (1L..12L).map { MockLandlordData.createOccupiedPropertyOwnership(id = it, tenancyProvideLater = true) }
-            whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(properties)
+            val secondPageProperties =
+                (11L..12L).map { MockLandlordData.createOccupiedPropertyOwnership(id = it, tenancyProvideLater = true) }
+            stubOutstandingActionsPage(secondPageProperties, pageIndex = 1, totalElements = 12)
 
             // Act
             val outstandingActions = propertyOwnershipService.getOutstandingActionsForLandlord(landlord, 1)
 
             // Assert
-            assertEquals(2, outstandingActions.content.size)
+            assertEquals(
+                secondPageProperties.map { OutstandingActionsDataModel.fromPropertyOwnership(it) },
+                outstandingActions.content,
+            )
+            assertEquals(12, outstandingActions.totalElements)
             assertEquals(2, outstandingActions.totalPages)
         }
 
@@ -3069,9 +3044,7 @@ class PropertyOwnershipServiceTests {
                     createdDate = registrationInstant,
                 )
             addGasSafetyCertProvideLaterCompliance(propertyOwnership)
-            whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(listOf(propertyOwnership))
+            stubOutstandingActionsPage(listOf(propertyOwnership))
 
             // Act
             val outstandingActions = propertyOwnershipService.getOutstandingActionsForLandlord(landlord, 0)
@@ -3091,9 +3064,7 @@ class PropertyOwnershipServiceTests {
             // Arrange
             val propertyOwnership = MockLandlordData.createOccupiedPropertyOwnership(hasOccupancyBeenUpdated = true)
             addGasSafetyCertProvideLaterCompliance(propertyOwnership)
-            whenever(
-                mockPropertyOwnershipRepository.findAllByOwnershipLinks_Landlord_IdAndIsActiveTrue(landlord.id),
-            ).thenReturn(listOf(propertyOwnership))
+            stubOutstandingActionsPage(listOf(propertyOwnership))
 
             // Act
             val outstandingActions = propertyOwnershipService.getOutstandingActionsForLandlord(landlord, 0)
