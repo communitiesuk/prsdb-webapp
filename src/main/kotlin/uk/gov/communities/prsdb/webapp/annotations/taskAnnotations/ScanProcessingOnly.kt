@@ -10,7 +10,5 @@ class ScanProcessingOnly : Condition {
     override fun matches(
         context: ConditionContext,
         metadata: AnnotatedTypeMetadata,
-    ): Boolean =
-        TaskOnly().matches(context, metadata) ||
-            context.environment.acceptsProfiles(Profiles.of(SCAN_RESULT_QUEUE_LISTENER_PROFILES))
+    ): Boolean = context.environment.acceptsProfiles(Profiles.of(SCAN_RESULT_QUEUE_LISTENER_PROFILES))
 }

@@ -62,7 +62,6 @@ class CompleteElectricalSafetyUpdateStepConfigTests {
                 certType = CertificateType.Eic,
                 eicrExpiryDate = LocalDate(2026, 6, 15).toJavaLocalDate(),
                 eicIssueDate = LocalDate(2024, 3, 20).toJavaLocalDate(),
-                eicExpiryDate = LocalDate(2029, 3, 20).toJavaLocalDate(),
                 uploadIds = listOf(1L, 2L),
             )
 

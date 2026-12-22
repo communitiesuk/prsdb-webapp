@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.services
 
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
@@ -62,7 +63,7 @@ class DashboardUrlProviderTests {
         )
 
     @Test
-    fun `returns the landlord dashboard link for an individual landlord`() {
+    fun `getDashboardNavLinksForCurrentUser returns the landlord dashboard link for an individual landlord`() {
         // Arrange
         setAuthenticatedRoles(ROLE_INDIVIDUAL_LANDLORD)
 
@@ -71,7 +72,7 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `returns the landlord dashboard link for an org admin`() {
+    fun `getDashboardNavLinksForCurrentUser returns the landlord dashboard link for an org admin`() {
         // Arrange
         setAuthenticatedRoles(ROLE_ORG_ADMIN)
 
@@ -80,7 +81,7 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `returns the landlord dashboard link for an org editor`() {
+    fun `getDashboardNavLinksForCurrentUser returns the landlord dashboard link for an org editor`() {
         // Arrange
         setAuthenticatedRoles(ROLE_ORG_EDITOR)
 
@@ -89,7 +90,7 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `returns the local council dashboard link for a standard local council user`() {
+    fun `getDashboardNavLinksForCurrentUser returns the local council dashboard link for a standard local council user`() {
         // Arrange
         setAuthenticatedRoles(ROLE_LOCAL_COUNCIL_USER)
 
@@ -98,7 +99,7 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `returns the local council dashboard link for a local council admin`() {
+    fun `getDashboardNavLinksForCurrentUser returns the local council dashboard link for a local council admin`() {
         // Arrange
         setAuthenticatedRoles(ROLE_LOCAL_COUNCIL_ADMIN, ROLE_LOCAL_COUNCIL_USER)
 
@@ -107,7 +108,7 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `returns the system operator dashboard link for a system operator who is not acting as a landlord`() {
+    fun `getDashboardNavLinksForCurrentUser returns the system operator dashboard link for a system operator not acting as a landlord`() {
         // Arrange
         setAuthenticatedRoles(ROLE_SYSTEM_OPERATOR)
         whenever(actingAsLandlordSessionService.isActingAsLandlord()).thenReturn(false)
@@ -120,7 +121,7 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `marks the dashboard link active when the current page is the dashboard`() {
+    fun `getDashboardNavLinksForCurrentUser marks the dashboard link active when the current page is the dashboard`() {
         // Arrange
         setAuthenticatedRoles(ROLE_INDIVIDUAL_LANDLORD)
 
@@ -132,7 +133,7 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `returns the acting links on acting routes without the system operator role`() {
+    fun `getDashboardNavLinksForCurrentUser returns the acting links on acting routes without the system operator role`() {
         // Arrange
         setAuthenticatedRoles(ROLE_INDIVIDUAL_LANDLORD, ROLE_ACTING_AS_LANDLORD)
         whenever(actingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
@@ -142,7 +143,7 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `returns the acting links for a system operator whose session is acting as a landlord`() {
+    fun `getDashboardNavLinksForCurrentUser returns the acting links for a system operator whose session is acting as a landlord`() {
         // Arrange
         setAuthenticatedRoles(ROLE_SYSTEM_OPERATOR)
         whenever(actingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
@@ -152,7 +153,7 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `returns the acting links for a system operator who is also a landlord while acting`() {
+    fun `getDashboardNavLinksForCurrentUser returns the acting links for a system operator who is also a landlord while acting`() {
         // Arrange
         setAuthenticatedRoles(ROLE_SYSTEM_OPERATOR, ROLE_INDIVIDUAL_LANDLORD)
         whenever(actingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
@@ -162,7 +163,7 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `marks the landlord dashboard link active on the acting landlord dashboard`() {
+    fun `getDashboardNavLinksForCurrentUser marks the landlord dashboard link active on the acting landlord dashboard`() {
         // Arrange
         setAuthenticatedRoles(ROLE_INDIVIDUAL_LANDLORD, ROLE_ACTING_AS_LANDLORD)
         whenever(actingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
@@ -175,7 +176,7 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `marks the system operator dashboard link active on the system operator dashboard while acting`() {
+    fun `getDashboardNavLinksForCurrentUser marks the system operator dashboard link active on the SO dashboard while acting`() {
         // Arrange
         setAuthenticatedRoles(ROLE_SYSTEM_OPERATOR)
         whenever(actingAsLandlordSessionService.isActingAsLandlord()).thenReturn(true)
@@ -188,18 +189,78 @@ class DashboardUrlProviderTests {
     }
 
     @Test
-    fun `returns no links when there is no authenticated user`() {
+    fun `getDashboardNavLinksForCurrentUser returns no links when there is no authenticated user`() {
         // Act, Assert
         assertEquals(emptyList<NavigationLinkViewModel>(), dashboardUrlProvider.getDashboardNavLinksForCurrentUser(OTHER_URI))
     }
 
     @Test
-    fun `returns no links when the user has no recognised role`() {
+    fun `getDashboardNavLinksForCurrentUser returns no links when the user has no recognised role`() {
         // Arrange
         setAuthenticatedRoles("ROLE_SOMETHING_ELSE")
 
         // Act, Assert
         assertEquals(emptyList<NavigationLinkViewModel>(), dashboardUrlProvider.getDashboardNavLinksForCurrentUser(OTHER_URI))
+    }
+
+    @Test
+    fun `getDashboardUrlForCurrentUser returns the landlord dashboard URL for an individual landlord`() {
+        // Arrange
+        setAuthenticatedRoles(ROLE_INDIVIDUAL_LANDLORD)
+
+        // Act, Assert
+        assertEquals(LANDLORD_DASHBOARD_URL, dashboardUrlProvider.getDashboardUrlForCurrentUser())
+    }
+
+    @Test
+    fun `getDashboardUrlForCurrentUser returns the landlord dashboard URL for an org admin`() {
+        // Arrange
+        setAuthenticatedRoles(ROLE_ORG_ADMIN)
+
+        // Act, Assert
+        assertEquals(LANDLORD_DASHBOARD_URL, dashboardUrlProvider.getDashboardUrlForCurrentUser())
+    }
+
+    @Test
+    fun `getDashboardUrlForCurrentUser returns the landlord dashboard URL for an org editor`() {
+        // Arrange
+        setAuthenticatedRoles(ROLE_ORG_EDITOR)
+
+        // Act, Assert
+        assertEquals(LANDLORD_DASHBOARD_URL, dashboardUrlProvider.getDashboardUrlForCurrentUser())
+    }
+
+    @Test
+    fun `getDashboardUrlForCurrentUser returns the local council dashboard URL for a local council user`() {
+        // Arrange
+        setAuthenticatedRoles(ROLE_LOCAL_COUNCIL_USER)
+
+        // Act, Assert
+        assertEquals(LOCAL_COUNCIL_DASHBOARD_URL, dashboardUrlProvider.getDashboardUrlForCurrentUser())
+    }
+
+    @Test
+    fun `getDashboardUrlForCurrentUser returns the system operator dashboard URL for a system operator`() {
+        // Arrange
+        setAuthenticatedRoles(ROLE_SYSTEM_OPERATOR)
+
+        // Act, Assert
+        assertEquals(SYSTEM_OPERATOR_DASHBOARD_URL, dashboardUrlProvider.getDashboardUrlForCurrentUser())
+    }
+
+    @Test
+    fun `getDashboardUrlForCurrentUser returns no dashboard URL when the user has no recognised role`() {
+        // Arrange
+        setAuthenticatedRoles("ROLE_SOMETHING_ELSE")
+
+        // Act, Assert
+        assertNull(dashboardUrlProvider.getDashboardUrlForCurrentUser())
+    }
+
+    @Test
+    fun `getDashboardUrlForCurrentUser returns no dashboard URL when there is no authenticated user`() {
+        // Act, Assert
+        assertNull(dashboardUrlProvider.getDashboardUrlForCurrentUser())
     }
 
     companion object {

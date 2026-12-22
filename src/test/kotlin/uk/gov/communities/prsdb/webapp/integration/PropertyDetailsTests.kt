@@ -2,11 +2,8 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.COMPLIANCE_INFO_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.controllers.UpdateOwnershipController
@@ -18,7 +15,6 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LocalCounci
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.SystemOperatorDashboardPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDeactivationJourneyPages.ConfirmPagePropertyDeactivation
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDeregistrationJourneyPages.DeregisterPropertyInfoPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReactivationJourneyPages.InfoFormPagePropertyReactivation
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.update.ownership.InitialiseOwnershipUpdateStep
 import java.time.LocalDate
@@ -204,26 +200,10 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             assertPageIs(page, LandlordDashboardPage::class)
         }
 
-        // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-        @Test
-        fun `the delete button redirects to the delete record page`(page: Page) {
-            featureFlagManager.disable(ACTIVE_INACTIVE)
-            val propertyOwnershipId = 1
-            val detailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId.toLong())
-            assertThat(detailsPage.deactivatePropertyLink).isHidden()
-            detailsPage.deregisterPropertyLink.clickAndWait()
-            assertPageIs(
-                page,
-                DeregisterPropertyInfoPage::class,
-                mapOf("propertyOwnershipId" to propertyOwnershipId.toString()),
-            )
-        }
-
         @Test
         fun `the deactivate link redirects to the deactivation confirm page`(page: Page) {
             val propertyOwnershipId = 1
             val detailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipId.toLong())
-            assertThat(detailsPage.deregisterPropertyLink).isHidden()
             detailsPage.deactivatePropertyLink.clickAndWait()
             assertPageIs(
                 page,
@@ -237,7 +217,6 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             val detailsPage = navigator.goToPropertyDetailsLandlordView(1)
             detailsPage.tabs.goToPeopleResponsible()
 
-            assertThat(detailsPage.inviteJointLandlordIndividualText).isVisible()
             assertThat(detailsPage.inviteJointLandlordLink.locator).isVisible()
             assertThat(detailsPage.inviteJointLandlordButton.locator).isHidden()
         }
@@ -248,7 +227,7 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             detailsPage.tabs.goToPeopleResponsible()
 
             assertThat(detailsPage.inviteJointLandlordButton.locator).isVisible()
-            assertThat(detailsPage.inviteJointLandlordIndividualText).isHidden()
+            assertThat(detailsPage.inviteJointLandlordLink.locator).isHidden()
             assertThat(detailsPage.markAsSingleLandlordInsetText).isHidden()
         }
 
@@ -259,7 +238,31 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
 
             assertThat(detailsPage.markAsSingleLandlordInsetText).isVisible()
             assertThat(detailsPage.inviteJointLandlordButton.locator).isVisible()
-            assertThat(detailsPage.inviteJointLandlordIndividualText).isHidden()
+            assertThat(detailsPage.inviteJointLandlordLink.locator).isHidden()
+        }
+
+        @Test
+        fun `the landlord section is headed landlord for an individual property`() {
+            val detailsPage = navigator.goToPropertyDetailsLandlordView(1)
+            detailsPage.tabs.goToPeopleResponsible()
+
+            assertThat(detailsPage.landlordsHeading).hasText("Landlord")
+        }
+
+        @Test
+        fun `the landlord section is headed joint landlords with the landlord count for a joint property`() {
+            val detailsPage = navigator.goToPropertyDetailsLandlordView(8)
+            detailsPage.tabs.goToPeopleResponsible()
+
+            assertThat(detailsPage.landlordsHeading).hasText("Joint landlords (3)")
+        }
+
+        @Test
+        fun `the landlord section is headed joint landlords for a joint property with a sole landlord`() {
+            val detailsPage = navigator.goToPropertyDetailsLandlordView(13)
+            detailsPage.tabs.goToPeopleResponsible()
+
+            assertThat(detailsPage.landlordsHeading).hasText("Joint landlords (1)")
         }
 
         // Test properties used for notification banner tests:
@@ -342,12 +345,13 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             }
 
             @Test
-            fun `electrical safety card has certificate status row`() {
+            fun `electrical safety card has certificate status and certificate type rows`() {
                 // Property 37: has gas cert, electrical cert, and EPC
                 val detailsPage = navigator.goToPropertyDetailsLandlordView(37)
                 detailsPage.tabs.goToComplianceInformation()
 
                 assertThat(detailsPage.electricalSafetyCard.summaryList.certificateStatusRow).isVisible()
+                assertThat(detailsPage.electricalSafetyCard.summaryList.certificateTypeRow).isVisible()
             }
 
             @Test
@@ -535,13 +539,12 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             }
 
             @Test
-            fun `the property tab has no change links, letting agent panel, deactivate link or deregister link`() {
+            fun `the property tab has no change links, letting agent panel or deactivate link`() {
                 val detailsPage = navigator.goToPropertyDetailsLandlordView(inactivePropertyOwnershipId)
 
                 assertThat(detailsPage.propertyDetailsSummaryList.actionLinks).hasCount(0)
                 assertThat(detailsPage.delegateToLettingAgentLink).isHidden()
                 assertThat(detailsPage.deactivatePropertyLink).isHidden()
-                assertThat(detailsPage.deregisterPropertyLink).isHidden()
             }
 
             @Test
@@ -611,15 +614,6 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             assertThat(detailsPage.peopleResponsibleChangeLinks).hasCount(0)
         }
 
-        // TODO PDJB-2016: delete this test with the flag, once the legacy ownership row is gone
-        @Test
-        fun `the property record tab does not show the ownership section`() {
-            val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(1)
-
-            assertThat(detailsPage.sectionHeading("Ownership")).isHidden()
-            assertThat(detailsPage.propertyDetailsSummaryList.ownershipTypeRow).isHidden()
-        }
-
         @Test
         fun `the property details page loads with the property details tab selected by default`() {
             val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(1)
@@ -682,6 +676,22 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
 
         @Nested
         inner class LandlordDetails {
+            @Test
+            fun `the landlord section is headed joint landlords with the landlord count for a joint property`() {
+                val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(8)
+                detailsPage.tabs.goToPeopleResponsible()
+
+                assertThat(detailsPage.landlordsHeading).hasText("Joint landlords (3)")
+            }
+
+            @Test
+            fun `the landlord section is headed landlord for an individual property`() {
+                val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(1)
+                detailsPage.tabs.goToPeopleResponsible()
+
+                assertThat(detailsPage.landlordsHeading).hasText("Landlord")
+            }
+
             @Test
             fun `when joint landlords flag is enabled the landlord tab shows summary cards sorted alphabetically`() {
                 val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(8)
@@ -830,7 +840,7 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             detailsPage.tabs.goToPeopleResponsible()
 
             assertThat(detailsPage.pendingInvitationsDetails).isVisible()
-            assertThat(detailsPage.pendingInvitationsDetails).containsText("Pending invitations (1)")
+            assertThat(detailsPage.pendingInvitationsDetails).containsText("Pending joint landlords (1)")
             assertThat(detailsPage.pendingInvitationsDetails).containsText("pending@example.com")
         }
 
@@ -840,7 +850,7 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             detailsPage.tabs.goToPeopleResponsible()
 
             assertThat(detailsPage.expiredInvitationsDetails).isVisible()
-            assertThat(detailsPage.expiredInvitationsDetails).containsText("Expired invitations (1)")
+            assertThat(detailsPage.expiredInvitationsDetails).containsText("Expired joint landlord invitations (1)")
             assertThat(detailsPage.expiredInvitationsDetails).containsText("expired@example.com")
         }
 
@@ -903,53 +913,58 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
         }
     }
 
-    // TODO PDJB-2016: delete this class when the ASSOCIATED_PARTIES feature flag is removed
-    @Nested
-    inner class BeforeAssociatedParties {
-        @BeforeEach
-        fun disableAssociatedParties() {
-            featureFlagManager.disableFeature(ASSOCIATED_PARTIES)
-        }
-
-        @Test
-        fun `the landlord view does not show the property manager section`() {
-            val detailsPage = navigator.goToPropertyDetailsLandlordView(PROPERTY_WITH_PROPERTY_MANAGER_ID)
-
-            assertThat(detailsPage.propertyManagerSection).hasCount(0)
-        }
-    }
-
-    @Nested
-    // TODO PDJB-2016: delete this class along with the ASSOCIATED_PARTIES flag.
-    inner class OwnershipBeforePdjb955 {
-        @BeforeEach
-        fun disableAssociatedParties() {
-            featureFlagManager.disableFeature(ASSOCIATED_PARTIES)
-        }
-
-        @Test
-        fun `local council view keeps the ownership row on the property record`() {
-            val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(1)
-
-            assertThat(detailsPage.propertyDetailsSummaryList.ownershipTypeRow.value).isVisible()
-        }
-    }
-
     @Nested
     inner class PropertyDetailsTab {
+        @Test
+        fun `landlord view shows the property registration caption and the single-line address as the heading`() {
+            val detailsPage = navigator.goToPropertyDetailsLandlordView(1)
+
+            assertThat(detailsPage.caption).hasText("Property registration")
+            assertThat(detailsPage.heading).hasText("1, Example Road, EG1 1AA")
+        }
+
         @Test
         fun `landlord view groups the property record into sections`() {
             val detailsPage = navigator.goToPropertyDetailsLandlordView(1)
 
+            assertThat(detailsPage.sectionHeading("Registration details")).isVisible()
             assertThat(detailsPage.sectionHeading("Property details")).isVisible()
-            assertThat(detailsPage.sectionHeading("Who the council should contact")).isVisible()
             assertThat(detailsPage.sectionHeading("Occupied by tenants")).isVisible()
-            assertThat(detailsPage.sectionHeading("Property licensing")).isVisible()
+            assertThat(detailsPage.sectionHeading("Licence")).isVisible()
             assertThat(detailsPage.propertyDetailsSummaryList.occupancyRow.value).isVisible()
-            // The ownership section is shown on the people responsible tab instead
-            // TODO PDJB-2016: remove these two assertions with the flag, once the legacy row is gone
-            assertThat(detailsPage.sectionHeading("Ownership")).isHidden()
-            assertThat(detailsPage.propertyDetailsSummaryList.ownershipTypeRow).isHidden()
+        }
+
+        @Test
+        fun `landlord view shows who the council should contact on the people and contacts tab`() {
+            val detailsPage = navigator.goToPropertyDetailsLandlordView(1)
+
+            assertThat(detailsPage.sectionHeading("Who the council should contact")).hasCount(0)
+            detailsPage.tabs.goToPeopleResponsible()
+            assertThat(detailsPage.peopleAndContactsSectionHeading("Who the council should contact")).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactEmailAddressRow).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactPostalAddressRow).isVisible()
+        }
+
+        @Test
+        fun `local council view shows who the council should contact on the people and contacts tab`() {
+            val detailsPage = navigator.goToPropertyDetailsLocalCouncilView(1)
+
+            assertThat(detailsPage.sectionHeading("Who the council should contact")).hasCount(0)
+            detailsPage.tabs.goToPeopleResponsible()
+            assertThat(detailsPage.peopleAndContactsSectionHeading("Who the council should contact")).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactEmailAddressRow).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactPostalAddressRow).isVisible()
+        }
+
+        @Test
+        fun `system operator view shows who the council should contact on the people and contacts tab`() {
+            val detailsPage = navigator.goToPropertyDetailsAsASystemOperator(1)
+
+            assertThat(detailsPage.sectionHeading("Who the council should contact")).hasCount(0)
+            detailsPage.tabs.goToPeopleResponsible()
+            assertThat(detailsPage.peopleAndContactsSectionHeading("Who the council should contact")).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactEmailAddressRow).isVisible()
+            assertThat(detailsPage.contactDetailsSummaryList.contactPostalAddressRow).isVisible()
         }
 
         @Test
@@ -1233,7 +1248,7 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             detailsPage.tabs.goToPeopleResponsible()
 
             assertThat(detailsPage.pendingInvitationsDetails).isVisible()
-            assertThat(detailsPage.pendingInvitationsDetails).containsText("Pending invitations (1)")
+            assertThat(detailsPage.pendingInvitationsDetails).containsText("Pending joint landlords (1)")
             assertThat(detailsPage.pendingInvitationsDetails).containsText("pending@example.com")
         }
 
@@ -1243,7 +1258,7 @@ class PropertyDetailsTests : IntegrationTestWithImmutableData("data-local.sql") 
             detailsPage.tabs.goToPeopleResponsible()
 
             assertThat(detailsPage.expiredInvitationsDetails).isVisible()
-            assertThat(detailsPage.expiredInvitationsDetails).containsText("Expired invitations (1)")
+            assertThat(detailsPage.expiredInvitationsDetails).containsText("Expired joint landlord invitations (1)")
             assertThat(detailsPage.expiredInvitationsDetails).containsText("expired@example.com")
         }
 

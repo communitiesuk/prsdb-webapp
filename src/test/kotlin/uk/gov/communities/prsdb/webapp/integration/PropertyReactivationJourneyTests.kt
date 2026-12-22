@@ -24,7 +24,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import uk.gov.communities.prsdb.webapp.clients.EncodedClient
 import uk.gov.communities.prsdb.webapp.clients.EpcRegisterClient
 import uk.gov.communities.prsdb.webapp.clients.GovUkPayClient
-import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.EIC_VALIDITY_YEARS
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
@@ -836,7 +835,6 @@ class PropertyReactivationJourneyTests : IntegrationTestWithMutableData("data-lo
         ) {
         @Test
         fun `submitting the cardholder's name creates a MOTO payment and redirects to Encoded`(page: Page) {
-            featureFlagManager.enableFeature(ACT_AS_LANDLORD)
             MotoPaymentTestHelper.stubMotoPaymentAndEncodedOrder(govUkPayClient, encodedClient)
             val actedAsLandlordId = 2L
             val actedAsLandlordUserId = "urn:fdc:gov.uk:2022:ABCDE"

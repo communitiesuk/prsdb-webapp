@@ -1,6 +1,5 @@
 package uk.gov.communities.prsdb.webapp.controllers
 
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
@@ -15,8 +14,6 @@ import org.springframework.test.web.servlet.post
 import org.springframework.web.context.WebApplicationContext
 import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.ModelAndView
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.controllers.CancelOrganisationalLandlordInvitationController.Companion.CANCEL_ORGANISATIONAL_LANDLORD_INVITATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.CancelOrganisationalLandlordInvitationController.Companion.getCancelInvitationPath
 import uk.gov.communities.prsdb.webapp.journeys.NoSuchJourneyException
@@ -34,18 +31,8 @@ class CancelOrganisationalLandlordInvitationControllerTests(
     @MockitoBean
     private lateinit var mockStepLifecycleOrchestrator: StepLifecycleOrchestrator.VisitableStepLifecycleOrchestrator
 
-    // TODO PDJB-1828: Remove this mock when the MULTI_USER_ORGANISATIONS feature flag is removed
-    @MockitoBean
-    private lateinit var featureFlagManager: FeatureFlagManager
-
     private val testInvitationId = 1L
     private val placeholderModelAndView = ModelAndView("placeholder", mapOf("title" to "placeholder"))
-
-    // TODO PDJB-1828: Remove this setup when the MULTI_USER_ORGANISATIONS feature flag is removed
-    @BeforeEach
-    fun enableFeatureFlag() {
-        whenever(featureFlagManager.checkFeature(MULTI_USER_ORGANISATIONS)).thenReturn(true)
-    }
 
     private fun mockJourneySteps() {
         whenever(journeyFactory.createJourneySteps(testInvitationId))

@@ -1,14 +1,10 @@
 package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
-import uk.gov.communities.prsdb.webapp.constants.PROPERTY_REGISTRATION_PHASE_THREE
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
-import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.ComplianceActionsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordDetailsPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.LandlordIncompletePropertiesPage
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.OutstandingActionsPage
@@ -60,17 +56,6 @@ class LandlordDashboardTests : IntegrationTestWithImmutableData("data-local.sql"
         val dashboard = navigator.goToLandlordDashboard()
         dashboard.outstandingActionsButton.clickAndWait()
         assertPageIs(page, OutstandingActionsPage::class)
-    }
-
-    // TODO PDJB-2006: Delete this test when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-    @Test
-    fun `the compliance actions button links to the compliance actions page when PROPERTY_REGISTRATION_PHASE_THREE is disabled`(
-        page: Page,
-    ) {
-        featureFlagManager.disableFeature(PROPERTY_REGISTRATION_PHASE_THREE)
-        val dashboard = navigator.goToLandlordDashboard()
-        dashboard.addComplianceInformationButton.clickAndWait()
-        assertPageIs(page, ComplianceActionsPage::class)
     }
 
     @Nested
@@ -135,8 +120,6 @@ class LandlordDashboardTests : IntegrationTestWithImmutableData("data-local.sql"
                 val dashboard = navigator.goToLandlordDashboard()
                 assertThat(dashboard.notificationBanner.content.heading)
                     .hasText("You have 2 property registrations that still need details or certificates. View outstanding actions.")
-                // TODO PDJB-2006: Remove this assertion when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-                assertThat(dashboard.notificationBanner.incompletePropertiesLink).isHidden()
                 assertThat(dashboard.notificationBanner.outstandingActionsLink).isVisible()
             }
 
@@ -147,77 +130,10 @@ class LandlordDashboardTests : IntegrationTestWithImmutableData("data-local.sql"
                 assertPageIs(page, OutstandingActionsPage::class)
             }
         }
-
-        // TODO PDJB-2006: Delete this nested class when the PROPERTY_REGISTRATION_PHASE_THREE flag is removed
-        @Nested
-        inner class BeforePdjb1606NotificationBanner {
-            @BeforeEach
-            fun disablePropertyRegistrationPhaseThree() {
-                featureFlagManager.disableFeature(PROPERTY_REGISTRATION_PHASE_THREE)
-            }
-
-            @Nested
-            inner class LandlordWithoutIncompletePropertiesOrComplianceActions :
-                NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-properties.sql") {
-                @Test
-                fun `the dashboard loads without a notification banner`() {
-                    val dashboard = navigator.goToLandlordDashboard()
-                    assertThat(dashboard.notificationBanner).isHidden()
-                }
-            }
-
-            @Nested
-            inner class WithOneIncompleteProperty :
-                NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-one-incomplete-property.sql") {
-                @Test
-                fun `the notification banner links to the incomplete properties page`(page: Page) {
-                    val dashboard = navigator.goToLandlordDashboard()
-                    assertThat(dashboard.notificationBanner.content.heading)
-                        .hasText("You have 1 incomplete property: View incomplete property details")
-                    dashboard.notificationBanner.incompletePropertiesLink.clickAndWait()
-                    assertPageIs(page, LandlordIncompletePropertiesPage::class)
-                }
-            }
-
-            @Nested
-            inner class WithOneComplianceAction :
-                NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-one-compliance-action.sql") {
-                @Test
-                fun `the notification banner links to the compliance actions page`(page: Page) {
-                    val dashboard = navigator.goToLandlordDashboard()
-                    assertThat(dashboard.notificationBanner.content.heading)
-                        .hasText("You have 1 property awaiting compliance information: View compliance actions")
-                    dashboard.notificationBanner.complianceActionsLink.clickAndWait()
-                    assertPageIs(page, ComplianceActionsPage::class)
-                }
-            }
-
-            @Nested
-            inner class WithIncompletePropertiesAndComplianceActions :
-                NestedIntegrationTestWithImmutableData("data-mockuser-landlord-with-incomplete-properties-and-compliance-actions.sql") {
-                @Test
-                fun `the notification banner shows both incomplete properties and compliance actions`() {
-                    val dashboard = navigator.goToLandlordDashboard()
-                    assertThat(dashboard.notificationBanner.content.heading).hasText("You have 4 outstanding property actions")
-                    assertThat(dashboard.notificationBanner.content)
-                        .containsText("You have 2 incomplete properties: View incomplete property details")
-                    assertThat(dashboard.notificationBanner.content)
-                        .containsText("You have 2 properties awaiting compliance information: View compliance actions")
-                    assertThat(dashboard.notificationBanner.incompletePropertiesLink).isVisible()
-                    assertThat(dashboard.notificationBanner.complianceActionsLink).isVisible()
-                }
-            }
-        }
     }
 
     @Nested
     inner class InactiveLandlordNotificationBanner {
-        // TODO PDJB-2149: Remove this setup when the ACTIVE_INACTIVE flag is removed
-        @BeforeEach
-        fun enableActiveInactiveFlag() {
-            featureFlagManager.enableFeature(ACTIVE_INACTIVE)
-        }
-
         @Nested
         inner class WithNoDeactivatedOrIncompleteProperties :
             NestedIntegrationTestWithImmutableData("data-mockuser-inactive-landlord.sql") {

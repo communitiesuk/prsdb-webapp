@@ -84,7 +84,10 @@ class AssistedLandlordRegistrationCyaStepConfig(
         listOf(
             SummaryListRowViewModel.forCheckYourAnswersPage(
                 "registerAsALandlord.checkAnswers.rowHeading.homeAddress",
-                state.addressTask.getAddress().singleLineAddress,
+                state.addressTask
+                    .getAddress()
+                    .toMultiLineAddress()
+                    .split("\n"),
                 Destination.VisitableStep(
                     state.addressTask.addressInUkStep,
                     state.getCyaJourneyId(state.addressTask.addressInUkStep),

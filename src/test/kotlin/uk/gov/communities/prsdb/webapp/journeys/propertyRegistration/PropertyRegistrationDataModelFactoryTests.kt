@@ -5,7 +5,6 @@ import kotlinx.datetime.toJavaLocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
@@ -15,21 +14,17 @@ import org.mockito.Mock
 import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.junit.jupiter.MockitoSettings
-import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.mockito.quality.Strictness
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.CorrespondenceEmailOption
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
-import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipTypeBeforePdjb955
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.journeys.UnrecoverableJourneyStateException
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.AnyoneInOwnershipChainStep
@@ -52,7 +47,6 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.Licen
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.LicensingTypeStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.MeesExemptionStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OccupiedStep
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OwnershipTypeStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PropertyManagerDetailsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PropertyManagerStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PropertyTypeStep
@@ -71,7 +65,6 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.House
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.JointLandlordsPropertyRegistrationTask
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.LicensingTask
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.OwnershipAndLandlordsTask
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.OwnershipAndLandlordsTaskBeforeAssociatedParties
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.OwnershipStructureTask
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.OwnershipTypeTask
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.PropertyDetailsTask
@@ -100,7 +93,6 @@ import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.NewNumber
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.NumberOfBedroomsFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.NumberOfHouseholdsFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.OccupancyFormModel
-import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.OwnershipTypeFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PropertyManagerDetailsFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PropertyTypeFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.RentAmountFormModel
@@ -109,9 +101,6 @@ import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.RentFrequ
 @ExtendWith(MockitoExtension::class)
 class PropertyRegistrationDataModelFactoryTests {
     @Mock
-    private lateinit var mockFeatureFlagManager: FeatureFlagManager
-
-    @Mock
     private lateinit var mockState: PropertyRegistrationJourneyState
 
     @Mock
@@ -119,9 +108,6 @@ class PropertyRegistrationDataModelFactoryTests {
 
     @Mock
     private lateinit var mockPropertyDetailsTask: PropertyDetailsTask
-
-    @Mock
-    private lateinit var mockOwnershipAndLandlordsTaskBeforeAssociatedParties: OwnershipAndLandlordsTaskBeforeAssociatedParties
 
     @Mock
     private lateinit var mockOwnershipAndLandlordsTask: OwnershipAndLandlordsTask
@@ -154,10 +140,7 @@ class PropertyRegistrationDataModelFactoryTests {
 
     @BeforeEach
     fun setUp() {
-        factory =
-            PropertyRegistrationDataModelFactory(
-                featureFlagManager = mockFeatureFlagManager,
-            )
+        factory = PropertyRegistrationDataModelFactory()
     }
 
     @ParameterizedTest
@@ -241,7 +224,7 @@ class PropertyRegistrationDataModelFactoryTests {
     }
 
     @Test
-    fun `fromJourneyState returns null freeholders when the ownership type does not require freeholder records`() {
+    fun `fromJourneyState returns empty freeholders when the ownership type does not require freeholder records`() {
         // Arrange
         setupStateForPropertyRegistration(
             ownershipType = OwnershipType.SOLE_FREEHOLD,
@@ -253,7 +236,7 @@ class PropertyRegistrationDataModelFactoryTests {
         val result = factory.fromJourneyState(mockState)
 
         // Assert
-        assertNull(result.freeholders)
+        assertEquals(emptyList<FreeholderDataModel>(), result.freeholders)
     }
 
     @Test
@@ -468,22 +451,6 @@ class PropertyRegistrationDataModelFactoryTests {
         val result = factory.fromJourneyState(mockState)
 
         assertEquals(eicIssueDate.toJavaLocalDate(), result.eicIssueDate)
-        // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-        assertNull(result.eicExpiryDate)
-        assertNull(result.eicrExpiryDate)
-    }
-
-    // TODO PDJB-1679: Remove this test when the EIC_ISSUE_DATE flag is removed
-    @Test
-    fun `fromJourneyState returns the EIC expiry date from state`() {
-        val eicExpiryDate = LocalDate(2029, 3, 20)
-        setupStateForPropertyRegistration()
-        setupStateForComplianceData(electricalCertType = CertificateType.Eic, eicExpiryDate = eicExpiryDate)
-
-        val result = factory.fromJourneyState(mockState)
-
-        assertEquals(eicExpiryDate.toJavaLocalDate(), result.eicExpiryDate)
-        assertNull(result.eicIssueDate)
         assertNull(result.eicrExpiryDate)
     }
 
@@ -598,16 +565,12 @@ class PropertyRegistrationDataModelFactoryTests {
         whenever(mockLicensingTask.getLicensingType()).thenReturn(LicensingType.SELECTIVE_LICENCE)
         whenever(mockLicensingTask.getLicenceNumberOrNull()).thenReturn(null)
 
-        val mockOwnershipTypeStep = mock<OwnershipTypeStep>()
-        whenever(
-            mockState.ownershipAndLandlordsTaskBeforeAssociatedParties,
-        ).thenReturn(mockOwnershipAndLandlordsTaskBeforeAssociatedParties)
-        whenever(mockOwnershipAndLandlordsTaskBeforeAssociatedParties.ownershipTypeStep).thenReturn(mockOwnershipTypeStep)
-        whenever(mockOwnershipTypeStep.formModel).thenReturn(
-            OwnershipTypeFormModel().apply { ownershipType = OwnershipTypeBeforePdjb955.FREEHOLD },
-        )
+        whenever(mockState.ownershipAndLandlordsTask).thenReturn(mockOwnershipAndLandlordsTask)
+        whenever(mockOwnershipAndLandlordsTask.ownershipStructureTask).thenReturn(mockOwnershipStructureTask)
+        whenever(mockOwnershipStructureTask.ownershipTypeTask).thenReturn(mockOwnershipTypeTask)
+        whenever(mockOwnershipTypeTask.ownershipType).thenReturn(OwnershipType.SOLE_FREEHOLD)
         val mockJointLandlordsTask = mock<JointLandlordsPropertyRegistrationTask>()
-        whenever(mockState.getJointLandlordsTask(any())).thenReturn(mockJointLandlordsTask)
+        whenever(mockOwnershipAndLandlordsTask.jointLandlordsTask).thenReturn(mockJointLandlordsTask)
         val mockHasJointLandlordsStep = mock<HasJointLandlordsStep>()
         whenever(mockJointLandlordsTask.hasJointLandlordsStep).thenReturn(mockHasJointLandlordsStep)
         whenever(mockHasJointLandlordsStep.formModel).thenReturn(
@@ -713,31 +676,7 @@ class PropertyRegistrationDataModelFactoryTests {
         assertEquals(true, result.tenancyProvideLater)
     }
 
-    // TODO PDJB-2016: delete this class along with the ASSOCIATED_PARTIES flag.
-    @Nested
-    inner class BeforePdjb955 {
-        @Test
-        fun `fromJourneyState converts the beforePdjb955 ownership type answer`() {
-            // Arrange
-            setupStateForPropertyRegistration(
-                isAssociatedPartiesEnabled = false,
-                ownershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.SHARE_OF_FREEHOLD,
-            )
-            setupStateForComplianceDataWithNullValues()
-
-            // Act
-            val result = factory.fromJourneyState(mockState)
-
-            // Assert
-            assertEquals(OwnershipType.JOINT_TENANTS, result.ownershipType)
-        }
-    }
-
     private fun setupStateForPropertyRegistration(
-        // TODO PDJB-2019: remove this parameter once the legacy ownership type column is gone. It
-        //  exists only so that one test can exercise the legacy conversion.
-        ownershipTypeBeforePdjb955: OwnershipTypeBeforePdjb955 = OwnershipTypeBeforePdjb955.FREEHOLD,
-        isAssociatedPartiesEnabled: Boolean = true,
         ownershipType: OwnershipType? = OwnershipType.SOLE_FREEHOLD,
         freeholders: Map<Int, FreeholderDataModel>? = mapOf(0 to FreeholderDataModel(detailsKnown = false)),
         anyoneInOwnershipChain: Boolean? = false,
@@ -781,49 +720,37 @@ class PropertyRegistrationDataModelFactoryTests {
         whenever(mockLicensingTask.getLicenceNumberOrNull()).thenReturn(null)
         whenever(mockLicensingTask.getLicensingType()).thenReturn(LicensingType.SELECTIVE_LICENCE)
 
-        whenever(mockFeatureFlagManager.checkFeature(ASSOCIATED_PARTIES)).thenReturn(isAssociatedPartiesEnabled)
+        lenient().`when`(mockState.journeyId).thenReturn("test-journey-id")
+        whenever(mockState.ownershipAndLandlordsTask).thenReturn(mockOwnershipAndLandlordsTask)
+        whenever(mockOwnershipAndLandlordsTask.ownershipStructureTask).thenReturn(mockOwnershipStructureTask)
+        whenever(mockOwnershipStructureTask.ownershipTypeTask).thenReturn(mockOwnershipTypeTask)
+        whenever(mockOwnershipTypeTask.ownershipType).thenReturn(ownershipType)
 
-        if (isAssociatedPartiesEnabled) {
-            lenient().`when`(mockState.journeyId).thenReturn("test-journey-id")
-            whenever(mockState.ownershipAndLandlordsTask).thenReturn(mockOwnershipAndLandlordsTask)
-            whenever(mockOwnershipAndLandlordsTask.ownershipStructureTask).thenReturn(mockOwnershipStructureTask)
-            whenever(mockOwnershipStructureTask.ownershipTypeTask).thenReturn(mockOwnershipTypeTask)
-            whenever(mockOwnershipTypeTask.ownershipType).thenReturn(ownershipType)
+        lenient().`when`(mockOwnershipStructureTask.freeholdersTask).thenReturn(mockFreeholdersTask)
+        lenient().`when`(mockFreeholdersTask.freeholdersMap).thenReturn(freeholders)
 
-            lenient().`when`(mockOwnershipStructureTask.freeholdersTask).thenReturn(mockFreeholdersTask)
-            lenient().`when`(mockFreeholdersTask.freeholdersMap).thenReturn(freeholders)
+        lenient().`when`(mockOwnershipStructureTask.superiorLandlordsTask).thenReturn(mockSuperiorLandlordsTask)
+        lenient().`when`(mockSuperiorLandlordsTask.anyoneInOwnershipChainStep).thenReturn(mockAnyoneInOwnershipChainStep)
+        lenient().`when`(mockAnyoneInOwnershipChainStep.formModelIfReachableOrNull).thenReturn(
+            anyoneInOwnershipChain?.let { AnyoneInOwnershipChainFormModel(anyoneInOwnershipChain = it) },
+        )
+        lenient().`when`(mockSuperiorLandlordsTask.superiorLandlordsMap).thenReturn(superiorLandlords)
 
-            lenient().`when`(mockOwnershipStructureTask.superiorLandlordsTask).thenReturn(mockSuperiorLandlordsTask)
-            lenient().`when`(mockSuperiorLandlordsTask.anyoneInOwnershipChainStep).thenReturn(mockAnyoneInOwnershipChainStep)
-            lenient().`when`(mockAnyoneInOwnershipChainStep.formModelIfReachableOrNull).thenReturn(
-                anyoneInOwnershipChain?.let { AnyoneInOwnershipChainFormModel(anyoneInOwnershipChain = it) },
-            )
-            lenient().`when`(mockSuperiorLandlordsTask.superiorLandlordsMap).thenReturn(superiorLandlords)
-
-            lenient().`when`(mockOwnershipAndLandlordsTask.propertyManagerTask).thenReturn(mockPropertyManagerTask)
-            lenient().`when`(mockPropertyManagerTask.propertyManagerStep).thenReturn(mockPropertyManagerStep)
-            lenient().`when`(mockPropertyManagerStep.outcome).thenReturn(
-                isUsingPropertyManager?.let { if (it) YesOrNo.YES else YesOrNo.NO },
-            )
-            lenient().`when`(mockPropertyManagerTask.propertyManagerDetailsStep).thenReturn(mockPropertyManagerDetailsStep)
-            lenient().`when`(mockPropertyManagerDetailsStep.formModel).thenReturn(
-                PropertyManagerDetailsFormModel().apply {
-                    name = (propertyManager ?: stalePropertyManagerDetails)?.name
-                    emailAddress = (propertyManager ?: stalePropertyManagerDetails)?.email
-                },
-            )
-        } else {
-            val mockOwnershipTypeStep = mock<OwnershipTypeStep>()
-            val ownershipTypeFormModel = OwnershipTypeFormModel().apply { this.ownershipType = ownershipTypeBeforePdjb955 }
-            whenever(
-                mockState.ownershipAndLandlordsTaskBeforeAssociatedParties,
-            ).thenReturn(mockOwnershipAndLandlordsTaskBeforeAssociatedParties)
-            whenever(mockOwnershipAndLandlordsTaskBeforeAssociatedParties.ownershipTypeStep).thenReturn(mockOwnershipTypeStep)
-            whenever(mockOwnershipTypeStep.formModel).thenReturn(ownershipTypeFormModel)
-        }
+        lenient().`when`(mockOwnershipAndLandlordsTask.propertyManagerTask).thenReturn(mockPropertyManagerTask)
+        lenient().`when`(mockPropertyManagerTask.propertyManagerStep).thenReturn(mockPropertyManagerStep)
+        lenient().`when`(mockPropertyManagerStep.outcome).thenReturn(
+            isUsingPropertyManager?.let { if (it) YesOrNo.YES else YesOrNo.NO },
+        )
+        lenient().`when`(mockPropertyManagerTask.propertyManagerDetailsStep).thenReturn(mockPropertyManagerDetailsStep)
+        lenient().`when`(mockPropertyManagerDetailsStep.formModel).thenReturn(
+            PropertyManagerDetailsFormModel().apply {
+                name = (propertyManager ?: stalePropertyManagerDetails)?.name
+                emailAddress = (propertyManager ?: stalePropertyManagerDetails)?.email
+            },
+        )
 
         val mockJointLandlordsTask = mock<JointLandlordsPropertyRegistrationTask>()
-        whenever(mockState.getJointLandlordsTask(any())).thenReturn(mockJointLandlordsTask)
+        whenever(mockOwnershipAndLandlordsTask.jointLandlordsTask).thenReturn(mockJointLandlordsTask)
 
         val mockHasJointLandlordsStep = mock<HasJointLandlordsStep>()
         val hasJointLandlordsFormModel = HasJointLandlordsFormModel().apply { hasJointLandlords = false }
@@ -854,8 +781,6 @@ class PropertyRegistrationDataModelFactoryTests {
         electricalUploadIds: List<Long> = emptyList(),
         eicrExpiryDate: LocalDate? = null,
         eicIssueDate: LocalDate? = null,
-        // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-        eicExpiryDate: LocalDate? = null,
         electricalCertType: CertificateType? = null,
         acceptedEpc: EpcDataModel? = null,
         tenancyStartedBeforeEpcExpiry: Boolean? = null,
@@ -887,8 +812,6 @@ class PropertyRegistrationDataModelFactoryTests {
         whenever(gasSafetyTask.getGasSafetyCertificateIssueDateIfReachable()).thenReturn(gasCertIssueDate)
         whenever(electricalSafetyDetailsTask.getEicrExpiryDateIfReachable()).thenReturn(eicrExpiryDate)
         whenever(electricalSafetyDetailsTask.getEicIssueDateIfReachable()).thenReturn(eicIssueDate)
-        // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-        whenever(electricalSafetyDetailsTask.getEicExpiryDateIfReachable()).thenReturn(eicExpiryDate)
 
         whenever(mockEpcDetailsTask.acceptedEpcIfStillAccepted).thenReturn(acceptedEpc)
 

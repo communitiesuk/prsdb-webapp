@@ -12,8 +12,6 @@ const val LANDLORD_REACTIVATED_BY_LAST_PROPERTY_REACTIVATION = "landlordReactiva
 
 const val LAST_PROPERTY_REACTIVATION_WAS_PAID = "lastPropertyReactivationWasPaid"
 
-const val PROPERTIES_DEREGISTERED_THIS_SESSION_WITH_ADDRESSES = "propertiesDeregisteredThisSessionWithAddresses"
-
 const val PROPERTIES_LEFT_THIS_SESSION = "propertiesLeftThisSession"
 
 const val REACTIVATED_PROPERTY_OWNERSHIP_ID = "reactivatedPropertyOwnershipId"
@@ -23,9 +21,6 @@ const val PROPERTIES_DELEGATED_TO_LETTING_AGENT_THIS_SESSION = "propertiesDelega
 const val LETTING_AGENT_AUTHORISED_ACCESS_TOKENS = "lettingAgentAuthorisedAccessTokens"
 
 const val LETTING_AGENTS_REMOVED_THIS_SESSION_WITH_EMAILS = "lettingAgentsRemovedThisSessionWithEmails"
-
-// TODO PDJB-2149: Remove this constant when the ACTIVE_INACTIVE flag is removed
-const val LANDLORD_HAD_ACTIVE_PROPERTIES = "landlordHadActiveProperties"
 
 const val COOKIE_TOKENS = "cookieTokens"
 
@@ -54,9 +49,6 @@ const val ACCEPTED_JOINT_LANDLORD_PROPERTY_DETAILS = "acceptedJointLandlordPrope
 const val LANDLORD_REACTIVATED_BY_LAST_JOINT_LANDLORD_INVITATION_ACCEPTANCE = "landlordReactivatedByLastJointLandlordInvitationAcceptance"
 
 const val SWITCHED_TO_INDIVIDUAL_PROPERTY_ID = "switchedToIndividualPropertyId"
-
-// TODO PDJB-2149: Remove this constant when the ACTIVE_INACTIVE flag is removed
-const val DEREGISTERED_ORGANISATION_NAME = "deregisteredOrganisationName"
 
 const val FEATURE_FLAG_OVERRIDES = "featureFlagOverrides"
 

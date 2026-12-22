@@ -9,6 +9,7 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.B
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.EpcExemptionFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.MeesExemptionFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyStateSessionBuilder
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockEpcData
 
 class PropertyRegistrationEpcSinglePageTests : IntegrationTestWithImmutableData("data-local.sql") {
     @Nested
@@ -43,6 +44,14 @@ class PropertyRegistrationEpcSinglePageTests : IntegrationTestWithImmutableData(
             assertThat(confirmEpcDetailsPage.form.getErrorMessage())
                 .containsText("Select if you want to use this EPC")
         }
+
+        @Test
+        fun `Shows the EPC address on multiple lines`(page: Page) {
+            val confirmEpcDetailsPage =
+                navigator.skipToPropertyRegistrationConfirmEpcDetailsRetrievedByCertificateNumberPage()
+            assertThat(confirmEpcDetailsPage.summaryCard.summaryList.addressRow.valueLines)
+                .hasText(arrayOf("1 Example Street", "Example Town", "EX1 1EX"))
+        }
     }
 
     @Nested
@@ -65,6 +74,14 @@ class PropertyRegistrationEpcSinglePageTests : IntegrationTestWithImmutableData(
             confirmEpcDetailsPage.form.submit()
             assertThat(confirmEpcDetailsPage.form.getErrorMessage())
                 .containsText("Select if you want to use the EPC we found for this property")
+        }
+
+        @Test
+        fun `Shows the EPC address on multiple lines`(page: Page) {
+            val confirmEpcDetailsPage =
+                navigator.skipToPropertyRegistrationConfirmEpcDetailsByUprnPage()
+            assertThat(confirmEpcDetailsPage.summaryList.addressRow.valueLines)
+                .hasText(arrayOf("1 Example Street", "Example Town", "EX1 1EX"))
         }
     }
 
@@ -226,10 +243,16 @@ class PropertyRegistrationEpcSinglePageTests : IntegrationTestWithImmutableData(
         fun `Shows EPC card with meets requirements inset for a compliant unexpired EPC`(page: Page) {
             val cyaPage =
                 navigator.skipToPropertyRegistrationCheckEpcAnswers(
-                    PropertyStateSessionBuilder.beforePropertyRegistrationCheckEpcAnswersCompliantEpc(),
+                    PropertyStateSessionBuilder.beforePropertyRegistrationCheckEpcAnswersCompliantEpc(
+                        MockEpcData.createEpcDataModel(
+                            singleLineAddress = "1 Example Street, Example Estate, Example Town, EX1 1EX",
+                        ),
+                    ),
                 )
 
             BaseComponent.assertThat(cyaPage.epcCard).isVisible()
+            assertThat(cyaPage.rows.epcAddressRow.valueLines)
+                .hasText(arrayOf("1 Example Street", "Example Estate", "Example Town", "EX1 1EX"))
             assertThat(cyaPage.meetsRequirementsInset).isVisible()
             assertThat(cyaPage.epcExpiredText).isHidden()
             assertThat(cyaPage.lowRatingText).isHidden()

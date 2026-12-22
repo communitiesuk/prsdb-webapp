@@ -14,6 +14,7 @@ import uk.gov.communities.prsdb.webapp.constants.EPC_ACCEPTABLE_RATING_RANGE
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
+import uk.gov.communities.prsdb.webapp.exceptions.UnexpectedElectricalCertTypeException
 import uk.gov.communities.prsdb.webapp.helpers.CertificateExpiryHelper
 import java.time.LocalDate
 
@@ -39,13 +40,11 @@ class PropertyCompliance() : ModifiableAuditableEntity() {
     @JoinTable(name = "electrical_safety_uploads")
     var electricalSafetyFileUploads: MutableList<FileUpload> = mutableListOf()
 
-    // Only used for EICRs (and legacy records with no cert type). Set through PropertyComplianceService,
+    // Only used for EICRs. Set through PropertyComplianceService,
     // which keeps eicrExpiryDate/eicIssueDate mutually exclusive.
     var eicrExpiryDate: LocalDate? = null
 
-    // TODO PDJB-1679: Update this comment when the EIC_ISSUE_DATE flag is removed - EIC dates will be read from this column directly.
-    // Access through PropertyComplianceService/EicDateService rather than directly; EIC expiry dates
-    // are derived from this issue date. Only used for EICs.
+    // Only used for EICs. The expiry date is derived from the stored issue date via CertificateExpiryHelper.
     var eicIssueDate: LocalDate? = null
 
     var electricalCertType: CertificateType? = null
@@ -74,16 +73,48 @@ class PropertyCompliance() : ModifiableAuditableEntity() {
     val hasEpcExemption: Boolean
         get() = epcExemptionReason != null
 
-    // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled and make this a val again (gasSafetyCertExpiryDate)
-    fun getGasSafetyCertExpiryDate(isGas14MonthExpiryEnabled: Boolean): LocalDate? =
-        gasSafetyCertIssueDate?.let { CertificateExpiryHelper.getGasExpiryDate(it, isGas14MonthExpiryEnabled) }
+    val gasSafetyCertExpiryDate: LocalDate?
+        get() = gasSafetyCertIssueDate?.let { CertificateExpiryHelper.getGasExpiryDate(it) }
 
-    // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled and make this a val again
-    fun isGasSafetyCertExpired(isGas14MonthExpiryEnabled: Boolean): Boolean? =
-        gasSafetyCertIssueDate?.let { CertificateExpiryHelper.isGasIssueDateExpired(it, isGas14MonthExpiryEnabled) }
+    val isGasSafetyCertExpired: Boolean?
+        get() = gasSafetyCertIssueDate?.let { CertificateExpiryHelper.isGasIssueDateExpired(it) }
 
     val isGasSafetyCertMissing: Boolean?
         get() = hasGasSupply?.let { it && gasSafetyCertIssueDate == null }
+
+    val electricalSafetyExpiryDate: LocalDate?
+        get() =
+            when (electricalCertType) {
+                CertificateType.Eic -> eicIssueDate?.let { CertificateExpiryHelper.getEicExpiryDate(it) }
+                CertificateType.Eicr -> eicrExpiryDate
+                else -> noElectricalCertificate()
+            }
+
+    val isElectricalSafetyExpired: Boolean?
+        get() =
+            when (electricalCertType) {
+                CertificateType.Eic -> {
+                    eicIssueDate?.let { CertificateExpiryHelper.isEicIssueDateExpired(it) }
+                }
+
+                CertificateType.Eicr -> {
+                    eicrExpiryDate?.let { CertificateExpiryHelper.isEicrExpiryDateExpired(it) }
+                }
+
+                else -> {
+                    noElectricalCertificate()
+                }
+            }
+
+    val isElectricalSafetyMissing: Boolean
+        get() = electricalSafetyExpiryDate == null
+
+    private fun noElectricalCertificate(): Nothing? {
+        if (eicrExpiryDate != null || eicIssueDate != null) {
+            throw UnexpectedElectricalCertTypeException(electricalCertType)
+        }
+        return null
+    }
 
     val isEpcExpired: Boolean?
         get() = epcExpiryDate?.let { CertificateExpiryHelper.isEpcExpiryDateExpired(it) }

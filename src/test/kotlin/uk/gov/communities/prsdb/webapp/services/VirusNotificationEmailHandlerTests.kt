@@ -9,7 +9,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.any
-import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
@@ -22,9 +21,7 @@ import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
 import uk.gov.communities.prsdb.webapp.database.entity.VirusScanCallback
-import uk.gov.communities.prsdb.webapp.database.repository.LandlordRepository
 import uk.gov.communities.prsdb.webapp.database.repository.LettingAgentAccessRepository
-import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepository
 import uk.gov.communities.prsdb.webapp.database.repository.SavedJourneyStateRepository
 import uk.gov.communities.prsdb.webapp.exceptions.NoLandlordEmailRecipientsException
@@ -45,9 +42,7 @@ class VirusNotificationEmailHandlerTests {
 
     private lateinit var emailNotificationService: EmailNotificationService<EmailTemplateModel>
     private lateinit var propertyOwnershipRepository: PropertyOwnershipRepository
-    private lateinit var landlordRepository: LandlordRepository
     private lateinit var lettingAgentAccessRepository: LettingAgentAccessRepository
-    private lateinit var organisationalLandlordUserRepository: OrganisationalLandlordUserRepository
     private lateinit var savedJourneyStateRepository: SavedJourneyStateRepository
     private lateinit var landlordUserEmailService: LandlordUserEmailService
     private lateinit var absoluteUrlProvider: AbsoluteUrlProvider
@@ -58,9 +53,7 @@ class VirusNotificationEmailHandlerTests {
     fun setup() {
         emailNotificationService = mock()
         propertyOwnershipRepository = mock()
-        landlordRepository = mock()
         lettingAgentAccessRepository = mock()
-        organisationalLandlordUserRepository = mock()
         savedJourneyStateRepository = mock()
         landlordUserEmailService = mock()
         absoluteUrlProvider = mock()
@@ -69,9 +62,7 @@ class VirusNotificationEmailHandlerTests {
             VirusNotificationEmailHandler(
                 emailNotificationService,
                 propertyOwnershipRepository,
-                landlordRepository,
                 lettingAgentAccessRepository,
-                organisationalLandlordUserRepository,
                 savedJourneyStateRepository,
                 landlordUserEmailService,
                 absoluteUrlProvider,
@@ -331,15 +322,6 @@ class VirusNotificationEmailHandlerTests {
             .thenReturn(createSavedJourneyState(journeyId, userId))
     }
 
-    private fun arrangeSavedJourneyStateForUsers(
-        journeyId: String,
-        baseUserIds: Collection<String>,
-        savedJourneyStateUserId: String = baseUserIds.first(),
-    ) {
-        whenever(savedJourneyStateRepository.findFirstByJourneyIdAndUser_IdIn(journeyId, baseUserIds))
-            .thenReturn(createSavedJourneyState(journeyId, savedJourneyStateUserId))
-    }
-
     private fun arrangeUserDetails(
         userId: String,
         name: String,
@@ -361,7 +343,7 @@ class VirusNotificationEmailHandlerTests {
 
     @ParameterizedTest
     @EnumSource(CertificateType::class)
-    fun `handleCallback for incomplete property with a userId emails that user`(certType: CertificateType) {
+    fun `handleCallback for incomplete property emails the user who started the journey`(certType: CertificateType) {
         // Arrange
         arrangeSavedJourneyStateForUser(journeyId = "journey-1", userId = "subject-1")
         arrangeUserDetails("subject-1", "Jane Smith", "jane@example.com")
@@ -382,11 +364,10 @@ class VirusNotificationEmailHandlerTests {
         // Assert
         verify(emailNotificationService).sendEmail(eq("jane@example.com"), eq(expectedEmail))
         verify(emailNotificationService, never()).getLandlordRecipientAddresses(any())
-        verify(landlordRepository, never()).findById(any())
     }
 
     @Test
-    fun `handleCallback for incomplete property with a userId throws when the saved journey state cannot be found`() {
+    fun `handleCallback for incomplete property throws when the saved journey state cannot be found`() {
         // Arrange
         whenever(savedJourneyStateRepository.findByJourneyIdAndUser_Id("journey-1", "subject-1")).thenReturn(null)
         val data =
@@ -403,6 +384,29 @@ class VirusNotificationEmailHandlerTests {
                 VirusScanCallback(mock(), Json.encodeToString<EmailNotificationData>(data)),
             )
         }
+    }
+
+    @Test
+    fun `handleCallback for incomplete property accepts a notification saved without a landlordId`() {
+        // Arrange
+        arrangeSavedJourneyStateForUser(journeyId = "journey-1", userId = "subject-1")
+        arrangeUserDetails("subject-1", "Jane Smith", "jane@example.com")
+        val expectedEmail = expectedIncompletePropertyEmail(CertificateType.Eicr, "Jane Smith")
+        val encodedCallbackData =
+            """
+            {
+              "type": "uk.gov.communities.prsdb.webapp.services.EmailNotificationData.IncompletePropertyEmailNotification",
+              "journeyId": "journey-1",
+              "certificateType": "Eicr",
+              "userId": "subject-1"
+            }
+            """.trimIndent()
+
+        // Act
+        virusNotificationEmailHandler.handleCallback(VirusScanCallback(mock(), encodedCallbackData))
+
+        // Assert
+        verify(emailNotificationService).sendEmail(eq("jane@example.com"), eq(expectedEmail))
     }
 
     @ParameterizedTest
@@ -478,106 +482,6 @@ class VirusNotificationEmailHandlerTests {
 
         // Assert
         verify(emailNotificationService).sendEmail(eq(virusMonitoringEmail), eq(expectedEmail))
-    }
-
-    // TODO PDJB-1919: Remove the legacy (no userId) tests below once all saved notifications have a userId
-    @Test
-    fun `handleCallback for legacy incomplete property notification without a userId emails the individual landlord user`() {
-        // Arrange
-        val landlord =
-            MockLandlordData.createIndividualLandlord(
-                baseUser = MockPrsdbUserData.createPrsdbUser("subject-1"),
-                name = "Jane Smith",
-                email = "jane@example.com",
-            )
-        doReturn(Optional.of(landlord)).whenever(landlordRepository).findById(7L)
-        arrangeSavedJourneyStateForUsers(journeyId = "journey-1", baseUserIds = listOf("subject-1"))
-        arrangeUserDetails("subject-1", "Jane Smith", "jane@example.com")
-        val expectedEmail = expectedIncompletePropertyEmail(CertificateType.Eicr, "Jane Smith")
-        val data = EmailNotificationData.IncompletePropertyEmailNotification("journey-1", CertificateType.Eicr, landlordId = 7L)
-
-        // Act
-        virusNotificationEmailHandler.handleCallback(
-            VirusScanCallback(mock(), Json.encodeToString<EmailNotificationData>(data)),
-        )
-
-        // Assert
-        verify(emailNotificationService).sendEmail(eq("jane@example.com"), eq(expectedEmail))
-        verify(emailNotificationService, never()).getLandlordRecipientAddresses(any())
-    }
-
-    @Test
-    fun `handleCallback for legacy incomplete property notification without a userId emails only the org user who owns the journey`() {
-        // Arrange
-        val firstUser = MockPrsdbUserData.createPrsdbUser("org-subuser-1")
-        val secondUser = MockPrsdbUserData.createPrsdbUser("org-subuser-2")
-        val orgLandlord =
-            MockLandlordData.createOrgLandlord(
-                baseUser = firstUser,
-                name = "Org Landlord",
-                registrantEmail = "org-admin@example.com",
-            )
-        doReturn(Optional.of(orgLandlord)).whenever(landlordRepository).findById(9L)
-        whenever(organisationalLandlordUserRepository.findByOrganisationalLandlord(orgLandlord))
-            .thenReturn(
-                listOf(
-                    MockLandlordData.createOrganisationalLandlordUser(baseUser = firstUser, organisationalLandlord = orgLandlord),
-                    MockLandlordData.createOrganisationalLandlordUser(baseUser = secondUser, organisationalLandlord = orgLandlord),
-                ),
-            )
-        arrangeSavedJourneyStateForUsers(
-            journeyId = "journey-1",
-            baseUserIds = listOf("org-subuser-1", "org-subuser-2"),
-            savedJourneyStateUserId = "org-subuser-2",
-        )
-        arrangeUserDetails("org-subuser-2", "Second User", "second@example.com")
-        val expectedEmail = expectedIncompletePropertyEmail(CertificateType.GasSafetyCert, "Second User")
-        val data =
-            EmailNotificationData.IncompletePropertyEmailNotification("journey-1", CertificateType.GasSafetyCert, landlordId = 9L)
-
-        // Act
-        virusNotificationEmailHandler.handleCallback(
-            VirusScanCallback(mock(), Json.encodeToString<EmailNotificationData>(data)),
-        )
-
-        // Assert
-        verify(emailNotificationService).sendEmail(eq("second@example.com"), eq(expectedEmail))
-        verify(emailNotificationService, never()).getLandlordRecipientAddresses(any())
-    }
-
-    @Test
-    fun `handleCallback for legacy incomplete property notification throws when the landlord cannot be found`() {
-        // Arrange
-        doReturn(Optional.empty<Landlord>()).whenever(landlordRepository).findById(7L)
-        val data =
-            EmailNotificationData.IncompletePropertyEmailNotification("journey-1", CertificateType.Eicr, landlordId = 7L)
-
-        // Act, Assert
-        assertThrows<IllegalStateException> {
-            virusNotificationEmailHandler.handleCallback(
-                VirusScanCallback(mock(), Json.encodeToString<EmailNotificationData>(data)),
-            )
-        }
-    }
-
-    @Test
-    fun `handleCallback for legacy incomplete property notification throws when the saved journey state cannot be found`() {
-        // Arrange
-        val landlord =
-            MockLandlordData.createIndividualLandlord(
-                baseUser = MockPrsdbUserData.createPrsdbUser("subject-1"),
-            )
-        doReturn(Optional.of(landlord)).whenever(landlordRepository).findById(7L)
-        whenever(savedJourneyStateRepository.findFirstByJourneyIdAndUser_IdIn("journey-1", listOf("subject-1"))).thenReturn(null)
-        val data =
-            EmailNotificationData.IncompletePropertyEmailNotification("journey-1", CertificateType.Eicr, landlordId = 7L)
-
-        // Act, Assert
-        assertThrows<IllegalStateException> {
-            virusNotificationEmailHandler.handleCallback(
-                VirusScanCallback(mock(), Json.encodeToString<EmailNotificationData>(data)),
-            )
-        }
     }
 
     private data class OwnedPropertyCallback(

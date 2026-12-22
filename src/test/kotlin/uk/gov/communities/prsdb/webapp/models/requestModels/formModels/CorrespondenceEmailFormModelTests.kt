@@ -122,4 +122,37 @@ class CorrespondenceEmailFormModelTests {
 
         assertThat(violations).isEmpty()
     }
+
+    @Test
+    fun `is valid when different email is selected and a well-formed email of the maximum length is entered`() {
+        val exampleDomainPart = "@example.com"
+        val longLocalPart = "a".repeat(254 - exampleDomainPart.length)
+        val model =
+            CorrespondenceEmailFormModel().apply {
+                correspondenceEmailOption = CorrespondenceEmailOption.DIFFERENT_EMAIL
+                differentEmailAddress = longLocalPart + exampleDomainPart
+            }
+
+        val violations = validator.validate(model)
+
+        assertThat(violations).isEmpty()
+    }
+
+    @Test
+    fun `is invalid with the invalidFormat message when the email exceeds the maximum length`() {
+        val tooLongLocalPart = "a".repeat(256)
+        val model =
+            CorrespondenceEmailFormModel().apply {
+                correspondenceEmailOption = CorrespondenceEmailOption.DIFFERENT_EMAIL
+                differentEmailAddress = "$tooLongLocalPart@example.com"
+            }
+
+        val violations = validator.validate(model)
+
+        assertThat(violations).hasSize(1)
+        val violation = violations.single()
+        assertThat(violation.propertyPath.toString()).isEqualTo("differentEmailAddress")
+        assertThat(violation.messageTemplate)
+            .isEqualTo("registerProperty.correspondenceEmail.radios.option.differentEmail.input.error.invalidFormat")
+    }
 }

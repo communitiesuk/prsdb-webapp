@@ -2,9 +2,6 @@ package uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps
 
 import org.springframework.context.MessageSource
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.JourneyFrameworkComponent
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
-import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.constants.enums.WhoProvidesRentalDetails
 import uk.gov.communities.prsdb.webapp.exceptions.NotNullFormModelValueIsNullException.Companion.notNullValue
@@ -31,7 +28,6 @@ class PropertyRegistrationCyaStepConfig(
     private val occupancyDetailsHelper: OccupancyDetailsHelper,
     private val complianceDetailsHelper: ComplianceDetailsHelper,
     private val messageSource: MessageSource,
-    private val featureFlagManager: FeatureFlagManager,
     private val ownershipStructureDetailsHelper: OwnershipStructureDetailsHelper,
     private val propertyManagerSummaryCardHelper: PropertyManagerSummaryCardHelper,
 ) : AbstractCheckYourAnswersStepConfig<PropertyRegistrationJourneyState>() {
@@ -106,18 +102,11 @@ class PropertyRegistrationCyaStepConfig(
         state: PropertyRegistrationJourneyState,
         occupancyDetails: List<SummaryListRowViewModel>,
     ) = mapOf<String, Any?>(
-        "submitButtonText" to getSubmitButtonText(),
+        "submitButtonText" to "forms.buttons.submitAndPay",
         "warningTextKey" to "forms.checkPropertyAnswers.warning",
         "propertyDetails" to getPropertyDetailsSummaryList(state),
         "occupancyDetails" to occupancyDetails,
     )
-
-    private fun getSubmitButtonText(): String =
-        if (featureFlagManager.checkFeature(PAYMENTS)) {
-            "forms.buttons.submitAndPay"
-        } else {
-            "forms.buttons.completeRegistration"
-        }
 
     private fun getContentSections(
         state: PropertyRegistrationJourneyState,
@@ -143,40 +132,16 @@ class PropertyRegistrationCyaStepConfig(
             getPeopleResponsibleForThisPropertyContent(state)
 
     private fun getPeopleResponsibleForThisPropertyContent(state: PropertyRegistrationJourneyState): Map<String, Any?> {
-        val associatedPartiesEnabled = featureFlagManager.checkFeature(ASSOCIATED_PARTIES)
-        val jointLandlordsTask =
-            if (associatedPartiesEnabled) {
-                state.ownershipAndLandlordsTask.jointLandlordsTask
-            } else {
-                state.ownershipAndLandlordsTaskBeforeAssociatedParties.jointLandlordsTask
-            }
-        val jointLandlordsRow = getJointLandLordsSummaryRow(state, jointLandlordsTask, associatedPartiesEnabled)
-        val sectionHeadingKey =
-            if (associatedPartiesEnabled) {
-                "forms.checkPropertyAnswers.peopleResponsibleForThisProperty.heading"
-            } else {
-                "forms.checkPropertyAnswers.ownershipAndLandlords.heading"
-            }
-
-        val sectionContent =
-            if (associatedPartiesEnabled) {
-                mapOf(
-                    "jointLandlordsRows" to listOf(jointLandlordsRow),
-                ) +
-                    ownershipStructureDetailsHelper.getOwnershipStructureCyaContent(
-                        state,
-                        state.ownershipAndLandlordsTask.ownershipStructureTask,
-                    ) +
-                    getPropertyManagerContent(state)
-            } else {
-                // TODO PDJB-2016: Remove this branch when ASSOCIATED_PARTIES is removed
-                mapOf(
-                    "peopleResponsibleForThisPropertyRows" to
-                        listOf(getOwnershipTypeRowBeforeAssociatedParties(state), jointLandlordsRow),
-                )
-            }
-
-        return mapOf("peopleResponsibleForThisPropertyHeadingKey" to sectionHeadingKey) + sectionContent
+        val jointLandlordsTask = state.ownershipAndLandlordsTask.jointLandlordsTask
+        return mapOf(
+            "peopleResponsibleForThisPropertyHeadingKey" to "forms.checkPropertyAnswers.peopleResponsibleForThisProperty.heading",
+            "jointLandlordsRows" to listOf(getJointLandLordsSummaryRow(state, jointLandlordsTask)),
+        ) +
+            ownershipStructureDetailsHelper.getOwnershipStructureCyaContent(
+                state,
+                state.ownershipAndLandlordsTask.ownershipStructureTask,
+            ) +
+            getPropertyManagerContent(state)
     }
 
     private fun getPropertyManagerContent(state: PropertyRegistrationJourneyState): Map<String, Any?> {
@@ -255,16 +220,10 @@ class PropertyRegistrationCyaStepConfig(
     private fun getJointLandLordsSummaryRow(
         state: PropertyRegistrationJourneyState,
         jointLandlordsTask: JointLandlordsPropertyRegistrationTask,
-        associatedPartiesEnabled: Boolean,
     ): SummaryListRowViewModel {
         return if (hasJointLandlords(jointLandlordsTask)) {
             SummaryListRowViewModel.forCheckYourAnswersPage(
-                // TODO PDJB-2016: Remove the flag-off message when ASSOCIATED_PARTIES is removed
-                if (associatedPartiesEnabled) {
-                    "forms.checkPropertyAnswers.jointLandlordsDetails.invitedJointLandlords"
-                } else {
-                    "forms.checkPropertyAnswers.jointLandlordsDetails.jointLandlordInvitations"
-                },
+                "forms.checkPropertyAnswers.jointLandlordsDetails.invitedJointLandlords",
                 jointLandlordsTask.inviteJointLandlordsTask.invitedJointLandlords,
                 Destination.VisitableStep(
                     jointLandlordsTask.inviteJointLandlordsTask.checkJointLandlordsStep,
@@ -325,16 +284,6 @@ class PropertyRegistrationCyaStepConfig(
             "forms.checkPropertyAnswers.propertyDetails.type",
             if (propertyType == PropertyType.OTHER) listOf(propertyType, customType) else propertyType,
             Destination.VisitableStep(propertyTypeStep, state.getCyaJourneyId(propertyTypeStep)),
-        )
-    }
-
-    // TODO PDJB-2016: remove once ASSOCIATED_PARTIES is released
-    private fun getOwnershipTypeRowBeforeAssociatedParties(state: PropertyRegistrationJourneyState): SummaryListRowViewModel {
-        val ownershipTypeStep = state.ownershipAndLandlordsTaskBeforeAssociatedParties.ownershipTypeStep
-        return SummaryListRowViewModel.forCheckYourAnswersPage(
-            "propertyDetails.propertyRecord.ownership.ownershipType",
-            ownershipTypeStep.formModel.ownershipType,
-            Destination.VisitableStep(ownershipTypeStep, state.getCyaJourneyId(ownershipTypeStep)),
         )
     }
 

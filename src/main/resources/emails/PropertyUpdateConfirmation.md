@@ -1,6 +1,6 @@
 Dear ((recipient name))
 
-((updater)) updated a property registration.
+((displayed updater)) updated a property registration.
 
 # Rental property
 
@@ -12,7 +12,7 @@ Rental property number: ((prn))
 
 ((updated bullets))
 
-((updater is letting agent??^ You remain responsible for this registration. Check that this update is correct.))
+((show responsible inset??^ You remain responsible for this registration. Check that this update is correct.))
 
 [Go to property](((property record url)))
 

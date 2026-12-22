@@ -19,8 +19,7 @@ import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.PropertyD
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryCardActionViewModel
 import uk.gov.communities.prsdb.webapp.services.EpcCertificateUrlProvider
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
-import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockFeatureFlagConfig
-import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData.Companion.statusDerivingService
+import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockPropertyComplianceData.Companion.createComplianceStatus
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,12 +34,7 @@ class PropertyComplianceViewModelFactoryTests {
         whenever(mockMessageSource.getMessage(any(), any(), any())).thenReturn("")
     }
 
-    private val gasSafetyViewModelFactory =
-        GasSafetyViewModelFactory(
-            mock(),
-            mockMessageSource,
-            MockFeatureFlagConfig.createFeatureFlagManagerWithGas14MonthExpiryEnabled(),
-        )
+    private val gasSafetyViewModelFactory = GasSafetyViewModelFactory(mock(), mockMessageSource)
     private val electricalSafetyViewModelFactory = ElectricalSafetyViewModelFactory(mock(), mockMessageSource)
     private val factory =
         PropertyComplianceViewModelFactory(
@@ -58,7 +52,7 @@ class PropertyComplianceViewModelFactoryTests {
                 lettingAgentAccessToken: UUID? = null,
             ) = factory.create(
                 propertyCompliance = propertyCompliance,
-                complianceStatus = statusDerivingService.getComplianceStatus(propertyCompliance),
+                complianceStatus = createComplianceStatus(propertyCompliance),
                 viewType = viewType,
                 propertyOwnershipId = propertyOwnershipId,
                 lettingAgentAccessToken = lettingAgentAccessToken,

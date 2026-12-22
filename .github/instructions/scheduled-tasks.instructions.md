@@ -88,6 +88,8 @@ alarm and the failure will go unnoticed.
 | `@PrsdbScheduledTask` | For scheduled (recurring) tasks — requires `web-server-deactivated` + `scheduled-task` profiles and a task-specific profile |
 | `@PrsdbTask` | For one-time/event-triggered tasks — requires `web-server-deactivated` profile only |
 | `@PrsdbTaskService` | For services only loaded during task execution |
+| `@PrsdbScanProcessingService` | For services only loaded when processing virus scan results (scan result worker, or local web server) |
+| `@PrsdbTaskOrScanProcessingService` | For services needed both during task execution and when processing virus scan results |
 | `@PrsdbTaskConfiguration` | For task-specific configuration beans |
 | `@TaskOnly` | Conditional bean annotation — only available during task execution |
 
@@ -111,7 +113,6 @@ In production, tasks are triggered by **EventBridge Scheduler** which spins up e
 
 | Task | Annotation | Purpose |
 |------|-----------|---------|
-| `ProcessScanResultTaskApplicationRunner` | `@PrsdbTask` | Process virus scan results from S3 |
 | `NgdAddressUpdateTaskApplicationRunner` | `@PrsdbScheduledTask` | Load NGD address data updates |
 | `IncompletePropertiesReminderTaskApplicationRunner` | `@PrsdbScheduledTask` | Send reminder emails for incomplete properties |
 | `DeleteIncompletePropertiesTaskApplicationRunner` | `@PrsdbScheduledTask` | Clean up properties older than 28 days |

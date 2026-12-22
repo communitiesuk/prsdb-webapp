@@ -25,9 +25,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.transaction.support.TransactionSynchronizationManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
-import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.enums.AssociatedPartyNotificationOutcome
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
@@ -113,9 +111,6 @@ class PropertyRegistrationServiceTests {
     private lateinit var mockDelegateToLettingAgentEmailService: DelegateToLettingAgentEmailService
 
     @Mock
-    private lateinit var mockFeatureFlagManager: uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-
-    @Mock
     private lateinit var mockCurrentUserService: CurrentUserService
 
     @Mock
@@ -129,10 +124,6 @@ class PropertyRegistrationServiceTests {
 
     @BeforeEach
     fun setUp() {
-        // TODO PDJB-1734: Remove the checkFeature(PAYMENTS) stub when the flag is removed, but keep the payment repository stub
-        lenient().`when`(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(true)
-        // TODO PDJB-2149: Remove the checkFeature(ACTIVE_INACTIVE) stub when the flag is removed
-        lenient().`when`(mockFeatureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
         lenient()
             .`when`(
                 mockPaymentRepository.findFirstByAssociatedPropertyAndStatusOrderByPaymentCreatedAtDesc(
@@ -2178,9 +2169,8 @@ class PropertyRegistrationServiceTests {
         verify(mockAssociatedPartyNotificationService).sendNotificationToFreeholderAddedToProperty(freeholder, propertyOwnership)
     }
 
-    // TODO PDJB-1734: Remove "when payments is enabled" from this test name when the PAYMENTS flag is removed
     @Test
-    fun `registerProperty sends the confirmation email with the latest succeeded payment's details when payments is enabled`() {
+    fun `registerProperty sends the confirmation email with the latest succeeded payment's details`() {
         // Arrange
         val landlord = MockLandlordData.createIndividualLandlord()
         val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
@@ -2215,9 +2205,8 @@ class PropertyRegistrationServiceTests {
         )
     }
 
-    // TODO PDJB-1734: Remove "when payments is enabled" from this test name when the PAYMENTS flag is removed
     @Test
-    fun `registerProperty does not send the confirmation email when payments is enabled and there is no succeeded payment`() {
+    fun `registerProperty does not send the confirmation email when there is no succeeded payment`() {
         // Arrange
         val landlord = MockLandlordData.createIndividualLandlord()
         val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
@@ -2237,27 +2226,6 @@ class PropertyRegistrationServiceTests {
         // Assert
         assertEquals(propertyOwnership, registeredPropertyOwnership)
         verifyNoInteractions(mockConfirmationEmailSender)
-    }
-
-    // TODO PDJB-1734: Remove this test when the PAYMENTS flag is removed
-    @Test
-    fun `registerProperty sends the confirmation email without payment details when payments is disabled`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
-        stubPropertyOwnershipCreation(landlord, propertyOwnership)
-        stubConfirmationEmailDependencies()
-        whenever(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(false)
-
-        // Act
-        propertyRegistrationService.registerProperty(MockPropertyRegistrationData.createPropertyRegistrationDataModel())
-
-        // Assert
-        verify(mockConfirmationEmailSender).sendEmail(
-            eq(CURRENT_USER_EMAIL),
-            argThat<PropertyRegistrationConfirmationEmail> { paymentDetails == null },
-        )
-        verifyNoInteractions(mockPaymentRepository)
     }
 
     @Test
@@ -2301,7 +2269,6 @@ class PropertyRegistrationServiceTests {
         val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
         stubPropertyOwnershipCreation(landlord, propertyOwnership)
         stubConfirmationEmailDependencies()
-        whenever(mockFeatureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
 
         // Act
         propertyRegistrationService.registerProperty(MockPropertyRegistrationData.createPropertyRegistrationDataModel())
@@ -2320,28 +2287,6 @@ class PropertyRegistrationServiceTests {
         val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
         stubPropertyOwnershipCreation(landlord, propertyOwnership)
         stubConfirmationEmailDependencies()
-        whenever(mockFeatureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-
-        // Act
-        propertyRegistrationService.registerProperty(MockPropertyRegistrationData.createPropertyRegistrationDataModel())
-
-        // Assert
-        verify(mockConfirmationEmailSender).sendEmail(
-            eq(CURRENT_USER_EMAIL),
-            argThat<PropertyRegistrationConfirmationEmail> { !landlordReactivated },
-        )
-    }
-
-    // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-    @Test
-    fun `registerProperty confirmation email does not say the landlord account was reactivated when active inactive is disabled`() {
-        // Arrange
-        val landlord = MockLandlordData.createIndividualLandlord()
-        landlord.deactivate(LocalDate.of(2026, 1, 1))
-        val propertyOwnership = MockLandlordData.createPropertyOwnership(landlords = mutableSetOf(landlord))
-        stubPropertyOwnershipCreation(landlord, propertyOwnership)
-        stubConfirmationEmailDependencies()
-        whenever(mockFeatureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
 
         // Act
         propertyRegistrationService.registerProperty(MockPropertyRegistrationData.createPropertyRegistrationDataModel())
