@@ -27,10 +27,8 @@ import org.springframework.transaction.TransactionStatus
 import org.springframework.transaction.support.SimpleTransactionStatus
 import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.web.server.ResponseStatusException
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.LANDLORD_REACTIVATED_BY_LAST_PROPERTY_REACTIVATION
 import uk.gov.communities.prsdb.webapp.constants.LAST_PROPERTY_REACTIVATION_WAS_PAID
-import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.REACTIVATED_PROPERTY_OWNERSHIP_ID
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.FurnishedStatus
@@ -90,9 +88,6 @@ class PropertyReactivationServiceTests {
 
     @Mock
     private lateinit var mockTransactionTemplate: TransactionTemplate
-
-    @Mock
-    private lateinit var mockFeatureFlagManager: FeatureFlagManager
 
     @InjectMocks
     private lateinit var propertyReactivationService: PropertyReactivationService
@@ -164,7 +159,7 @@ class PropertyReactivationServiceTests {
             stubFreeReactivation()
             val licensing = LicensingDetailsDataModel(LicensingType.NO_LICENSING, null)
             val gasSafety = GasSafetyDetailsDataModel(hasGasSupply = false, issueDate = null, uploadIds = emptyList())
-            val electricalSafety = ElectricalSafetyDetailsDataModel(CertificateType.Eicr, LocalDate.of(2030, 1, 1), null, null, listOf(2L))
+            val electricalSafety = ElectricalSafetyDetailsDataModel(CertificateType.Eicr, LocalDate.of(2030, 1, 1), null, listOf(2L))
             val epc = EpcDetailsDataModel("https://epc.example/cert", LocalDate.of(2031, 1, 1), "C", null, null, null)
             val tenancyDetails =
                 TenancyDetailsDataModel(1, 2, null, null, FurnishedStatus.FURNISHED, RentFrequency.MONTHLY, null, BigDecimal("400"))
@@ -263,7 +258,6 @@ class PropertyReactivationServiceTests {
         fun `throws without saving, reactivating or recording anything when a payment is now required`() {
             // Arrange
             stubFreeReactivation(quote = paidQuote)
-            whenever(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(true)
 
             // Act & Assert
             assertThrows<ReactivationPaymentRequiredException> {
@@ -273,20 +267,6 @@ class PropertyReactivationServiceTests {
             verify(mockPropertyOwnershipService, never()).saveReactivationLicensing(any(), any())
             verify(mockActivationService, never()).reactivateClaimedProperty(any(), any(), anyOrNull())
             verifyNoInteractions(mockPropertyComplianceService, mockSession, mockPropertyReactivationEmailService)
-        }
-
-        @Test
-        fun `reactivates the property for free when payments are disabled, even if the quote isn't free`() {
-            // Arrange
-            stubFreeReactivation(quote = paidQuote)
-            whenever(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(false)
-
-            // Act
-            propertyReactivationService.reactivatePropertyWithoutPayment(propertyOwnershipId, PropertyReactivationDataModel())
-
-            // Assert
-            verify(mockActivationService).reactivateClaimedProperty(propertyOwnership, QUOTED_RENEWAL_DATE, null)
-            verify(mockSession).setAttribute(LAST_PROPERTY_REACTIVATION_WAS_PAID, false)
         }
 
         @Test
@@ -557,9 +537,8 @@ class PropertyReactivationServiceTests {
     @Nested
     inner class IsPaymentRequired {
         @Test
-        fun `returns true when payments are enabled and the reactivation quote isn't free`() {
+        fun `returns true when the reactivation quote isn't free`() {
             // Arrange
-            whenever(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(true)
             whenever(mockPaymentService.getPropertyReactivationPaymentQuote(eq(propertyOwnershipId), any())).thenReturn(paidQuote)
 
             // Act, Assert
@@ -567,23 +546,12 @@ class PropertyReactivationServiceTests {
         }
 
         @Test
-        fun `returns false when payments are enabled and the reactivation quote is free`() {
+        fun `returns false when the reactivation quote is free`() {
             // Arrange
-            whenever(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(true)
             whenever(mockPaymentService.getPropertyReactivationPaymentQuote(eq(propertyOwnershipId), any())).thenReturn(freeQuote)
 
             // Act, Assert
             assertFalse(propertyReactivationService.isPaymentRequired(propertyOwnershipId))
-        }
-
-        @Test
-        fun `returns false without getting a quote when payments are disabled`() {
-            // Arrange
-            whenever(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(false)
-
-            // Act, Assert
-            assertFalse(propertyReactivationService.isPaymentRequired(propertyOwnershipId))
-            verify(mockPaymentService, never()).getPropertyReactivationPaymentQuote(any(), any())
         }
     }
 

@@ -53,26 +53,16 @@ class ElectricalSafetyRegistrationCyaSummaryRowsFactory(
 
     private fun getCertificateDateRow(): SummaryListRowViewModel =
         when (state.hasElectricalCertStep.outcome) {
-            HasElectricalCertMode.HAS_EIC -> getEicDateRow()
+            HasElectricalCertMode.HAS_EIC -> getEicIssueDateRow()
             HasElectricalCertMode.HAS_EICR -> getEicrExpiryDateRow()
             else -> throw IllegalStateException("Cert uploaded scenario requires a certificate type")
         }
-
-    // TODO PDJB-1679: Replace calls to this with getEicIssueDateRow() and delete getEicExpiryDateRow() when the EIC_ISSUE_DATE flag is removed
-    private fun getEicDateRow(): SummaryListRowViewModel = if (state.isEicIssueDateEnabled) getEicIssueDateRow() else getEicExpiryDateRow()
 
     private fun getEicIssueDateRow(): SummaryListRowViewModel =
         SummaryListRowViewModel.forCheckYourAnswersPage(
             fieldHeading = "checkElectricalSafety.issueDate.fieldHeading",
             fieldValue = state.getEicIssueDateIfReachable(),
             destination = destinationProvider(state.eicIssueDateStep),
-        )
-
-    private fun getEicExpiryDateRow(): SummaryListRowViewModel =
-        SummaryListRowViewModel.forCheckYourAnswersPage(
-            fieldHeading = "checkElectricalSafety.expiryDate.fieldHeading",
-            fieldValue = state.getEicExpiryDateIfReachable(),
-            destination = destinationProvider(state.eicExpiryDateStep),
         )
 
     private fun getEicrExpiryDateRow(): SummaryListRowViewModel =

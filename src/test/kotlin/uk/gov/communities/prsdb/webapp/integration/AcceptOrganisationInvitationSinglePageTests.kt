@@ -2,12 +2,10 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.integration.IntegrationTestWithImmutableData.NestedIntegrationTestWithImmutableData
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.acceptInvitationJourneyPages.EmailAddressPage
@@ -19,12 +17,6 @@ import kotlin.test.assertEquals
 class AcceptOrganisationInvitationSinglePageTests : IntegrationTestWithImmutableData("data-local.sql") {
     private val adminInvitationToken = "1234abcd-5678-abcd-1234-567abcd2222a"
     private val editorInvitationToken = "1234abcd-5678-abcd-1234-567abcd2222b"
-
-    // TODO PDJB-1828: Delete enable feature flag when MULTI_USER_ORGANISATIONS is always enabled
-    @BeforeEach
-    fun enableFeatureFlag() {
-        featureFlagManager.enable(MULTI_USER_ORGANISATIONS)
-    }
 
     @Nested
     inner class AcceptOrganisationInvitationStepFullName {

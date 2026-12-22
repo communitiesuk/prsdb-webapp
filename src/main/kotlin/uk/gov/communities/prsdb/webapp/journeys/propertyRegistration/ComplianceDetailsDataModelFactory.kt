@@ -39,8 +39,6 @@ class ComplianceDetailsDataModelFactory {
             certType = state.mapElectricalCertificateTypeToGlobalCertificateType(),
             eicrExpiryDate = state.getEicrExpiryDateIfReachable()?.toJavaLocalDate(),
             eicIssueDate = state.getEicIssueDateIfReachable()?.toJavaLocalDate(),
-            // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-            eicExpiryDate = state.getEicExpiryDateIfReachable()?.toJavaLocalDate(),
             uploadIds = state.electricalUploadIds,
         )
     }

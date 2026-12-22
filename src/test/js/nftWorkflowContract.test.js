@@ -44,11 +44,11 @@ test('concurrent preparation precedes ramp and correctness journeys use fresh ex
     assert.notEqual(found, -1, name);
     return found;
   };
-  for (const id of ['exportRampTeam', 'exportRampAgentAccess', 'exportRampJointAcceptance', 'exportRampOffboarding']) {
+  for (const id of ['exportRampTeam', 'exportRampAgentAccess', 'exportRampJointAcceptance']) {
     assert.ok(position(id) < position('rampedJourneys'));
     assert.ok(workflow.includes(`steps.${id}.outcome == 'success'`));
   }
-  for (const id of ['exportAgentFixtures', 'exportJointFixtures', 'exportOffboardingFixtures']) {
+  for (const id of ['exportAgentFixtures', 'exportJointFixtures']) {
     assert.ok(position('rampedJourneys') < position(id));
   }
   assert.match(workflow, /gatling\.ramp\.operatorFixtureOffset=11/);
@@ -60,7 +60,7 @@ test('workflow token matchers select current prepared invitations and reject mis
   const workflow = await readFile(new URL('../../../.github/workflows/run-performance-tests.yml', import.meta.url), 'utf8');
   const scripts = [...workflow.matchAll(/node --input-type=module -[^\n]*<<'NODE'\n([\s\S]*?)\n          NODE/g)]
     .map(match => match[1].replace(/^ {10}/gm, '').replace(/^import .*;\n/gm, ''));
-  assert.equal(scripts.length, 8);
+  assert.equal(scripts.length, 7);
   const team = journeyFixtures('organisation-team-ramp');
   const teamPrepared = team.map(({invitationToken, invitedEmail, ...row}) => row);
   const teamCurrent = team.map(row => ({...row, invitedEmail: `org-team-123-2-${row.organisationId}-kept@example.com`}));
@@ -81,7 +81,6 @@ test('workflow token matchers select current prepared invitations and reject mis
     '/runner/nft-agent-access-fixtures.json': agentCurrent,
     '/runner/nft-joint-fixtures.json': joint,
     '/runner/nft-joint-accept-fixtures.json': jointCurrent,
-    '/runner/nft-offboarding-fixtures.json': journeyFixtures('offboarding'),
     '/runner/nft-organisation-fixtures.json': organisation,
     '/runner/nft-organisation-team-preparation-fixtures.json': organisation.slice(22),
     '/runner/nft-organisation-team-fixtures.json': sequentialTeam,
@@ -118,7 +117,6 @@ test('workflow token matchers select current prepared invitations and reject mis
   for (const [index, family, count, field] of [
     [3, 'agent', 28, 'ownerSubject'],
     [5, 'joint', 28, 'inviteeSubject'],
-    [7, 'offboarding', 17, 'subject'],
   ]) {
     const candidates = journeyFixtures(family, count + 28);
     const ramp = candidates.slice(0, count);

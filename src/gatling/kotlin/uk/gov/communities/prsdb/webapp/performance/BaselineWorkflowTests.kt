@@ -40,7 +40,6 @@ class BaselineWorkflowTests {
                 "gatling.agent.accessFixturePath",
                 "gatling.agent.password",
                 "gatling.operator.fixturePath",
-                "gatling.offboarding.fixturePath",
                 "gatling.registration.certificatePath",
                 "gatling.registration.fixturePath",
                 "gatling.registration.paymentBaseUrl",
@@ -78,10 +77,10 @@ class BaselineWorkflowTests {
         assertTrue(operatorOffset >= config.iterations + 1, "Operator ramp must skip correctness actors")
         assertTrue(operatorOffset + operators <= 28, "Operator correctness and ramp must fit the minimum exported pool")
         assertTrue(team <= 17, "Organisation team ramp must fit its exclusive exported pool")
-        assertEquals(767, schedules.filterKeys { it != BaselineFamily.PAID_REGISTRATION && it != BaselineFamily.COUNCIL_READ }.values.sum())
+        assertEquals(750, schedules.filterKeys { it != BaselineFamily.PAID_REGISTRATION && it != BaselineFamily.COUNCIL_READ }.values.sum())
         assertEquals(455, schedules.getValue(BaselineFamily.PAID_REGISTRATION))
         assertEquals(17, schedules.getValue(BaselineFamily.COUNCIL_READ))
-        assertEquals(1239, schedules.values.sum())
+        assertEquals(1222, schedules.values.sum())
         assertEquals("1", arguments["gatling.registration.fixtureOffset"])
         assertEquals("1", arguments["gatling.council.fixtureOffset"])
         assertTrue(

@@ -17,9 +17,6 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.context.MessageSource
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ASSOCIATED_PARTIES
-import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.enums.CorrespondenceEmailOption
 import uk.gov.communities.prsdb.webapp.constants.enums.WhoProvidesRentalDetails
 import uk.gov.communities.prsdb.webapp.journeys.JourneyStateService
@@ -32,7 +29,6 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.House
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.LettingAgentEmailStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.LocalCouncilStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OccupiedStep
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.OwnershipTypeStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PropertyManagerDetailsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PropertyManagerStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.PropertyRegistrationCyaStepConfig
@@ -47,7 +43,6 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.House
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.JointLandlordsPropertyRegistrationTask
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.LicensingTask
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.OwnershipAndLandlordsTask
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.OwnershipAndLandlordsTaskBeforeAssociatedParties
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.OwnershipStructureTask
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.PropertyDetailsTask
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.tasks.PropertyManagerTask
@@ -69,7 +64,6 @@ import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.Correspon
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.HasJointLandlordsFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.NumberOfBedroomsFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.OccupancyFormModel
-import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.OwnershipTypeFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PropertyManagerDetailsFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PropertyManagerFormModel
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PropertyTypeFormModel
@@ -96,9 +90,6 @@ class PropertyRegistrationCyaStepConfigTests {
 
     @Mock
     private lateinit var mockMessageSource: MessageSource
-
-    @Mock
-    private lateinit var mockFeatureFlagManager: FeatureFlagManager
 
     @Mock
     private lateinit var mockOwnershipStructureDetailsHelper: OwnershipStructureDetailsHelper
@@ -143,15 +134,6 @@ class PropertyRegistrationCyaStepConfigTests {
 
     @Mock
     private lateinit var mockPropertyTypeFormModel: PropertyTypeFormModel
-
-    @Mock
-    private lateinit var mockOwnershipAndLandlordsTaskBeforeAssociatedParties: OwnershipAndLandlordsTaskBeforeAssociatedParties
-
-    @Mock
-    private lateinit var mockOwnershipTypeStep: OwnershipTypeStep
-
-    @Mock
-    private lateinit var mockOwnershipTypeFormModel: OwnershipTypeFormModel
 
     @Mock
     private lateinit var mockJointLandlordsTask: JointLandlordsPropertyRegistrationTask
@@ -236,11 +218,9 @@ class PropertyRegistrationCyaStepConfigTests {
                 mockOccupancyDetailsHelper,
                 mockComplianceDetailsHelper,
                 mockMessageSource,
-                mockFeatureFlagManager,
                 mockOwnershipStructureDetailsHelper,
                 PropertyManagerSummaryCardHelper(),
             )
-        lenient().`when`(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(false)
         lenient().`when`(mockState.propertyDetailsTask).thenReturn(mockPropertyDetailsTask)
         lenient().`when`(mockPropertyDetailsTask.addressTask).thenReturn(mockAddressTask)
         lenient().`when`(mockAddressTask.getAddress()).thenReturn(AddressDataModel("1 Test Street", localCouncilId = 1))
@@ -252,13 +232,16 @@ class PropertyRegistrationCyaStepConfigTests {
         lenient().`when`(mockPropertyDetailsTask.bedrooms).thenReturn(mockBedroomsStep)
         lenient().`when`(mockState.bedrooms).thenReturn(mockBedroomsStep)
         lenient().`when`(mockBedroomsStep.formModel).thenReturn(mockBedroomsFormModel)
-        lenient()
-            .`when`(
-                mockState.ownershipAndLandlordsTaskBeforeAssociatedParties,
-            ).thenReturn(mockOwnershipAndLandlordsTaskBeforeAssociatedParties)
-        lenient().`when`(mockOwnershipAndLandlordsTaskBeforeAssociatedParties.ownershipTypeStep).thenReturn(mockOwnershipTypeStep)
-        lenient().`when`(mockOwnershipAndLandlordsTaskBeforeAssociatedParties.jointLandlordsTask).thenReturn(mockJointLandlordsTask)
-        lenient().`when`(mockOwnershipTypeStep.formModel).thenReturn(mockOwnershipTypeFormModel)
+        lenient().`when`(mockState.ownershipAndLandlordsTask).thenReturn(mockOwnershipAndLandlordsTask)
+        lenient().`when`(mockOwnershipAndLandlordsTask.jointLandlordsTask).thenReturn(mockJointLandlordsTask)
+        lenient().`when`(mockOwnershipAndLandlordsTask.ownershipStructureTask).thenReturn(mockOwnershipStructureTask)
+        lenient().`when`(mockOwnershipStructureDetailsHelper.getOwnershipStructureCyaContent(any(), any())).thenReturn(emptyMap())
+        lenient().`when`(mockOwnershipAndLandlordsTask.propertyManagerTask).thenReturn(mockPropertyManagerTask)
+        lenient().`when`(mockPropertyManagerTask.propertyManagerStep).thenReturn(mockPropertyManagerStep)
+        lenient().`when`(mockPropertyManagerStep.formModelIfReachableOrNull)
+            .thenReturn(PropertyManagerFormModel().apply { usingPropertyManager = false })
+        lenient().`when`(mockPropertyManagerStep.isStepReachable).thenReturn(true)
+        lenient().`when`(mockPropertyManagerStep.urlPath).thenReturn(PropertyManagerStep.ROUTE_SEGMENT)
         lenient().`when`(mockJointLandlordsTask.hasJointLandlordsStep).thenReturn(mockHasJointLandlordsStep)
         lenient().`when`(mockHasJointLandlordsStep.formModel).thenReturn(mockHasJointLandlordsFormModel)
         lenient().`when`(mockHasJointLandlordsFormModel.hasJointLandlords).thenReturn(false)
@@ -311,20 +294,6 @@ class PropertyRegistrationCyaStepConfigTests {
                 postcode = "LS1 1AA",
             ),
         )
-    }
-
-    private fun setUpAssociatedPartiesOwnership() {
-        lenient().`when`(mockFeatureFlagManager.checkFeature(ASSOCIATED_PARTIES)).thenReturn(true)
-        lenient().`when`(mockState.ownershipAndLandlordsTask).thenReturn(mockOwnershipAndLandlordsTask)
-        lenient().`when`(mockOwnershipAndLandlordsTask.jointLandlordsTask).thenReturn(mockJointLandlordsTask)
-        lenient().`when`(mockOwnershipAndLandlordsTask.ownershipStructureTask).thenReturn(mockOwnershipStructureTask)
-        lenient().`when`(mockOwnershipStructureDetailsHelper.getOwnershipStructureCyaContent(any(), any())).thenReturn(emptyMap())
-        lenient().`when`(mockOwnershipAndLandlordsTask.propertyManagerTask).thenReturn(mockPropertyManagerTask)
-        lenient().`when`(mockPropertyManagerTask.propertyManagerStep).thenReturn(mockPropertyManagerStep)
-        lenient().`when`(mockPropertyManagerStep.formModelIfReachableOrNull)
-            .thenReturn(PropertyManagerFormModel().apply { usingPropertyManager = false })
-        lenient().`when`(mockPropertyManagerStep.isStepReachable).thenReturn(true)
-        lenient().`when`(mockPropertyManagerStep.urlPath).thenReturn(PropertyManagerStep.ROUTE_SEGMENT)
     }
 
     @Nested
@@ -395,70 +364,11 @@ class PropertyRegistrationCyaStepConfigTests {
                 .map { assertIs<SummaryListRowViewModel>(it) }
     }
 
-    // TODO PDJB-2016: Remove this class when ASSOCIATED_PARTIES is released
-    @Nested
-    inner class BeforePdjb2146JointLandlordsCheckAnswers {
-        @Test
-        fun `getStepSpecificContent hides joint landlord invitations when there are no joint landlords`() {
-            whenever(mockFeatureFlagManager.checkFeature(ASSOCIATED_PARTIES)).thenReturn(false)
-            val expectedOccupancyDetails = listOf(mock<SummaryListRowViewModel>())
-            whenever(mockHasJointLandlordsFormModel.hasJointLandlords).thenReturn(false)
-            whenever(mockOccupancyDetailsHelper.getOccupancySummaryList(mockState)).thenReturn(expectedOccupancyDetails)
-
-            val content = stepConfig.getStepSpecificContent(mockState)
-
-            val peopleResponsibleForThisPropertyRows = content["peopleResponsibleForThisPropertyRows"] as List<SummaryListRowViewModel>
-            val occupancyDetails = content["occupancyDetails"] as List<SummaryListRowViewModel>
-            assertEquals(
-                listOf(
-                    "propertyDetails.propertyRecord.ownership.ownershipType",
-                    "forms.checkPropertyAnswers.jointLandlordsDetails.areThereJointLandlords",
-                ),
-                peopleResponsibleForThisPropertyRows.map(SummaryListRowViewModel::fieldHeading),
-            )
-            assertEquals(
-                "forms.checkPropertyAnswers.jointLandlordsDetails.noJointLandlords",
-                peopleResponsibleForThisPropertyRows.last().fieldValue,
-            )
-            assertNull(content["jointLandlordsRows"])
-            assertEquals(expectedOccupancyDetails, occupancyDetails)
-        }
-
-        @Test
-        fun `getStepSpecificContent adds invitations to ownership rows and retains occupancy when there are joint landlords`() {
-            whenever(mockFeatureFlagManager.checkFeature(ASSOCIATED_PARTIES)).thenReturn(false)
-            val mockInviteJointLandlordsTask = mock<InviteJointLandlordsTask>()
-            val mockCheckJointLandlordsStep = mock<CheckJointLandlordsStep>()
-            val expectedOccupancyDetails = listOf(mock<SummaryListRowViewModel>())
-            whenever(mockHasJointLandlordsFormModel.hasJointLandlords).thenReturn(true)
-            whenever(mockJointLandlordsTask.inviteJointLandlordsTask).thenReturn(mockInviteJointLandlordsTask)
-            whenever(mockInviteJointLandlordsTask.invitedJointLandlords).thenReturn(listOf("joint.landlord@example.com"))
-            whenever(mockInviteJointLandlordsTask.checkJointLandlordsStep).thenReturn(mockCheckJointLandlordsStep)
-            whenever(mockOccupancyDetailsHelper.getOccupancySummaryList(mockState)).thenReturn(expectedOccupancyDetails)
-
-            val content = stepConfig.getStepSpecificContent(mockState)
-
-            val peopleResponsibleForThisPropertyRows = content["peopleResponsibleForThisPropertyRows"] as List<SummaryListRowViewModel>
-            val occupancyDetails = content["occupancyDetails"] as List<SummaryListRowViewModel>
-            assertEquals(
-                listOf(
-                    "propertyDetails.propertyRecord.ownership.ownershipType",
-                    "forms.checkPropertyAnswers.jointLandlordsDetails.jointLandlordInvitations",
-                ),
-                peopleResponsibleForThisPropertyRows.map(SummaryListRowViewModel::fieldHeading),
-            )
-            assertEquals(listOf("joint.landlord@example.com"), peopleResponsibleForThisPropertyRows.last().fieldValue)
-            assertNull(content["jointLandlordsRows"])
-            assertEquals(expectedOccupancyDetails, occupancyDetails)
-        }
-    }
-
     @Nested
     inner class JointLandlordsContent {
         @Test
         fun `getStepSpecificContent shows the no joint landlords answer in the joint landlords section`() {
             whenever(mockHasJointLandlordsFormModel.hasJointLandlords).thenReturn(false)
-            stubOwnershipAndLandlordsTaskWithoutOtherParties()
 
             val content = stepConfig.getStepSpecificContent(mockState)
 
@@ -481,7 +391,6 @@ class PropertyRegistrationCyaStepConfigTests {
             whenever(mockJointLandlordsTask.inviteJointLandlordsTask).thenReturn(mockInviteJointLandlordsTask)
             whenever(mockInviteJointLandlordsTask.invitedJointLandlords).thenReturn(listOf("joint.landlord@example.com"))
             whenever(mockInviteJointLandlordsTask.checkJointLandlordsStep).thenReturn(mockCheckJointLandlordsStep)
-            stubOwnershipAndLandlordsTaskWithoutOtherParties()
 
             val content = stepConfig.getStepSpecificContent(mockState)
 
@@ -491,10 +400,6 @@ class PropertyRegistrationCyaStepConfigTests {
                 jointLandlordsRows.map(SummaryListRowViewModel::fieldHeading),
             )
             assertEquals(listOf("joint.landlord@example.com"), jointLandlordsRows.single().fieldValue)
-        }
-
-        private fun stubOwnershipAndLandlordsTaskWithoutOtherParties() {
-            setUpAssociatedPartiesOwnership()
         }
     }
 
@@ -613,9 +518,9 @@ class PropertyRegistrationCyaStepConfigTests {
                 "Delegated path should hide the licensing, compliance and tenancy sections",
             )
             assertEquals(
-                "forms.buttons.completeRegistration",
+                "forms.buttons.submitAndPay",
                 content["submitButtonText"],
-                "Delegated properties should use the complete-registration message key",
+                "Delegated properties should use the submit-and-pay message key",
             )
         }
 
@@ -676,56 +581,12 @@ class PropertyRegistrationCyaStepConfigTests {
                 propertyDetailsRows.any { it.fieldHeading == "propertyDetails.propertyRecord.propertyDetails.address" },
             )
         }
-
-        @Test
-        fun `getStepSpecificContent uses ownership question heading under ownership and landlords rows`() {
-            val content = stepConfig.getStepSpecificContent(mockState)
-            val propertyDetailsRows = content["propertyDetails"] as List<SummaryListRowViewModel>
-            val peopleResponsibleForThisPropertyRows = content["peopleResponsibleForThisPropertyRows"] as List<SummaryListRowViewModel>
-
-            assertTrue(
-                peopleResponsibleForThisPropertyRows.any { it.fieldHeading == "propertyDetails.propertyRecord.ownership.ownershipType" },
-            )
-            assertTrue(
-                propertyDetailsRows.none { it.fieldHeading == "propertyDetails.propertyRecord.ownership.ownershipType" },
-            )
-        }
     }
 
     @Nested
     inner class OwnershipStructureContent {
-        @BeforeEach
-        fun setUpOwnership() {
-            setUpAssociatedPartiesOwnership()
-        }
-
-        // TODO PDJB-2016: Remove this flag-off test when ASSOCIATED_PARTIES is enabled for all users.
         @Test
-        fun `associated parties disabled has no ownership rows and keeps the old ownership type row`() {
-            whenever(mockFeatureFlagManager.checkFeature(ASSOCIATED_PARTIES)).thenReturn(false)
-
-            val content = stepConfig.getStepSpecificContent(mockState)
-
-            assertNull(content["ownershipRows"])
-            verify(mockOwnershipStructureDetailsHelper, never()).getOwnershipStructureCyaContent(any(), any())
-            val peopleRows = content["peopleResponsibleForThisPropertyRows"] as List<SummaryListRowViewModel>
-            assertTrue(peopleRows.any { it.fieldHeading == "propertyDetails.propertyRecord.ownership.ownershipType" })
-        }
-
-        @Test
-        fun `associated parties enabled removes the old ownership type row`() {
-            val content = stepConfig.getStepSpecificContent(mockState)
-
-            assertNull(content["peopleResponsibleForThisPropertyRows"])
-            val jointLandlordsRows = content["jointLandlordsRows"] as List<SummaryListRowViewModel>
-            assertEquals(
-                listOf("forms.checkPropertyAnswers.jointLandlordsDetails.areThereJointLandlords"),
-                jointLandlordsRows.map(SummaryListRowViewModel::fieldHeading),
-            )
-        }
-
-        @Test
-        fun `associated parties enabled includes the ownership structure content from the helper`() {
+        fun `getStepSpecificContent includes the ownership structure content from the helper`() {
             // Arrange
             val ownershipStructureContent = mapOf("ownershipRows" to listOf(mock<SummaryListRowViewModel>()))
             whenever(mockOwnershipStructureDetailsHelper.getOwnershipStructureCyaContent(mockState, mockOwnershipStructureTask))
@@ -759,7 +620,6 @@ class PropertyRegistrationCyaStepConfigTests {
 
         @BeforeEach
         fun setUpPropertyManager() {
-            setUpAssociatedPartiesOwnership()
             lenient().`when`(mockPropertyManagerTask.propertyManagerDetailsStep).thenReturn(mockPropertyManagerDetailsStep)
             lenient().`when`(mockPropertyManagerTask.checkPropertyManagerStep).thenReturn(mockCheckPropertyManagerStep)
             lenient().`when`(mockState.getCyaJourneyId(mockPropertyManagerStep)).thenReturn("property-manager-change")
@@ -825,70 +685,13 @@ class PropertyRegistrationCyaStepConfigTests {
         }
     }
 
-    // TODO PDJB-2016: Remove these flag-off tests when ASSOCIATED_PARTIES is enabled for all users and the flag is removed.
-    @Nested
-    inner class BeforeAssociatedPartiesContent {
-        @BeforeEach
-        fun setUpAssociatedPartiesDisabled() {
-            whenever(mockFeatureFlagManager.checkFeature(ASSOCIATED_PARTIES)).thenReturn(false)
-        }
-
-        @Test
-        fun `associated parties disabled uses the ownership and landlords heading and has no superior landlords content`() {
-            val content = stepConfig.getStepSpecificContent(mockState)
-
-            assertEquals("forms.checkPropertyAnswers.ownershipAndLandlords.heading", content["peopleResponsibleForThisPropertyHeadingKey"])
-            assertNull(content["superiorLandlordsRows"])
-            assertNull(content["superiorLandlordsCards"])
-            assertNull(content["superiorLandlordsChangeUrl"])
-        }
-
-        @Test
-        fun `associated parties disabled has no property manager content`() {
-            val content = stepConfig.getStepSpecificContent(mockState)
-
-            assertNull(content["propertyManagerRows"])
-            assertNull(content["propertyManagerCards"])
-            assertNull(content["propertyManagerChangeUrl"])
-        }
-
-        @Test
-        fun `associated parties disabled has no freeholders content`() {
-            val content = stepConfig.getStepSpecificContent(mockState)
-
-            assertNull(content["freeholdersHeadingKey"])
-            assertNull(content["freeholdersChangeLinkKey"])
-            assertNull(content["freeholdersChangeUrl"])
-            assertNull(content["freeholdersCards"])
-        }
-
-        // TODO PDJB-2016: Remove or update this assertion when ASSOCIATED_PARTIES is enabled
-        @Test
-        fun `associated parties feature flag is checked once for people responsible content`() {
-            stepConfig.getStepSpecificContent(mockState)
-
-            verify(mockFeatureFlagManager).checkFeature(ASSOCIATED_PARTIES)
-        }
-    }
-
     @Nested
     inner class SubmitButtonContent {
         @Test
-        fun `getStepSpecificContent uses submit and pay button when payments is enabled`() {
-            whenever(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(true)
-
+        fun `getStepSpecificContent uses submit and pay button`() {
             val content = stepConfig.getStepSpecificContent(mockState)
 
             assertEquals("forms.buttons.submitAndPay", content["submitButtonText"])
-        }
-
-        @Test
-        fun `getStepSpecificContent uses complete registration button when payments is disabled`() {
-            whenever(mockFeatureFlagManager.checkFeature(PAYMENTS)).thenReturn(false)
-
-            val content = stepConfig.getStepSpecificContent(mockState)
-
-            assertEquals("forms.buttons.completeRegistration", content["submitButtonText"])
         }
     }
 }

@@ -5,15 +5,26 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.springframework.context.MessageSource
 import org.springframework.security.authentication.TestingAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
 import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.states.LandlordRegistrationState
+import uk.gov.communities.prsdb.webapp.journeys.landlordRegistration.tasks.IdentityTask
 import uk.gov.communities.prsdb.webapp.journeys.shared.helpers.OrgCompaniesHouseDetailsHelper
+import uk.gov.communities.prsdb.webapp.journeys.shared.stepConfig.AddressInUkStep
+import uk.gov.communities.prsdb.webapp.journeys.shared.tasks.LandlordAddressTask
+import uk.gov.communities.prsdb.webapp.models.dataModels.AddressDataModel
+import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.EmailFormModel
+import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.PhoneNumberFormModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import uk.gov.communities.prsdb.webapp.services.LandlordRegistrationService
 import uk.gov.communities.prsdb.webapp.services.SecurityContextService
 import uk.gov.communities.prsdb.webapp.services.UserRolesService
+import java.time.LocalDate
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -56,6 +67,50 @@ class LandlordRegistrationCyaStepConfigTests {
         whenever(mockUserRolesService.getUserHasLandlordRole(USERNAME)).thenReturn(true)
 
         assertFalse(setupStepConfig().beforeAttemptingToReachStep(mockState))
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    @Test
+    fun `getStepSpecificContent shows an individual landlord's home address on multiple lines`() {
+        // Arrange
+        stubIndividualLandlordCyaState(AddressDataModel("1 Test Street, Test Town, TT1 1TT"))
+
+        // Act
+        val content = setupStepConfig().getStepSpecificContent(mockState)
+
+        // Assert
+        val homeAddressRow =
+            (content["summaryListData"] as List<SummaryListRowViewModel>).single {
+                it.fieldHeading == "registerAsALandlord.checkAnswers.rowHeading.homeAddress"
+            }
+        assertEquals(listOf("1 Test Street", "Test Town", "TT1 1TT", "England"), homeAddressRow.fieldValue)
+    }
+
+    private fun stubIndividualLandlordCyaState(homeAddress: AddressDataModel) {
+        val landlordTypeStep: LandlordTypeStep = mock()
+        whenever(landlordTypeStep.outcome).thenReturn(LandlordTypeMode.INDIVIDUAL)
+        whenever(mockState.landlordTypeStep).thenReturn(landlordTypeStep)
+
+        val identityTask: IdentityTask = mock()
+        whenever(identityTask.getIsIdentityVerified()).thenReturn(true)
+        whenever(identityTask.getName()).thenReturn("Test Landlord")
+        whenever(identityTask.getDateOfBirth()).thenReturn(LocalDate.of(1980, 1, 2))
+        whenever(mockState.identityTask).thenReturn(identityTask)
+
+        val emailStep: EmailStep = mock()
+        whenever(emailStep.formModel).thenReturn(EmailFormModel().apply { emailAddress = "test@example.com" })
+        whenever(mockState.emailStep).thenReturn(emailStep)
+
+        val phoneNumberStep: PhoneNumberStep = mock()
+        whenever(phoneNumberStep.formModel).thenReturn(PhoneNumberFormModel().apply { phoneNumber = "07123456789" })
+        whenever(mockState.phoneNumberStep).thenReturn(phoneNumberStep)
+
+        val addressTask: LandlordAddressTask = mock()
+        whenever(addressTask.getAddress()).thenReturn(homeAddress)
+        whenever(addressTask.addressInUkStep).thenReturn(mock<AddressInUkStep>())
+        whenever(mockState.individualLandlordAddressTask).thenReturn(addressTask)
+
+        whenever(mockState.getCyaJourneyId(any())).thenReturn("cya-journey-id")
     }
 
     private fun setAuthenticatedUser() {

@@ -34,7 +34,8 @@ class AddressSearchRegionTests : IntegrationTestWithImmutableData("data-local.sq
         val urlArguments = mapOf("propertyOwnershipId" to propertyOwnershipId.toString())
         navigator
             .goToPropertyDetailsLandlordView(propertyOwnershipId)
-            .propertyDetailsSummaryList.contactAddressRow
+            .apply { tabs.goToPeopleResponsible() }
+            .contactDetailsSummaryList.contactPostalAddressRow
             .clickFirstActionLinkAndWait()
         assertPageIs(page, CorrespondenceLookupAddressFormPagePropertyDetailsUpdate::class, urlArguments)
             .submitPostcodeAndBuildingNameOrNumber(postcode, "1")

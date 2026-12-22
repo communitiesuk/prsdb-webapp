@@ -147,7 +147,13 @@ class CheckAnswersPagePropertyRegistration(
     class CheckAnswersPropertyRegistrationSummaryList(
         page: Page,
     ) : SummaryList(page) {
-        val propertyAddressRow = getRow(Pattern.compile("^Address$"))
+        val propertyAddressRow =
+            SummaryListRow.byKey(
+                page
+                    .locator("h3.govuk-heading-m", Page.LocatorOptions().setHasText("Property details"))
+                    .locator("xpath=following-sibling::dl[1]"),
+                Pattern.compile("^Address$"),
+            )
         val ownsPropertyRow = getRow("Do you own this property?")
         val ownershipKindRow = getRow(Pattern.compile("^Ownership type$"))
         val freeholdTypeRow = getRow("Freehold type")
@@ -167,9 +173,6 @@ class CheckAnswersPagePropertyRegistration(
         val billsIncludedRow = getRow("Bills included")
 
         val invitationsRow = getRow(Pattern.compile("^Invited joint landlords$"))
-
-        // TODO PDJB-2016: Remove when ASSOCIATED_PARTIES is removed
-        val jointLandlordsInvitationsRowBeforePdjb2146 = getRow("Joint landlord invitations")
 
         val jointLandlordsAreThereRow = getRow("Are there any joint landlords?")
 

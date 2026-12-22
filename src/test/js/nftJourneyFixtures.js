@@ -6,7 +6,6 @@ export const journeyFixtures = (family, count = family === 'paid-registration' ?
   if (family === 'joint' || family === 'joint-accept') Object.assign(row, {inviteeSubject: `invitee-${i}`, invitedEmail: `joint-${i}@example.test`});
   if (family === 'joint-accept') Object.assign(row, {token: uuidFor(i), invitationId: i + 1});
   if (family === 'agent-access') Object.assign(row, {token: uuidFor(i), invitedEmail: `agent-${i}@example.test`, hasPassword: false});
-  if (family === 'offboarding') Object.assign(row, {subject: `owner-${i}`, action: 'deregister-property'});
   if (family === 'organisation-team-ramp-preparation' || family === 'organisation-team-preparation') {
     return {subject: `admin-${i}`, name: `Organisation ${i}`, organisationId: i + 1, registrationNumber: i + 100};
   }

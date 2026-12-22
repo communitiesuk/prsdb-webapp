@@ -12,8 +12,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.web.context.WebApplicationContext
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.CONFIRMATION_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordController.Companion.ASSISTED_LANDLORD_REGISTRATION_CONFIRMATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.RegisterAssistedLandlordController.Companion.ASSISTED_LANDLORD_REGISTRATION_ROUTE
@@ -38,9 +36,6 @@ class RegisterAssistedLandlordControllerTests(
 
     @MockitoBean
     private lateinit var landlordService: LandlordService
-
-    @MockitoBean
-    private lateinit var featureFlagManager: FeatureFlagManager
 
     @Test
     fun `unauthenticated users cannot start assisted registration`() {
@@ -107,7 +102,6 @@ class RegisterAssistedLandlordControllerTests(
         verify(landlordService).retrieveLandlordById(123L)
     }
 
-    // TODO PDJB-2149: Remove the feature flag checks from these tests and remove mention of the flag in the test names
     @Test
     @WithMockUser(roles = ["SYSTEM_OPERATOR"])
     fun `confirmation includes scheduled deactivation date 3 months after landlord creation`() {
@@ -115,29 +109,11 @@ class RegisterAssistedLandlordControllerTests(
         val landlord = MockLandlordData.createIndividualLandlord(createdDate = Instant.parse("2026-08-31T12:00:00Z"))
         whenever(confirmationService.getLastLandlordRegisteredThisSession()).thenReturn(landlordId)
         whenever(landlordService.retrieveLandlordById(landlordId)).thenReturn(landlord)
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
 
         mvc.get(ASSISTED_LANDLORD_REGISTRATION_CONFIRMATION_ROUTE).andExpect {
             status { isOk() }
             model {
                 attribute("scheduledDeactivationDate", LocalDate.of(2026, 11, 30))
-            }
-        }
-    }
-
-    @Test
-    @WithMockUser(roles = ["SYSTEM_OPERATOR"])
-    fun `confirmation does not include scheduled deactivation date when active inactive disabled`() {
-        val landlordId = 123L
-        val landlord = MockLandlordData.createIndividualLandlord()
-        whenever(confirmationService.getLastLandlordRegisteredThisSession()).thenReturn(landlordId)
-        whenever(landlordService.retrieveLandlordById(landlordId)).thenReturn(landlord)
-        whenever(featureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
-
-        mvc.get(ASSISTED_LANDLORD_REGISTRATION_CONFIRMATION_ROUTE).andExpect {
-            status { isOk() }
-            model {
-                attributeDoesNotExist("scheduledDeactivationDate")
             }
         }
     }

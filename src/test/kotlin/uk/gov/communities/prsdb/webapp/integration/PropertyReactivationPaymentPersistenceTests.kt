@@ -289,6 +289,20 @@ class PropertyReactivationPaymentPersistenceTests : IntegrationTestWithMutableDa
     }
 
     @Test
+    fun `a joint landlord can't find another landlord's reactivation payment by its reference`() {
+        val reference = paymentRepository.saveAndFlush(createStoredPropertyPayment("landlord-1-payment-id")).reference
+
+        JourneyTestHelper.setMockUser(LANDLORD_1_USER_ID)
+        assertEquals(
+            "landlord-1-payment-id",
+            paymentService.getStoredPropertyReactivationPaymentStatus(JOINT_PROPERTY_ID, reference).paymentId,
+        )
+
+        JourneyTestHelper.setMockUser(LANDLORD_2_USER_ID)
+        assertThrows<IllegalStateException> { paymentService.getStoredPropertyReactivationPaymentStatus(JOINT_PROPERTY_ID, reference) }
+    }
+
+    @Test
     fun `starting a payment while a joint landlord's payment is finalising waits for it, then throws without creating a payment`() {
         JourneyTestHelper.setMockUser(LANDLORD_1_USER_ID)
         val paymentId = storePaymentMatchingTodaysQuote()

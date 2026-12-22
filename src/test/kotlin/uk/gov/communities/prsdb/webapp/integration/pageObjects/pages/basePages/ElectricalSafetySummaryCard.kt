@@ -16,6 +16,7 @@ class ElectricalSafetySummaryList(
     locator: Locator,
 ) : SummaryList(locator) {
     val whichCertificateRow = getRow("Which electrical safety certificate")
+    val certificateTypeRow = getRow("Certificate type")
     val certificateStatusRow = getRow("Certificate status")
     val expiryDateRow = getRow("Expiry date")
     val yourCertificateRow = getRow("Your certificate")

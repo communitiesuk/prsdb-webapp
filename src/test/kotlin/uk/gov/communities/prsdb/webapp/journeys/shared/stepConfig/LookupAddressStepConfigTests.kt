@@ -7,16 +7,12 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.EnumSource
 import org.mockito.Mock
-import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.FORM_MODEL_ATTR_NAME
-import uk.gov.communities.prsdb.webapp.constants.INTERNATIONAL_ADDRESSES
 import uk.gov.communities.prsdb.webapp.constants.enums.AddressSearchRegion
 import uk.gov.communities.prsdb.webapp.journeys.shared.states.AddressSearchState
 import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.LookupAddressFormModel
@@ -27,9 +23,6 @@ import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.AlwaysTrueValidat
 class LookupAddressStepConfigTests {
     @Mock
     lateinit var mockAddressService: AddressService
-
-    @Mock
-    lateinit var mockFeatureFlagManager: FeatureFlagManager
 
     @Mock
     lateinit var mockState: AddressSearchState
@@ -118,34 +111,14 @@ class LookupAddressStepConfigTests {
         @ParameterizedTest
         @EnumSource(AddressSearchRegion::class)
         fun `searches the region if configured`(region: AddressSearchRegion) {
-            lenient().`when`(mockFeatureFlagManager.checkFeature(INTERNATIONAL_ADDRESSES)).thenReturn(true)
-
             setupStepConfig().restrictToRegion(region).afterStepDataIsAdded(mockState)
 
             verify(mockAddressService).searchForAddresses(houseNameOrNumber, postcode, region)
         }
-
-        // TODO: PDJB-2259: Remove this test
-        @ParameterizedTest
-        @CsvSource(
-            "WITH_ENGLISH_LOCAL_COUNCIL, WITH_ENGLISH_LOCAL_COUNCIL",
-            "ENGLAND_AND_WALES, UK",
-            "UK, UK",
-        )
-        fun `searches addresses with an English local council or the whole UK when international addresses are disabled`(
-            configuredRegion: AddressSearchRegion,
-            searchedRegion: AddressSearchRegion,
-        ) {
-            lenient().`when`(mockFeatureFlagManager.checkFeature(INTERNATIONAL_ADDRESSES)).thenReturn(false)
-
-            setupStepConfig().restrictToRegion(configuredRegion).afterStepDataIsAdded(mockState)
-
-            verify(mockAddressService).searchForAddresses(houseNameOrNumber, postcode, searchedRegion)
-        }
     }
 
     private fun setupStepConfig(): LookupAddressStepConfig {
-        val stepConfig = LookupAddressStepConfig(mockAddressService, mockFeatureFlagManager)
+        val stepConfig = LookupAddressStepConfig(mockAddressService)
         stepConfig.urlPath = LookupAddressStep.ROUTE_SEGMENT
         stepConfig.validator = AlwaysTrueValidator()
         return stepConfig

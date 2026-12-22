@@ -2,7 +2,6 @@ package uk.gov.communities.prsdb.webapp.testHelpers.builders
 
 import org.springframework.test.util.ReflectionTestUtils
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
-import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_YEARS_BEFORE_14_MONTHS_EXPIRY
 import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
 import uk.gov.communities.prsdb.webapp.constants.enums.EpcExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.FileUploadStatus
@@ -10,7 +9,6 @@ import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
 import uk.gov.communities.prsdb.webapp.database.entity.FileUpload
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyCompliance
 import uk.gov.communities.prsdb.webapp.database.entity.PropertyOwnership
-import uk.gov.communities.prsdb.webapp.services.AfterPdjb1666EicDateService
 import uk.gov.communities.prsdb.webapp.testHelpers.mockObjects.MockLandlordData
 import java.time.LocalDate
 
@@ -89,8 +87,8 @@ class PropertyComplianceBuilder {
         return this
     }
 
-    // Combined convenience method for Electrical Safety
-    fun withElectricalSafety(
+    // Combined convenience methods for Electrical Safety
+    fun withEicr(
         expiryDate: LocalDate = LocalDate.now().plusYears(5),
         fileUpload: FileUpload =
             FileUpload(
@@ -100,11 +98,24 @@ class PropertyComplianceBuilder {
                 "etag",
                 "versionId",
             ),
-        certType: CertificateType? = CertificateType.Eicr,
     ): PropertyComplianceBuilder {
         propertyCompliance.electricalSafetyFileUploads = mutableListOf(fileUpload)
-        setElectricalSafetyExpiryDate(expiryDate, certType)
-        return this
+        return withEicrExpiryDate(expiryDate)
+    }
+
+    fun withEic(
+        issueDate: LocalDate = LocalDate.now(),
+        fileUpload: FileUpload =
+            FileUpload(
+                FileUploadStatus.SCANNED,
+                "property_1_eic.pdf",
+                "pdf",
+                "etag",
+                "versionId",
+            ),
+    ): PropertyComplianceBuilder {
+        propertyCompliance.electricalSafetyFileUploads = mutableListOf(fileUpload)
+        return withEicIssueDate(issueDate)
     }
 
     fun withElectricalSafetyFileUploads(
@@ -123,18 +134,14 @@ class PropertyComplianceBuilder {
         return this
     }
 
-    fun withElectricalSafetyExpiryDate(
-        expiryDate: LocalDate = LocalDate.now().plusYears(5),
-        certType: CertificateType? = CertificateType.Eicr,
-    ): PropertyComplianceBuilder {
-        setElectricalSafetyExpiryDate(expiryDate, certType)
+    fun withEicrExpiryDate(expiryDate: LocalDate = LocalDate.now().plusYears(5)): PropertyComplianceBuilder {
+        propertyCompliance.electricalCertType = CertificateType.Eicr
+        propertyCompliance.eicIssueDate = null
+        propertyCompliance.eicrExpiryDate = expiryDate
         return this
     }
 
-    fun withExpiredElectricalSafety(certType: CertificateType? = CertificateType.Eicr): PropertyComplianceBuilder {
-        setElectricalSafetyExpiryDate(LocalDate.now().minusDays(1), certType)
-        return this
-    }
+    fun withExpiredEicr(): PropertyComplianceBuilder = withEicrExpiryDate(LocalDate.now().minusDays(1))
 
     fun withEicIssueDate(issueDate: LocalDate = LocalDate.now()): PropertyComplianceBuilder {
         propertyCompliance.electricalCertType = CertificateType.Eic
@@ -143,28 +150,14 @@ class PropertyComplianceBuilder {
         return this
     }
 
-    private fun setElectricalSafetyExpiryDate(
-        expiryDate: LocalDate?,
-        certType: CertificateType?,
-    ) {
-        propertyCompliance.electricalCertType = certType
-        if (certType == CertificateType.Eic) {
-            propertyCompliance.eicrExpiryDate = null
-            AfterPdjb1666EicDateService().applyExpiryDate(propertyCompliance, expiryDate)
-        } else {
-            propertyCompliance.eicIssueDate = null
-            propertyCompliance.eicrExpiryDate = expiryDate
-        }
-    }
-
     fun withElectricalSafetyCertProvideLater(provideLater: Boolean = true): PropertyComplianceBuilder {
         propertyCompliance.electricalSafetyCertProvideLater = provideLater
         return this
     }
 
     // Only sets the cert type, so any date already set stays in the column for the previous type.
-    // To build an EIC with a date, use withEicIssueDate, or pass certType to withElectricalSafety or withElectricalSafetyExpiryDate.
-    fun withElectricalCertType(certType: CertificateType = CertificateType.Eicr): PropertyComplianceBuilder {
+    // To build an EIC or EICR with a date, use withEic or withEicIssueDate, or withEicr or withEicrExpiryDate.
+    fun withElectricalCertType(certType: CertificateType? = CertificateType.Eicr): PropertyComplianceBuilder {
         propertyCompliance.electricalCertType = certType
         return this
     }
@@ -215,7 +208,7 @@ class PropertyComplianceBuilder {
                 .withHasGasSupply()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withGasSafetyCert()
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -225,7 +218,7 @@ class PropertyComplianceBuilder {
                 .withHasGasSupply()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withGasSafetyCert()
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .withLowEpcRating()
@@ -238,7 +231,7 @@ class PropertyComplianceBuilder {
             .withHasGasSupply()
             .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
             .withGasSafetyCert()
-            .withElectricalSafety()
+            .withEicr()
             .withElectricalCertType()
             .withEpc()
             .withMeesExemption(exemption)
@@ -250,7 +243,7 @@ class PropertyComplianceBuilder {
                 .withHasGasSupply()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withExpiredGasSafetyCert()
-                .withExpiredElectricalSafety()
+                .withExpiredEicr()
                 .withElectricalCertType()
                 .withExpiredEpc()
                 .build()
@@ -260,22 +253,10 @@ class PropertyComplianceBuilder {
                 .withHasGasSupply()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withExpiredGasSafetyCert()
-                .withExpiredElectricalSafety()
+                .withExpiredEicr()
                 .withElectricalCertType()
                 .withExpiredEpc()
                 .withLowEpcRating()
-                .build()
-
-        fun createWithNaturallyExpiredCerts(propertyIsOccupied: Boolean = false) =
-            PropertyComplianceBuilder()
-                .withHasGasSupply()
-                .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
-                // TODO: PDJB-1926: Use GAS_SAFETY_CERT_VALIDITY_MONTHS
-                .withGasSafetyCert(
-                    issueDate = LocalDate.now().minusYears(GAS_SAFETY_CERT_VALIDITY_YEARS_BEFORE_14_MONTHS_EXPIRY.toLong() + 1),
-                ).withElectricalSafety(expiryDate = LocalDate.now().minusYears(6))
-                .withElectricalCertType()
-                .withEpc()
                 .build()
 
         fun createWithGasAndElectricalSafetyExpiredCerts(propertyIsOccupied: Boolean = false) =
@@ -283,7 +264,7 @@ class PropertyComplianceBuilder {
                 .withHasGasSupply()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withExpiredGasSafetyCert()
-                .withExpiredElectricalSafety()
+                .withExpiredEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -293,7 +274,7 @@ class PropertyComplianceBuilder {
                 .withHasGasSupply()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withExpiredGasSafetyCert()
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .withExpiredEpc()
                 .build()
@@ -303,7 +284,7 @@ class PropertyComplianceBuilder {
                 .withHasGasSupply()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withGasSafetyCert()
-                .withExpiredElectricalSafety()
+                .withExpiredEicr()
                 .withElectricalCertType()
                 .withExpiredEpc()
                 .build()
@@ -313,7 +294,7 @@ class PropertyComplianceBuilder {
                 .withHasGasSupply()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withExpiredGasSafetyCert()
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -323,7 +304,7 @@ class PropertyComplianceBuilder {
                 .withHasGasSupply()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withGasSafetyCert()
-                .withExpiredElectricalSafety()
+                .withExpiredEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -334,7 +315,7 @@ class PropertyComplianceBuilder {
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withGasSafetyCert()
                 .withExpiredGasSafetyCert()
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -344,8 +325,8 @@ class PropertyComplianceBuilder {
                 .withHasGasSupply()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withGasSafetyCert()
-                .withElectricalSafety()
-                .withExpiredElectricalSafety()
+                .withEicr()
+                .withExpiredEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -355,7 +336,7 @@ class PropertyComplianceBuilder {
                 .withHasGasSupply()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withGasSafetyCert()
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .withExpiredEpc()
                 .build()
@@ -376,7 +357,7 @@ class PropertyComplianceBuilder {
             .withHasGasSupply()
             .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
             .withGasSafetyCert()
-            .withElectricalSafety()
+            .withEicr()
             .withElectricalCertType()
             .withEpcExemption(epcExemption)
             .build()
@@ -400,7 +381,7 @@ class PropertyComplianceBuilder {
             PropertyComplianceBuilder()
                 .withHasGasSupply()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .build()
 
@@ -416,7 +397,7 @@ class PropertyComplianceBuilder {
             PropertyComplianceBuilder()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withHasGasSupply()
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .withEpc()
                 .build()
@@ -435,7 +416,7 @@ class PropertyComplianceBuilder {
                 .withHasGasSupply()
                 .withPropertyOwnershipWithOccupancy(propertyIsOccupied)
                 .withGasSafetyCert()
-                .withElectricalSafety()
+                .withEicr()
                 .withElectricalCertType()
                 .build()
     }
