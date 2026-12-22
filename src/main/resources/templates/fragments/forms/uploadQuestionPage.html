@@ -3,12 +3,15 @@
               th:replace="~{fragments/layout :: layout(${title}, ~{::#question-fragment-content/content()}, ${#fields.hasErrors('${formModel.*}')}, ${backUrl}, null)}">
         <div id="page-content"
              th:replace="~{fragments/layouts/twoThirdsLayout :: twoThirdsLayout(~{::#page-content/content()})}">
+            <!--/* Outside the form, as S3 rejects fields that aren't in the signed policy */-->
+            <input th:replace="~{fragments/forms/csrfToken :: csrfToken()}"/>
             <!--/* A plain action attribute, as th:action would add a CSRF field that S3 rejects */-->
-            <form method="post" enctype="multipart/form-data" novalidate th:object="${formModel}" th:attr="action=${uploadForm.actionUrl}">
+            <form id="upload-form" method="post" enctype="multipart/form-data" novalidate th:object="${formModel}" th:attr="action=${uploadForm.actionUrl}">
                 <input type="hidden" th:each="field : ${uploadForm.fields}" th:name="${field.key}" th:value="${field.value}">
                 <div th:replace="~{fragments/forms/errorSummary :: errorSummary()}">Error Summary</div>
                 <p th:replace="~{fragments/sectionHeader :: sectionHeader(${sectionHeaderInfo})}"></p>
                 <th:block th:replace="${formContent}"></th:block>
+                <p class="govuk-body" role="status" th:attr="data-uploading-text=#{forms.uploadCertificate.uploading}"></p>
             </form>
         </div>
     </th:block>

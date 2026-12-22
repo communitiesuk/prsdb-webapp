@@ -1,5 +1,6 @@
 import fileUploadConstants from './fileUploadConstants.json' with {type: "json"};
 
+// TODO PDJB-2537: Remove this when the PRESIGNED_POST_UPLOADS flag is removed
 export function addFileUploadListener() {
     const form = document.querySelector('form#single-file-upload-form[enctype="multipart/form-data"]');
     if (form)
