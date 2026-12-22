@@ -19,11 +19,13 @@ import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyReg
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.HasGasCertFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.HasGasSupplyFormPagePropertyRegistration
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyRegistrationJourneyPages.ProvideGasCertLaterFormPagePropertyRegistration
+import uk.gov.communities.prsdb.webapp.models.requestModels.formModels.UploadCertificateFormModel
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyStateSessionBuilder
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.regex.Pattern
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutableData("data-local.sql") {
     @Nested
@@ -265,7 +267,9 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
                 val uploadForm = page.locator("form[enctype='multipart/form-data']")
 
                 assertThat(uploadForm).hasAttribute("action", Pattern.compile(".*/local/s3/prsdb-quarantine-integration$"))
+                assertThat(uploadForm).hasId("upload-form")
                 assertThat(uploadForm.locator("input[name='_csrf']")).hasCount(0)
+                assertThat(page.locator("input[name='_csrf']:not(form input)")).hasCount(1)
                 assertThat(uploadForm.locator("input[type='file']")).hasAttribute("name", "file")
             }
         }
@@ -319,6 +323,28 @@ class PropertyRegistrationGasSafetySinglePageTests : IntegrationTestWithImmutabl
 
                 assertThat(uploadPage.form.getErrorMessage()).containsText("Select a gas safety certificate")
             }
+        }
+
+        @Test
+        fun `with JavaScript enabled, uploading a file over 15MB shows an error without uploading it`(page: Page) {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+            val tooBigFile = ByteArray(UploadCertificateFormModel.maxContentLength.toInt() + 1)
+
+            page.setInputFiles("input[type=\"file\"]", FilePayload("tooBig.pdf", "application/pdf", tooBigFile))
+            uploadPage.form.submit()
+
+            assertThat(uploadPage.form.getErrorMessage()).containsText("The selected file must be smaller than 15MB")
+            assertFalse(page.url().contains("key="))
+        }
+
+        @Test
+        fun `with JavaScript enabled, uploading a valid file navigates to the check uploads page`(page: Page) {
+            val uploadPage = navigator.skipToPropertyRegistrationUploadGasCertPage()
+
+            uploadPage.uploadGasCertificate(certificatePath("validFile.png"))
+
+            val checkUploadsPage = assertPageIs(page, CheckGasCertUploadsFormPagePropertyRegistration::class)
+            assertThat(checkUploadsPage.table.getCell(0, 0)).containsText("validFile.png")
         }
 
         private fun certificatePath(fileName: String) = Path.of("src/test/resources/data/certificates/$fileName")
