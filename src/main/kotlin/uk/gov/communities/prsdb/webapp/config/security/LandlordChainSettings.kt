@@ -5,8 +5,11 @@ import org.springframework.security.web.csrf.CsrfFilter
 import org.springframework.security.web.csrf.CsrfTokenRepository
 import uk.gov.communities.prsdb.webapp.config.filters.MultipartFormDataFilter
 
-fun HttpSecurity.applyLandlordChainSettings(csrfTokenRepository: CsrfTokenRepository): HttpSecurity =
+fun HttpSecurity.applyLandlordChainSettings(
+    csrfTokenRepository: CsrfTokenRepository,
+    contentSecurityPolicy: ContentSecurityPolicy,
+): HttpSecurity =
     this
         .csrf { it.csrfTokenRepository(csrfTokenRepository) }
         .addFilterBefore(MultipartFormDataFilter(csrfTokenRepository), CsrfFilter::class.java)
-        .applySecurityHeaders()
+        .applySecurityHeaders(contentSecurityPolicy)

@@ -24,13 +24,14 @@ class ActingAsLandlordSecurityConfig(
     private val userRolesService: UserRolesService,
     private val csrfTokenRepository: CsrfTokenRepository,
     private val securityContextRepository: SecurityContextRepository,
+    private val contentSecurityPolicy: ContentSecurityPolicy,
 ) {
     @Bean
     @Order(5)
     fun actingAsLandlordSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
             .securityMatcher(ACTING_AS_LANDLORD_ROUTES_PATTERN)
-            .applyLandlordChainSettings(csrfTokenRepository)
+            .applyLandlordChainSettings(csrfTokenRepository, contentSecurityPolicy)
             // The chain only admits signed-in system operators, who already have a session, so unlike the landlord chain it
             // doesn't need sessionCreationPolicy(ALWAYS), which would add a SessionManagementFilter that saves the acting context
             .sessionManagement { it.requireExplicitAuthenticationStrategy(true) }

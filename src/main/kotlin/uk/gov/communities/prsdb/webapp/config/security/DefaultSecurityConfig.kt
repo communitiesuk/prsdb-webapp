@@ -24,14 +24,12 @@ import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfig
 import uk.gov.communities.prsdb.webapp.config.ExternalHttpClientConfig
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
 import uk.gov.communities.prsdb.webapp.config.filters.ErrorDispatchHeaderWriterFilter
-import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_OPENER_POLICY
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CROSS_ORIGIN_RESOURCE_POLICY
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
 import uk.gov.communities.prsdb.webapp.constants.ASSETS_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.ERROR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.constants.MAINTENANCE_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.PLAUSIBLE_URL
 import uk.gov.communities.prsdb.webapp.constants.SIGN_OUT_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.controllers.AccessibilityStatementController.Companion.ACCESSIBILITY_STATEMENT_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.AwsSecurityAgentDomainVerificationController.Companion.AWS_SECURITY_AGENT_DOMAIN_VERIFICATION_ROUTE
@@ -49,6 +47,7 @@ class DefaultSecurityConfig(
     val clientRegistrationRepository: ClientRegistrationRepository,
     @Value("\${features.overrides-enabled:false}") private val featureFlagOverridesEnabled: Boolean,
     private val externalHttpClientConfig: ExternalHttpClientConfig,
+    private val contentSecurityPolicy: ContentSecurityPolicy,
 ) {
     @Bean
     @Order(Ordered.LOWEST_PRECEDENCE)
@@ -93,8 +92,8 @@ class DefaultSecurityConfig(
                 logout.logoutSuccessHandler(oidcLogoutSuccessHandler())
             }.csrf { requests ->
                 requests.ignoringRequestMatchers("/local/**")
-            }.applySecurityHeaders()
-            .addFilterAfter(ErrorDispatchHeaderWriterFilter(), HeaderWriterFilter::class.java)
+            }.applySecurityHeaders(contentSecurityPolicy)
+            .addFilterAfter(ErrorDispatchHeaderWriterFilter(contentSecurityPolicy), HeaderWriterFilter::class.java)
 
         return http.build()
     }
@@ -124,24 +123,6 @@ class DefaultSecurityConfig(
     companion object {
         const val NUL_CHARACTER = '\u0000'
 
-        const val CONTENT_SECURITY_POLICY_DIRECTIVES =
-            "default-src 'self'; " +
-                "script-src 'self' 'nonce-' $PLAUSIBLE_URL; " +
-                "connect-src 'self' $PLAUSIBLE_URL; " +
-                "img-src 'self'; " +
-                "style-src 'self'; " +
-                "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; " +
-                "form-action 'self' " +
-                // Form submissions can redirect to these external services:
-                // - GOV.UK One Login (signing in and out)
-                "https://*.account.gov.uk " +
-                // - Internal access (signing in and out)
-                "https://*.service.security.gov.uk " +
-                // - GOV.UK Pay (starting a payment)
-                "https://*.payments.service.gov.uk " +
-                // - Encoded PayNow (starting a payment)
-                "https://*.encoded.services;"
-
         // The permission policy directives are from:
         // https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy#directives
         // This is the list of permissions that we are blocking.
@@ -163,12 +144,12 @@ class DefaultSecurityConfig(
 }
 
 // ErrorDispatchHeaderWriterFilter writes these headers on error dispatches, so update it when changing them.
-fun HttpSecurity.applySecurityHeaders(): HttpSecurity =
+fun HttpSecurity.applySecurityHeaders(contentSecurityPolicy: ContentSecurityPolicy): HttpSecurity =
     this
         .headers { headers ->
             headers
                 .contentSecurityPolicy { csp ->
-                    csp.policyDirectives(CONTENT_SECURITY_POLICY_DIRECTIVES)
+                    csp.policyDirectives(contentSecurityPolicy.directives)
                 }.addHeaderWriter { request, response ->
                     val policy =
                         if (request.requestURI == SYSTEM_HEALTH_URL && response.status == 200) {
