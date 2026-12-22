@@ -5,23 +5,34 @@ import kotlinx.serialization.json.Json
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Service
-import uk.gov.communities.prsdb.webapp.config.EmailQueueListenerConfig.Companion.EMAIL_QUEUE_LISTENER_CONTAINER_FACTORY
-import uk.gov.communities.prsdb.webapp.config.EmailQueueListenerConfig.Companion.EMAIL_QUEUE_LISTENER_PROFILES
+import uk.gov.communities.prsdb.webapp.config.NotificationQueueListenerConfig.Companion.NOTIFICATION_QUEUE_LISTENER_CONTAINER_FACTORY
+import uk.gov.communities.prsdb.webapp.config.NotificationQueueListenerConfig.Companion.NOTIFICATION_QUEUE_LISTENER_PROFILES
 import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.exceptions.AdsUserSentinelEmailException
 import uk.gov.communities.prsdb.webapp.exceptions.NotifyAllowlistException
 import uk.gov.communities.prsdb.webapp.models.dataModels.QueuedEmail
+import uk.gov.communities.prsdb.webapp.models.dataModels.QueuedLetter
+import uk.gov.communities.prsdb.webapp.models.dataModels.QueuedNotification
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
 
 @Service
-@Profile(EMAIL_QUEUE_LISTENER_PROFILES)
-class EmailQueueListener(
+@Profile(NOTIFICATION_QUEUE_LISTENER_PROFILES)
+class NotificationQueueListener(
     private val emailDeliveryService: EmailDeliveryService,
+    private val letterDeliveryService: LetterDeliveryService,
     @Value("\${notify.allowlist-fallback-address}") private val allowlistFallbackAddress: String,
 ) {
-    @SqsListener(queueNames = ["\${email-queue.name}"], factory = EMAIL_QUEUE_LISTENER_CONTAINER_FACTORY)
-    fun receiveEmail(payload: String) {
-        val queuedEmail = Json.decodeFromString<QueuedEmail>(payload)
+    @SqsListener(queueNames = ["\${notification-queue.name}"], factory = NOTIFICATION_QUEUE_LISTENER_CONTAINER_FACTORY)
+    fun receiveNotification(payload: String) = deliverNotification(Json.decodeFromString<QueuedNotification>(payload))
+
+    fun deliverNotification(notification: QueuedNotification) {
+        when (notification) {
+            is QueuedEmail -> receiveEmail(notification)
+            is QueuedLetter -> receiveLetter(notification)
+        }
+    }
+
+    private fun receiveEmail(queuedEmail: QueuedEmail) {
         val email = queuedEmail.toEmailTemplateModel()
         // TODO PDJB-1952: Remove once which notifications ADS users should receive by letter has been decided
         if (queuedEmail.recipientAddress == ADS_USER_SENTINEL_EMAIL_ADDRESS) {
@@ -32,6 +43,10 @@ class EmailQueueListener(
         } catch (exception: NotifyAllowlistException) {
             resendToAllowlistFallback(queuedEmail, email)
         }
+    }
+
+    private fun receiveLetter(queuedLetter: QueuedLetter) {
+        letterDeliveryService.deliverLetter(queuedLetter.toLetterAddressDataModel(), queuedLetter.toLetterTemplateModel())
     }
 
     private fun resendToAllowlistFallback(

@@ -10,6 +10,10 @@ class TaskOnly : Condition {
         metadata: AnnotatedTypeMetadata,
     ): Boolean =
         context.environment.activeProfiles.let {
-            it.contains("web-server-deactivated") && !it.contains("email-worker") && !it.contains("scan-result-worker")
+            it.contains("web-server-deactivated") &&
+                !it.contains("notification-worker") &&
+                // TODO PDJB-2551: Remove the email-worker alias once every environment's async worker uses notification-worker
+                !it.contains("email-worker") &&
+                !it.contains("scan-result-worker")
         }
 }
