@@ -16,7 +16,6 @@ import org.springframework.test.web.servlet.get
 import org.springframework.web.context.WebApplicationContext
 import uk.gov.communities.prsdb.webapp.controllers.ControllerTest
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController
-import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.controllers.RegisterLandlordController
 import uk.gov.communities.prsdb.webapp.controllers.RegisterPropertyController
 import uk.gov.communities.prsdb.webapp.database.entity.PrsdbUser
@@ -130,6 +129,7 @@ class LandlordDashboardUrlTests(
             .thenReturn(PrsdbUser("baseUserId"))
         whenever(landlordService.createIndividualLandlord(any(), any(), any(), any(), any(), any(), any(), any(), anyOrNull(), anyOrNull()))
             .thenReturn(createIndividualLandlord())
+        whenever(mockUserToLandlordService.getCurrentLandlordForUser()).thenReturn(createIndividualLandlord())
 
         val confirmationCaptor = argumentCaptor<LandlordRegistrationConfirmationEmail>()
         Mockito
@@ -154,7 +154,9 @@ class LandlordDashboardUrlTests(
         // Assert
         mvc
             .get(confirmationCaptor.firstValue.prsdURL)
-            .andExpect { status { is3xxRedirection() } }
-            .andExpect { redirectedUrl(LANDLORD_DASHBOARD_URL) }
+            .andExpect {
+                status { isOk() }
+                view { name("landlordDashboard") }
+            }
     }
 }
