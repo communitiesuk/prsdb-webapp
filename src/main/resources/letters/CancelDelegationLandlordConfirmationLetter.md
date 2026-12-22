@@ -18,11 +18,6 @@ Rental property number: ((prn))
 
 Get in touch if you have any questions about your landlord or property registrations.
 
-Phone: 0303 444 7000
-Monday to Friday, 9am to 6pm (except public holidays)
+((contact details))
 
-Email: registerrentalproperty@communities.gov.uk
-
-Thank you,
-
-Ministry of Housing, Communities and Local Government
+((footer))
