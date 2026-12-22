@@ -855,9 +855,8 @@ class NftDataSeeder(
         propertyOwnershipStmt.setString(21, NftDataFaker.generateEmail())
         propertyOwnershipStmt.setLong(22, propertyAddress.id)
         propertyOwnershipStmt.setDate(23, renewalDate)
-        propertyOwnershipStmt.setInt(24, NftDataFaker.generateOwnershipTypeBeforePdjb955().ordinal)
-        propertyOwnershipStmt.setLongOrNull(25, propertyManagerIdIfManaged)
-        propertyOwnershipStmt.setDate(26, renewalDate)
+        propertyOwnershipStmt.setLongOrNull(24, propertyManagerIdIfManaged)
+        propertyOwnershipStmt.setDate(25, renewalDate)
         propertyOwnershipStmt.addBatch()
 
         if (ownershipType.requiresFreeholderRecords()) {

@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages
 import com.microsoft.playwright.Locator
 import com.microsoft.playwright.Page
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BackLink
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Heading
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.SummaryList
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Tabs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.TicketPanel
@@ -20,13 +21,25 @@ abstract class PropertyDetailsBasePage(
 
     val backLink = BackLink.default(page)
 
+    val heading = Heading(page.locator("main h1"))
+
     val lettingAgentPanel = TicketPanel(page)
 
     val propertyDetailsSummaryList = PropertyDetailsSummaryList(page)
 
+    val contactDetailsSummaryList = ContactDetailsSummaryList(page)
+
+    val landlordsHeading = Heading(page.locator("#landlords-heading"))
+
     fun sectionHeading(text: String) =
         page.locator(
             "#property-details h3.govuk-heading-s",
+            Page.LocatorOptions().setHasText(text),
+        )
+
+    fun peopleAndContactsSectionHeading(text: String) =
+        page.locator(
+            "#people-responsible h3.govuk-heading-s",
             Page.LocatorOptions().setHasText(text),
         )
 
@@ -40,15 +53,15 @@ abstract class PropertyDetailsBasePage(
         page: Page,
     ) : Tabs(page) {
         fun goToPeopleResponsible() {
-            goToTab("People responsible for this property")
+            goToTab("People and contacts")
         }
 
         fun goToPropertyDetails() {
-            goToTab("Property and tenancy details")
+            goToTab("Property and tenancy")
         }
 
         fun goToComplianceInformation() {
-            goToTab("Compliance information")
+            goToTab("Compliance certificates")
         }
     }
 
@@ -59,23 +72,27 @@ abstract class PropertyDetailsBasePage(
 
         val addressRow = getRow("Address")
         val propertyTypeRow = getRow("Property type")
-        val ownershipTypeRow = getRow("How do you own this property?")
-        val contactEmailAddressRow = getRow("Contact email address")
-        val contactAddressRow = getRow("Contact address")
         val occupancyRow = getRow("Is this property occupied by tenants?")
         val licensingRow = getRow("Licensing")
-        val licensingTypeRow = getRow("Licensing type")
-        val licensingNumberRow = getRow("Licensing number")
+        val licensingTypeRow = getRow("Licence type")
+        val licensingNumberRow = getRow("Licence number")
         val tenancyRow = getRow("Tenancy")
         val numberOfHouseholdsRow = getRow("Number of households")
-        val numberOfPeopleRow = getRow("Number of tenants")
+        val numberOfPeopleRow = getRow("Number of people")
         val numberOfBedroomsRow = getRow("Number of bedrooms")
-        val rentIncludesBillsRow = getRow("Rent includes bills")
-        val billsIncludedRow = getRow("Which bills are included")
-        val furnishedStatusRow = getRow("Furniture provided")
-        val rentFrequencyRow = getRow("When rent is paid")
+        val rentIncludesBillsRow = getRow("Does the rent include bills?")
+        val billsIncludedRow = getRow("Bills included")
+        val furnishedStatusRow = getRow("Furnishing type")
+        val rentFrequencyRow = getRow("Rent frequency")
         val rentAmountRow = getRow("Rent amount")
         val systemOperatorNotesRow = getRow("System operator notes")
+    }
+
+    class ContactDetailsSummaryList(
+        page: Page,
+    ) : SummaryList(page.locator("#people-responsible")) {
+        val contactEmailAddressRow = getRow("Contact email address")
+        val contactPostalAddressRow = getRow("Contact postal address")
     }
 
     class PropertyComplianceSummaryList(

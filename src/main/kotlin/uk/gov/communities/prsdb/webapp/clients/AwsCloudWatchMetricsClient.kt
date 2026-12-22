@@ -10,6 +10,7 @@ import software.amazon.awssdk.services.cloudwatch.model.Statistic
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
 import uk.gov.communities.prsdb.webapp.models.dataModels.ReportingPeriod
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlin.math.max
@@ -21,6 +22,28 @@ class AwsCloudWatchMetricsClient(
     @Qualifier("cloudFrontCloudWatchClient") private val cloudFrontSdkClient: CloudWatchClient,
     private val clock: Clock = Clock.systemUTC(),
 ) : CloudWatchMetricsClient {
+    override fun getDashboard(
+        dashboardName: String,
+        timeout: Duration,
+    ): String =
+        sdkClient
+            .getDashboard { request ->
+                request.dashboardName(dashboardName).overrideConfiguration { it.apiCallTimeout(timeout) }
+            }.dashboardBody()
+
+    override fun getMetricWidgetImage(
+        widget: String,
+        region: String,
+        timeout: Duration,
+    ): ByteArray {
+        val client = if (region == Region.US_EAST_1.id()) cloudFrontSdkClient else sdkClient
+        return client
+            .getMetricWidgetImage { request ->
+                request.metricWidget(widget).overrideConfiguration { it.apiCallTimeout(timeout) }
+            }.metricWidgetImage()
+            .asByteArray()
+    }
+
     override fun getMetricStatistic(
         namespace: String,
         metricName: String,

@@ -166,24 +166,6 @@ class FreeholderServiceTests {
     }
 
     @Test
-    fun `createPlaceholderFreeholder saves an empty row for the property`() {
-        // Arrange
-        val propertyOwnership = MockLandlordData.createPropertyOwnership()
-
-        // Act
-        freeholderService.createPlaceholderFreeholder(propertyOwnership)
-
-        // Assert
-        val captor = argumentCaptor<Freeholder>()
-        verify(freeholderRepository).save(captor.capture())
-        assertEquals(propertyOwnership, captor.firstValue.propertyOwnership)
-        // detailsKnown() only looks at the name, so assert the row is empty field by field
-        assertNull(captor.firstValue.name)
-        assertNull(captor.firstValue.email)
-        assertFalse(captor.firstValue.detailsKnown())
-    }
-
-    @Test
     fun `updateFreeholders saves and reports a freeholder the user added`() {
         // Arrange
         val propertyOwnership = MockLandlordData.createPropertyOwnership()

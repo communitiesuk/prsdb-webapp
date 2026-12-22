@@ -3,9 +3,6 @@ package uk.gov.communities.prsdb.webapp.services
 import jakarta.persistence.EntityExistsException
 import jakarta.transaction.Transactional
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebService
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
-import uk.gov.communities.prsdb.webapp.constants.PAYMENTS
 import uk.gov.communities.prsdb.webapp.constants.PROVIDE_LATER_DEADLINE_DAYS
 import uk.gov.communities.prsdb.webapp.constants.enums.PaymentStatus
 import uk.gov.communities.prsdb.webapp.database.entity.JointLandlordInvitation
@@ -44,7 +41,6 @@ class PropertyRegistrationService(
     private val propertyComplianceService: PropertyComplianceService,
     private val lettingAgentAccessService: LettingAgentAccessService,
     private val delegateToLettingAgentEmailService: DelegateToLettingAgentEmailService,
-    private val featureFlagManager: FeatureFlagManager,
     private val currentUserService: CurrentUserService,
     private val paymentRepository: PaymentRepository,
     private val activationService: ActivationService,
@@ -96,8 +92,6 @@ class PropertyRegistrationService(
                 epcMeesExemptionReason,
                 epcProvideLater = epcProvideLater,
                 eicIssueDate = eicIssueDate,
-                // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-                eicExpiryDate = eicExpiryDate,
             )
 
             runAfterTransactionCommits {
@@ -181,7 +175,7 @@ class PropertyRegistrationService(
             sendConfirmationEmail(registrationData, landlord, propertyOwnership, landlordReactivated)
         }
 
-        sendAddedToPropertyNotifications("freeholder", registrationData.freeholders.orEmpty(), propertyOwnership.id) { freeholder ->
+        sendAddedToPropertyNotifications("freeholder", registrationData.freeholders, propertyOwnership.id) { freeholder ->
             associatedPartyNotificationService.sendNotificationToFreeholderAddedToProperty(freeholder, propertyOwnership)
         }
 
@@ -256,10 +250,8 @@ class PropertyRegistrationService(
                 electricalSafetyCertProvideLater = electricalSafetyCertProvideLater,
                 epcProvideLater = epcProvideLater,
                 tenancyProvideLater = tenancyProvideLater,
-                // TODO PDJB-2149: Remove the ACTIVE_INACTIVE check when the flag is removed
-                landlordReactivated = featureFlagManager.checkFeature(ACTIVE_INACTIVE) && landlordReactivated,
-                // TODO PDJB-1734: Always get the payment details when the PAYMENTS flag is removed
-                paymentDetails = if (featureFlagManager.checkFeature(PAYMENTS)) getPaymentDetails(propertyOwnership) else null,
+                landlordReactivated = landlordReactivated,
+                paymentDetails = getPaymentDetails(propertyOwnership),
             ),
         )
     }

@@ -89,7 +89,7 @@ class PropertyBranchHttpContractTests {
                 "update-correspondence-email" -> mapOf("Contact email address" to "owner@example.com")
                 "update-correspondence-address" ->
                     mapOf(
-                        "Contact address" to
+                        "Contact postal address" to
                             if (data["address"] == "MANUAL") {
                                 "24 Gatling Correspondence Road, Exampleton, EG1 2AA"
                             } else {
@@ -99,19 +99,19 @@ class PropertyBranchHttpContractTests {
 
                 "update-rent-includes-bills" ->
                     if (data["rentIncludesBills"] == "false") {
-                        mapOf("Rent includes bills" to "No")
+                        mapOf("Does the rent include bills?" to "No")
                     } else {
-                        mapOf("Rent includes bills" to "Yes", "Which bills are included" to "Window cleaning")
+                        mapOf("Does the rent include bills?" to "Yes", "Bills included" to "Window cleaning")
                     }
 
                 "update-occupancy" -> mapOf("Is this property occupied by tenants?" to if (data["occupied"] == "true") "Yes" else "No")
                 else ->
                     mapOf(
                         "Number of households" to "2",
-                        "Number of tenants" to "3",
-                        "Rent includes bills" to "No",
-                        "Furniture provided" to "Partly furnished",
-                        "When rent is paid" to "Weekly",
+                        "Number of people" to "3",
+                        "Does the rent include bills?" to "No",
+                        "Furnishing type" to "Partly furnished",
+                        "Rent frequency" to "Weekly",
                         "Rent amount" to "£200.00",
                     )
             }
@@ -188,7 +188,7 @@ class PropertyBranchHttpContractTests {
                         var expected = summary(route, data)
                         if (route == "update-correspondence-email") expected = mapOf("Email address" to "owner@example.com")
                         if (route == "update-correspondence-address") {
-                            expected = mapOf("Postal address" to expected.getValue("Contact address"))
+                            expected = mapOf("Postal address" to expected.getValue("Contact postal address"))
                         }
                         if (route == "update-occupancy") {
                             expected = mapOf("Occupied by tenants" to expected.getValue("Is this property occupied by tenants?"))

@@ -68,7 +68,7 @@ class CompleteRemoveOrgUserStepConfigTests {
 
     private fun setUpSuccessfulRemoval() {
         val organisation = mock<OrganisationalLandlord>()
-        whenever(organisation.name).thenReturn("Keystone Living Group")
+        whenever(organisation.name).thenReturn("Fictional Homes Trust")
         val removedMember = mock<OrganisationalLandlordUser>()
         whenever(removedMember.name).thenReturn("Anita Locke")
         whenever(removedMember.email).thenReturn("anita@example.com")
@@ -110,7 +110,7 @@ class CompleteRemoveOrgUserStepConfigTests {
                 RemoveOrgTeamMemberConfirmationEmail(
                     adminName = "Alex Admin",
                     memberName = "Anita Locke",
-                    organisationName = "Keystone Living Group",
+                    organisationName = "Fictional Homes Trust",
                     teamMembersUrl = URI("https://example.com/team-members"),
                 ),
             ),
@@ -132,7 +132,7 @@ class CompleteRemoveOrgUserStepConfigTests {
             eq(
                 RemoveOrgTeamMemberNotificationEmail(
                     memberName = "Anita Locke",
-                    organisationName = "Keystone Living Group",
+                    organisationName = "Fictional Homes Trust",
                 ),
             ),
         )

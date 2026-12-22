@@ -136,7 +136,6 @@ class ComplianceDetailsDataModelFactoryTests {
                     certType = CertificateType.Eicr,
                     eicrExpiryDate = LocalDate(2030, 5, 6).toJavaLocalDate(),
                     eicIssueDate = null,
-                    eicExpiryDate = null,
                     uploadIds = listOf(3L),
                 ),
                 result,
@@ -144,13 +143,11 @@ class ComplianceDetailsDataModelFactoryTests {
         }
 
         @Test
-        fun `maps an EIC's issue and expiry dates`() {
+        fun `maps an EIC's issue date`() {
             // Arrange
             whenever(mockHasElectricalCertStep.outcome).thenReturn(HasElectricalCertMode.HAS_EIC)
             whenever(mockDetailsTask.mapElectricalCertificateTypeToGlobalCertificateType()).thenReturn(CertificateType.Eic)
             whenever(mockDetailsTask.getEicIssueDateIfReachable()).thenReturn(LocalDate(2024, 3, 20))
-            // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-            whenever(mockDetailsTask.getEicExpiryDateIfReachable()).thenReturn(LocalDate(2029, 3, 20))
             whenever(mockDetailsTask.electricalUploadIds).thenReturn(listOf(4L))
 
             // Act
@@ -162,7 +159,6 @@ class ComplianceDetailsDataModelFactoryTests {
                     certType = CertificateType.Eic,
                     eicrExpiryDate = null,
                     eicIssueDate = LocalDate(2024, 3, 20).toJavaLocalDate(),
-                    eicExpiryDate = LocalDate(2029, 3, 20).toJavaLocalDate(),
                     uploadIds = listOf(4L),
                 ),
                 result,

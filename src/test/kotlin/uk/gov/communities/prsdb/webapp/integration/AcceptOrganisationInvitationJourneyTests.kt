@@ -2,7 +2,6 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.doReturn
@@ -10,11 +9,9 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordInvitationStatus
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
 import uk.gov.communities.prsdb.webapp.controllers.AcceptOrganisationalLandlordUserInvitationController.Companion.ACCEPT_INVITATION_CONFIRMATION_ROUTE
-import uk.gov.communities.prsdb.webapp.controllers.AcceptOrganisationalLandlordUserInvitationController.Companion.ACCEPT_INVITATION_ROUTE
 import uk.gov.communities.prsdb.webapp.controllers.LandlordController.Companion.LANDLORD_DASHBOARD_URL
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordInvitationRepository
 import uk.gov.communities.prsdb.webapp.database.repository.OrganisationalLandlordUserRepository
@@ -57,11 +54,6 @@ class AcceptOrganisationInvitationJourneyTests : IntegrationTestWithMutableData(
 
     @MockitoSpyBean
     private lateinit var userRolesService: UserRolesService
-
-    @BeforeEach
-    fun enableFeatureFlag() {
-        featureFlagManager.enable(MULTI_USER_ORGANISATIONS)
-    }
 
     @Nested
     inner class UserIsNotYetAnOrganisationalUser :
@@ -276,24 +268,6 @@ class AcceptOrganisationInvitationJourneyTests : IntegrationTestWithMutableData(
 
         // 4. Check answers page
         return assertPageIs(page, CheckAnswersPage::class)
-    }
-
-    // TODO PDJB-1828: Remove this test when the MULTI_USER_ORGANISATIONS feature flag is removed
-    @Test
-    fun `Validate token page is unavailable when multi user organisations is disabled`(page: Page) {
-        featureFlagManager.disable(MULTI_USER_ORGANISATIONS)
-
-        val response = page.navigate("http://localhost:$port$ACCEPT_INVITATION_ROUTE?token=$validToken")
-        assertEquals(404, response?.status())
-    }
-
-    // TODO PDJB-1828: Remove this test when the MULTI_USER_ORGANISATIONS feature flag is removed
-    @Test
-    fun `Confirmation page is unavailable when multi user organisations is disabled`(page: Page) {
-        featureFlagManager.disable(MULTI_USER_ORGANISATIONS)
-
-        val response = page.navigate("http://localhost:$port$ACCEPT_INVITATION_CONFIRMATION_ROUTE")
-        assertEquals(404, response?.status())
     }
 
     companion object {

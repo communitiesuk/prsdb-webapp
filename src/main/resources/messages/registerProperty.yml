@@ -37,8 +37,6 @@ taskList:
   aboutYourProperty:
     heading: About your property
     propertyDetails: Property details
-    # TODO: PDJB-2016: Remove the ownershipAndLandlords header, it is replaced by peopleResponsible
-    ownershipAndLandlords: Ownership and landlords
     peopleResponsible: People responsible for this property
     correspondence: Who the council should contact
     occupied: Tell us if this property is occupied
@@ -53,8 +51,7 @@ taskList:
     heading: Submit your registration
     headingWithPayment: Submit and pay
   checkAndSubmit:
-    checkAnswers: Check and submit your answers
-    checkAnswersWithPayment: Submit and pay
+    checkAnswers: Submit and pay
     addAnotherProperty: Add another property
     payForYourProperties: Pay for your properties
 deleteIncompleteProperties:

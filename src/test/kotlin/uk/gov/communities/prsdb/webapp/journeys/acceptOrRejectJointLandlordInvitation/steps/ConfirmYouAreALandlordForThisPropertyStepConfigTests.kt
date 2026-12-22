@@ -20,8 +20,6 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.times
 import org.mockito.kotlin.whenever
 import org.springframework.security.core.context.SecurityContextHolder
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
 import uk.gov.communities.prsdb.webapp.database.entity.JointLandlordInvitation
 import uk.gov.communities.prsdb.webapp.database.entity.Landlord
@@ -64,9 +62,6 @@ class ConfirmYouAreALandlordForThisPropertyStepConfigTests {
 
     @Mock
     lateinit var mockOtherLandlordEmailSender: EmailNotificationService<JointLandlordInvitationAcceptedOtherLandlordEmail>
-
-    @Mock
-    lateinit var mockFeatureFlagManager: FeatureFlagManager
 
     @Mock
     lateinit var mockState: AcceptOrRejectJointLandlordInvitationJourneyState
@@ -248,7 +243,6 @@ class ConfirmYouAreALandlordForThisPropertyStepConfigTests {
         val stepConfig = setupStepConfig()
         val landlord = setupValidTokenWithLandlord()
         landlord.deactivate(LocalDate.now())
-        whenever(mockFeatureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
 
         // Act
         stepConfig.afterStepDataIsAdded(mockState)
@@ -264,25 +258,6 @@ class ConfirmYouAreALandlordForThisPropertyStepConfigTests {
         // Arrange
         val stepConfig = setupStepConfig()
         setupValidTokenWithLandlord()
-        whenever(mockFeatureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(true)
-
-        // Act
-        stepConfig.afterStepDataIsAdded(mockState)
-
-        // Assert
-        val emailCaptor = argumentCaptor<JointLandlordInvitationAcceptedEmail>()
-        verify(mockAcceptedEmailSender).sendEmail(any(), emailCaptor.capture())
-        assertFalse(emailCaptor.firstValue.landlordReactivated)
-    }
-
-    // TODO PDJB-2149: Remove this test when the ACTIVE_INACTIVE flag is removed
-    @Test
-    fun `afterStepDataIsAdded sends accepted email not saying the landlord was reactivated when active inactive is disabled`() {
-        // Arrange
-        val stepConfig = setupStepConfig()
-        val landlord = setupValidTokenWithLandlord()
-        landlord.deactivate(LocalDate.now())
-        whenever(mockFeatureFlagManager.checkFeature(ACTIVE_INACTIVE)).thenReturn(false)
 
         // Act
         stepConfig.afterStepDataIsAdded(mockState)
@@ -444,7 +419,6 @@ class ConfirmYouAreALandlordForThisPropertyStepConfigTests {
             mockAbsoluteUrlProvider,
             mockAcceptedEmailSender,
             mockOtherLandlordEmailSender,
-            mockFeatureFlagManager,
         )
 
     private fun setupTokenValidation(tokenIsValid: Boolean) {

@@ -34,7 +34,6 @@ class BaselineLoadSimulation : Simulation() {
         val jointTimes = times(BaselineFamily.JOINT)
         val agentTimes = times(BaselineFamily.AGENT)
         val operatorTimes = times(BaselineFamily.OPERATOR)
-        val offboardingTimes = times(BaselineFamily.OFFBOARDING)
         val paidRegistrationTimes = times(BaselineFamily.PAID_REGISTRATION)
         val councilReadTimes = times(BaselineFamily.COUNCIL_READ)
         val offset = properties["gatling.ramp.fixtureOffset"]?.toInt() ?: 22
@@ -85,7 +84,6 @@ class BaselineLoadSimulation : Simulation() {
         val agentFixtures = AgentFixture.parseAccessFixtures(fixtureJson("gatling.agent.accessFixturePath"), agentTimes.size, false)
         val operatorPool = OperatorFixture.parse(fixtureJson("gatling.operator.fixturePath"), operatorOffset + operatorTimes.size)
         val operatorFixtures = WorkloadReservations.window(operatorPool, operatorOffset, operatorTimes.size)
-        val offboardingFixtures = OffboardingFixture.parse(fixtureJson("gatling.offboarding.fixturePath"), offboardingTimes.size)
         val paidPool =
             RegistrationFixture.parse(fixtureJson("gatling.registration.fixturePath"), paidOffset + paidRegistrationTimes.size)
         val paidFixtures = WorkloadReservations.window(paidPool, paidOffset, paidRegistrationTimes.size)
@@ -127,11 +125,6 @@ class BaselineLoadSimulation : Simulation() {
             invitations = agentFixtures.map { it.token },
         )
         reservations.reserve(subjects = operatorPool.flatMap { listOf(it.subject, it.targetSubject) })
-        reservations.reserve(
-            subjects = offboardingFixtures.map { it.subject },
-            properties = offboardingFixtures.map { it.propertyOwnershipId },
-            addresses = offboardingFixtures.map { it.address },
-        )
         val registrationsData = registrationTimes.mapIndexed { index, _ -> BasicIterationData.forPass(registrationSubject, index + 1) }
         reservations.reserve(subjects = registrationsData.map { it.registrationSubject })
         reservations.reserve(
@@ -220,13 +213,6 @@ class BaselineLoadSimulation : Simulation() {
                     .exec(OperatorJourney.operations(config, fixture, OPERATOR_PREFIX))
                     .arrive(at)
             }
-        val offboarding =
-            offboardingFixtures.zip(offboardingTimes) { fixture, at ->
-                scenario("Baseline offboarding ${fixture.subject}")
-                    .exec(OneLoginAuthentication.loginChain(config, fixture.subject, "Offboarding authentication", ""))
-                    .exec(OffboardingJourney.chain(config, fixture, OFFBOARDING_PREFIX))
-                    .arrive(at)
-            }
         val paidRegistrations =
             paidFixtures.zip(paidRegistrationTimes).mapIndexed { index, (fixture, at) ->
                 scenario("Baseline paid registration ${index + 1}")
@@ -264,8 +250,6 @@ class BaselineLoadSimulation : Simulation() {
                     .successfulRequests().count().`is`(jointTimes.size.toLong()),
                 details("$AGENT_PREFIX${AgentJourney.accessRequestNames(false).last()}")
                     .successfulRequests().count().`is`(agentTimes.size.toLong()),
-                details("$OFFBOARDING_PREFIX${OffboardingJourney.requestNames.last()}")
-                    .successfulRequests().count().`is`(offboardingTimes.size.toLong()),
             ) +
                 OperatorJourney.operationRequestNames.map {
                     details("$OPERATOR_PREFIX$it").successfulRequests().count().`is`(operatorTimes.size.toLong())
@@ -281,7 +265,7 @@ class BaselineLoadSimulation : Simulation() {
                     details("$COUNCIL_PREFIX$it").successfulRequests().count().`is`(councilReadTimes.size.toLong())
                 }
         val measured =
-            registrations + saved + completed + organisations + compliance + teams + joints + agents + operators + offboarding +
+            registrations + saved + completed + organisations + compliance + teams + joints + agents + operators +
                 paidRegistrations + councilReads
         val warmup =
             scenario("Baseline paid and council warmup")
@@ -337,7 +321,6 @@ class BaselineLoadSimulation : Simulation() {
         const val JOINT_PREFIX = "Concurrent joint: "
         const val AGENT_PREFIX = "Concurrent agent: "
         const val OPERATOR_PREFIX = "Concurrent operator: "
-        const val OFFBOARDING_PREFIX = "Concurrent offboarding: "
         const val PAID_PREFIX = "Concurrent paid registration: "
         const val COUNCIL_PREFIX = "Concurrent council read: "
     }

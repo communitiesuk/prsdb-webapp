@@ -12,7 +12,6 @@ import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.Check
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.CheckEicrUploadsStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.CheckElectricalSafetyAnswersStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicExpiredStep
-import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicExpiryDateStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicIssueDateStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicrExpiredStep
 import uk.gov.communities.prsdb.webapp.journeys.propertyRegistration.steps.EicrExpiryDateStep
@@ -100,12 +99,16 @@ interface ElectricalSafetyStateBuilder<SelfType : ElectricalSafetyStateBuilder<S
         return self()
     }
 
-    fun withEicrExpiryDate(expiryDate: LocalDate = LocalDate(2030, 1, 1)): SelfType =
-        withElectricalCertExpiryDate(EicrExpiryDateStep.ROUTE_SEGMENT, expiryDate)
-
-    // TODO PDJB-1679: Remove this when the EIC_ISSUE_DATE flag is removed
-    fun withEicExpiryDate(expiryDate: LocalDate = LocalDate(2030, 1, 1)): SelfType =
-        withElectricalCertExpiryDate(EicExpiryDateStep.ROUTE_SEGMENT, expiryDate)
+    fun withEicrExpiryDate(expiryDate: LocalDate = LocalDate(2030, 1, 1)): SelfType {
+        val formModel =
+            AnyDateFormModel().apply {
+                day = expiryDate.dayOfMonth.toString()
+                month = expiryDate.monthNumber.toString()
+                year = expiryDate.year.toString()
+            }
+        withSubmittedValue(EicrExpiryDateStep.ROUTE_SEGMENT, formModel)
+        return self()
+    }
 
     fun withEicUploads(uploads: Map<Int, CertificateUpload> = defaultElectricalCertUploads): SelfType {
         additionalDataMap["eicUploadMap"] = Json.encodeToString(serializer(), uploads)
@@ -130,20 +133,6 @@ interface ElectricalSafetyStateBuilder<SelfType : ElectricalSafetyStateBuilder<S
 
     fun withEicrExpiredAcknowledged(): SelfType {
         withSubmittedValue(EicrExpiredStep.ROUTE_SEGMENT, NoInputFormModel())
-        return self()
-    }
-
-    private fun withElectricalCertExpiryDate(
-        routeSegment: String,
-        expiryDate: LocalDate,
-    ): SelfType {
-        val formModel =
-            AnyDateFormModel().apply {
-                day = expiryDate.dayOfMonth.toString()
-                month = expiryDate.monthNumber.toString()
-                year = expiryDate.year.toString()
-            }
-        withSubmittedValue(routeSegment, formModel)
         return self()
     }
 

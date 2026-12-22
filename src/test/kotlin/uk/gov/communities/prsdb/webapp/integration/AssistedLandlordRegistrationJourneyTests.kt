@@ -3,14 +3,12 @@ package uk.gov.communities.prsdb.webapp.integration
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import uk.gov.communities.prsdb.webapp.constants.ACT_AS_LANDLORD
 import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.database.repository.IndividualLandlordRepository
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
@@ -35,11 +33,6 @@ class AssistedLandlordRegistrationJourneyTests : IntegrationTestWithMutableData(
 
     @MockitoBean
     private lateinit var confirmationEmailSender: EmailNotificationService<LandlordRegistrationConfirmationEmail>
-
-    @BeforeEach
-    fun enableAssistedRegistration() {
-        featureFlagManager.enableFeature(ACT_AS_LANDLORD)
-    }
 
     @Test
     fun `operator can register an individual landlord`(page: Page) {
@@ -80,6 +73,8 @@ class AssistedLandlordRegistrationJourneyTests : IntegrationTestWithMutableData(
 
         // CYA
         var cya = assertPageIs(page, CheckAnswersPageAssistedLandlordRegistration::class)
+        assertThat(cya.summaryList.homeAddressRow.valueLines)
+            .hasText(arrayOf("1 PRSDB Square", "EG1 2AA", "England"))
 
         // Steps that are not part of the assisted journey should not be present in the summary list
         assertThat(cya.summaryList.landlordTypeRow).hasCount(0)

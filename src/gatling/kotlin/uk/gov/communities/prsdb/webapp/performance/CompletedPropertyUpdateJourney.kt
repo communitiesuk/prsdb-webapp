@@ -30,31 +30,26 @@ object CompletedPropertyUpdateJourney {
 
     private val updates =
         listOf(
-            Update(
-                "update-ownership-type",
-                listOf(mapOf("ownershipType" to "LEASEHOLD")),
-                mapOf("How do you own this property?" to "Leasehold"),
-            ),
             Update("update-bedrooms", listOf(mapOf("numberOfBedrooms" to "4")), mapOf("Number of bedrooms" to "4")),
             Update(
                 "update-furnished-status",
                 listOf(mapOf("furnishedStatus" to "PART_FURNISHED")),
-                mapOf("Furniture provided" to "Partly furnished"),
+                mapOf("Furnishing type" to "Partly furnished"),
             ),
             Update(
                 "update-households-and-tenants",
                 listOf(mapOf("numberOfHouseholds" to "2"), mapOf("numberOfPeople" to "3")),
-                mapOf("Number of households" to "2", "Number of tenants" to "3"),
+                mapOf("Number of households" to "2", "Number of people" to "3"),
             ),
             Update(
                 "update-rent-frequency-and-amount",
                 listOf(mapOf("rentFrequency" to "WEEKLY"), mapOf("rentAmount" to "200")),
-                mapOf("When rent is paid" to "Weekly", "Rent amount" to "£200.00"),
+                mapOf("Rent frequency" to "Weekly", "Rent amount" to "£200.00"),
             ),
             Update(
                 "update-rent-includes-bills",
                 listOf(mapOf("rentIncludesBills" to "true"), mapOf("billsIncluded" to "WATER")),
-                mapOf("Rent includes bills" to "Yes", "Which bills are included" to "Water"),
+                mapOf("Does the rent include bills?" to "Yes", "Bills included" to "Water"),
             ),
             Update(
                 "update-correspondence-email",
@@ -67,7 +62,7 @@ object CompletedPropertyUpdateJourney {
             Update(
                 "update-licensing",
                 listOf(mapOf("licensingType" to "SELECTIVE_LICENCE"), mapOf("licenceNumber" to "PERF-123")),
-                mapOf("Licensing type" to "Selective licence", "Licensing number" to "PERF-123"),
+                mapOf("Licence type" to "Selective licence", "Licence number" to "PERF-123"),
                 label = "licensing SELECTIVE_LICENCE",
             )
 

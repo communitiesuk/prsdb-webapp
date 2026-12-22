@@ -7,7 +7,10 @@ import sass from 'rollup-plugin-sass';
 import json from '@rollup/plugin-json';
 
 export default {
-    input: 'src/main/js/index.js',
+    input: {
+        index: 'src/main/js/index.js',
+        systemHealth: 'src/main/js/systemHealthEntry.js',
+    },
     output: {
         dir: 'dist/js',
         format: 'module'
@@ -20,12 +23,13 @@ export default {
         del({
             targets: 'dist/*',
         }),
-        sass({
-            output: 'dist/css/custom.css',
+        ...['custom', 'systemHealth'].map(name => sass({
+            include: `**/${name}.scss`,
+            output: `dist/css/${name}.css`,
             options: {
                 includePaths: ['node_modules/govuk-frontend/dist'],
             }
-        }),
+        })),
         copy({
                 targets: [
                     {

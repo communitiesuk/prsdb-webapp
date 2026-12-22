@@ -14,12 +14,8 @@ import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.servlet.mvc.support.RedirectAttributes
-import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.AvailableWhenFeatureEnabled
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbController
-import uk.gov.communities.prsdb.webapp.config.managers.FeatureFlagManager
 import uk.gov.communities.prsdb.webapp.constants.GENERATE_PASSPHRASE_PATH_SEGMENT
-import uk.gov.communities.prsdb.webapp.constants.PASSPHRASE_EMAIL
-import uk.gov.communities.prsdb.webapp.constants.PASSPHRASE_SMS
 import uk.gov.communities.prsdb.webapp.constants.PENDING_PASSPHRASE
 import uk.gov.communities.prsdb.webapp.constants.SYSTEM_OPERATOR_PATH_SEGMENT
 import uk.gov.communities.prsdb.webapp.exceptions.EmailNotifyResponseException
@@ -45,7 +41,6 @@ class GeneratePassphraseController(
     private val passphraseService: PassphraseService,
     private val smsNotificationService: SmsNotificationService<PassphraseSms>,
     private val emailNotificationService: EmailNotificationService<PassphraseEmail>,
-    private val featureFlagManager: FeatureFlagManager,
     private val validator: Validator,
 ) {
     @GetMapping
@@ -64,11 +59,9 @@ class GeneratePassphraseController(
             return "generatePassphraseSubmitted"
         }
 
-        val sendingEnabled =
-            featureFlagManager.checkFeature(PASSPHRASE_SMS) || featureFlagManager.checkFeature(PASSPHRASE_EMAIL)
         val passphrase = attemptedPassphrase ?: passphraseService.generatePassphrase()
         val token =
-            if (sendingEnabled && attemptedPassphrase == null) {
+            if (attemptedPassphrase == null) {
                 UUID.randomUUID().toString().also {
                     session.setAttribute(PENDING_PASSPHRASE, PendingPassphrase(it, passphrase))
                 }
@@ -79,7 +72,6 @@ class GeneratePassphraseController(
     }
 
     @PostMapping(params = ["channel=sms"])
-    @AvailableWhenFeatureEnabled(PASSPHRASE_SMS)
     fun sendSms(
         @Valid @ModelAttribute("smsFormModel") smsFormModel: SendPassphraseSmsFormModel,
         bindingResult: BindingResult,
@@ -98,7 +90,6 @@ class GeneratePassphraseController(
         )
 
     @PostMapping(params = ["channel=email"])
-    @AvailableWhenFeatureEnabled(PASSPHRASE_EMAIL)
     fun sendEmail(
         @Valid @ModelAttribute("emailFormModel") emailFormModel: SendPassphraseEmailFormModel,
         bindingResult: BindingResult,
@@ -208,8 +199,6 @@ class GeneratePassphraseController(
             model.addAttribute("emailFormModel", SendPassphraseEmailFormModel().apply { passphraseToken = token })
         }
         model.addAttribute("passphrase", passphrase)
-        model.addAttribute("smsEnabled", featureFlagManager.checkFeature(PASSPHRASE_SMS))
-        model.addAttribute("emailEnabled", featureFlagManager.checkFeature(PASSPHRASE_EMAIL))
         model.addAttribute("hasErrors", hasErrors)
         model.addAttribute("generatePassphraseUrl", GENERATE_PASSPHRASE_URL)
         return "generatePassphrase"

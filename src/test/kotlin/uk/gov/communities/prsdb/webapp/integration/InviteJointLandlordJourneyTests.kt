@@ -23,7 +23,7 @@ class InviteJointLandlordJourneyTests : IntegrationTestWithMutableData("data-loc
     @Test
     fun `Landlord can complete the standalone invite joint landlord journey`(page: Page) {
         val inviteJointLandlordPage = navigator.goToInviteJointLandlordPage(propertyOwnershipIdWithJointLandlord)
-        assertThat(inviteJointLandlordPage.heading).containsText("Invite a joint landlord to this property")
+        assertThat(inviteJointLandlordPage.heading).containsText("Add a joint landlord")
         inviteJointLandlordPage.submitEmail("first@example.com")
 
         var checkJointLandlordsPage =
@@ -149,7 +149,7 @@ class InviteJointLandlordJourneyTests : IntegrationTestWithMutableData("data-loc
             // The stale expired invitation should no longer be shown once replaced by the new pending one
             val returnedDetailsPage = navigator.goToPropertyDetailsLandlordView(propertyOwnershipIdWithExpiredInvite)
             returnedDetailsPage.tabs.goToPeopleResponsible()
-            assertThat(returnedDetailsPage.pendingInvitationsDetails).containsText("Pending invitations (2)")
+            assertThat(returnedDetailsPage.pendingInvitationsDetails).containsText("Pending joint landlords (2)")
             assertThat(returnedDetailsPage.pendingInvitationsDetails).containsText("expired@example.com")
             assertThat(returnedDetailsPage.expiredInvitationsDetails).isHidden()
         }
@@ -166,7 +166,7 @@ class InviteJointLandlordOrgLandlordJourneyTests : IntegrationTestWithMutableDat
     @Test
     fun `An org landlord can complete the standalone invite joint landlord journey`(page: Page) {
         val inviteJointLandlordPage = navigator.goToInviteJointLandlordPage(jointPropertyOwnershipId)
-        assertThat(inviteJointLandlordPage.heading).containsText("Invite a joint landlord to this property")
+        assertThat(inviteJointLandlordPage.heading).containsText("Add a joint landlord")
         inviteJointLandlordPage.submitEmail("new.joint.landlord@example.com")
 
         val checkJointLandlordsPage =

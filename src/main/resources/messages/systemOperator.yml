@@ -15,10 +15,29 @@ dashboard:
     button: Invite a local council admin
   metrics:
     button: View metrics
+  systemHealth:
+    button: View system health
   registerLandlord:
     button: Register a landlord
   manageSystemOperators:
     button: Manage system operators
+systemHealth:
+  heading: System health
+  range: Time range
+  hour: Last hour
+  hours: 'Last {0} hours'
+  refresh: Auto-refresh
+  disabled: 'Off'
+  minute: Every minute
+  minutes: 'Every {0} minutes'
+  fullscreen: Fullscreen
+  exitFullscreen: Exit fullscreen
+  updated: 'Last updated (UTC):'
+  stale: 'Showing older data from (UTC):'
+  pausedWarning: Auto-refresh is off. Some charts are at least 15 minutes old. Turn on auto-refresh or reload the page to update them.
+  unavailable: Chart unavailable
+  error: Unable to refresh the dashboard. Reload the page to try again.
+  accessError: Dashboard refresh has stopped. Reload the page to check your access and sign in again if needed.
 notes:
   key: System operator notes
   notAdded: Not added

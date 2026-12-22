@@ -2,14 +2,10 @@ package uk.gov.communities.prsdb.webapp.integration
 
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import uk.gov.communities.prsdb.webapp.constants.ACTIVE_INACTIVE
 import uk.gov.communities.prsdb.webapp.constants.ACTIVE_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.constants.DEACTIVATED_PROPERTIES_FRAGMENT
-import uk.gov.communities.prsdb.webapp.constants.MULTI_USER_ORGANISATIONS
-import uk.gov.communities.prsdb.webapp.constants.REGISTERED_PROPERTIES_FRAGMENT
 import uk.gov.communities.prsdb.webapp.integration.IntegrationTestWithImmutableData.NestedIntegrationTestWithImmutableData
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
 import java.util.regex.Pattern
@@ -18,7 +14,7 @@ import kotlin.test.assertEquals
 @WithOrgLandlordProfile
 class OrgLandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql") {
     @Test
-    fun `the org landlord details page loads with the organisation name, details tab selected and a delete organisation link`(page: Page) {
+    fun `the org landlord details page loads with the organisation name and details tab selected`(page: Page) {
         val detailsPage = navigator.goToOrgLandlordDetails()
 
         assertThat(page.locator("#main-content h1")).containsText("Local Organisation Landlord")
@@ -102,12 +98,6 @@ class OrgLandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql"
 
     @Nested
     inner class OrgAdmin : NestedIntegrationTestWithImmutableData("data-mockuser-org-landlord-trust.sql") {
-        // TODO PDJB-1828: Remove this setup when the MULTI_USER_ORGANISATIONS feature flag is removed
-        @BeforeEach
-        fun enableMultiUserOrganisations() {
-            featureFlagManager.enableFeature(MULTI_USER_ORGANISATIONS)
-        }
-
         @Test
         fun `an org admin sees the organisation details change links`() {
             val detailsPage = navigator.goToOrgLandlordDetails()
@@ -138,12 +128,6 @@ class OrgLandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql"
         NestedIntegrationTestWithImmutableData(
             listOf("data-mockuser-org-landlord-trust.sql", "data-org-landlord-user-is-editor.sql"),
         ) {
-        // TODO PDJB-1828: Remove this setup when the MULTI_USER_ORGANISATIONS feature flag is removed
-        @BeforeEach
-        fun enableMultiUserOrganisations() {
-            featureFlagManager.enableFeature(MULTI_USER_ORGANISATIONS)
-        }
-
         @Test
         fun `an org editor does not see the organisation details change links`() {
             val detailsPage = navigator.goToOrgLandlordDetails()
@@ -158,9 +142,8 @@ class OrgLandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql"
         }
 
         @Test
-        fun `an org editor does not see the contacts change links or the delete organisation link`() {
+        fun `an org editor does not see the contacts change links`() {
             val detailsPage = navigator.goToOrgLandlordDetails()
-            assertThat(detailsPage.deleteOrganisationLink).isHidden()
 
             detailsPage.tabs.goToOrganisationContacts()
 
@@ -173,9 +156,9 @@ class OrgLandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql"
         fun `an org editor still sees the organisation details and contact values`() {
             val detailsPage = navigator.goToOrgLandlordDetails()
 
-            assertThat(detailsPage.organisationDetailsSummaryList.nameRow.value).containsText("Keystone Living")
+            assertThat(detailsPage.organisationDetailsSummaryList.nameRow.value).containsText("Fictional Homes Trust")
             assertThat(detailsPage.organisationDetailsSummaryList.emailRow.value)
-                .containsText("contact@keystoneliving.com")
+                .containsText("contact@example.com")
 
             detailsPage.tabs.goToOrganisationContacts()
 
@@ -201,14 +184,6 @@ class OrgLandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql"
         NestedIntegrationTestWithImmutableData(
             listOf("data-mockuser-org-landlord-trust.sql", "data-overlay-org-landlord-is-inactive.sql"),
         ) {
-        // TODO PDJB-1828: Remove the MULTI_USER_ORGANISATIONS setup when the flag is removed
-        // TODO PDJB-2149: Remove the ACTIVE_INACTIVE setup when the flag is removed
-        @BeforeEach
-        fun enableFeatures() {
-            featureFlagManager.enableFeature(MULTI_USER_ORGANISATIONS)
-            featureFlagManager.enableFeature(ACTIVE_INACTIVE)
-        }
-
         @Test
         fun `an inactive org admin sees the organisation inactive banner and no organisation details change links`() {
             val detailsPage = navigator.goToOrgLandlordDetails()
@@ -233,71 +208,6 @@ class OrgLandlordDetailTests : IntegrationTestWithImmutableData("data-local.sql"
             assertThat(detailsPage.mainContactCard.getAction("Change")).isHidden()
             assertThat(detailsPage.leadTrusteeCard.getAction("Change")).isHidden()
             assertThat(detailsPage.governingBodyMembersLink).isHidden()
-        }
-    }
-
-    // TODO PDJB-1828: Remove this nested class when the MULTI_USER_ORGANISATIONS feature flag is removed
-    // With the flag off no editors can exist in practice (invitations are flag-gated and the role column
-    // defaults to ADMIN), so this only asserts that the flag-off path is a no-op for the view.
-    @Nested
-    inner class BeforePdjb1210MultiUserOrganisations :
-        NestedIntegrationTestWithImmutableData(
-            listOf("data-mockuser-org-landlord-trust.sql", "data-org-landlord-user-is-editor.sql"),
-        ) {
-        @BeforeEach
-        fun disableMultiUserOrganisationsForBeforePdjb1210Tests() {
-            featureFlagManager.disableFeature(MULTI_USER_ORGANISATIONS)
-        }
-
-        @Test
-        fun `an org editor sees all actions`() {
-            val detailsPage = navigator.goToOrgLandlordDetails()
-
-            assertThat(detailsPage.organisationNameChangeLink).isVisible()
-
-            detailsPage.tabs.goToOrganisationContacts()
-
-            assertThat(detailsPage.mainContactCard.getAction("Change")).isVisible()
-            assertThat(detailsPage.governingBodyMembersLink).isVisible()
-        }
-    }
-
-    // TODO PDJB-2149: Delete this nested class when the ACTIVE_INACTIVE feature flag is removed
-    // When the ACTIVE_INACTIVE flag is switched on the deregistration journey should be hidden.
-    @Nested
-    inner class DeleteOrganisationLinkBeforeActiveInactive :
-        NestedIntegrationTestWithImmutableData("data-mockuser-org-landlord-trust.sql") {
-        @BeforeEach
-        fun disableActiveInactive() {
-            featureFlagManager.disableFeature(ACTIVE_INACTIVE)
-        }
-
-        @Test
-        fun `an org admin sees the delete organisation link`() {
-            val detailsPage = navigator.goToOrgLandlordDetails()
-
-            assertThat(detailsPage.deleteOrganisationLink).isVisible()
-        }
-    }
-
-    // TODO PDJB-2149: Delete this nested class when the ACTIVE_INACTIVE feature flag is removed
-    @Nested
-    inner class ActiveInactiveDisabled : NestedIntegrationTestWithImmutableData("data-local.sql") {
-        @BeforeEach
-        fun disableActiveInactive() {
-            featureFlagManager.disableFeature(ACTIVE_INACTIVE)
-        }
-
-        @Test
-        fun `the org landlord details page has organisation details, contacts and registered properties tabs`(page: Page) {
-            val detailsPage = navigator.goToOrgLandlordDetails()
-
-            assertEquals(3, detailsPage.tabs.tabsList.count())
-
-            detailsPage.tabs.goToRegisteredProperties()
-            assertEquals(REGISTERED_PROPERTIES_FRAGMENT, detailsPage.tabs.activeTabPanelId)
-            assertThat(detailsPage.registeredPropertiesTable.headerRow.getCell(0)).containsText("Property address")
-            assertThat(detailsPage.registeredPropertiesTable.headerRow.getCell(1)).containsText("Property Registration Number")
         }
     }
 }

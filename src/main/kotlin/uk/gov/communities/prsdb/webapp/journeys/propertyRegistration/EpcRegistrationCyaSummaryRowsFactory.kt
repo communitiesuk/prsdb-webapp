@@ -125,7 +125,7 @@ class EpcRegistrationCyaSummaryRowsFactory(
         return listOf(
             SummaryListRowViewModel.forCheckYourAnswersPage(
                 "propertyCompliance.epcTask.checkEpcAnswers.epc.address",
-                epc.singleLineAddress,
+                epc.addressLines,
                 null,
             ),
             SummaryListRowViewModel.forCheckYourAnswersPage(

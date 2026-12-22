@@ -8,7 +8,6 @@
 <!--/*@thymesVar id="countyLabel" type="java.lang.String"*/-->
 <!--/*@thymesVar id="postcodeLabel" type="java.lang.String"*/-->
 <!--/*@thymesVar id="countryLabel" type="java.lang.String"*/-->
-<!--/*@thymesVar id="isInternationalAddressesEnabled" type="java.lang.Boolean"*/-->
 <!--/*@thymesVar id="useAddressAutocomplete" type="java.lang.Boolean"*/-->
 <!--/*@thymesVar id="submitButtonText" type="java.lang.String"*/-->
 <!--/*@thymesVar id="showWarning" type="java.lang.Boolean"*/-->
@@ -33,8 +32,7 @@
         <th:block th:with="autocomplete=${useAddressAutocomplete == true ? 'postal-code' : null}">
             <div th:replace="~{fragments/forms/fixedWidthTextInput :: fixedWidthTextInput(#{${postcodeLabel}}, 'postcode', null, 10)}"></div>
         </th:block>
-        <!--/* TODO: PDJB-2259: Remove this condition and always show */-->
-        <th:block th:if="${isInternationalAddressesEnabled}" th:with="autocomplete=${useAddressAutocomplete == true ? 'country-name' : null}">
+        <th:block th:with="autocomplete=${useAddressAutocomplete == true ? 'country-name' : null}">
             <div th:replace="~{fragments/forms/fixedWidthTextInput :: fixedWidthTextInput(#{${countryLabel}}, 'country', null, 10)}"></div>
         </th:block>
     </th:block>

@@ -56,4 +56,144 @@ class LetterAddressDataModelTests {
             LetterAddressDataModel((1..8).map { "Address line $it" })
         }
     }
+
+    @Test
+    fun `fromNameAndAddress condenses a long address while keeping the last line separate`() {
+        // Arrange
+        val address =
+            AddressDataModel(
+                singleLineAddress =
+                    "Example Organisation, Flat 2, 12, Rose Court, High Street, Example Locality, London, SW1A 1AA",
+                organisation = "Example Organisation",
+                subBuilding = "Flat 2",
+                buildingNumber = "12",
+                buildingName = "Rose Court",
+                streetName = "High Street",
+                locality = "Example Locality",
+                townName = "London",
+                postcode = "SW1A 1AA",
+            )
+
+        // Act
+        val letterAddress = LetterAddressDataModel.fromNameAndAddress("Daniel Roberts", address)
+
+        // Assert
+        assertEquals(
+            LetterAddressDataModel(
+                listOf(
+                    "Daniel Roberts",
+                    "Example Organisation",
+                    "Flat 2",
+                    "12",
+                    "Rose Court",
+                    "High Street, Example Locality, London",
+                    "SW1A 1AA",
+                ),
+            ),
+            letterAddress,
+        )
+    }
+
+    @Test
+    fun `fromNameAndAddress condenses a long international address while keeping the postcode and country separate`() {
+        // Arrange
+        val address =
+            AddressDataModel(
+                singleLineAddress =
+                    "Example Organisation, Flat 2, 12 Rue Example, Le Marais, Paris, 75001",
+                organisation = "Example Organisation",
+                subBuilding = "Flat 2",
+                buildingNumber = "12",
+                streetName = "Rue Example",
+                locality = "Le Marais",
+                townName = "Paris",
+                postcode = "75001",
+                country = "France",
+                isInternational = true,
+            )
+
+        // Act
+        val letterAddress = LetterAddressDataModel.fromNameAndAddress("Daniel Roberts", address)
+
+        // Assert
+        assertEquals(
+            LetterAddressDataModel(
+                listOf(
+                    "Daniel Roberts",
+                    "Example Organisation",
+                    "Flat 2",
+                    "12 Rue Example",
+                    "Le Marais, Paris",
+                    "75001",
+                    "France",
+                ),
+            ),
+            letterAddress,
+        )
+    }
+
+    @Test
+    fun `fromNameAndAddress does not condense an international address that fits in seven lines`() {
+        // Arrange
+        val address =
+            AddressDataModel(
+                singleLineAddress = "Example Organisation, Flat 2, 12 Rue Example, Paris, 75001",
+                organisation = "Example Organisation",
+                subBuilding = "Flat 2",
+                buildingNumber = "12",
+                streetName = "Rue Example",
+                townName = "Paris",
+                postcode = "75001",
+                country = "France",
+                isInternational = true,
+            )
+
+        // Act
+        val letterAddress = LetterAddressDataModel.fromNameAndAddress("Daniel Roberts", address)
+
+        // Assert
+        assertEquals(
+            LetterAddressDataModel(
+                listOf(
+                    "Daniel Roberts",
+                    "Example Organisation",
+                    "Flat 2",
+                    "12 Rue Example",
+                    "Paris",
+                    "75001",
+                    "France",
+                ),
+            ),
+            letterAddress,
+        )
+    }
+
+    @Test
+    fun `fromNameAndAddress condenses a long manually entered address while keeping the last line separate`() {
+        // Arrange
+        val address =
+            AddressDataModel(
+                singleLineAddress =
+                    "Example Organisation, Flat 2, 12, Rose Court, High Street, Example Locality, London, SW1A 1AA",
+            )
+
+        // Act
+        val letterAddress = LetterAddressDataModel.fromNameAndAddress("Daniel Roberts", address)
+
+        // Assert
+        assertEquals(
+            LetterAddressDataModel(
+                listOf(
+                    "Daniel Roberts",
+                    "Example Organisation",
+                    "Flat 2",
+                    "12",
+                    "Rose Court",
+                    "High Street, Example Locality, London",
+                    "SW1A 1AA",
+                ),
+            ),
+            letterAddress,
+        )
+    }
 }

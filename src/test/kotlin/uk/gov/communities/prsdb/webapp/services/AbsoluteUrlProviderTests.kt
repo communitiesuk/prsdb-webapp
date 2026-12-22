@@ -48,6 +48,15 @@ class AbsoluteUrlProviderTests {
     }
 
     @Test
+    fun `buildLandlordDashboardUri builds the landlord dashboard URL`() {
+        val provider = createProvider(landlordBaseUrl = "https://example.test/landlord")
+
+        val uri = provider.buildLandlordDashboardUri()
+
+        assertThat(uri.toString()).isEqualTo("https://example.test/landlord/dashboard")
+    }
+
+    @Test
     fun `buildTeamMembersUri builds the landlord team members URL`() {
         val provider = createProvider(landlordBaseUrl = "https://example.test")
 

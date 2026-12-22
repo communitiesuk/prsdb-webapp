@@ -22,7 +22,6 @@ import uk.gov.communities.prsdb.webapp.constants.enums.LicensingType
 import uk.gov.communities.prsdb.webapp.constants.enums.MeesExemptionReason
 import uk.gov.communities.prsdb.webapp.constants.enums.OrganisationalLandlordUserRole
 import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipType
-import uk.gov.communities.prsdb.webapp.constants.enums.OwnershipTypeBeforePdjb955
 import uk.gov.communities.prsdb.webapp.constants.enums.PropertyType
 import uk.gov.communities.prsdb.webapp.constants.enums.RentFrequency
 import uk.gov.communities.prsdb.webapp.database.entity.Address
@@ -469,9 +468,6 @@ object NftDataFaker {
         return Pair(propertyType, otherPropertyType)
     }
 
-    // TODO PDJB-2019: delete this once the legacy enum and column are gone.
-    fun generateOwnershipTypeBeforePdjb955(): OwnershipTypeBeforePdjb955 = faker.options().option(OwnershipTypeBeforePdjb955::class.java)
-
     fun generateOwnershipType(): OwnershipType = faker.options().option(OwnershipType::class.java)
 
     // A property that requires freeholder records always gets at least one.
@@ -576,12 +572,33 @@ object NftDataFaker {
 
         val eicrMissing = generateBoolean(probabilityTrue = 0.1)
 
-        val electricalSafetyExpiryDate =
+        val electricalCertType =
             if (!eicrMissing) {
+                faker.options().option(CertificateType.Eicr, CertificateType.Eic)
+            } else {
+                null
+            }
+
+        // Electrical certificates last 5 years, so EIC issue dates and EICR expiry dates are both generated to give issue
+        // dates in the 10 years up to the created date, so no certificate is issued in the future
+        val eicIssueDate =
+            if (electricalCertType == CertificateType.Eic) {
+                val issueDate =
+                    faker.timeAndDate().between(
+                        createdDate.toLocalDate().minusYears(5 + EIC_VALIDITY_YEARS.toLong()).toSeedingInstant(),
+                        createdDate.toLocalDate().toSeedingInstant(),
+                    )
+                Date.valueOf(issueDate.toSeedingDate())
+            } else {
+                null
+            }
+
+        val eicrExpiryDate =
+            if (electricalCertType == CertificateType.Eicr) {
                 val expiryDate =
                     faker.timeAndDate().between(
                         createdDate.toLocalDate().minusYears(5).toSeedingInstant(),
-                        createdDate.toLocalDate().plusYears(10).toSeedingInstant(),
+                        createdDate.toLocalDate().plusYears(5).toSeedingInstant(),
                     )
                 Date.valueOf(expiryDate.toSeedingDate())
             } else {
@@ -639,22 +656,6 @@ object NftDataFaker {
                 null
             }
 
-        val electricalCertType =
-            if (electricalSafetyExpiryDate != null) {
-                faker.options().option(CertificateType.Eicr, CertificateType.Eic)
-            } else {
-                null
-            }
-
-        // EICs store an issue date rather than an expiry date
-        val eicIssueDate =
-            if (electricalCertType == CertificateType.Eic) {
-                electricalSafetyExpiryDate?.let { Date.valueOf(it.toLocalDate().minusYears(EIC_VALIDITY_YEARS.toLong())) }
-            } else {
-                null
-            }
-        val eicrExpiryDate = if (electricalCertType == CertificateType.Eic) null else electricalSafetyExpiryDate
-
         return PropertyComplianceData(
             hasGasSupply = hasGasSupply,
             gasSafetyCertIssueDate = gasSafetyIssueDate,
@@ -674,7 +675,6 @@ object NftDataFaker {
         issueDate?.let {
             !CertificateExpiryHelper.isGasIssueDateExpired(
                 it.toLocalDate(),
-                isGas14MonthExpiryEnabled = true,
                 currentDate = referenceDate(),
             )
         } == true

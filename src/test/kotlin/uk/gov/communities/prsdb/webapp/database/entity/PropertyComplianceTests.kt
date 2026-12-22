@@ -2,16 +2,20 @@ package uk.gov.communities.prsdb.webapp.database.entity
 
 import kotlinx.datetime.toJavaLocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Named
 import org.junit.jupiter.api.Named.named
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments.arguments
 import org.junit.jupiter.params.provider.MethodSource
 import uk.gov.communities.prsdb.webapp.constants.GAS_SAFETY_CERT_VALIDITY_MONTHS
+import uk.gov.communities.prsdb.webapp.constants.enums.CertificateType
+import uk.gov.communities.prsdb.webapp.exceptions.UnexpectedElectricalCertTypeException
 import uk.gov.communities.prsdb.webapp.helpers.DateTimeHelper
 import uk.gov.communities.prsdb.webapp.testHelpers.builders.PropertyComplianceBuilder
 import java.time.LocalDate
@@ -24,12 +28,11 @@ class PropertyComplianceTests {
         val propertyCompliance =
             PropertyComplianceBuilder()
                 .withGasSafetyCert(arbitraryIssueDate)
-                .withElectricalSafety(arbitraryElectricalSafetyExpiryDate)
+                .withEicr(arbitraryElectricalSafetyExpiryDate)
                 .build()
 
-        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled argument
         val expectedGasExpiryDate = arbitraryIssueDate.plusMonths(GAS_SAFETY_CERT_VALIDITY_MONTHS.toLong())
-        assertEquals(expectedGasExpiryDate, propertyCompliance.getGasSafetyCertExpiryDate(isGas14MonthExpiryEnabled = true))
+        assertEquals(expectedGasExpiryDate, propertyCompliance.gasSafetyCertExpiryDate)
         assertEquals(arbitraryElectricalSafetyExpiryDate, propertyCompliance.eicrExpiryDate)
     }
 
@@ -37,8 +40,7 @@ class PropertyComplianceTests {
     fun `Calculated expiryDate values are null when issue dates do not exist`() {
         val propertyCompliance = PropertyComplianceBuilder().build()
 
-        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled argument
-        assertNull(propertyCompliance.getGasSafetyCertExpiryDate(isGas14MonthExpiryEnabled = true))
+        assertNull(propertyCompliance.gasSafetyCertExpiryDate)
         assertNull(propertyCompliance.eicrExpiryDate)
     }
 
@@ -61,8 +63,84 @@ class PropertyComplianceTests {
         )
 
         val propertyCompliance = PropertyComplianceBuilder().withGasSafetyCert(issueDate).build()
-        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled argument
-        assertEquals(expectedIsExpired, propertyCompliance.isGasSafetyCertExpired(isGas14MonthExpiryEnabled = true))
+        assertEquals(expectedIsExpired, propertyCompliance.isGasSafetyCertExpired)
+    }
+
+    @ParameterizedTest(name = "{1} when issue date {0}")
+    @MethodSource("provideEicIssueDates")
+    fun `isElectricalSafetyExpired is true only once the EIC expiry date has passed`(
+        issueDate: LocalDate,
+        expectedIsExpired: Boolean,
+    ) {
+        val propertyCompliance = PropertyComplianceBuilder().withEic(issueDate).build()
+        assertEquals(expectedIsExpired, propertyCompliance.isElectricalSafetyExpired)
+    }
+
+    @ParameterizedTest(name = "{1} when expiry date {0}")
+    @MethodSource("provideElectricalSafetyExpiryDates")
+    fun `isElectricalSafetyExpired is true only once the EICR expiry date has passed`(
+        expiryDate: LocalDate,
+        expectedIsExpired: Boolean,
+    ) {
+        val propertyCompliance = PropertyComplianceBuilder().withEicr(expiryDate).build()
+        assertEquals(expectedIsExpired, propertyCompliance.isElectricalSafetyExpired)
+    }
+
+    @Test
+    fun `electrical safety getters throw when an electrical date is stored without a cert type`() {
+        val withEicrExpiryDate =
+            PropertyComplianceBuilder().withEicrExpiryDate(currentDate.minusYears(1)).withElectricalCertType(null).build()
+        val withEicIssueDate =
+            PropertyComplianceBuilder().withEicIssueDate(currentDate.minusYears(1)).withElectricalCertType(null).build()
+
+        listOf(withEicrExpiryDate, withEicIssueDate).forEach { propertyCompliance ->
+            assertThrows<UnexpectedElectricalCertTypeException> { propertyCompliance.electricalSafetyExpiryDate }
+            assertThrows<UnexpectedElectricalCertTypeException> { propertyCompliance.isElectricalSafetyExpired }
+            assertThrows<UnexpectedElectricalCertTypeException> { propertyCompliance.isElectricalSafetyMissing }
+        }
+    }
+
+    @Test
+    fun `isElectricalSafetyExpired returns null when there is no electrical certificate`() {
+        val propertyCompliance = PropertyComplianceBuilder().build()
+
+        assertNull(propertyCompliance.isElectricalSafetyExpired)
+    }
+
+    @Test
+    fun `isElectricalSafetyMissing is true when there is no electrical certificate`() {
+        val propertyCompliance = PropertyComplianceBuilder().build()
+
+        assertTrue(propertyCompliance.isElectricalSafetyMissing)
+    }
+
+    @Test
+    fun `isElectricalSafetyMissing is false when an electrical certificate is present`() {
+        val propertyCompliance = PropertyComplianceBuilder().withEicr().build()
+
+        assertFalse(propertyCompliance.isElectricalSafetyMissing)
+    }
+
+    @Test
+    fun `electricalSafetyExpiryDate is five years after the stored issue date for an EIC`() {
+        val propertyCompliance = PropertyComplianceBuilder().withEicIssueDate(LocalDate.of(2025, 6, 1)).build()
+
+        assertEquals(LocalDate.of(2030, 6, 1), propertyCompliance.electricalSafetyExpiryDate)
+    }
+
+    @Test
+    fun `electricalSafetyExpiryDate is null for an EIC with no stored issue date`() {
+        val propertyCompliance = PropertyComplianceBuilder().withElectricalCertType(CertificateType.Eic).build()
+
+        assertNull(propertyCompliance.electricalSafetyExpiryDate)
+    }
+
+    @Test
+    fun `electricalSafetyExpiryDate is the stored expiry date for an EICR`() {
+        val storedExpiryDate = LocalDate.of(2030, 6, 1)
+        val propertyCompliance = PropertyComplianceBuilder().withEicr(expiryDate = storedExpiryDate).build()
+
+        assertEquals(storedExpiryDate, propertyCompliance.electricalSafetyExpiryDate)
     }
 
     @ParameterizedTest(name = "{1} when expiry date {0}")
@@ -81,8 +159,8 @@ class PropertyComplianceTests {
         propertyCompliance: PropertyCompliance,
         expectedIsXExpired: Boolean?,
     ) {
-        // TODO: PDJB-1926: Remove isGas14MonthExpiryEnabled argument
-        assertEquals(expectedIsXExpired, propertyCompliance.isGasSafetyCertExpired(isGas14MonthExpiryEnabled = true))
+        assertEquals(expectedIsXExpired, propertyCompliance.isGasSafetyCertExpired)
+        assertEquals(expectedIsXExpired, propertyCompliance.isElectricalSafetyExpired)
         assertEquals(expectedIsXExpired, propertyCompliance.isEpcExpired)
     }
 
@@ -160,6 +238,21 @@ class PropertyComplianceTests {
                 arguments(named("was yesterday", currentDate.minusDays(1)), true),
                 arguments(named("is today", currentDate), false),
                 arguments(named("is tomorrow", currentDate.plusDays(1)), false),
+            )
+
+        @JvmStatic
+        private fun provideElectricalSafetyExpiryDates() =
+            arrayOf(
+                arguments(named("was yesterday", currentDate.minusDays(1)), true),
+                arguments(named("is today", currentDate), false),
+                arguments(named("is tomorrow", currentDate.plusDays(1)), false),
+            )
+
+        @JvmStatic
+        private fun provideEicIssueDates() =
+            arrayOf(
+                arguments(named("was over 5 years ago", LocalDate.of(2000, 1, 1)), true),
+                arguments(named("is today", currentDate), false),
             )
 
         @JvmStatic

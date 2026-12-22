@@ -36,6 +36,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentCreationResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.PaymentStatusCheckDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyPaymentQuote
 import uk.gov.communities.prsdb.webapp.models.dataModels.PropertyRegistrationDataModel
+import uk.gov.communities.prsdb.webapp.models.dataModels.RegistrationNumberDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayAccount
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreateMotoPaymentRequest
 import uk.gov.communities.prsdb.webapp.models.dataModels.govUkPay.GovUkPayCreatePaymentRequest
@@ -48,7 +49,6 @@ import java.time.Month
 import java.time.MonthDay
 import java.time.Year
 import java.time.temporal.ChronoUnit
-import java.util.UUID
 
 @PrsdbWebService
 class PaymentService(
@@ -274,7 +274,7 @@ class PaymentService(
         buildReturnUri: (reference: String) -> URI,
         save: (GovUkPayPayment) -> Payment?,
     ): PaymentCreationResult {
-        val reference = UUID.randomUUID().toString()
+        val reference = generateReference()
         val createdGovUkPayPayment =
             govUkPayClient.createPayment(
                 GovUkPayCreatePaymentRequest(
@@ -299,7 +299,7 @@ class PaymentService(
         buildReturnUri: (reference: String) -> URI,
         save: (GovUkPayPayment) -> Payment?,
     ): PaymentCreationResult {
-        val reference = UUID.randomUUID().toString()
+        val reference = generateReference()
         val description = messageSource.getMessageForKey(descriptionKey)
         val createdMotoPayment =
             govUkPayClient.createMotoPayment(GovUkPayCreateMotoPaymentRequest(quote.amountInPence, reference, description, email))
@@ -324,6 +324,12 @@ class PaymentService(
                 throw orderCreationFailure
             }
         return PaymentCreationResult.NewPayment(payNowOrder.payNowUrl)
+    }
+
+    private fun generateReference(): String {
+        val registrationNumber =
+            RegistrationNumberDataModel.fromRegistrationNumber(userToLandlordService.getCurrentLandlordForUser().registrationNumber)
+        return "$registrationNumber-${paymentRepository.nextReferenceNumber()}"
     }
 
     private fun markPaymentForCancellationAfterFailedOrderCreation(
