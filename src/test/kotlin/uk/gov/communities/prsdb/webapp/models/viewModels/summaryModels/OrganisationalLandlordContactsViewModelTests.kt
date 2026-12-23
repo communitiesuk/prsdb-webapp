@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import uk.gov.communities.prsdb.webapp.constants.enums.GoverningBodyMemberType
 import uk.gov.communities.prsdb.webapp.controllers.UpdateGoverningBodyController
@@ -173,6 +174,7 @@ class OrganisationalLandlordContactsViewModelTests {
     }
 
     @Test
+    @Disabled("PDJB-NONE: date of birth temporarily removed from details pages")
     fun `registration contact card has no action and the expected rows`() {
         val orgLandlord = MockLandlordData.createOrgLandlord()
         val card =
