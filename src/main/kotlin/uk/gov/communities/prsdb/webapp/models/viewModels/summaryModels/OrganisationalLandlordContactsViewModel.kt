@@ -92,7 +92,6 @@ class OrganisationalLandlordContactsViewModel(
             summaryList =
                 mutableListOf<SummaryListRowViewModel>()
                     .apply {
-                        addRow("landlordDetails.org.registrationContactDateOfBirth", orgLandlord.registrantDateOfBirth)
                         addRow("landlordDetails.org.registrationContactEmail", orgLandlord.registrantEmail)
                         addRow("landlordDetails.org.registrationContactPhone", orgLandlord.registrantPhoneNumber)
                     }.toList(),
