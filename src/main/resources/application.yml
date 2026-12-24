@@ -45,14 +45,18 @@ notify:
   use-production-notify: ${EMAILNOTIFICATIONS_USE_PRODUCTION_NOTIFY}
   allowlist-fallback-address: ${EMAILNOTIFICATIONS_ALLOWLIST_FALLBACK_ADDRESS:}
 
-email-queue:
-  name: ${EMAIL_QUEUE_NAME:}
+notification-queue:
+  name: ${NOTIFICATION_QUEUE_NAME:}
   listener:
     auto-startup: true
     max-concurrent-messages: 5
     initial-visibility-timeout-seconds: 30
     visibility-timeout-multiplier: 2.0
     max-visibility-timeout-seconds: 900
+
+# TODO PDJB-2551: Remove once EMAIL_QUEUE_NAME has been removed from every environment
+legacy-email-queue:
+  name: ${EMAIL_QUEUE_NAME:}
 
 scan-result-queue:
   name: ${SCAN_RESULT_QUEUE_NAME:}

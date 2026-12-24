@@ -81,8 +81,8 @@ local:
   virus-scan:
     simulated-scan-delay-seconds: 5
 
-email-queue:
-  name: prsdb-email-queue
+notification-queue:
+  name: prsdb-notification-queue
   listener:
     initial-visibility-timeout-seconds: 1
     max-visibility-timeout-seconds: 10

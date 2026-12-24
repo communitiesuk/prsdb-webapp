@@ -28,6 +28,7 @@ class TaskOnlyTests {
             listOf(
                 Arguments.of(listOf("default", "integration"), false),
                 Arguments.of(listOf("web-server-deactivated", "scheduled-task", "integration"), true),
+                Arguments.of(listOf("web-server-deactivated", "notification-worker", "integration"), false),
                 Arguments.of(listOf("web-server-deactivated", "email-worker", "integration"), false),
                 Arguments.of(listOf("web-server-deactivated", "scan-result-worker", "integration"), false),
             )

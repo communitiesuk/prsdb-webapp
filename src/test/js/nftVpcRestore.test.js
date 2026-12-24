@@ -886,7 +886,7 @@ async function candidateDependencies({baselineCount = 1, loseSwitch = false, los
     containerDefinitions: [{
       name: worker ? 'prsdb-async-worker' : 'prsdb-webapp', essential: true,
       image: appImage,
-      environment: [...env, {name: 'SPRING_PROFILES_ACTIVE', value: worker ? 'web-server-deactivated,email-worker,nft' : 'default,nft'}],
+      environment: [...env, {name: 'SPRING_PROFILES_ACTIVE', value: worker ? 'web-server-deactivated,notification-worker,nft' : 'default,nft'}],
       secrets: [{name: 'RDS_PASSWORD', valueFrom: 'nft-password'}],
     }],
   });
