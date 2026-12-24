@@ -2,11 +2,13 @@ package uk.gov.communities.prsdb.webapp.notify
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assumptions.assumeFalse
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.condition.EnabledIf
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
+import uk.gov.communities.prsdb.webapp.constants.DO_NOT_SEND_NOTIFY_ID
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplate
 import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemplate
 import uk.gov.communities.prsdb.webapp.models.viewModels.smsModels.SmsTemplate
@@ -87,6 +89,7 @@ class NotifyTemplateTests {
         assumeEnvironmentIsConfigured(environment)
 
         val metadata = sourceControlledMetadata(type, environment).singleOrNull { it.enumName == templateName }
+        assumeTemplateIsSentIn(environment, metadata)
 
         notifyTemplates(type, environment).templates.single { template -> template.id.toString() == metadata?.id }
     }
@@ -116,6 +119,7 @@ class NotifyTemplateTests {
         // Arrange
         assumeEnvironmentIsConfigured(environment)
         val metadata = sourceControlledMetadata(type, environment).single { it.enumName == templateName }
+        assumeTemplateIsSentIn(environment, metadata)
 
         // Act
         val notifyTemplate = notifyTemplates(type, environment).templates.single { template -> template.id.toString() == metadata.id }
@@ -132,6 +136,11 @@ class NotifyTemplateTests {
 
     private fun assumeEnvironmentIsConfigured(environment: NotifyEnvironment) =
         assumeTrue(environment.isConfigured, "No notify api key configured for $environment")
+
+    private fun assumeTemplateIsSentIn(
+        environment: NotifyEnvironment,
+        metadata: NotifyTemplateMetadata?,
+    ) = assumeFalse(metadata?.id == DO_NOT_SEND_NOTIFY_ID, "${metadata?.enumName} is not sent in $environment")
 
     private fun assertBodiesMatch(
         metadata: NotifyTemplateMetadata,
