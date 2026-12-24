@@ -100,8 +100,13 @@ They live in `models/dataModels/notificationMatrices`. See `PropertyUpdateEmailS
    For a request being made by a landlord, use `Updater.getUpdaterFromCurrentRegisteredLandlord(actingLandlord, actingOrgLandlordUser, currentUser)`.
    For a letting agent, use `Updater.getUpdaterFromLettingAgentAccess(lettingAgentAccess)`.
 2. **Get the recipients.**
-   `getRecipients(updater, propertyOwnership, lettingAgentAccess)` returns each recipient, paired with its `RecipientType`.
-   Letting agents and organisation editors are left out unless you pass `includeLettingAgentRecipients = true` or `includeOrgEditorRecipients = true`.
+   `getRecipients(updater, propertyOwnership, lettingAgentAccess) { ... }` returns each recipient, paired with its `RecipientType`.
+   The optional builder picks which recipient types to include:
+   - `defaultRecipients()` is yourself, plus the admins and whole org emails of your organisation and the other landlords.
+     This is what you get if you don't pass a builder.
+   - `andLettingAgents()` adds the property's letting agent.
+   - `andOrgEditors()` adds the organisation editors in your organisation and the other landlords.
+
    A recipient's name is null when there isn't one, which is used for letting agents.
 3. **Send the emails.**
    Use `getDisplayedUpdater(updater, recipientType)` for the name of the person who made the change, as shown to that recipient.
@@ -110,8 +115,10 @@ They live in `models/dataModels/notificationMatrices`. See `PropertyUpdateEmailS
 ```kotlin
 val updater = PropertyNotificationMatrix.Updater.getUpdaterFromCurrentRegisteredLandlord(actingLandlord, actingOrgLandlordUser, currentUser)
 PropertyNotificationMatrix
-    .getRecipients(updater, propertyOwnership, lettingAgentAccess)
-    .forEach { (recipientType, recipient) ->
+    .getRecipients(updater, propertyOwnership, lettingAgentAccess) {
+        defaultRecipients()
+        andLettingAgents()
+    }.forEach { (recipientType, recipient) ->
         val displayedUpdater = PropertyNotificationMatrix.getDisplayedUpdater(updater, recipientType)
         emailService.sendEmail(recipient.email, buildEmail(recipient.name, displayedUpdater))
     }
