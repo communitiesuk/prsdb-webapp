@@ -15,6 +15,7 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.whenever
+import uk.gov.communities.prsdb.webapp.constants.DO_NOT_SEND_NOTIFY_ID
 import uk.gov.communities.prsdb.webapp.exceptions.EmailNotifyResponseException
 import uk.gov.communities.prsdb.webapp.exceptions.NotificationSendFailureReason
 import uk.gov.communities.prsdb.webapp.exceptions.NotifyAllowlistException
@@ -56,6 +57,15 @@ class NotifyEmailDeliveryServiceTests {
             assertThrows<PersistentEmailSendException> { emailDeliveryService.deliverEmail("recipient@example.com", TestEmailTemplate()) }
 
         assertEquals(NotificationSendFailureReason.TECHNICAL, exception.reason)
+        Mockito.verifyNoInteractions(notifyClient)
+    }
+
+    @Test
+    fun `DeliverEmail skips a template configured not to be sent without calling Notify`() {
+        whenever(notifyIdService.getNotifyIdValue(EmailTemplate.LOCAL_COUNCIL_INVITATION_EMAIL)).thenReturn(DO_NOT_SEND_NOTIFY_ID)
+
+        emailDeliveryService.deliverEmail("recipient@example.com", TestEmailTemplate())
+
         Mockito.verifyNoInteractions(notifyClient)
     }
 

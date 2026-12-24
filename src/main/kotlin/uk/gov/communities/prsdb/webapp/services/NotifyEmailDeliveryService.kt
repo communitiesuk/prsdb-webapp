@@ -3,6 +3,7 @@ package uk.gov.communities.prsdb.webapp.services
 import kotlinx.serialization.json.Json
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
+import uk.gov.communities.prsdb.webapp.constants.DO_NOT_SEND_NOTIFY_ID
 import uk.gov.communities.prsdb.webapp.exceptions.EmailNotifyResponseException
 import uk.gov.communities.prsdb.webapp.exceptions.NotificationSendFailureReason
 import uk.gov.communities.prsdb.webapp.exceptions.NotifyAllowlistException
@@ -28,6 +29,10 @@ class NotifyEmailDeliveryService(
         val emailParameters = email.toHashMap()
         try {
             val idValue = notifyIdService.getNotifyIdValue(email.template)
+            if (idValue == DO_NOT_SEND_NOTIFY_ID) {
+                println("${email.template} is configured not to be sent in this environment. No email was sent.")
+                return
+            }
             if (idValue.isBlank()) {
                 throw PersistentEmailSendException(
                     NotificationSendFailureReason.TECHNICAL,
@@ -49,7 +54,7 @@ class NotifyEmailDeliveryService(
                 response.statusCode !in 400..499 ||
                     NotifyErrorType.UNKNOWN in errorTypes ||
                     NotifyErrorType.EXCEPTION in errorTypes -> NotificationSendFailureReason.UNKNOWN
-                isAllowlistError(errors) || NotifyErrorType.AUTH in errorTypes -> NotificationSendFailureReason.TECHNICAL
+                isAllowlistErrorNotOnProd(errors) || NotifyErrorType.AUTH in errorTypes -> NotificationSendFailureReason.TECHNICAL
                 NotifyErrorType.TOO_MANY_REQUESTS in errorTypes -> NotificationSendFailureReason.DAILY_LIMIT
                 NotifyErrorType.BAD_REQUEST in errorTypes || NotifyErrorType.VALIDATION in errorTypes ->
                     NotificationSendFailureReason.INVALID_REQUEST
@@ -67,7 +72,7 @@ class NotifyEmailDeliveryService(
                     notifyException,
                 )
 
-            isAllowlistError(errors) -> throw NotifyAllowlistException(
+            isAllowlistErrorNotOnProd(errors) -> throw NotifyAllowlistException(
                 reason,
                 multipleErrorMessagePrefix +
                     "An email was sent to a recipient that is not on the Notify allowlist. " +
@@ -122,7 +127,7 @@ class NotifyEmailDeliveryService(
 
     // A non-allowlisted recipient yields a "Can't send to this recipient ..." BadRequestError. The apostrophe in
     // "Can't" is a typographic one (U+2019), so it is normalised to a straight apostrophe before matching.
-    private fun isAllowlistError(errors: List<NotifyErrorDataModel>): Boolean =
+    private fun isAllowlistErrorNotOnProd(errors: List<NotifyErrorDataModel>): Boolean =
         !useProductionNotify &&
             errors.any {
                 it.error == NotifyErrorType.BAD_REQUEST &&

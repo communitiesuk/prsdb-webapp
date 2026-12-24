@@ -17,6 +17,7 @@ import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.exceptions.AdsUserSentinelEmailException
 import uk.gov.communities.prsdb.webapp.exceptions.NotificationSendFailureReason
 import uk.gov.communities.prsdb.webapp.exceptions.NotifyAllowlistException
+import uk.gov.communities.prsdb.webapp.exceptions.NotifyCannotSendLettersOnTeamKeyException
 import uk.gov.communities.prsdb.webapp.exceptions.PersistentEmailSendException
 import uk.gov.communities.prsdb.webapp.exceptions.PersistentLetterSendException
 import uk.gov.communities.prsdb.webapp.exceptions.TransientEmailSentException
@@ -25,6 +26,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.QueuedEmail
 import uk.gov.communities.prsdb.webapp.models.dataModels.QueuedLetter
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplate
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LetterTeamKeyFallbackEmail
 import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemplate
 import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemplateModel
 
@@ -129,6 +131,48 @@ class NotificationQueueListenerTests {
             val thrown = assertThrows<RuntimeException> { listener().receiveNotification(letterPayload) }
 
             assertEquals(failure, thrown)
+        }
+
+        // The tests below cover behaviour that only applies to letters
+
+        @Test
+        fun `receiveNotification emails the letter details to the fallback address when Notify rejects letters on a team key`() {
+            // Arrange
+            whenever(letterDeliveryService.deliverLetter(any(), any()))
+                .thenThrow(NotifyCannotSendLettersOnTeamKeyException("team key"))
+            val expectedEmail = LetterTeamKeyFallbackEmail(letter, letterRecipient)
+
+            // Act
+            listener().receiveNotification(letterPayload)
+
+            // Assert
+            verify(emailDeliveryService).deliverEmail(
+                eq("fallback@example.com"),
+                argThat<EmailTemplateModel> { template == expectedEmail.template && toHashMap() == expectedEmail.toHashMap() },
+            )
+        }
+
+        @Test
+        fun `receiveNotification acknowledges a team key rejection when no fallback address is configured`() {
+            // Arrange
+            whenever(letterDeliveryService.deliverLetter(any(), any()))
+                .thenThrow(NotifyCannotSendLettersOnTeamKeyException("team key"))
+
+            // Act & Assert
+            assertDoesNotThrow { listener(fallbackAddress = "").receiveNotification(letterPayload) }
+            verifyNoInteractions(emailDeliveryService)
+        }
+
+        @Test
+        fun `receiveNotification rethrows when the team key fallback email fails so the message is retried`() {
+            // Arrange
+            whenever(letterDeliveryService.deliverLetter(any(), any()))
+                .thenThrow(NotifyCannotSendLettersOnTeamKeyException("team key"))
+            whenever(emailDeliveryService.deliverEmail(any(), any()))
+                .thenThrow(TransientEmailSentException(NotificationSendFailureReason.MINUTE_LIMIT, "rate limited"))
+
+            // Act & Assert
+            assertThrows<TransientEmailSentException> { listener().receiveNotification(letterPayload) }
         }
     }
 

@@ -1,6 +1,7 @@
 package uk.gov.communities.prsdb.webapp.services
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Named
@@ -14,6 +15,7 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.whenever
+import uk.gov.communities.prsdb.webapp.exceptions.NotifyCannotSendLettersOnTeamKeyException
 import uk.gov.communities.prsdb.webapp.exceptions.PersistentLetterSendException
 import uk.gov.communities.prsdb.webapp.exceptions.TransientLetterSendException
 import uk.gov.communities.prsdb.webapp.models.dataModels.LetterAddressDataModel
@@ -34,7 +36,7 @@ class NotifyLetterDeliveryServiceTests {
         notifyClient = mock()
         notifyIdService = mock()
 
-        letterDeliveryService = NotifyLetterDeliveryService(notifyClient, notifyIdService)
+        letterDeliveryService = NotifyLetterDeliveryService(notifyClient, notifyIdService, useProductionNotify = false)
     }
 
     private class TestLetterTemplate(
@@ -209,7 +211,51 @@ class NotifyLetterDeliveryServiceTests {
         assertEquals(innerException, thrownException.cause)
     }
 
+    @Test
+    fun `Throws NotifyCannotSendLettersOnTeamKeyException when Notify rejects a letter sent with a team key`() {
+        // Arrange
+        val innerException = NotificationClientException(TEAM_KEY_ERROR_MESSAGE)
+        Mockito
+            .doThrow(innerException)
+            .whenever(notifyClient)
+            .sendLetter(any(), any(), any())
+
+        // Act
+        val thrownException =
+            assertThrows<NotifyCannotSendLettersOnTeamKeyException> {
+                letterDeliveryService.deliverLetter(recipientAddress, TestLetterTemplate())
+            }
+
+        // Assert
+        assertEquals(innerException, thrownException.cause)
+    }
+
+    @Test
+    fun `Treats a team key rejection as an invalid request when using production Notify`() {
+        // Arrange
+        letterDeliveryService = NotifyLetterDeliveryService(notifyClient, notifyIdService, useProductionNotify = true)
+        Mockito
+            .doThrow(NotificationClientException(TEAM_KEY_ERROR_MESSAGE))
+            .whenever(notifyClient)
+            .sendLetter(any(), any(), any())
+
+        // Act
+        val thrownException =
+            assertThrows<PersistentLetterSendException> {
+                letterDeliveryService.deliverLetter(recipientAddress, TestLetterTemplate())
+            }
+
+        // Assert
+        assertFalse(thrownException is NotifyCannotSendLettersOnTeamKeyException)
+        assertTrue(thrownException.message!!.contains("rejected by Notify as invalid"))
+    }
+
     companion object {
+        private const val TEAM_KEY_ERROR_MESSAGE =
+            "Status code: 400 {" +
+                "\"errors\":[{\"error\":\"BadRequestError\",\"message\":\"Cannot send letters with a team api key\"}]," +
+                "\"status_code\":400}"
+
         // Error types and messages are taken from Notify's documented errors:
         // https://docs.notifications.service.gov.uk/java.html#send-a-letter-error-codes
         // https://docs.notifications.service.gov.uk/java.html#general-errors

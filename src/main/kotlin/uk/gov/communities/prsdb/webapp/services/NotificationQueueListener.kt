@@ -10,10 +10,14 @@ import uk.gov.communities.prsdb.webapp.config.NotificationQueueListenerConfig.Co
 import uk.gov.communities.prsdb.webapp.constants.ADS_USER_SENTINEL_EMAIL_ADDRESS
 import uk.gov.communities.prsdb.webapp.exceptions.AdsUserSentinelEmailException
 import uk.gov.communities.prsdb.webapp.exceptions.NotifyAllowlistException
+import uk.gov.communities.prsdb.webapp.exceptions.NotifyCannotSendLettersOnTeamKeyException
+import uk.gov.communities.prsdb.webapp.models.dataModels.LetterAddressDataModel
 import uk.gov.communities.prsdb.webapp.models.dataModels.QueuedEmail
 import uk.gov.communities.prsdb.webapp.models.dataModels.QueuedLetter
 import uk.gov.communities.prsdb.webapp.models.dataModels.QueuedNotification
 import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.EmailTemplateModel
+import uk.gov.communities.prsdb.webapp.models.viewModels.emailModels.LetterTeamKeyFallbackEmail
+import uk.gov.communities.prsdb.webapp.models.viewModels.letterModels.LetterTemplateModel
 
 @Service
 @Profile(NOTIFICATION_QUEUE_LISTENER_PROFILES)
@@ -46,7 +50,13 @@ class NotificationQueueListener(
     }
 
     private fun receiveLetter(queuedLetter: QueuedLetter) {
-        letterDeliveryService.deliverLetter(queuedLetter.toLetterAddressDataModel(), queuedLetter.toLetterTemplateModel())
+        val recipientAddress = queuedLetter.toLetterAddressDataModel()
+        val letter = queuedLetter.toLetterTemplateModel()
+        try {
+            letterDeliveryService.deliverLetter(recipientAddress, letter)
+        } catch (exception: NotifyCannotSendLettersOnTeamKeyException) {
+            sendLetterToTeamKeyFallback(recipientAddress, letter)
+        }
     }
 
     private fun resendToAllowlistFallback(
@@ -60,5 +70,23 @@ class NotificationQueueListener(
         }
         println("$rejection, so it is being re-sent to the fallback address.")
         emailDeliveryService.deliverEmail(allowlistFallbackAddress, email)
+    }
+
+    /**
+     * We can't send letters on pre-prod deployed environments.
+     * So, instead send an email with all the information we would've sent.
+     * This can be used to verify as best we can during QAs that a letter would've been sent with the correct information.
+     */
+    private fun sendLetterToTeamKeyFallback(
+        recipientAddress: LetterAddressDataModel,
+        letter: LetterTemplateModel,
+    ) {
+        val rejection = "${letter.template.name} letter was rejected by Notify because letters cannot be sent with a team API key"
+        if (allowlistFallbackAddress.isBlank()) {
+            println("$rejection and no fallback address is configured, so it has been dropped.")
+            return
+        }
+        println("$rejection, so its details are being emailed to the fallback address.")
+        emailDeliveryService.deliverEmail(allowlistFallbackAddress, LetterTeamKeyFallbackEmail(letter, recipientAddress))
     }
 }
