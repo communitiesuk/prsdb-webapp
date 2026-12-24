@@ -21,6 +21,13 @@ data class OutstandingActionsDataModel(
     val hasPropertyDetailsAction: Boolean
         get() = shouldShowLicensingAction || shouldShowTenancyAction
 
+    /**
+     * Whether this property has an outstanding action.
+     *
+     * The dashboard count and the outstanding actions page use the same rule, implemented in SQL as
+     * OUTSTANDING_ACTIONS_FROM_WHERE in PropertyOwnershipRepository.kt. Change both together.
+     * OutstandingActionsPersistenceTests checks that they agree.
+     */
     val shouldShowOnOutstandingActionsPage: Boolean
         get() = isOccupied && (hasPropertyDetailsAction || complianceStatus?.shouldShowOnComplianceActionsPage == true)
 
