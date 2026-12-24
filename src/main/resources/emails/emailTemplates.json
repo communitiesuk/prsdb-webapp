@@ -454,5 +454,12 @@
     "enumName": "JOINT_LANDLORD_PROPERTY_REACTIVATED_NOTIFICATION",
     "subject": "A joint landlord reactivated a property",
     "bodyLocation": "/emails/JointLandlordPropertyReactivatedNotification.md"
+  },
+  {
+    "test_id": "48b4803b-fb70-4cc5-af6c-1be19a54dbae",
+    "prod_id": "DO_NOT_SEND",
+    "enumName": "LETTER_TEAM_KEY_FALLBACK_EMAIL",
+    "subject": "Letter not sent: ((letter template))",
+    "bodyLocation": "/emails/LetterTeamKeyFallback.md"
   }
 ]

@@ -30,6 +30,10 @@ You should add the template ids to `emailTemplates.json` where:
 - Template id from Notify-integration -> `test_id`
 - Template id from Notify-prod -> `prod_id`
 
+If an email must never be sent in an environment, set its id for that environment to `DO_NOT_SEND` instead of a template id.
+`NotifyEmailDeliveryService` skips emails with this id without calling Notify, and `NotifyTemplateTests` does not look for them in that Notify service.
+For example, `LETTER_TEAM_KEY_FALLBACK_EMAIL` has a `prod_id` of `DO_NOT_SEND`, as it is only sent outside production.
+
 Note: If you don't have access to either of the notify accounts someone on the team should be able to invite you.
 
 #### Updating templates
@@ -157,6 +161,10 @@ Letter templates follow the same process as emails, but live in `src/main/resour
 `LetterNotificationService.sendLetter(recipientAddress, letter)` adds letters to the same SQS queue as emails instead of sending them straight to Notify.
 The async worker then sends the letters on the queue and retries any that fail.
 Letters that still can't be sent are moved to the dead letter queue.
+
+Outside production, Notify rejects letters sent with a team API key. Instead, the letter's template, recipient address
+and personalisation are emailed to the allowlist fallback address using the `LETTER_TEAM_KEY_FALLBACK_EMAIL` template. If no fallback address is set, those letters are dropped.
+See [Sending emails asynchronously](#sending-emails-asynchronously) for further description of the fallback email address outside production.
 
 Create `recipientAddress` with `LetterAddressDataModel.fromNameAndAddress(name, address)`, which adds the recipient's name and condenses the address to Notify's 7-line limit.
 - An address must follow [Notify's address rules](https://docs.notifications.service.gov.uk/java.html#send-a-letter):
