@@ -21,17 +21,16 @@ fun List<SummaryListRowViewModel>.toLetterText(messageSource: MessageSource): St
         val heading =
             messageSource.getMessage(row.fieldHeading, row.optionalFieldHeadingParam?.let { arrayOf(it) }, Locale.getDefault())
         when (val value = row.getConvertedFieldValue()) {
-            is List<*> -> (listOf("$heading:") + value.map { it.toLetterValue(messageSource) }).joinToString("\n")
-            else -> "$heading: ${value.toLetterValue(messageSource)}"
+            is List<*> -> (listOf("$heading:") + value.map { it.convertFieldValueToLetterValue(messageSource) }).joinToString("\n")
+            else -> "$heading: ${value.convertFieldValueToLetterValue(messageSource)}"
         }
     }
 
 private val DATE_FORMATTER = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.UK)
 
-private fun Any?.toLetterValue(messageSource: MessageSource): String =
+private fun Any?.convertFieldValueToLetterValue(messageSource: MessageSource): String =
     when (this) {
         is String -> messageSource.getMessage(this, null, null, Locale.getDefault()) ?: this
         is LocalDate -> format(DATE_FORMATTER)
-        null -> ""
-        else -> toString()
+        else -> throw IllegalArgumentException("Unsupported summary row value for a letter: ${this?.let { it::class.qualifiedName }}")
     }

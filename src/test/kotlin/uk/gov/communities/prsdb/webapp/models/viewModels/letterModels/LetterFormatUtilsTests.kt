@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.models.viewModels.letterModels
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.context.support.StaticMessageSource
 import uk.gov.communities.prsdb.webapp.models.viewModels.summaryModels.SummaryListRowViewModel
 import java.time.LocalDate
@@ -48,4 +49,24 @@ class LetterFormatUtilsTests {
 
         assertEquals("Answer: Yes", rows.toLetterText(messageSource))
     }
+
+    @Test
+    fun `toLetterText throws for unsupported values`() {
+        // Arrange
+        val rows = listOf(SummaryListRowViewModel("heading.answer", UnsupportedValue()))
+
+        // Act, Assert
+        assertThrows<IllegalArgumentException> { rows.toLetterText(messageSource) }
+    }
+
+    @Test
+    fun `toLetterText throws for null values`() {
+        // Arrange
+        val rows = listOf(SummaryListRowViewModel("heading.answer", null))
+
+        // Act, Assert
+        assertThrows<IllegalArgumentException> { rows.toLetterText(messageSource) }
+    }
+
+    private class UnsupportedValue
 }
