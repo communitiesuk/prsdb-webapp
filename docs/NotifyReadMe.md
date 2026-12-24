@@ -32,7 +32,9 @@ You should add the template ids to `emailTemplates.json` where:
 
 If an email must never be sent in an environment, set its id for that environment to `DO_NOT_SEND` instead of a template id.
 `NotifyEmailDeliveryService` skips emails with this id without calling Notify, and `NotifyTemplateTests` does not look for them in that Notify service.
-For example, `LETTER_TEAM_KEY_FALLBACK_EMAIL` has a `prod_id` of `DO_NOT_SEND`, as it is only sent outside production.
+Do this for developer only emails that can only be sent on pre-prod.
+Do not use this to allow for emails to differ between pre-prod and prod.
+Right now we guarantee these match, be very wary about breaking this!
 
 Note: If you don't have access to either of the notify accounts someone on the team should be able to invite you.
 
@@ -140,6 +142,7 @@ Each notify service needs its own api key:
 - Notify-prod -> `EMAILNOTIFICATIONS_PRODUCTION_APIKEY`
 
 A service whose key is not set is skipped, and the tests are disabled entirely when neither key is set.
+Templates whose id is `DO_NOT_SEND` for a service are also skipped for that service.
 
 If you want to run them locally you need to add the `notify-template-tests.run.xml` to `.run` directory in the codebase. If you don't have a copy someone on the team should be able to help.
 This will give you the test configuration to run the tests locally.
