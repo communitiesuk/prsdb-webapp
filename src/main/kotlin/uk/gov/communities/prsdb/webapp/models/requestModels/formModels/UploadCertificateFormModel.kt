@@ -2,6 +2,7 @@ package uk.gov.communities.prsdb.webapp.models.requestModels.formModels
 
 import org.apache.commons.fileupload2.core.FileItemInput
 import org.apache.commons.io.FilenameUtils
+import org.springframework.http.MediaTypeFactory
 import uk.gov.communities.prsdb.webapp.validation.ConstraintDescriptor
 import uk.gov.communities.prsdb.webapp.validation.DelegatedPropertyConstraintValidator
 import uk.gov.communities.prsdb.webapp.validation.IsValidPrioritised
@@ -57,6 +58,7 @@ open class UploadCertificateFormModel : FormModel {
         val validMimeTypes = listOf("application/pdf", "image/png", "image/jpeg")
         val maxContentLength = 15 * 1024.0.pow(2) // 15MB
 
+        // TODO PDJB-2537: Remove this when the PRESIGNED_POST_UPLOADS flag is removed
         fun fromUploadedFile(
             fileItemInput: FileItemInput,
             fileLength: Long,
@@ -65,6 +67,13 @@ open class UploadCertificateFormModel : FormModel {
                 this.name = fileItemInput.name
                 this.contentType = fileItemInput.contentType
                 this.contentLength = fileLength
+            }
+
+        // S3 enforces the size limit when the file is uploaded, so the content length isn't checked again
+        fun fromFileName(name: String): UploadCertificateFormModel =
+            UploadCertificateFormModel().apply {
+                this.name = name
+                this.contentType = MediaTypeFactory.getMediaType(name).map { it.toString() }.orElse("")
             }
     }
 }

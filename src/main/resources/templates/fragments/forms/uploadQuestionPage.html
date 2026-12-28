@@ -1,0 +1,15 @@
+<th:block th:fragment="uploadQuestionPage(title, formModel, formContent, backUrl, sectionHeaderInfo, uploadForm)">
+    <th:block id="question-fragment-content"
+              th:replace="~{fragments/layout :: layout(${title}, ~{::#question-fragment-content/content()}, ${#fields.hasErrors('${formModel.*}')}, ${backUrl}, null)}">
+        <div id="page-content"
+             th:replace="~{fragments/layouts/twoThirdsLayout :: twoThirdsLayout(~{::#page-content/content()})}">
+            <!--/* A plain action attribute, as th:action would add a CSRF field that S3 rejects */-->
+            <form method="post" enctype="multipart/form-data" novalidate th:object="${formModel}" th:attr="action=${uploadForm.actionUrl}">
+                <input type="hidden" th:each="field : ${uploadForm.fields}" th:name="${field.key}" th:value="${field.value}">
+                <div th:replace="~{fragments/forms/errorSummary :: errorSummary()}">Error Summary</div>
+                <p th:replace="~{fragments/sectionHeader :: sectionHeader(${sectionHeaderInfo})}"></p>
+                <th:block th:replace="${formContent}"></th:block>
+            </form>
+        </div>
+    </th:block>
+</th:block>

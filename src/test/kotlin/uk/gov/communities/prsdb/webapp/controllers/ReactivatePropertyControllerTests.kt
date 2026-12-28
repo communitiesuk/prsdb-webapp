@@ -232,6 +232,7 @@ class ReactivatePropertyControllerTests(
             }
     }
 
+    // TODO PDJB-2537: Remove this test when the PRESIGNED_POST_UPLOADS flag is removed
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
     fun `postFileUploadJourneyData returns 404 without uploading when the property cannot be reactivated by the current user`() {
@@ -250,6 +251,7 @@ class ReactivatePropertyControllerTests(
         verifyNoInteractions(certificateUploadHelper)
     }
 
+    // TODO PDJB-2537: Remove this test when the PRESIGNED_POST_UPLOADS flag is removed
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
     fun `postFileUploadJourneyData returns 400 for a landlord of the inactive property without a cookie`() {
@@ -263,6 +265,7 @@ class ReactivatePropertyControllerTests(
             }
     }
 
+    // TODO PDJB-2537: Remove this test when the PRESIGNED_POST_UPLOADS flag is removed
     @Test
     @WithMockUser(roles = ["INDIVIDUAL_LANDLORD"])
     fun `postFileUploadJourneyData delegates to the certificate upload helper and redirects for a landlord of the inactive property`() {

@@ -15,6 +15,7 @@ import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
 import uk.gov.communities.prsdb.webapp.helpers.MaximumLengthInputStream.Companion.withMaxLength
 import java.io.InputStream
 
+// TODO PDJB-2537: Remove this when the PRESIGNED_POST_UPLOADS flag is removed
 class MultipartFormDataFilter(
     private val tokenRepository: CsrfTokenRepository,
 ) : OncePerRequestFilter() {
