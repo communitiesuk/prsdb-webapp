@@ -3,7 +3,6 @@ package uk.gov.communities.prsdb.webapp.services
 import org.springframework.beans.factory.annotation.Value
 import software.amazon.awssdk.services.s3.S3Client
 import uk.gov.communities.prsdb.webapp.annotations.taskAnnotations.PrsdbScanProcessingService
-import uk.gov.communities.prsdb.webapp.database.entity.FileUpload
 
 @PrsdbScanProcessingService
 class AwsS3QuarantinedFileDeleter(
@@ -11,11 +10,11 @@ class AwsS3QuarantinedFileDeleter(
     @Value("\${aws.s3.quarantineBucket}")
     val quarantineBucketName: String,
 ) : QuarantinedFileDeleter {
-    override fun deleteFile(fileUpload: FileUpload): Boolean {
+    override fun deleteFile(objectKey: String): Boolean {
         val deleteResponse =
             s3Client
                 .deleteObject { request ->
-                    request.bucket(quarantineBucketName).key(fileUpload.objectKey)
+                    request.bucket(quarantineBucketName).key(objectKey)
                 }
 
         return deleteResponse.sdkHttpResponse().isSuccessful

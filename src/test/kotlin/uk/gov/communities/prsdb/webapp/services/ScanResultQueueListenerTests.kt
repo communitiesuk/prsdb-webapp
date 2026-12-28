@@ -17,6 +17,7 @@ import uk.gov.communities.prsdb.webapp.models.dataModels.GuardDutyScanResultEven
 import uk.gov.communities.prsdb.webapp.models.dataModels.GuardDutyScanResultEventTests
 import uk.gov.communities.prsdb.webapp.models.dataModels.ScanResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.UploadedFileLocator
+import java.time.Instant
 
 class ScanResultQueueListenerTests {
     private val virusScanProcessingService: VirusScanProcessingService = mock()
@@ -26,18 +27,22 @@ class ScanResultQueueListenerTests {
     @ParameterizedTest
     @EnumSource(ScanResult::class)
     fun `receiveScanResult processes the scan result for the scanned file`(scanResult: ScanResult) {
-        listener.receiveScanResult(GuardDutyScanResultEvent.of(QUARANTINE_BUCKET, locator, scanResult).toJson())
+        listener.receiveScanResult(GuardDutyScanResultEvent.of(QUARANTINE_BUCKET, locator, scanResult).toJson(), SENT_TIMESTAMP)
 
-        verify(virusScanProcessingService).processScan(locator, scanResult)
+        verify(virusScanProcessingService).processScan(locator, scanResult, Instant.ofEpochMilli(SENT_TIMESTAMP))
     }
 
     @Test
     fun `receiveScanResult processes a full GuardDuty scan result event`() {
-        listener.receiveScanResult(GuardDutyScanResultEventTests.SAMPLE_EVENT.replace("prsdb-quarantine-integration", QUARANTINE_BUCKET))
+        listener.receiveScanResult(
+            GuardDutyScanResultEventTests.SAMPLE_EVENT.replace("prsdb-quarantine-integration", QUARANTINE_BUCKET),
+            SENT_TIMESTAMP,
+        )
 
         verify(virusScanProcessingService).processScan(
             UploadedFileLocator("certificateUpload.journey.gas-safety-certificate-upload.1", "sample-e-tag", "version-1"),
             ScanResult.NoThreats,
+            Instant.ofEpochMilli(SENT_TIMESTAMP),
         )
     }
 
@@ -45,7 +50,7 @@ class ScanResultQueueListenerTests {
     fun `receiveScanResult rejects a scan result for a different bucket`() {
         val payload = GuardDutyScanResultEvent.of("other-bucket", locator, ScanResult.NoThreats).toJson()
 
-        assertThrows<InvalidScanResultMessageException> { listener.receiveScanResult(payload) }
+        assertThrows<InvalidScanResultMessageException> { listener.receiveScanResult(payload, SENT_TIMESTAMP) }
         verifyNoInteractions(virusScanProcessingService)
     }
 
@@ -59,27 +64,28 @@ class ScanResultQueueListenerTests {
                 ),
             ).toJson()
 
-        assertThrows<InvalidScanResultMessageException> { listener.receiveScanResult(payload) }
+        assertThrows<InvalidScanResultMessageException> { listener.receiveScanResult(payload, SENT_TIMESTAMP) }
         verifyNoInteractions(virusScanProcessingService)
     }
 
     @Test
     fun `receiveScanResult throws a SerializationException for an undecodable message`() {
-        assertThrows<SerializationException> { listener.receiveScanResult("not json") }
+        assertThrows<SerializationException> { listener.receiveScanResult("not json", SENT_TIMESTAMP) }
     }
 
     @Test
     fun `receiveScanResult rethrows processing failures so the scan result is retried`() {
         val failure = PrsdbWebException("Failed to dequarantine file: object-key")
-        whenever(virusScanProcessingService.processScan(any(), any())).thenThrow(failure)
+        whenever(virusScanProcessingService.processScan(any(), any(), any())).thenThrow(failure)
         val payload = GuardDutyScanResultEvent.of(QUARANTINE_BUCKET, locator, ScanResult.NoThreats).toJson()
 
-        val thrown = assertThrows<PrsdbWebException> { listener.receiveScanResult(payload) }
+        val thrown = assertThrows<PrsdbWebException> { listener.receiveScanResult(payload, SENT_TIMESTAMP) }
 
         assertEquals(failure, thrown)
     }
 
     companion object {
         private const val QUARANTINE_BUCKET = "quarantine-bucket"
+        private const val SENT_TIMESTAMP = 1_798_000_000_000L
     }
 }
