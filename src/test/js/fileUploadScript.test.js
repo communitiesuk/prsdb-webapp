@@ -36,6 +36,7 @@ function dispatchSubmitEventTo(form) {
     form.dispatchEvent(submitEvent);
 }
 
+// TODO PDJB-2537: Remove these tests when the PRESIGNED_POST_UPLOADS flag is removed
 describe('File Upload Handler', () => {
 
     test('Intercepts large files and submits a metadata only synthetic form instead', () => {

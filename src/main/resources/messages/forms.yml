@@ -482,6 +482,7 @@ uploadCertificate:
     tooBig: The selected file must be smaller than 15MB
     unsuccessfulUpload: The selected file could not be uploaded - try again
   noScript: You do not have JavaScript enabled.
+  uploading: Uploading your file
   body:
     first: 'Your file must be:'
     bullet:
