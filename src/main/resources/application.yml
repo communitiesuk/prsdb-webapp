@@ -62,6 +62,7 @@ scan-result-queue:
     initial-visibility-timeout-seconds: 30
     visibility-timeout-multiplier: 2.0
     max-visibility-timeout-seconds: 900
+  upload-completion-grace-period-seconds: 900
 
 os:
   api-key: ${OS_API_KEY}

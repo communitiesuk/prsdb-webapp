@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.timeout
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
@@ -75,7 +77,7 @@ class PrsdbScanResultWorkerApplicationTests {
             GuardDutyScanResultEvent.of(quarantineBucketName, locator, ScanResult.NoThreats).toJson(),
         )
 
-        verify(virusScanProcessingService, timeout(10_000)).processScan(locator, ScanResult.NoThreats)
+        verify(virusScanProcessingService, timeout(10_000)).processScan(eq(locator), eq(ScanResult.NoThreats), any())
     }
 
     @Test

@@ -1,12 +1,12 @@
 package uk.gov.communities.prsdb.webapp.services
 
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -20,8 +20,11 @@ import uk.gov.communities.prsdb.webapp.database.repository.FileUploadRepository
 import uk.gov.communities.prsdb.webapp.database.repository.VirusScanCallbackRepository
 import uk.gov.communities.prsdb.webapp.exceptions.PersistentScanResultProcessingException
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.exceptions.UploadNotCompletedException
 import uk.gov.communities.prsdb.webapp.models.dataModels.ScanResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.UploadedFileLocator
+import java.time.Duration
+import java.time.Instant
 
 @ExtendWith(MockitoExtension::class)
 class VirusScanProcessingServiceTests {
@@ -37,8 +40,23 @@ class VirusScanProcessingServiceTests {
     @Mock
     private lateinit var virusNotificationEmailHandler: VirusNotificationEmailHandler
 
-    @InjectMocks
+    @Mock
+    private lateinit var quarantinedFileDeleter: QuarantinedFileDeleter
+
     private lateinit var virusScanProcessingService: VirusScanProcessingService
+
+    @BeforeEach
+    fun setUp() {
+        virusScanProcessingService =
+            VirusScanProcessingService(
+                dequarantiner,
+                virusNotificationEmailHandler,
+                virusScanCallbackRepository,
+                fileUploadRepository,
+                quarantinedFileDeleter,
+                UPLOAD_COMPLETION_GRACE_PERIOD.seconds,
+            )
+    }
 
     @Test
     fun `when no threats are found, processScan calls the dequarantiner`() {
@@ -59,7 +77,7 @@ class VirusScanProcessingServiceTests {
             .thenReturn(listOf(VirusScanCallback(fileUpload, "")))
 
         // Act
-        virusScanProcessingService.processScan(locator, scanResultStatus)
+        virusScanProcessingService.processScan(locator, scanResultStatus, Instant.now())
 
         // Assert
         verify(dequarantiner).dequarantineFile(fileUpload)
@@ -84,7 +102,7 @@ class VirusScanProcessingServiceTests {
             .thenReturn(listOf(VirusScanCallback(fileUpload, "")))
 
         // Act & Assert
-        assertThrows<PrsdbWebException> { virusScanProcessingService.processScan(locator, scanResultStatus) }
+        assertThrows<PrsdbWebException> { virusScanProcessingService.processScan(locator, scanResultStatus, Instant.now()) }
     }
 
     @EnumSource(ScanResult::class)
@@ -110,7 +128,7 @@ class VirusScanProcessingServiceTests {
         whenever(dequarantiner.deleteQuarantinedFile(any())).thenReturn(true)
 
         // Act
-        virusScanProcessingService.processScan(locator, scanResultStatus)
+        virusScanProcessingService.processScan(locator, scanResultStatus, Instant.now())
 
         // Assert
         verify(dequarantiner).deleteQuarantinedFile(fileUpload)
@@ -133,7 +151,7 @@ class VirusScanProcessingServiceTests {
 
         // Act & Assert
         assertThrows<PersistentScanResultProcessingException> {
-            virusScanProcessingService.processScan(locator, ScanResult.AccessDenied)
+            virusScanProcessingService.processScan(locator, ScanResult.AccessDenied, Instant.now())
         }
     }
 
@@ -147,7 +165,7 @@ class VirusScanProcessingServiceTests {
 
         // Act & Assert
         assertThrows<PersistentScanResultProcessingException> {
-            virusScanProcessingService.processScan(locator, ScanResult.NoThreats)
+            virusScanProcessingService.processScan(locator, ScanResult.NoThreats, Instant.now())
         }
         verify(dequarantiner, never()).dequarantineFile(any())
     }
@@ -171,7 +189,7 @@ class VirusScanProcessingServiceTests {
         whenever(dequarantiner.deleteQuarantinedFile(any())).thenReturn(true)
 
         // Act
-        virusScanProcessingService.processScan(locator, ScanResult.NoThreats)
+        virusScanProcessingService.processScan(locator, ScanResult.NoThreats, Instant.now())
 
         // Assert
         verify(dequarantiner).deleteQuarantinedFile(fileUpload)
@@ -188,7 +206,7 @@ class VirusScanProcessingServiceTests {
         whenever(dequarantiner.deleteQuarantinedFile(fileUpload)).thenReturn(true)
 
         // Act & Assert
-        assertDoesNotThrow { virusScanProcessingService.processScan(locator, ScanResult.NoThreats) }
+        assertDoesNotThrow { virusScanProcessingService.processScan(locator, ScanResult.NoThreats, Instant.now()) }
         verify(dequarantiner).deleteQuarantinedFile(fileUpload)
     }
 
@@ -201,7 +219,7 @@ class VirusScanProcessingServiceTests {
         whenever(dequarantiner.deleteQuarantinedFile(fileUpload)).thenReturn(false)
 
         // Act & Assert
-        assertThrows<PrsdbWebException> { virusScanProcessingService.processScan(locator, ScanResult.NoThreats) }
+        assertThrows<PrsdbWebException> { virusScanProcessingService.processScan(locator, ScanResult.NoThreats, Instant.now()) }
     }
 
     @ParameterizedTest
@@ -213,17 +231,60 @@ class VirusScanProcessingServiceTests {
         whenever(fileUploadRepository.findByObjectKeyAndVersionId(locator.objectKey, locator.versionId)).thenReturn(fileUpload)
 
         // Act & Assert
-        assertDoesNotThrow { virusScanProcessingService.processScan(locator, ScanResult.NoThreats) }
+        assertDoesNotThrow { virusScanProcessingService.processScan(locator, ScanResult.NoThreats, Instant.now()) }
         verify(dequarantiner, never()).deleteQuarantinedFile(any())
     }
 
     @Test
-    fun `processScan ignores a scan result with no matching file upload`() {
+    fun `processScan retries a scan result with no file upload while the upload could still be completed`() {
         // Arrange
         val locator = UploadedFileLocator("s3Key", "eTag", "versionId")
 
         // Act & Assert
-        assertDoesNotThrow { virusScanProcessingService.processScan(locator, ScanResult.NoThreats) }
-        verify(dequarantiner, never()).deleteQuarantinedFile(any())
+        assertThrows<UploadNotCompletedException> {
+            virusScanProcessingService.processScan(
+                locator,
+                ScanResult.NoThreats,
+                Instant.now().minus(UPLOAD_COMPLETION_GRACE_PERIOD).plus(Duration.ofMinutes(1)),
+            )
+        }
+        verify(quarantinedFileDeleter, never()).deleteFile(any())
+    }
+
+    @Test
+    fun `processScan deletes an upload that wasn't completed in time`() {
+        // Arrange
+        val locator = UploadedFileLocator("s3Key", "eTag", "versionId")
+        whenever(quarantinedFileDeleter.deleteFile("s3Key")).thenReturn(true)
+
+        // Act & Assert
+        assertDoesNotThrow {
+            virusScanProcessingService.processScan(
+                locator,
+                ScanResult.Threats,
+                Instant.now().minus(UPLOAD_COMPLETION_GRACE_PERIOD).minus(Duration.ofMinutes(1)),
+            )
+        }
+        verify(quarantinedFileDeleter).deleteFile("s3Key")
+    }
+
+    @Test
+    fun `processScan throws when an upload that wasn't completed in time can't be deleted`() {
+        // Arrange
+        val locator = UploadedFileLocator("s3Key", "eTag", "versionId")
+        whenever(quarantinedFileDeleter.deleteFile("s3Key")).thenReturn(false)
+
+        // Act & Assert
+        assertThrows<PrsdbWebException> {
+            virusScanProcessingService.processScan(
+                locator,
+                ScanResult.NoThreats,
+                Instant.now().minus(UPLOAD_COMPLETION_GRACE_PERIOD).minus(Duration.ofMinutes(1)),
+            )
+        }
+    }
+
+    companion object {
+        private val UPLOAD_COMPLETION_GRACE_PERIOD = Duration.ofMinutes(15)
     }
 }

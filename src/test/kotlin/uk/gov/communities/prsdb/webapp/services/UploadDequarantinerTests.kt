@@ -53,7 +53,7 @@ class UploadDequarantinerTests {
             )
 
         whenever(dequarantiningFileCopier.copyFile(fileUpload)).thenReturn(transferResult)
-        whenever(quarantinedFileDeleter.deleteFile(fileUpload)).thenReturn(true)
+        whenever(quarantinedFileDeleter.deleteFile(fileUpload.objectKey)).thenReturn(true)
 
         // Act
         val result = uploadDequarantiner.dequarantineFile(fileUpload)
@@ -114,7 +114,7 @@ class UploadDequarantinerTests {
             )
 
         whenever(dequarantiningFileCopier.copyFile(fileUpload)).thenReturn(transferResult)
-        whenever(quarantinedFileDeleter.deleteFile(fileUpload)).thenReturn(false)
+        whenever(quarantinedFileDeleter.deleteFile(fileUpload.objectKey)).thenReturn(false)
 
         // Act
         val result = uploadDequarantiner.dequarantineFile(fileUpload)
@@ -139,7 +139,7 @@ class UploadDequarantinerTests {
 
         whenever(dequarantiningFileCopier.copyFile(fileUpload))
             .thenReturn(UploadedFileLocator(fileUpload.objectKey, "newETag", "newVersionId"))
-        whenever(quarantinedFileDeleter.deleteFile(fileUpload)).thenThrow(RuntimeException("S3 unavailable"))
+        whenever(quarantinedFileDeleter.deleteFile(fileUpload.objectKey)).thenThrow(RuntimeException("S3 unavailable"))
 
         // Act
         val result = assertDoesNotThrow { uploadDequarantiner.dequarantineFile(fileUpload) }
@@ -163,7 +163,7 @@ class UploadDequarantinerTests {
 
         whenever(dequarantiningFileCopier.copyFile(fileUpload))
             .thenReturn(UploadedFileLocator(fileUpload.objectKey, "newETag", "newVersionId"))
-        whenever(quarantinedFileDeleter.deleteFile(fileUpload)).thenReturn(true)
+        whenever(quarantinedFileDeleter.deleteFile(fileUpload.objectKey)).thenReturn(true)
         TransactionSynchronizationManager.initSynchronization()
         try {
             // Act
@@ -173,7 +173,7 @@ class UploadDequarantinerTests {
             verify(fileUploadRepository).save(fileUpload)
             verify(quarantinedFileDeleter, never()).deleteFile(any())
             TransactionSynchronizationManager.getSynchronizations().forEach { it.afterCommit() }
-            verify(quarantinedFileDeleter).deleteFile(fileUpload)
+            verify(quarantinedFileDeleter).deleteFile(fileUpload.objectKey)
         } finally {
             TransactionSynchronizationManager.clearSynchronization()
         }
@@ -192,7 +192,7 @@ class UploadDequarantinerTests {
                 versionId = "versionId",
             )
 
-        whenever(quarantinedFileDeleter.deleteFile(fileUpload)).thenReturn(true)
+        whenever(quarantinedFileDeleter.deleteFile(fileUpload.objectKey)).thenReturn(true)
 
         // Act
         val result = uploadDequarantiner.deleteQuarantinedFile(fileUpload)
@@ -217,7 +217,7 @@ class UploadDequarantinerTests {
                 versionId = "versionId",
             )
 
-        whenever(quarantinedFileDeleter.deleteFile(fileUpload)).thenReturn(false)
+        whenever(quarantinedFileDeleter.deleteFile(fileUpload.objectKey)).thenReturn(false)
 
         // Act
         val result = uploadDequarantiner.deleteQuarantinedFile(fileUpload)

@@ -1,6 +1,7 @@
 package uk.gov.communities.prsdb.webapp.services
 
 import jakarta.transaction.Transactional
+import org.springframework.beans.factory.annotation.Value
 import uk.gov.communities.prsdb.webapp.annotations.taskAnnotations.PrsdbScanProcessingService
 import uk.gov.communities.prsdb.webapp.constants.enums.FileUploadStatus
 import uk.gov.communities.prsdb.webapp.database.entity.VirusScanCallback
@@ -9,8 +10,11 @@ import uk.gov.communities.prsdb.webapp.database.repository.FileUploadRepository
 import uk.gov.communities.prsdb.webapp.database.repository.VirusScanCallbackRepository
 import uk.gov.communities.prsdb.webapp.exceptions.PersistentScanResultProcessingException
 import uk.gov.communities.prsdb.webapp.exceptions.PrsdbWebException
+import uk.gov.communities.prsdb.webapp.exceptions.UploadNotCompletedException
 import uk.gov.communities.prsdb.webapp.models.dataModels.ScanResult
 import uk.gov.communities.prsdb.webapp.models.dataModels.UploadedFileLocator
+import java.time.Duration
+import java.time.Instant
 
 @PrsdbScanProcessingService
 class VirusScanProcessingService(
@@ -18,18 +22,23 @@ class VirusScanProcessingService(
     private val virusCallbackHandler: VirusNotificationEmailHandler,
     private val virusScanCallbackRepository: VirusScanCallbackRepository,
     private val fileUploadRepository: FileUploadRepository,
+    private val quarantinedFileDeleter: QuarantinedFileDeleter,
+    @Value("\${scan-result-queue.upload-completion-grace-period-seconds}") uploadCompletionGracePeriodSeconds: Long,
 ) {
+    private val uploadCompletionGracePeriod = Duration.ofSeconds(uploadCompletionGracePeriodSeconds)
+
     @Transactional
     fun processScan(
         locator: UploadedFileLocator,
         scanResultStatus: ScanResult,
+        queuedAt: Instant,
     ) {
         val callbackDetails = getCallbackDetails(locator)
 
         if (callbackDetails.isNotEmpty()) {
             processCertificateScanResult(callbackDetails, scanResultStatus)
         } else {
-            processScanWithoutCallbacks(locator)
+            processScanWithoutCallbacks(locator, queuedAt)
         }
     }
 
@@ -73,16 +82,14 @@ class VirusScanProcessingService(
         callbackDetails.forEach { virusScanCallbackRepository.delete(it) }
     }
 
-    private fun processScanWithoutCallbacks(locator: UploadedFileLocator) {
+    private fun processScanWithoutCallbacks(
+        locator: UploadedFileLocator,
+        queuedAt: Instant,
+    ) {
         val fileUpload = fileUploadRepository.findByObjectKeyAndVersionId(locator.objectKey, locator.versionId)
 
         when {
-            fileUpload == null -> {
-                println(
-                    "No file upload found for object key: ${locator.objectKey} and version ID: ${locator.versionId}. " +
-                        "Its scan result has already been processed, or it has no file upload record.",
-                )
-            }
+            fileUpload == null -> deleteIfNotCompletedInTime(locator, queuedAt)
 
             fileUpload.status != FileUploadStatus.QUARANTINED -> {
                 println(
@@ -99,6 +106,22 @@ class VirusScanProcessingService(
                 throw PrsdbWebException("Failed to delete orphaned file: ${fileUpload.objectKey}")
             }
         }
+    }
+
+    // Presigned POST uploads are only saved when the browser returns from S3, which can be after the scan
+    private fun deleteIfNotCompletedInTime(
+        locator: UploadedFileLocator,
+        queuedAt: Instant,
+    ) {
+        if (Instant.now().isBefore(queuedAt.plus(uploadCompletionGracePeriod))) {
+            throw UploadNotCompletedException(
+                "No file upload found yet for object key: ${locator.objectKey} and version ID: ${locator.versionId}",
+            )
+        }
+        if (!quarantinedFileDeleter.deleteFile(locator.objectKey)) {
+            throw PrsdbWebException("Failed to delete upload that wasn't completed: ${locator.objectKey}")
+        }
+        println("Deleted upload that wasn't completed: ${locator.objectKey}")
     }
 
     private fun getCallbackDetails(certificateFileLocator: UploadedFileLocator): List<VirusScanCallback> {

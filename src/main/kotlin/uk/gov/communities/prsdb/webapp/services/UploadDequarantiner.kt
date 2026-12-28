@@ -25,7 +25,7 @@ class UploadDequarantiner(
     }
 
     fun deleteQuarantinedFile(fileUpload: FileUpload): Boolean {
-        if (quarantinedFileDeleter.deleteFile(fileUpload)) {
+        if (quarantinedFileDeleter.deleteFile(fileUpload.objectKey)) {
             fileUpload.status = FileUploadStatus.DELETED
             fileUploadRepository.save(fileUpload)
             return true
@@ -36,7 +36,7 @@ class UploadDequarantiner(
 
     private fun deleteDequarantinedOriginal(fileUpload: FileUpload) {
         try {
-            if (!quarantinedFileDeleter.deleteFile(fileUpload)) {
+            if (!quarantinedFileDeleter.deleteFile(fileUpload.objectKey)) {
                 println("Failed to delete quarantined file after dequarantining it: ${fileUpload.objectKey}")
             }
         } catch (exception: Exception) {

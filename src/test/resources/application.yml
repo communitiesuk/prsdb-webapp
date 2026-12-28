@@ -45,6 +45,7 @@ scan-result-queue:
     initial-visibility-timeout-seconds: 1
     visibility-timeout-multiplier: 2.0
     max-visibility-timeout-seconds: 10
+  upload-completion-grace-period-seconds: 20
 
 argon2:
   iterations: 2
