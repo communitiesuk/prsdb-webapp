@@ -105,6 +105,7 @@ base-url:
 aws:
   s3:
     quarantineBucket: ${AWS_QUARANTINE_BUCKET:prsdb-quarantine-integration}
+    quarantineUploadUrl: /local/s3/${aws.s3.quarantineBucket}
     safeBucket: ${S3_SAFE_BUCKET_KEY:prsdb-uploaded-files-integration}
 
 management:

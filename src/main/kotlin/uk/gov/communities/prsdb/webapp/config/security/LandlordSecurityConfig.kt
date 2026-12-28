@@ -46,13 +46,14 @@ class LandlordSecurityConfig(
     val userRolesService: UserRolesService,
     private val actingAsLandlordSessionService: ActingAsLandlordSessionService,
     private val externalHttpClientConfig: ExternalHttpClientConfig,
+    private val contentSecurityPolicy: ContentSecurityPolicy,
 ) {
     @Bean
     @Order(3)
     fun landlordSecurityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
             .securityMatcher("/landlord/**")
-            .applyLandlordChainSettings(csrfTokenRepository())
+            .applyLandlordChainSettings(csrfTokenRepository(), contentSecurityPolicy)
             // Required to allow csrf token to be stored in the session on public pages
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.ALWAYS) }
             .authorizeHttpRequests { requests ->
@@ -128,7 +129,7 @@ class LandlordSecurityConfig(
                     userInfo.oidcUserService(landlordOidcUserService())
                 }
             }.csrf { }
-            .applySecurityHeaders()
+            .applySecurityHeaders(contentSecurityPolicy)
             .addFilterAfter(
                 OauthTokenSecondaryValidatingFilter(
                     ::doesTokenContainAnyIdVerificationClaims,

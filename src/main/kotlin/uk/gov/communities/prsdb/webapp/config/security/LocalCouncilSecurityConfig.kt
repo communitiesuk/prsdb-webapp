@@ -25,6 +25,7 @@ class LocalCouncilSecurityConfig(
     val userRolesService: UserRolesService,
     val clientRegistrationRepository: ClientRegistrationRepository,
     private val externalHttpClientConfig: ExternalHttpClientConfig,
+    private val contentSecurityPolicy: ContentSecurityPolicy,
 ) {
     @Bean
     @Order(4)
@@ -50,7 +51,7 @@ class LocalCouncilSecurityConfig(
             }.logout { logout ->
                 logout.logoutSuccessHandler(localCouncilLogoutSuccessHandler())
             }.csrf { }
-            .applySecurityHeaders()
+            .applySecurityHeaders(contentSecurityPolicy)
 
         return http.build()
     }

@@ -5,14 +5,15 @@ import jakarta.servlet.FilterChain
 import org.junit.jupiter.api.Test
 import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.mock.web.MockHttpServletResponse
-import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
+import uk.gov.communities.prsdb.webapp.config.security.ContentSecurityPolicy
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ErrorDispatchHeaderWriterFilterTests {
-    private val filter = ErrorDispatchHeaderWriterFilter()
+    private val contentSecurityPolicy = ContentSecurityPolicy("https://quarantine-bucket.s3.eu-west-2.amazonaws.com")
+    private val filter = ErrorDispatchHeaderWriterFilter(contentSecurityPolicy)
     private var chainInvoked = false
     private val chain = FilterChain { _, _ -> chainInvoked = true }
 
@@ -27,7 +28,7 @@ class ErrorDispatchHeaderWriterFilterTests {
 
         // Assert
         assertTrue(chainInvoked)
-        assertEquals(CONTENT_SECURITY_POLICY_DIRECTIVES, response.getHeader("Content-Security-Policy"))
+        assertEquals(contentSecurityPolicy.directives, response.getHeader("Content-Security-Policy"))
         assertEquals(PERMISSIONS_POLICY_DIRECTIVES, response.getHeader("Permissions-Policy"))
         assertEquals("no-cache, no-store, max-age=0, must-revalidate", response.getHeader("Cache-Control"))
         assertEquals("DENY", response.getHeader("X-Frame-Options"))

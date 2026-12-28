@@ -11,13 +11,14 @@ import org.springframework.security.web.header.HeaderWriterFilter
 import uk.gov.communities.prsdb.webapp.annotations.webAnnotations.PrsdbWebConfiguration
 import uk.gov.communities.prsdb.webapp.config.filters.CSPNonceFilter
 import uk.gov.communities.prsdb.webapp.config.filters.RedirectOnlyFilter
-import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.CONTENT_SECURITY_POLICY_DIRECTIVES
 import uk.gov.communities.prsdb.webapp.config.security.DefaultSecurityConfig.Companion.PERMISSIONS_POLICY_DIRECTIVES
 import uk.gov.communities.prsdb.webapp.controllers.CrossSiteEntryController.Companion.CROSS_SITE_ENTRY_ROUTE
 
 @PrsdbWebConfiguration
 @EnableMethodSecurity
-class CrossSiteEntrySecurityConfig {
+class CrossSiteEntrySecurityConfig(
+    private val contentSecurityPolicy: ContentSecurityPolicy,
+) {
     // POSTs from other sites have no session cookie or CSRF token, and the endpoints only redirect, so need neither.
     // See CrossSiteEntryController.
     @Bean
@@ -37,7 +38,7 @@ class CrossSiteEntrySecurityConfig {
                 headers
                     .contentSecurityPolicy { csp ->
                         csp
-                            .policyDirectives(CONTENT_SECURITY_POLICY_DIRECTIVES)
+                            .policyDirectives(contentSecurityPolicy.directives)
                     }.permissionsPolicyHeader { permissions ->
                         permissions
                             .policy(PERMISSIONS_POLICY_DIRECTIVES)
