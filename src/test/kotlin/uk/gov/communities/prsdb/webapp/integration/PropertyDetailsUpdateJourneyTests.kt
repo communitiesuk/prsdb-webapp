@@ -16,6 +16,8 @@ import uk.gov.communities.prsdb.webapp.database.repository.LettingAgentAccessRep
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyManagerRepository
 import uk.gov.communities.prsdb.webapp.database.repository.PropertyOwnershipRepository
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.BaseComponent.Companion.assertThat
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.Form
+import uk.gov.communities.prsdb.webapp.integration.pageObjects.components.SummaryList.SummaryListRow
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.PropertyDetailsPageLandlordView
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.basePages.BasePage.Companion.assertPageIs
 import uk.gov.communities.prsdb.webapp.integration.pageObjects.pages.propertyDetailsUpdateJourneyPages.BillsIncludedFormPagePropertyDetailsUpdate
@@ -68,6 +70,52 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
 
     private val propertyOwnershipId = 1L
     private val urlArguments = mapOf("propertyOwnershipId" to propertyOwnershipId.toString())
+
+    @Test
+    fun `provide-later tenancy review and saved details show exact normalized values`(page: Page) {
+        val propertyId = 39L
+        navigator
+            .goToPropertyDetailsLandlordView(propertyId)
+            .propertyDetailsSummaryList.tenancyRow
+            .clickFirstActionLinkAndWait()
+
+        for ((field, value) in listOf(
+            "numberOfHouseholds" to "2",
+            "numberOfPeople" to "3",
+            "rentIncludesBills" to "false",
+            "furnishedStatus" to "PART_FURNISHED",
+            "rentFrequency" to "WEEKLY",
+            "rentAmount" to "200",
+        )) {
+            val input = page.locator("input[name='$field']")
+            if (input.first().getAttribute("type") == "radio") {
+                page.locator("input[name='$field'][value='$value']").check()
+            } else {
+                input.fill(value)
+            }
+            Form(page).submit()
+        }
+
+        for ((label, value) in mapOf(
+            "Number of households" to "2",
+            "Number of people" to "3",
+            "Does the rent include bills?" to "No",
+            "Furnishing type" to "Partly furnished",
+            "Rent frequency" to "Weekly",
+            "Rent amount" to "£200.00",
+        )) {
+            assertThat(SummaryListRow.byKey(page.locator("main"), label).value).hasText(value)
+        }
+        Form(page).submit()
+
+        val propertyDetailsPage = navigator.goToPropertyDetailsLandlordView(propertyId)
+        assertThat(propertyDetailsPage.propertyDetailsSummaryList.numberOfHouseholdsRow.value).hasText("2")
+        assertThat(propertyDetailsPage.propertyDetailsSummaryList.numberOfPeopleRow.value).hasText("3")
+        assertThat(propertyDetailsPage.propertyDetailsSummaryList.rentIncludesBillsRow.value).hasText("No")
+        assertThat(propertyDetailsPage.propertyDetailsSummaryList.furnishedStatusRow.value).hasText("Partly furnished")
+        assertThat(propertyDetailsPage.propertyDetailsSummaryList.rentFrequencyRow.value).hasText("Weekly")
+        assertThat(propertyDetailsPage.propertyDetailsSummaryList.rentAmountRow.value).hasText("£200.00")
+    }
 
     @Nested
     inner class ResumingAbandonedUpdateAfterCompletingAnother {
@@ -1197,7 +1245,7 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
                 assertThat(checkYourAnswersPage.summaryList.rentFrequencyRow).containsText(
                     newRentFrequencyDisplayName,
                 )
-                assertThat(checkYourAnswersPage.summaryList.rentAmountRow).containsText(newRentAmount)
+                assertThat(checkYourAnswersPage.summaryList.rentAmountRow.value).hasText("£200.00")
                 checkYourAnswersPage.confirm()
                 propertyDetailsPage =
                     assertPageIs(page, PropertyDetailsPageLandlordView::class, occupiedPropertyUrlArguments)
@@ -1205,7 +1253,7 @@ class PropertyDetailsUpdateJourneyTests : IntegrationTestWithMutableData("data-l
                 assertThat(propertyDetailsPage.propertyDetailsSummaryList.rentFrequencyRow).containsText(
                     newRentFrequencyDisplayName,
                 )
-                assertThat(propertyDetailsPage.propertyDetailsSummaryList.rentAmountRow).containsText(newRentAmount)
+                assertThat(propertyDetailsPage.propertyDetailsSummaryList.rentAmountRow.value).hasText("£200.00")
             }
 
             @Test

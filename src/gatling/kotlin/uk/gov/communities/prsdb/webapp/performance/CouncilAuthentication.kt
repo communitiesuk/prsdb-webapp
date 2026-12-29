@@ -20,14 +20,25 @@ object CouncilAuthentication {
         require(subject.isNotBlank()) { "A council subject is required" }
         require(simulatorUrl.isNotBlank()) { "gatling.council.simulatorUrl must identify the internal-access simulator" }
         return exec(
-            http("$prefix$PREFIX: start")
-                .get { _ -> HttpDestination.withCacheBuster("${config.councilBaseUrl}/oauth2/authorization/internal-access") }
+            http("$prefix$PREFIX: protected dashboard")
+                .get { _ -> HttpDestination.withCacheBuster("${config.councilBaseUrl}/local-council/dashboard") }
                 .disableFollowRedirect()
                 .check(status().`is`(302))
                 .check(
-                    header("Location").transform { HttpDestination.resolve(it, simulatorUrl) }.saveAs(AUTHORIZATION_URL_KEY),
+                    header("Location").transform {
+                        CouncilHttpForms.destination(it, config, "/oauth2/authorization/internal-access", baseUrl = config.councilBaseUrl)
+                    }.saveAs("councilAuthenticationStart"),
                 ),
         ).exitHereIfFailed()
+            .exec(
+                http("$prefix$PREFIX: start")
+                    .get("#{councilAuthenticationStart}")
+                    .disableFollowRedirect()
+                    .check(status().`is`(302))
+                    .check(
+                        header("Location").transform { HttpDestination.resolve(it, simulatorUrl) }.saveAs(AUTHORIZATION_URL_KEY),
+                    ),
+            ).exitHereIfFailed()
             .exec(
                 http("Internal-access simulator: authorize").get("#{$AUTHORIZATION_URL_KEY}").disableFollowRedirect()
                     .check(status().`is`(200))

@@ -12,7 +12,12 @@ class JointContractSimulation : Simulation() {
 
         fun invitee(id: Long) = "invitee-$id"
 
-        fun email(id: Long) = "invitee-$id@example.test"
+        fun email(id: Long) =
+            if (id == 102L) {
+                properties["gatling.test.invitedEmail"] ?: "invitee-$id@example.test"
+            } else {
+                "invitee-$id@example.test"
+            }
         val warmUp = JointLandlordFixture("owner-warmup", 101, "1 Fixture Road", null, null, invitee(101), email(101))
         val measured = JointLandlordFixture("owner-measured", 102, "2 Fixture Road", null, null, invitee(102), email(102))
         val requestNames = JointLandlordJourney.preparationRequestNames

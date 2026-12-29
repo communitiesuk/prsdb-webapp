@@ -21,6 +21,7 @@ class CouncilAuthenticationHttpContractTests {
         AuthenticationServer().use { server ->
             val result = run(server)
             assertEquals(0, result.exitCode, result.output)
+            assertEquals(1, server.protectedRequests.get())
             assertEquals(1, server.callbacks.get())
         }
     }
@@ -106,6 +107,7 @@ class CouncilAuthenticationHttpContractTests {
         val baseUrl = "http://127.0.0.1:${server.address.port}"
         val landlordBaseUrl = "http://127.0.0.1:${landlordServer.address.port}"
         val callbacks = AtomicInteger()
+        val protectedRequests = AtomicInteger()
         val landlordRequests = ConcurrentLinkedQueue<String>()
 
         init {
@@ -119,6 +121,13 @@ class CouncilAuthenticationHttpContractTests {
                 var code = 200
                 var body = ""
                 when (exchange.requestURI.path) {
+                    "/local-council/dashboard" -> {
+                        protectedRequests.incrementAndGet()
+                        code = 302
+                        exchange.responseHeaders.add("Set-Cookie", "SESSION=council-auth; Path=/")
+                        exchange.responseHeaders.add("Location", "/oauth2/authorization/internal-access")
+                    }
+
                     "/oauth2/authorization/internal-access" -> {
                         code = 302
                         exchange.responseHeaders.add("Set-Cookie", "SESSION=council-auth; Path=/")
@@ -171,7 +180,13 @@ class CouncilAuthenticationHttpContractTests {
                             code = 302
                             exchange.responseHeaders.add(
                                 "Location",
-                                if (wrongSuccessLocation) "/oauth2/authorization/internal-access" else "/local-council/dashboard",
+                                if (wrongSuccessLocation) {
+                                    "/oauth2/authorization/internal-access"
+                                } else if (protectedRequests.get() == 0) {
+                                    "/"
+                                } else {
+                                    "/local-council/dashboard"
+                                },
                             )
                         }
                     }

@@ -24,6 +24,14 @@ class LandlordReadHttpContractTests {
     }
 
     @Test
+    fun `property details may append England to the address shown in the property list`() {
+        ReadServer(appendCountry = true).use { server ->
+            val result = runSimulation(server)
+            assertEquals(0, result.exitCode, result.output)
+        }
+    }
+
+    @Test
     fun `a successful response for a different property fails the read journey`() {
         ReadServer(wrongProperty = true).use { server ->
             val result = runSimulation(server)
@@ -58,6 +66,7 @@ class LandlordReadHttpContractTests {
     private class ReadServer(
         private val wrongProperty: Boolean = false,
         private val expiredSession: Boolean = false,
+        private val appendCountry: Boolean = false,
     ) : AutoCloseable {
         val requests = ConcurrentLinkedQueue<String>()
         private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -94,7 +103,7 @@ class LandlordReadHttpContractTests {
                                 <a href="/landlord/property-details/431?backLink=fixture">1 Fixture Road, EG1 2AA</a></div></main>"""
 
                         path == "/landlord/property-details/431" ->
-                            """<main><h1>${if (wrongProperty) "99 Unrelated Road" else "1 Fixture Road<br>EG1 2AA"}</h1>
+                            """<main><h1>${if (wrongProperty) "99 Unrelated Road" else "1 Fixture Road<br>EG1 2AA"}${if (appendCountry) "<br>England" else ""}</h1>
                                 <div id="property-details"><dl class="govuk-summary-list"></dl></div>
                                 <div id="compliance-information"><dl class="govuk-summary-list"></dl></div></main>"""
 

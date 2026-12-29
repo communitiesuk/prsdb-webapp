@@ -218,7 +218,7 @@ function workflowStep(job, name) {
     .find(step => new RegExp(`^      - name: ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'm').test(step));
 }
 
-test('failed seed restore requires actionable operator recovery without restarting writers', async () => {
+test('failed seed verification permits reset only with migration and session cleanup proof', async () => {
   const workflow = await readFile(workflowPath, 'utf8');
   const recoveryJob = workflowJob(workflow, 'maintenance-recovery-required');
   const recoveryCondition = /^    if: >-\n((?:      .*\n)+)/m.exec(recoveryJob)?.[1];
@@ -235,14 +235,39 @@ test('failed seed restore requires actionable operator recovery without restarti
   assert.match(recoveryStep, /NFT seed restore job did not complete successfully/);
   assert.match(recoveryStep, /verify database state before restarting writers/);
 
-  assert.match(workflowJob(workflow, 'reset-database'), /needs\.restore-dataset\.result == 'success'/,
-    'QA reset must remain gated on a verified seed restore');
+  assert.match(workflowJob(workflow, 'reset-database'), /needs\.restore-dataset\.outputs\.migrations-verified == 'true'/,
+    'QA reset requires same-run migration completion');
+  assert.match(workflowJob(workflow, 'reset-database'), /needs\.cleanup-database-sessions\.result == 'success'/,
+    'QA reset requires database session cleanup');
   assert.match(workflowJob(workflow, 'restore-app-after-database-reset'), /needs\.reset-database\.result == 'success'/,
     'the app must not restart unless QA reset succeeds');
   assert.match(workflowJob(workflow, 'restore-async-after-database-reset'), /needs\.reset-database\.result == 'success'/,
     'the async worker must not restart unless QA reset succeeds');
-  assert.match(workflowJob(workflow, 'restore-maintenance-schedules'), /needs\.restore-dataset\.result == 'success'/,
+  assert.match(workflowJob(workflow, 'restore-maintenance-schedules'), /needs\.restore-app-after-database-reset\.result == 'success'/,
     'maintenance schedules must not resume unless the database recovery is verified');
+});
+
+test('migration completion output requires an exact same-run and revision receipt', async t => {
+  const {directory} = await setup(t);
+  const workflow = await readFile(workflowPath, 'utf8');
+  const step = workflowStep(workflowJob(workflow, 'restore-dataset'), 'Record same-run migration completion');
+  const shell = step.split('        run: |\n')[1].split('\n').map(line => line.replace(/^          /, '')).join('\n');
+  const receipt = join(directory, 'nft-seed-migrations-validated');
+  const output = join(directory, 'output');
+  const sha = 'a'.repeat(40);
+  for (const [value, expected] of [
+    [null, ''], [`nft-run-123-1:${sha}`, ''], [`nft-run-123-2:${'b'.repeat(40)}`, ''],
+    [`nft-run-123-2:${sha}`, 'verified=true\n'],
+  ]) {
+    if (value !== null) await writeFile(receipt, `${value}\n`);
+    await writeFile(output, '');
+    const result = spawnSync('bash', ['-euo', 'pipefail', '-c', shell], {
+      env: {...process.env, RUNNER_TEMP: directory, GITHUB_OUTPUT: output, GITHUB_RUN_ID: '123',
+        GITHUB_RUN_ATTEMPT: '2', GITHUB_SHA: sha}, encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(await readFile(output, 'utf8'), expected);
+  }
 });
 
 test('QA checkpoint upload refreshes orchestrator credentials even after verification failure and requires successful assumption', async () => {

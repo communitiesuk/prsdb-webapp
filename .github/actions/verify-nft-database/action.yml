@@ -22,7 +22,12 @@ runs:
       run: |
         set -euo pipefail
         case "$CHECK_MODE" in
-          seed) check_option=--verify-only ;;
+          seed)
+            check_option=--verify-only
+            export NFT_SEED_MIGRATION_RECEIPT="$RUNNER_TEMP/nft-seed-migrations-validated"
+            rm -f -- "$NFT_SEED_MIGRATION_RECEIPT"
+            ;;
+          cleanup) check_option=--cleanup-owned ;;
           qa) check_option=--verify-qa ;;
           fixtures) check_option=--export-saved-fixtures ;;
           property-fixtures) check_option=--export-property-fixtures ;;
@@ -31,6 +36,7 @@ runs:
             check_option=--export-journey-fixtures ;;
           *) echo "::error::Unsupported NFT database check."; exit 1 ;;
         esac
+        export NFT_DB_RUN_OWNED=true
         bastion_id="$(aws ec2 describe-instances --region eu-west-2 --output text \
           --filters "Name=tag:Name,Values=nft-bastion-1" "Name=instance-state-name,Values=running" \
           --query "Reservations[*].Instances[].InstanceId | [0]")"
@@ -54,8 +60,12 @@ runs:
           --parameters "host=$db_endpoint,portNumber=5432,localPortNumber=5432" >"$session_log" 2>&1 &
         session_pid=$!
         cleanup_tunnel() {
+          if [[ -n "${check_pid:-}" ]] && kill -0 "$check_pid" 2>/dev/null; then
+            kill "$check_pid" 2>/dev/null || true
+            wait "$check_pid" 2>/dev/null || true
+          fi
           if [[ -n "$session_id" ]]; then
-            aws ssm terminate-session --region eu-west-2 --session-id "$session_id" >/dev/null ||
+            aws ssm terminate-session --region eu-west-2 --session-id "$session_id" >/dev/null 2>&1 ||
               echo "::warning::Could not terminate the NFT database port-forwarding session."
           fi
           if kill -0 "$session_pid" 2>/dev/null; then
@@ -63,8 +73,10 @@ runs:
             wait "$session_pid" 2>/dev/null || true
           fi
           rm -f "$session_log"
+          echo "NFT database tunnel cleanup completed at $(date -u +%FT%TZ)."
         }
         trap cleanup_tunnel EXIT
+        trap 'exit 1' INT TERM
         for _ in $(seq 1 60); do
           session_id="$(grep -oE 'SessionId: [a-zA-Z0-9-]+' "$session_log" | head -1 | cut -d' ' -f2 || true)"
           if [[ -n "$session_id" ]] && nc -z 127.0.0.1 5432; then
@@ -80,6 +92,7 @@ runs:
           echo "::error::NFT database port-forwarding session did not become ready."
           exit 1
         fi
+        echo "NFT database tunnel ready for $CHECK_MODE at $(date -u +%FT%TZ)."
         check_args=("$check_option")
         if [[ "$CHECK_MODE" == "fixtures" ]]; then
           check_args+=("$RUNNER_TEMP/nft-saved-registration-fixtures.json")
@@ -90,4 +103,15 @@ runs:
         elif [[ "$check_option" == "--export-journey-fixtures" ]]; then
           check_args+=("${CHECK_MODE%-fixtures}" "$RUNNER_TEMP/nft-${CHECK_MODE}.json")
         fi
-        node scripts/performance-tests/nft-load-dump.mjs "${check_args[@]}"
+        node scripts/performance-tests/nft-load-dump.mjs "${check_args[@]}" &
+        check_pid=$!
+        while kill -0 "$check_pid" 2>/dev/null; do
+          if ! kill -0 "$session_pid" 2>/dev/null; then
+            echo "::error::NFT database tunnel exited during $CHECK_MODE at $(date -u +%FT%TZ)."
+            kill "$check_pid" 2>/dev/null || true
+            wait "$check_pid" 2>/dev/null || true
+            exit 1
+          fi
+          sleep 2
+        done
+        wait "$check_pid"

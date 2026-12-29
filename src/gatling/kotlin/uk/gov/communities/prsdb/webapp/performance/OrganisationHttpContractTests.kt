@@ -56,6 +56,33 @@ class OrganisationHttpContractTests {
     }
 
     @Test
+    fun `organisation address updates accept England after the full address`() {
+        OrganisationServer(addressSuffix = ", England").use { server ->
+            val result = runSimulation(server)
+            assertEquals(0, result.exitCode, result.output)
+        }
+    }
+
+    @Test
+    fun `main contact checks reject unsaved fields even when another contact has the expected values`() {
+        for (field in listOf("name", "emailAddress", "phoneNumber")) {
+            OrganisationServer(unsavedContactField = field).use { server ->
+                val result = runSimulation(server)
+                assertEquals(2, result.exitCode, result.output)
+                assertEquals(1, server.posts.count { "name" in it })
+            }
+        }
+    }
+
+    @Test
+    fun `organisation address updates reject a different country`() {
+        OrganisationServer(addressSuffix = ", Wales").use { server ->
+            val result = runSimulation(server)
+            assertEquals(2, result.exitCode, result.output)
+        }
+    }
+
+    @Test
     fun `missing CSRF or a redirect outside the organisation update stops before posting`() {
         for (missingCsrf in listOf(false, true)) {
             OrganisationServer(includeCsrf = !missingCsrf, wrongRoute = !missingCsrf).use { server ->
@@ -96,6 +123,8 @@ class OrganisationHttpContractTests {
         private val wrongRoute: Boolean = false,
         private val save: Boolean = true,
         private val wrongIdentity: Boolean = false,
+        private val addressSuffix: String = "",
+        private val unsavedContactField: String? = null,
     ) : AutoCloseable {
         private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val baseUrl = "http://127.0.0.1:${server.address.port}"
@@ -134,14 +163,17 @@ class OrganisationHttpContractTests {
                     <dd class="govuk-summary-list__value">$value</dd>"""
 
                 fun addressRow() =
-                    row("Organisation address", address.replace(", ", "<br>")) +
+                    row("Organisation address", (address + addressSuffix).replace(", ", "<br>")) +
                         """<a href="$details/$addressRoute/address-in-uk">Change</a>"""
 
                 fun contactRows() =
                     """<div id="organisation-contacts">
                         <h2>Main contact</h2>
-                        <div class="govuk-summary-card">${row("Name", contactName)}${row("Email", contactEmail)}
+                        <div class="govuk-summary-card"><h2 class="govuk-summary-card__title">$contactName</h2>${row("Email", contactEmail)}
                         ${row("Phone number", contactPhone)}<a href="$details/$contactRoute/organisation-main-contact">Change</a></div>
+                        <div class="govuk-summary-card"><h2 class="govuk-summary-card__title">Performance Main Contact</h2>
+                        ${row("Email", "main-contact@example.com")}${row("Phone number", "02079460124")}
+                        <a href="$details/update-registration-contact/start">Change</a></div>
                     </div>"""
                 val stage = path.removePrefix("$details/$route/").substringBefore('/')
                 when {
@@ -209,9 +241,9 @@ class OrganisationHttpContractTests {
                                 }
                                 route == contactRoute -> {
                                     if (save) {
-                                        contactName = submitted.getValue("name")
-                                        contactEmail = submitted.getValue("emailAddress")
-                                        contactPhone = submitted.getValue("phoneNumber")
+                                        if (unsavedContactField != "name") contactName = submitted.getValue("name")
+                                        if (unsavedContactField != "emailAddress") contactEmail = submitted.getValue("emailAddress")
+                                        if (unsavedContactField != "phoneNumber") contactPhone = submitted.getValue("phoneNumber")
                                     }
                                     redirect("$details#organisation-contacts")
                                 }

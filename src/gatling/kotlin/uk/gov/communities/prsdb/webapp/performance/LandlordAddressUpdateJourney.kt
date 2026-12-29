@@ -83,7 +83,7 @@ object LandlordAddressUpdateJourney {
         return chain.exec { session ->
             val resolved = HttpDestination.resolve(requireNotNull(session.getString("addressNextUrl")), config.baseUrl)
             require(java.net.URI.create(resolved).path == LandlordDetailsController.LANDLORD_DETAILS_FOR_LANDLORD_ROUTE)
-            session.set("addressDetailsUrl", resolved)
+            session.remove("addressSavedLines").set("addressDetailsUrl", resolved)
         }.exitHereIfFailed()
             .exec(
                 http("$prefix${label(manual, "saved details")}")
@@ -92,7 +92,19 @@ object LandlordAddressUpdateJourney {
                     .check(status().`is`(200))
                     .check(header("Content-Type").transform { it.substringBefore(';').trim().lowercase() }.`is`("text/html"))
                     .check(css(".govuk-error-summary").notExists())
-                    .check(css("$ADDRESS_ROW .govuk-summary-list__value").transform { it.trim() }.`is`(expectedAddress)),
+                    .check(css("$ADDRESS_ROW .govuk-summary-list__value p").findAll().optional().saveAs("addressSavedLines"))
+                    .check(
+                        css("$ADDRESS_ROW .govuk-summary-list__value")
+                            .transformWithSession { value, session ->
+                                val address =
+                                    if (session.contains("addressSavedLines")) {
+                                        session.getList<String>("addressSavedLines").joinToString("")
+                                    } else {
+                                        value
+                                    }
+                                matchesAddressWithOptionalEngland(address, expectedAddress)
+                            }.`is`(true),
+                    ),
             ).exitHereIfFailed()
     }
 

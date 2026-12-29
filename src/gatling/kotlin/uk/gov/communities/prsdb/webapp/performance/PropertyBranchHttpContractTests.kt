@@ -27,6 +27,44 @@ class PropertyBranchHttpContractTests {
     }
 
     @Test
+    fun `correspondence address checks accept the complete address followed by England`() {
+        BranchServer(addressSuffix = ", England").use { server ->
+            val result = run(server)
+            assertEquals(0, result.exitCode, result.output)
+        }
+    }
+
+    @Test
+    fun `correspondence address checks reject a different country`() {
+        BranchServer(addressSuffix = ", Wales").use { server ->
+            val result = run(server)
+            assertEquals(2, result.exitCode, result.output)
+        }
+    }
+
+    @Test
+    fun `bills checks reject incorrect review answers and unsaved property values`() {
+        for (wrongReview in listOf(false, true)) {
+            BranchServer(wrongBillsReview = wrongReview, saveBills = wrongReview).use { server ->
+                val result = run(server)
+                assertEquals(2, result.exitCode, result.output)
+                assertTrue(server.posts.none { "occupied" in it })
+            }
+        }
+    }
+
+    @Test
+    fun `tenancy checks reject incorrect rent review answers and unsaved rent`() {
+        for (wrongReview in listOf(false, true)) {
+            BranchServer(wrongRentReview = wrongReview, saveRent = wrongReview).use { server ->
+                val result = run(server)
+                assertEquals(2, result.exitCode, result.output)
+                assertTrue(server.posts.any { it["rentAmount"] == "200" })
+            }
+        }
+    }
+
+    @Test
     fun `extra property branches reject missing CSRF and wrong property identity before mutation`() {
         for (csrf in listOf(false, true)) {
             BranchServer(includeCsrf = csrf, correctIdentity = !csrf).use { server ->
@@ -53,6 +91,11 @@ class PropertyBranchHttpContractTests {
     private class BranchServer(
         private val includeCsrf: Boolean = true,
         private val correctIdentity: Boolean = true,
+        private val addressSuffix: String = "",
+        private val wrongBillsReview: Boolean = false,
+        private val saveBills: Boolean = true,
+        private val wrongRentReview: Boolean = false,
+        private val saveRent: Boolean = true,
     ) : AutoCloseable {
         private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val baseUrl = "http://127.0.0.1:${server.address.port}"
@@ -94,7 +137,7 @@ class PropertyBranchHttpContractTests {
                                 "24 Gatling Correspondence Road, Exampleton, EG1 2AA"
                             } else {
                                 "1 PRSDB Performance Square, EG1 2AA"
-                            },
+                            } + addressSuffix,
                     )
 
                 "update-rent-includes-bills" ->
@@ -159,7 +202,11 @@ class PropertyBranchHttpContractTests {
                     ) {
                         code = 403
                     } else if (stage == "check") {
-                        values[key] = summary(route, data)
+                        if ((route != "update-rent-includes-bills" || saveBills) &&
+                            (route != "update-tenancy-details" || saveRent)
+                        ) {
+                            values[key] = summary(route, data)
+                        }
                         redirect(details)
                     } else {
                         val index = stage.toInt()
@@ -192,6 +239,27 @@ class PropertyBranchHttpContractTests {
                         }
                         if (route == "update-occupancy") {
                             expected = mapOf("Occupied by tenants" to expected.getValue("Is this property occupied by tenants?"))
+                        }
+                        if (route == "update-rent-includes-bills") {
+                            expected =
+                                buildMap {
+                                    put(
+                                        "Does the rent include bills?",
+                                        if (wrongBillsReview) "No" else expected.getValue("Does the rent include bills?"),
+                                    )
+                                    expected["Bills included"]?.let { put("Bills included", it) }
+                                }
+                        }
+                        if (route == "update-tenancy-details") {
+                            expected =
+                                mapOf(
+                                    "Number of households" to "2",
+                                    "Number of people" to "3",
+                                    "Does the rent include bills?" to "No",
+                                    "Furnishing type" to "Partly furnished",
+                                    "Rent frequency" to "Weekly",
+                                    "Rent amount" to if (wrongRentReview) "£999.00" else "£200.00",
+                                )
                         }
                         body += rows(expected)
                     }

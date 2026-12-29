@@ -24,6 +24,8 @@ const scheduleGroup = 'nft-scheduled-tasks-group';
 const scheduledClusterArn = `${prefix.replace(':ecs:', ':ecs:')}cluster/nft-scheduled-tasks`;
 const scheduledRoleArn = 'arn:aws:iam::448120078528:role/nft-scheduled-tasks';
 const maintenanceScheduleDefinitions = [
+  ['nft-deactivate-inactive-landlords-scheduled-task', 'prsdb-deactivate-inactive-landlords-scheduled-task-nft'],
+  ['nft-deactivate-missing-detail-properties-scheduled-task', 'prsdb-deactivate-missing-detail-properties-scheduled-task-nft'],
   ['nft-jl-invitation-expiry-email-scheduled-task', 'prsdb-jl-invitation-expiry-email-scheduled-task-nft'],
   ['nft-reconcile-payments-scheduled-task', 'prsdb-reconcile-payments-scheduled-task-nft'],
   ['nft-incomplete-property-reminder-scheduled-task', 'prsdb-incomplete-property-reminder-scheduled-task-nft'],
@@ -87,6 +89,30 @@ const asyncWorker = () => ({
   deployments: [{taskDefinition: asyncArn, rolloutState: 'COMPLETED'}],
 });
 
+const scalingResource = {ServiceNamespace: 'ecs', ResourceId: 'service/nft-app/nft-app',
+  ScalableDimension: 'ecs:service:DesiredCount'};
+const unsuspended = {DynamicScalingInSuspended: false, DynamicScalingOutSuspended: false, ScheduledScalingSuspended: false};
+const suspended = {DynamicScalingInSuspended: true, DynamicScalingOutSuspended: true, ScheduledScalingSuspended: true};
+
+function appScaling(min = 1, max = 4, suspendedState = unsuspended) {
+  return {MinCapacity: min, MaxCapacity: max, SuspendedState: {...suspendedState}};
+}
+
+function scalingResponse(scaling, operation, input) {
+  if (operation === 'describe-scalable-targets') {
+    assert.deepEqual(input, {ServiceNamespace: 'ecs', ResourceIds: [scalingResource.ResourceId],
+      ScalableDimension: scalingResource.ScalableDimension});
+    return {ScalableTargets: [{...scalingResource, ...structuredClone(scaling)}]};
+  }
+  if (operation === 'register-scalable-target') {
+    const {MinCapacity, MaxCapacity, SuspendedState, ...resource} = input;
+    assert.deepEqual(resource, scalingResource);
+    Object.assign(scaling, {MinCapacity, MaxCapacity, SuspendedState: structuredClone(SuspendedState)});
+    return {};
+  }
+  throw new Error(`Unexpected application-autoscaling ${operation}`);
+}
+
 function dependencies(overrides = {}) {
   const calls = [];
   const state = overrides.state ?? {
@@ -97,11 +123,13 @@ function dependencies(overrides = {}) {
   const schedules = new Map(maintenanceScheduleDefinitions.map(([name, taskDefinition]) =>
     [name, maintenanceSchedule(name, taskDefinition)]));
   let stopping = false;
+  let appTasksLive = true;
   let asyncDesired = 1;
   let polls = 0;
+  const scaling = overrides.scaling ?? appScaling();
   return {
     calls, state,
-    schedules,
+    schedules, scaling,
     persist: async () => calls.push(['persist', structuredClone(state)]),
     checkpoint: async () => calls.push(['checkpoint', structuredClone(state)]),
     sleep: async () => {},
@@ -110,6 +138,7 @@ function dependencies(overrides = {}) {
       calls.push([operation, structuredClone(input)]);
       if (operation === 'get-caller-identity') return {Account: '448120078528'};
       if (service === 's3api' && operation === 'head-object') return {VersionId: certificateVersion, ContentLength: 42};
+      if (service === 'application-autoscaling') return scalingResponse(scaling, operation, input);
       if (service === 'scheduler' && operation === 'list-schedules') {
         return {Schedules: [...schedules.values()].map(({Arn, Name, GroupName, State}) => ({Arn, Name, GroupName, State}))};
       }
@@ -127,13 +156,17 @@ function dependencies(overrides = {}) {
       }
       if (operation === 'update-service') {
         if (input.service === 'nft-async-worker') asyncDesired = input.desiredCount;
-        else stopping = true;
+        else {
+          stopping = true;
+          appTasksLive = input.desiredCount !== 0;
+        }
         return {};
       }
       if (operation === 'list-tasks') {
         if (input.cluster === 'nft-scheduled-tasks') return {taskArns: state.scheduledWritersRunning ? ['scheduled-task'] : []};
-        if (input.serviceName === 'nft-async-worker') return {taskArns: ['async-task']};
-        return {taskArns: input.cluster === 'nft-scheduled-tasks' ? [] : ['app-task']};
+        if (input.desiredStatus === 'PENDING') return {taskArns: []};
+        if (input.serviceName === 'nft-async-worker') return {taskArns: asyncDesired === 0 ? [] : ['async-task']};
+        return {taskArns: appTasksLive ? ['app-task'] : []};
       }
       if (operation === 'describe-task-definition') {
         if (input.taskDefinition === asyncArn) return {taskDefinition: {taskDefinitionArn: asyncArn, status: 'ACTIVE'}};
@@ -392,12 +425,12 @@ async function pausedMaintenanceSchedules({originallyDisabled} = {}) {
   return deps;
 }
 
-test('snapshots all seven validated NFT schedule configurations before pausing them', async () => {
+test('snapshots all validated NFT schedule configurations before pausing them', async () => {
   const deps = dependencies();
   deps.state.maintenancePaused = false;
   await lifecycle.snapshotMaintenanceSchedules(config, deps);
 
-  assert.equal(deps.state.maintenanceScheduleSnapshot.length, 7);
+  assert.equal(deps.state.maintenanceScheduleSnapshot.length, maintenanceScheduleDefinitions.length);
   assert.deepEqual(deps.state.maintenanceScheduleSnapshot.map(schedule => schedule.Name).sort(),
     maintenanceScheduleDefinitions.map(([name]) => name).sort());
   assert.deepEqual(deps.state.maintenanceScheduleSnapshot[0].Target, deps.schedules.get(deps.state.maintenanceScheduleSnapshot[0].Name).Target);
@@ -453,7 +486,7 @@ test('schedule pause preserves originally disabled jobs and drains already-runni
   await lifecycle.pauseMaintenanceSchedules(config, deps);
 
   const updates = deps.calls.filter(([operation]) => operation === 'update-schedule');
-  assert.equal(updates.length, 6);
+  assert.equal(updates.length, maintenanceScheduleDefinitions.length - 1);
   assert.equal(updates.some(([, input]) => input.Name === originallyDisabled), false);
   assert.equal(deps.schedules.get(originallyDisabled).State, 'DISABLED');
   assert.ok(polls >= 3);
@@ -667,8 +700,8 @@ test('does not launch a restore while a recorded async task is still running', a
   await stopNftWriters(config, deps);
   const original = deps.aws;
   deps.aws = async (service, operation, input) =>
-    operation === 'describe-tasks' && input.tasks.includes('async-task')
-      ? {tasks: [{taskArn: 'async-task', lastStatus: 'DEACTIVATING'}]}
+    operation === 'list-tasks' && input.serviceName === 'nft-async-worker' && input.desiredStatus === 'RUNNING'
+      ? {taskArns: ['async-task']}
       : original(service, operation, input);
   await assert.rejects(restoreInVpc(config, deps), /async writer/);
   assert.equal(deps.calls.some(([op]) => op === 'run-task'), false);
@@ -704,7 +737,7 @@ test('workflow resolves one active restore revision and reuses it without an env
   assert.match(publishStep, /GITHUB_ENV/);
   assert.match(workflow, /NFT_RESTORE_TASK_DEFINITION: \$\{\{ needs\.restore-dataset\.outputs\.restore-task-definition \}\}/);
   assert.doesNotMatch(workflow, /vars\.NFT_RESTORE_TASK_DEFINITION/);
-  assert.match(workflow, /if: github\.ref == 'refs\/heads\/nft'/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/nft'/);
   assert.doesNotMatch(workflow, /refs\/heads\/feat\/PDJB-553-complete-performance-coverage/);
 });
 
@@ -720,6 +753,8 @@ test('maintenance recovery warning only reports unresolved schedule or writer mu
     [{asyncStopAttempted: true}, true],
     [{asyncStopAttempted: true, originalAsync: {desiredCount: 0}}, false],
     [{maintenancePaused: true, maintenanceRestored: true}, false],
+    [{scalingSuspendAttempted: true}, true],
+    [{scalingSuspendAttempted: true, scalingRestored: true}, false],
   ];
 
   for (const [state, expected] of cases) {
@@ -926,6 +961,11 @@ async function candidateDependencies({baselineCount = 1, loseSwitch = false, los
       taskArn: 'app-task', taskDefinitionArn: appArn, lastStatus: appDesired ? 'RUNNING' : 'STOPPED',
       containers: [{name: 'prsdb-webapp', image: definition(false).containerDefinitions[0].image, imageDigest}],
     }]};
+    if (operation === 'list-tasks' && input.cluster !== 'nft-scheduled-tasks') {
+      if (input.desiredStatus === 'PENDING') return {taskArns: []};
+      if (input.serviceName === 'nft-async-worker') return {taskArns: desired ? ['async-task'] : []};
+      return {taskArns: appDesired ? ['app-task'] : []};
+    }
     if (operation === 'get-parameter') return {Parameter: {Value: 'nft-prsdb-scan-result-queue'}};
     if (operation === 'list-services') return {serviceArns: ['nft-app', 'nft-one-login-simulator', 'nft-async-worker']
       .map(name => `${prefix}service/nft-app/${name}`)};
@@ -1020,10 +1060,12 @@ test('lost candidate registration or service-switch responses retain sufficient 
       let clock = 0;
       Object.assign(deps, {now: () => clock, timeoutMs: 1, pollMs: 1, sleep: async () => { clock++; }});
       await lifecycle.startAsyncWorker({...config, expectedSha: 'a'.repeat(40)}, deps);
+      // ECS gives the candidate a fresh task ARN; this mock reuses the baseline ARN, so clear its earlier proof.
+      deps.state.asyncTasksProvenStopped = [];
       const original = deps.aws;
       deps.aws = async (service, operation, input) => {
         if (failure === 'draining' && operation === 'describe-tasks' && input.tasks.includes('async-task')) {
-          return {tasks: [{lastStatus: 'DEACTIVATING'}]};
+          return {tasks: [{taskArn: 'async-task', lastStatus: 'DEACTIVATING'}]};
         }
         if (failure === 'reference' && operation === 'list-services') return {serviceArns: ['unexpected-service']};
         return original(service, operation, input);
@@ -1060,6 +1102,50 @@ test('waits for actual app tasks STOPPED even after ECS reports zero running', a
   assert.equal(polls.length, 2);
   assert.ok(deps.calls.find(([operation, state]) => operation === 'persist' && state.originalApp)?.[1].originalApp);
   assert.equal(deps.state.writersStopped, true);
+});
+
+test('expired records for proven-stopped shutdown tasks do not block the restore preflight', async () => {
+  const deps = dependencies();
+  await stopNftWriters(config, deps);
+  assert.deepEqual(deps.state.appTasksProvenStopped, ['app-task']);
+  assert.deepEqual(deps.state.asyncTasksProvenStopped, ['async-task']);
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) => {
+    if (operation === 'describe-tasks' && (input.tasks.includes('app-task') || input.tasks.includes('async-task'))) {
+      return {tasks: [], failures: input.tasks.map(arn => ({arn, reason: 'MISSING'}))};
+    }
+    return original(service, operation, input);
+  };
+  await restoreInVpc(config, deps);
+  assert.equal(deps.calls.filter(([operation]) => operation === 'run-task').length, 1);
+  assert.equal(deps.state.restorePassed, true);
+});
+
+test('an unproven shutdown task that ECS cannot describe fails closed before restore', async () => {
+  const deps = dependencies();
+  await stopNftWriters(config, deps);
+  deps.state.appTasksProvenStopped = [];
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) =>
+    operation === 'describe-tasks' && input.tasks.includes('app-task')
+      ? {tasks: [], failures: [{arn: 'app-task', reason: 'MISSING'}]}
+      : original(service, operation, input);
+  await assert.rejects(restoreInVpc(config, deps), /NFT task lookup failed/);
+  assert.equal(deps.calls.some(([operation]) => operation === 'run-task'), false);
+});
+
+test('writer shutdown does not succeed while a task active at shutdown is still stopping', async () => {
+  let clock = 0;
+  const deps = dependencies({now: () => clock, timeoutMs: 3, pollMs: 1, sleep: async () => { clock++; }});
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) =>
+    operation === 'describe-tasks' && input.tasks.includes('app-task')
+      ? {tasks: [{taskArn: 'app-task', lastStatus: 'DEACTIVATING'}]}
+      : original(service, operation, input);
+  await assert.rejects(stopNftWriters(config, deps), /timeout/);
+  assert.deepEqual(deps.state.appTasks, ['app-task']);
+  assert.deepEqual(deps.state.appTasksProvenStopped, []);
+  assert.equal(deps.state.writersStopped, false);
 });
 
 test('attempts readiness cleanup even when stopping the restore worker fails and never resets', async () => {
@@ -1342,16 +1428,20 @@ test('restore flag alone cannot bypass lookup without verified worker completion
 
 test('startup requires completed rollout and a healthy ALB target matching the actual app task', async () => {
   let clock = 0;
-  const deps = dependencies({now: () => clock, timeoutMs: 100, sleep: async () => { clock += 100; }});
-  Object.assign(deps.state, {originalApp: {taskDefinition: appArn}, restorePassed: true});
+  const deps = dependencies({now: () => clock, timeoutMs: 100, sleep: async () => { clock += 100; },
+    scaling: appScaling(0, 4, suspended)});
+  Object.assign(deps.state, {originalApp: {taskDefinition: appArn, desiredCount: 1}, restorePassed: true,
+    appScaling: appScaling(), scalingSuspended: true});
   let healthChecks = 0;
-  deps.aws = async (service, operation) => {
+  deps.aws = async (service, operation, input) => {
     if (operation === 'get-caller-identity') return {Account: '448120078528'};
+    if (service === 'application-autoscaling') return scalingResponse(deps.scaling, operation, input);
     if (operation === 'describe-services') return {services: [
       {...app(), loadBalancers: [{targetGroupArn: 'approved-target-group'}]}, simulator,
     ]};
     if (operation === 'list-tasks') return {taskArns: ['app-task']};
-    if (operation === 'describe-tasks') return {tasks: [{containers: [{networkInterfaces: [{privateIpv4Address: '10.1.0.10'}]}]}]};
+    if (operation === 'describe-tasks') return {tasks: [{lastStatus: 'RUNNING',
+      containers: [{networkInterfaces: [{privateIpv4Address: '10.1.0.10'}]}]}]};
     if (operation === 'describe-target-health') {
       healthChecks++;
       return {TargetHealthDescriptions: [{
@@ -1411,8 +1501,9 @@ test('workflow separates reusable classes from versioned recovery checkpoints an
   const stopApp = restore.indexOf('nft-vpc-restore.mjs stop');
   assert.ok(scheduleSnapshot >= 0 && scheduleSnapshot < scheduleCheckpoint && scheduleCheckpoint < schedulePause && schedulePause < stopApp);
   const reset = workflow.split('  reset-database:')[1].split('\n  restore-app-after-database-reset:')[0];
-  assert.match(reset, /needs: \[changes, restore-dataset, stop-writers-for-reset\]/);
-  assert.match(reset, /needs\.restore-dataset\.result == 'success'/);
+  assert.match(reset, /needs: \[changes, restore-dataset, stop-writers-for-reset, cleanup-database-sessions\]/);
+  assert.match(reset, /needs\.restore-dataset\.outputs\.migrations-verified == 'true'/);
+  assert.match(reset, /needs\.cleanup-database-sessions\.result == 'success'/);
   const scheduleRecovery = workflow.split('  restore-maintenance-schedules:')[1].split('\n  maintenance-recovery-required:')[0];
   assert.ok(scheduleRecovery.indexOf('restore-app-after-database-reset.result == \'success\'') < scheduleRecovery.indexOf('nft-vpc-restore.mjs restore-maintenance'));
   assert.ok(scheduleRecovery.indexOf('restore-async-after-database-reset.result == \'success\'') < scheduleRecovery.indexOf('nft-vpc-restore.mjs restore-maintenance'));
@@ -1570,4 +1661,344 @@ test('recovery rejects unsafe latest checkpoints rather than falling back to old
       );
     });
   }
+});
+
+function scaledAppDependencies({count = 2, scaling = appScaling(2, 15), ...overrides} = {}) {
+  const deps = dependencies({scaling, ...overrides});
+  const original = deps.aws;
+  let desired = count;
+  const appTasks = number => Array.from({length: number}, (_, index) => `app-task-${index}`);
+  const targetIp = taskArn => `10.1.0.${10 + Number(taskArn.split('-').at(-1))}`;
+  deps.healthyTargets = () => appTasks(desired).map(task => ({Target: {Id: targetIp(task)}, TargetHealth: {State: 'healthy'}}));
+  deps.aws = async (service, operation, input = {}) => {
+    if (operation === 'describe-services' && !input.services.includes('nft-async-worker')) {
+      deps.calls.push([operation, structuredClone(input)]);
+      return {services: [{...app(), desiredCount: desired, runningCount: desired,
+        loadBalancers: [{targetGroupArn: 'approved-target-group'}]}, simulator]};
+    }
+    if (operation === 'update-service' && input.service === 'nft-app') {
+      deps.calls.push([operation, structuredClone(input)]);
+      desired = input.desiredCount ?? desired;
+      return {};
+    }
+    if (operation === 'list-tasks' && input.serviceName === 'nft-app') {
+      if (input.desiredStatus === 'STOPPED') return {taskArns: desired === 0 ? appTasks(count) : []};
+      return {taskArns: appTasks(desired)};
+    }
+    if (operation === 'describe-tasks' && input.tasks.some(task => task.startsWith('app-task-'))) {
+      return {tasks: input.tasks.map(taskArn => ({taskArn, taskDefinitionArn: appArn,
+        lastStatus: desired === 0 ? 'STOPPED' : 'RUNNING',
+        containers: [{name: 'prsdb-webapp', networkInterfaces: [{privateIpv4Address: targetIp(taskArn)}]}]}))};
+    }
+    if (operation === 'describe-target-health') return {TargetHealthDescriptions: deps.healthyTargets()};
+    if (operation === 'register-scalable-target') {
+      deps.calls.push([operation, structuredClone(input)]);
+      const result = scalingResponse(deps.scaling, operation, input);
+      // Application Auto Scaling clamps the current count into the registered bounds, even when suspended.
+      const clamped = Math.min(Math.max(desired, input.MinCapacity), input.MaxCapacity);
+      if (clamped !== desired) deps.clamps.push({from: desired, to: clamped});
+      desired = clamped;
+      return result;
+    }
+    if (operation === 'list-task-definitions' && input.familyPrefix === 'prsdb-webapp-nft') return {taskArns: [], taskDefinitionArns: [appArn]};
+    return original(service, operation, input);
+  };
+  deps.setDesired = value => { desired = value; };
+  deps.clamps = [];
+  return deps;
+}
+
+const appUpdates = deps => deps.calls.filter(([operation, input]) => operation === 'update-service' && input.service === 'nft-app');
+const scalingRegistrations = deps => deps.calls.filter(([operation]) => operation === 'register-scalable-target');
+
+test('writer shutdown snapshots and suspends autoscaling before stopping a scaled-out app', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+
+  assert.deepEqual(deps.state.appScaling, appScaling(2, 15));
+  assert.deepEqual(deps.state.originalApp, {taskDefinition: appArn, desiredCount: 2});
+  const register = deps.calls.findIndex(([operation]) => operation === 'register-scalable-target');
+  const stop = deps.calls.findIndex(([operation, input]) => operation === 'update-service' && input.service === 'nft-app');
+  assert.ok(register >= 0 && register < stop);
+  assert.deepEqual(deps.calls[register][1], {...scalingResource, MinCapacity: 0, MaxCapacity: 15, SuspendedState: suspended});
+  assert.ok(deps.calls.slice(0, register).some(([operation, state]) => operation === 'persist' &&
+    state.scalingSuspendAttempted === true && state.appScaling?.MinCapacity === 2));
+  assert.deepEqual(deps.scaling, appScaling(0, 15, suspended));
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+
+  await stopNftWriters(config, deps);
+  assert.equal(scalingRegistrations(deps).length, 1);
+  assert.deepEqual(deps.clamps, []);
+});
+
+test('writer shutdown refuses pre-suspended scaling and counts outside the autoscaling range', async t => {
+  await t.test('already suspended', async () => {
+    const deps = scaledAppDependencies({scaling: appScaling(2, 15, suspended)});
+    await assert.rejects(stopNftWriters(config, deps), /already suspended/);
+    assert.equal(scalingRegistrations(deps).length, 0);
+    assert.equal(appUpdates(deps).length, 0);
+    assert.equal(maintenanceRecoveryRequired(deps.state), false);
+  });
+  await t.test('outside range', async () => {
+    const deps = scaledAppDependencies({count: 1});
+    await assert.rejects(stopNftWriters(config, deps), /autoscaling range/);
+    assert.equal(appUpdates(deps).length, 0);
+    assert.equal(deps.state.originalApp, undefined);
+    assert.equal(maintenanceRecoveryRequired(deps.state), true, 'suspended scaling must be flagged for recovery');
+  });
+  await t.test('ambiguous scalable target', async () => {
+    const deps = scaledAppDependencies();
+    const original = deps.aws;
+    deps.aws = async (service, operation, input) => operation === 'describe-scalable-targets'
+      ? {ScalableTargets: []} : original(service, operation, input);
+    await assert.rejects(stopNftWriters(config, deps), /scalable target is missing or ambiguous/);
+    assert.equal(appUpdates(deps).length, 0);
+  });
+});
+
+test('candidate start uses the original count only while scaling is suspended and requires every target healthy', async () => {
+  let clock = 0;
+  const deps = scaledAppDependencies({now: () => clock, timeoutMs: 100, sleep: async () => { clock += 100; }});
+  await stopNftWriters(config, deps);
+  deps.state.restorePassed = true;
+
+  deps.scaling.SuspendedState = {...unsuspended};
+  await assert.rejects(startNftApp(deps), /not suspended/);
+  assert.equal(appUpdates(deps).length, 1);
+  deps.scaling.SuspendedState = {...suspended};
+
+  const healthy = deps.healthyTargets;
+  deps.healthyTargets = () => healthy().slice(0, 1);
+  await assert.rejects(startNftApp(deps), /App rollout and ALB health/);
+  deps.healthyTargets = healthy;
+  await startNftApp(deps);
+  assert.deepEqual(appUpdates(deps).at(-1)[1], {cluster: 'nft-app', service: 'nft-app', desiredCount: 2});
+  assert.equal(deps.state.appRestored, true);
+});
+
+test('autoscaling resumes for load only on a stable healthy candidate and is suspended again by cleanup', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  deps.state.restorePassed = true;
+  await startNftApp(deps);
+
+  deps.setDesired(1);
+  await assert.rejects(lifecycle.resumeAppScaling(config, deps), /not stable and healthy/);
+  assert.deepEqual(deps.scaling, appScaling(0, 15, suspended));
+  deps.setDesired(2);
+  await lifecycle.resumeAppScaling(config, deps);
+  assert.deepEqual(deps.scaling, appScaling(2, 15));
+  assert.equal(deps.state.scalingResumeAttempted, true);
+
+  deps.setDesired(5);
+  const cleanupStart = deps.calls.length;
+  await cleanupNftEnvironment(config, async () => ({
+    originalApp: {taskDefinition: appArn, desiredCount: 2}, appSwitchAttempted: true, ownedSets: [],
+  }), deps);
+  const cleanupCalls = deps.calls.slice(cleanupStart);
+  const suspend = cleanupCalls.findIndex(([operation]) => operation === 'register-scalable-target');
+  const restoreCount = cleanupCalls.findIndex(([operation, input]) => operation === 'update-service' &&
+    input.service === 'nft-app' && input.desiredCount === 2);
+  assert.ok(suspend >= 0 && suspend < restoreCount);
+  assert.deepEqual(cleanupCalls[restoreCount][1], {cluster: 'nft-app', service: 'nft-app', taskDefinition: appArn, desiredCount: 2});
+  assert.deepEqual(deps.scaling, appScaling(0, 15, suspended));
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+  assert.deepEqual(deps.clamps, []);
+});
+
+test('cleanup after a failed start leaves the stopped app at zero with autoscaling suspended at min 0', async () => {
+  let clock = 0;
+  const deps = scaledAppDependencies({now: () => clock, timeoutMs: 100, sleep: async () => { clock += 100; }});
+  await stopNftWriters(config, deps);
+  deps.state.restorePassed = true;
+  deps.healthyTargets = () => [];
+  await assert.rejects(startNftApp(deps), /App rollout and ALB health/);
+  deps.setDesired(0);
+
+  await cleanupNftEnvironment(config, async () => null, deps);
+
+  for (const [, input] of scalingRegistrations(deps)) assert.equal(input.MinCapacity, 0);
+  assert.deepEqual(deps.clamps, []);
+  assert.deepEqual(deps.scaling, appScaling(0, 15, suspended));
+  assert.equal(deps.state.scalingRestored, undefined);
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+});
+
+test('stopping a previously restored app clears recovery proof before requesting shutdown', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  deps.state.restorePassed = true;
+  await startNftApp(deps);
+  deps.state.qaVerified = true;
+  await stopNftWriters(config, deps);
+  const updateIndex = deps.calls.findLastIndex(([operation, input]) =>
+    operation === 'update-service' && input.service === 'nft-app' && input.desiredCount === 0);
+  const checkpoint = deps.calls.slice(0, updateIndex).filter(([operation]) => operation === 'persist').at(-1)[1];
+  assert.equal(checkpoint.appRestored, false);
+  assert.equal(checkpoint.qaVerified, false);
+  assert.equal(maintenanceRecoveryRequired(checkpoint), true);
+});
+
+test('app start invalidates previous shutdown and QA proof before requesting a rollout', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  Object.assign(deps.state, {restorePassed: true, appRestored: true, qaVerified: true, writersStopped: true});
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) => {
+    if (operation === 'update-service' && input.service === 'nft-app') throw new Error('start response lost');
+    return original(service, operation, input);
+  };
+  await assert.rejects(startNftApp(deps), /start response lost/);
+  const checkpoint = deps.calls.filter(([operation]) => operation === 'persist').at(-1)[1];
+  assert.equal(checkpoint.writersStopped, false);
+  assert.equal(checkpoint.appRestored, false);
+  assert.equal(checkpoint.qaVerified, false);
+});
+
+test('failed startup requests zero desired tasks even when app task identity is unavailable', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  deps.state.restorePassed = true;
+  await startNftApp(deps);
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) =>
+    operation === 'list-tasks' && input.serviceName === 'nft-app'
+      ? {taskArns: []} : original(service, operation, input);
+  const queueChecks = deps.calls.filter(([operation]) => operation === 'get-queue-attributes').length;
+  await assert.rejects(stopNftWriters(config, deps), /Cannot identify NFT application tasks/);
+  assert.equal(appUpdates(deps).at(-1)[1].desiredCount, 0);
+  assert.ok(deps.calls.filter(([operation]) => operation === 'get-queue-attributes').length > queueChecks);
+  assert.equal(deps.state.appRestored, false);
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+});
+
+test('writer shutdown invalidates stale proof if app task lookup fails', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  Object.assign(deps.state, {restorePassed: true});
+  await startNftApp(deps);
+  deps.state.qaVerified = true;
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) => {
+    if (operation === 'list-tasks' && input.serviceName === 'nft-app') throw new Error('task lookup failed');
+    return original(service, operation, input);
+  };
+  await assert.rejects(stopNftWriters(config, deps), /task lookup failed/);
+  assert.equal(deps.state.appRestored, false);
+  assert.equal(deps.state.qaVerified, false);
+  assert.equal(deps.state.writersStopped, false);
+});
+
+test('failed QA recovery stops the app even if the async queue cannot be checked', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  deps.state.restorePassed = true;
+  await startNftApp(deps);
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) =>
+    operation === 'get-queue-attributes' ? Promise.reject(new Error('queue unavailable')) : original(service, operation, input);
+  await assert.rejects(stopNftWriters(config, deps), /queue unavailable/);
+  assert.equal(appUpdates(deps).at(-1)[1].desiredCount, 0);
+  assert.equal(deps.state.appRestored, false);
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+});
+
+test('writer shutdown preserves both failures when app and async recovery fail', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  deps.state.restorePassed = true;
+  await startNftApp(deps);
+  const original = deps.aws;
+  deps.aws = async (service, operation, input) => {
+    if (operation === 'list-tasks' && input.serviceName === 'nft-app') return {taskArns: []};
+    if (operation === 'get-queue-attributes') throw new Error('queue unavailable');
+    return original(service, operation, input);
+  };
+  await assert.rejects(stopNftWriters(config, deps), error => {
+    assert.ok(error instanceof AggregateError);
+    assert.equal(error.errors.length, 2);
+    return true;
+  });
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+});
+
+test('cleanup refuses externally changed scaling with the app at zero without registering or starting tasks', async () => {
+  const deps = scaledAppDependencies();
+  await stopNftWriters(config, deps);
+  Object.assign(deps.scaling, appScaling(0, 15));
+  const registrations = scalingRegistrations(deps).length;
+  const updates = appUpdates(deps).length;
+
+  await assert.rejects(cleanupNftEnvironment(config, async () => null, deps), /changed outside this run/);
+
+  assert.equal(scalingRegistrations(deps).length, registrations);
+  assert.equal(appUpdates(deps).length, updates);
+  assert.deepEqual(deps.clamps, []);
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+});
+
+
+test('preparation recovery only restores an autoscaled count when given the snapshotted range', async () => {
+  const deps = scaledAppDependencies({count: 5});
+  const readiness = {originalApp: {taskDefinition: appArn, desiredCount: 2}, appSwitchAttempted: true, ownedSets: []};
+  await assert.rejects(restoreEnvironment(readiness, {...deps, appHealthy: async () => true}), /App count changed externally/);
+  assert.equal(appUpdates(deps).length, 0);
+  await assert.rejects(restoreEnvironment(readiness, {...deps, appHealthy: async () => true, countRange: {min: 2, max: 4}}),
+    /App count changed externally/);
+  await restoreEnvironment(readiness, {...deps, appHealthy: async () => true, countRange: {min: 2, max: 15}});
+  assert.deepEqual(appUpdates(deps)[0][1], {cluster: 'nft-app', service: 'nft-app', taskDefinition: appArn, desiredCount: 2});
+});
+
+test('safe abort restores suspended autoscaling when the app was never touched', async () => {
+  const deps = scaledAppDependencies({scaling: appScaling(0, 15, suspended)});
+  Object.assign(deps.state, {runId: config.runId, taskDefinition: config.taskDefinition, maintenancePaused: false,
+    maintenanceScheduleSnapshot: [...deps.schedules.values()].map(value => structuredClone(value)),
+    appScaling: appScaling(2, 15), scalingSuspendAttempted: true});
+
+  await cleanupNftEnvironment(config, async () => null, deps);
+
+  assert.deepEqual(deps.scaling, appScaling(2, 15));
+  assert.equal(deps.state.scalingRestored, true);
+  assert.equal(maintenanceRecoveryRequired(deps.state), false);
+  assert.equal(appUpdates(deps).length, 0);
+  assert.deepEqual(deps.clamps, []);
+});
+
+test('safe abort refuses to restore a snapshotted minimum above the current app count', async () => {
+  const deps = scaledAppDependencies({count: 0, scaling: appScaling(0, 15, suspended)});
+  Object.assign(deps.state, {runId: config.runId, taskDefinition: config.taskDefinition, maintenancePaused: false,
+    maintenanceScheduleSnapshot: [...deps.schedules.values()].map(value => structuredClone(value)),
+    appScaling: appScaling(2, 15), scalingSuspendAttempted: true});
+
+  await assert.rejects(cleanupNftEnvironment(config, async () => null, deps), /registration would change it/);
+  assert.equal(scalingRegistrations(deps).length, 0);
+  assert.deepEqual(deps.scaling, appScaling(0, 15, suspended));
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+});
+
+test('final recovery restores exact autoscaling only once the app is stable at its original count', async () => {
+  const deps = await pausedMaintenanceSchedules();
+  Object.assign(deps.scaling, appScaling(0, 4, suspended));
+  Object.assign(deps.state, {resetVerified: true, qaVerified: true, asyncRestored: true,
+    originalApp: {taskDefinition: appArn, desiredCount: 2}, appScaling: appScaling(1, 4), scalingSuspendAttempted: true});
+  const recoveryConfig = {...config, resetVerified: true, recoveryVerified: true};
+
+  await assert.rejects(lifecycle.restoreMaintenanceSchedules(recoveryConfig, deps), /refusing final recovery/);
+  assert.equal(scalingRegistrations(deps).length, 0);
+  assert.ok([...deps.schedules.values()].every(schedule => schedule.State === 'DISABLED'));
+  assert.equal(maintenanceRecoveryRequired(deps.state), true);
+
+  deps.state.originalApp.desiredCount = 1;
+  Object.assign(deps.scaling, appScaling(0, 4, {...suspended, ScheduledScalingSuspended: false}));
+  await assert.rejects(lifecycle.restoreMaintenanceSchedules(recoveryConfig, deps), /drifted/);
+  assert.equal(scalingRegistrations(deps).length, 0);
+
+  Object.assign(deps.scaling, appScaling(0, 4, suspended));
+  await lifecycle.restoreMaintenanceSchedules(recoveryConfig, deps);
+  assert.deepEqual(deps.scaling, appScaling(1, 4));
+  assert.equal(deps.state.scalingRestored, true);
+  assert.equal(maintenanceRecoveryRequired(deps.state), false);
+  assert.ok(deps.calls.some(([operation, state]) => operation === 'checkpoint' && state.scalingRestored === true));
+  await lifecycle.restoreMaintenanceSchedules(recoveryConfig, deps);
+  assert.equal(scalingRegistrations(deps).length, 1);
 });

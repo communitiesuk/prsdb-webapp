@@ -9,7 +9,7 @@ import {
 import {cloneForScanWorker, scanQueueArn, scanQueueName, scanQueueUrl} from './nft-scan-worker.mjs';
 import {restoreEnvironment} from './nft-restore.mjs';
 import {recoveryOwner, requireFreshAttempt, SafeRecoveryError, uploadRecoveryCheckpoints} from './nft-recovery-state.mjs';
-import {preflightDatabase, resizeDatabase, withResizeTimeout} from './nft-rds-resize.mjs';
+import {preflightDatabase, resizeDatabase, verifyDatabaseClassUnchanged, withResizeTimeout} from './nft-rds-resize.mjs';
 
 function requireCondition(condition, message) {
   if (!condition) throw new SafeRecoveryError(message);
@@ -24,6 +24,8 @@ const scheduledCluster = 'nft-scheduled-tasks';
 const scheduledClusterArn = `arn:aws:ecs:${region}:${account}:cluster/${scheduledCluster}`;
 const scheduledRoleArn = `arn:aws:iam::${account}:role/nft-scheduled-tasks`;
 const maintenanceSchedules = new Map([
+  ['nft-deactivate-inactive-landlords-scheduled-task', 'prsdb-deactivate-inactive-landlords-scheduled-task-nft'],
+  ['nft-deactivate-missing-detail-properties-scheduled-task', 'prsdb-deactivate-missing-detail-properties-scheduled-task-nft'],
   ['nft-jl-invitation-expiry-email-scheduled-task', 'prsdb-jl-invitation-expiry-email-scheduled-task-nft'],
   ['nft-reconcile-payments-scheduled-task', 'prsdb-reconcile-payments-scheduled-task-nft'],
   ['nft-incomplete-property-reminder-scheduled-task', 'prsdb-incomplete-property-reminder-scheduled-task-nft'],
@@ -311,7 +313,7 @@ export async function pauseMaintenanceSchedules(config, overrides = {}) {
   state.maintenancePaused = true;
   state.maintenancePauseComplete = true;
   await persistMaintenanceProgress(deps);
-  log('All seven NFT maintenance schedules are disabled or preserved disabled; scheduled writers are drained.');
+  log('All NFT maintenance schedules are disabled or preserved disabled; scheduled writers are drained.');
   return state;
 }
 
@@ -333,6 +335,20 @@ export async function restoreMaintenanceSchedules(config, overrides = {}) {
       state.resetVerified === true && state.qaVerified === true && state.asyncRestored === true &&
       (state.maintenancePaused === true || state.maintenanceRestored === true),
     'Verified database reset, application QA, and async recovery are required before resuming maintenance');
+    requireCondition(!state.scalingSuspendAttempted || validScalingSnapshot(state.appScaling),
+      'NFT app scaling snapshot is missing; refusing recovery');
+  }
+  if (state.scalingSuspendAttempted === true && state.scalingRestored !== true) {
+    if (!safeAbort) {
+      const {app} = await servicesFactory(aws)();
+      requireCondition(stable(app, state.originalApp.taskDefinition, state.originalApp.desiredCount),
+        'NFT app is not stable at its original revision and count; refusing final recovery');
+    }
+    await restoreAppScaling(deps);
+    state.scalingSuspended = false;
+    state.scalingRestored = true;
+    await persistMaintenanceProgress(deps);
+    log('NFT app autoscaling matches its exact snapshotted configuration.');
   }
   state.maintenanceScheduleProgress ??= {};
 
@@ -391,8 +407,132 @@ export async function restoreMaintenanceSchedules(config, overrides = {}) {
   state.maintenancePaused = false;
   state.maintenanceRestored = true;
   await persistMaintenanceProgress(deps);
-  log('All seven NFT maintenance schedules match their exact snapshotted states.');
+  log('All NFT maintenance schedules match their exact snapshotted states.');
   return state;
+}
+
+const appScalingResource = {ServiceNamespace: 'ecs', ResourceId: `service/${cluster}/${appName}`,
+  ScalableDimension: 'ecs:service:DesiredCount'};
+const suspendedFlags = ['DynamicScalingInSuspended', 'DynamicScalingOutSuspended', 'ScheduledScalingSuspended'];
+const allSuspended = Object.fromEntries(suspendedFlags.map(flag => [flag, true]));
+
+async function describeAppScaling(aws) {
+  const result = await aws('application-autoscaling', 'describe-scalable-targets', {
+    ServiceNamespace: appScalingResource.ServiceNamespace, ResourceIds: [appScalingResource.ResourceId],
+    ScalableDimension: appScalingResource.ScalableDimension,
+  });
+  const targets = Array.isArray(result?.ScalableTargets) ? result.ScalableTargets : [];
+  requireCondition(!result?.NextToken && targets.length === 1, 'NFT app scalable target is missing or ambiguous');
+  const [target] = targets;
+  requireCondition(target.ServiceNamespace === appScalingResource.ServiceNamespace &&
+    target.ResourceId === appScalingResource.ResourceId &&
+    target.ScalableDimension === appScalingResource.ScalableDimension &&
+    Number.isSafeInteger(target.MinCapacity) && Number.isSafeInteger(target.MaxCapacity) &&
+    target.MinCapacity >= 0 && target.MinCapacity <= target.MaxCapacity &&
+    suspendedFlags.every(flag => typeof target.SuspendedState?.[flag] === 'boolean'),
+  'NFT app scalable target is unexpected');
+  return {
+    MinCapacity: target.MinCapacity, MaxCapacity: target.MaxCapacity,
+    SuspendedState: Object.fromEntries(suspendedFlags.map(flag => [flag, target.SuspendedState[flag]])),
+  };
+}
+
+function validScalingSnapshot(snapshot) {
+  return Number.isSafeInteger(snapshot?.MinCapacity) && Number.isSafeInteger(snapshot.MaxCapacity) &&
+    snapshot.MinCapacity >= 1 && snapshot.MinCapacity <= snapshot.MaxCapacity &&
+    suspendedFlags.every(flag => typeof snapshot.SuspendedState?.[flag] === 'boolean');
+}
+
+// Suspension flags do not stop RegisterScalableTarget clamping the current count into [min, max], so while the harness
+// owns the app count the target is registered with min 0 and the original max.
+function suspendedScaling(snapshot) {
+  return {MinCapacity: 0, MaxCapacity: snapshot.MaxCapacity, SuspendedState: {...allSuspended}};
+}
+
+function withinScalingRange(state, count) {
+  return Number.isSafeInteger(count) && count >= state.appScaling.MinCapacity && count <= state.appScaling.MaxCapacity;
+}
+
+// RegisterScalableTarget immediately moves a desired count outside [min, max] into those bounds, so every registration
+// requires the current desired count to already lie within the bounds being registered.
+async function registerAppScaling(aws, scaling) {
+  const {app} = await servicesFactory(aws)();
+  requireCondition(Number.isSafeInteger(app.desiredCount) && app.desiredCount >= scaling.MinCapacity &&
+    app.desiredCount <= scaling.MaxCapacity,
+  'NFT app count is outside the autoscaling bounds being registered; refusing because registration would change it');
+  await aws('application-autoscaling', 'register-scalable-target', {
+    ...appScalingResource, MinCapacity: scaling.MinCapacity, MaxCapacity: scaling.MaxCapacity,
+    SuspendedState: scaling.SuspendedState,
+  });
+}
+
+// Application Auto Scaling must not change the app count while the harness owns it: min 0, max unchanged, all suspended.
+async function suspendAppScaling(deps) {
+  const {aws, state, persist} = deps;
+  const current = await describeAppScaling(aws);
+  if (!state.appScaling) {
+    requireCondition(!state.originalApp && !state.scalingSuspendAttempted,
+      'NFT app scaling snapshot is missing after writer changes; operator recovery required');
+    requireCondition(suspendedFlags.every(flag => current.SuspendedState[flag] === false),
+      'NFT app autoscaling is already suspended; resolve the previous recovery before running');
+    state.appScaling = current;
+    await persist();
+  }
+  requireCondition(validScalingSnapshot(state.appScaling), 'NFT app scaling snapshot is invalid');
+  const suspended = suspendedScaling(state.appScaling);
+  requireCondition(isDeepStrictEqual(current, state.appScaling) || isDeepStrictEqual(current, suspended),
+    'NFT app scaling configuration changed outside this run; refusing to continue');
+  if (!isDeepStrictEqual(current, suspended)) {
+    state.scalingSuspendAttempted = true;
+    await persist();
+    await registerAppScaling(aws, suspended);
+  }
+  requireCondition(isDeepStrictEqual(await describeAppScaling(aws), suspended),
+    'NFT app scaling suspension could not be verified');
+  state.scalingSuspended = true;
+  await persist();
+}
+
+async function requireAppScalingSuspended(deps) {
+  const {aws, state} = deps;
+  requireCondition(validScalingSnapshot(state.appScaling) && state.scalingSuspended === true,
+    'NFT app scaling snapshot or suspension is missing');
+  requireCondition(isDeepStrictEqual(await describeAppScaling(aws), suspendedScaling(state.appScaling)),
+    'NFT app scaling is not suspended; refusing to change the app count');
+}
+
+async function restoreAppScaling(deps) {
+  const {aws, state} = deps;
+  requireCondition(validScalingSnapshot(state.appScaling), 'NFT app scaling snapshot is missing or invalid');
+  const current = await describeAppScaling(aws);
+  requireCondition(isDeepStrictEqual(current, state.appScaling) ||
+    isDeepStrictEqual(current, suspendedScaling(state.appScaling)),
+  'NFT app scaling configuration drifted; refusing recovery');
+  if (!isDeepStrictEqual(current, state.appScaling)) await registerAppScaling(aws, state.appScaling);
+  requireCondition(isDeepStrictEqual(await describeAppScaling(aws), state.appScaling),
+    'NFT app scaling restoration could not be verified');
+}
+
+export async function resumeAppScaling(config, overrides = {}) {
+  validate(config);
+  const deps = runtime(overrides);
+  const {aws, state, persist, log} = deps;
+  await identity(aws);
+  requireCondition(state.maintenancePaused === true && state.restorePassed === true && state.appRestored === true &&
+    state.runId === config.runId && state.taskDefinition === config.taskDefinition && state.originalApp,
+  'A started candidate app from this run is required before resuming autoscaling');
+  await requireAppScalingSuspended(deps);
+  const {app} = await servicesFactory(aws)();
+  requireCondition(app.taskDefinition.startsWith(`${taskPrefix}prsdb-webapp-nft:`) &&
+    stable(app, app.taskDefinition, state.originalApp.desiredCount) && await healthyAppTarget(aws, app),
+  'Candidate app is not stable and healthy at its original count');
+  state.scalingResumeAttempted = true;
+  state.scalingSuspended = false;
+  await persist();
+  await registerAppScaling(aws, state.appScaling);
+  requireCondition(isDeepStrictEqual(await describeAppScaling(aws), state.appScaling),
+    'NFT app scaling resume could not be verified');
+  log(`NFT app autoscaling resumed for load: min ${state.appScaling.MinCapacity}, max ${state.appScaling.MaxCapacity}.`);
 }
 
 async function noScheduledWriters(aws) {
@@ -405,6 +545,43 @@ async function describeTasks(aws, arns) {
   const result = await aws('ecs', 'describe-tasks', {cluster, tasks: arns});
   requireCondition(!result.failures?.length && result.tasks?.length === arns.length, 'NFT task lookup failed');
   return result.tasks;
+}
+
+async function activeServiceTasks(aws, serviceName) {
+  const arns = new Set();
+  for (const desiredStatus of ['RUNNING', 'PENDING']) {
+    const listed = await aws('ecs', 'list-tasks', {cluster, serviceName, desiredStatus});
+    requireCondition(!listed.nextToken && Array.isArray(listed.taskArns), 'Cannot identify NFT writer tasks');
+    listed.taskArns.forEach(arn => arns.add(arn));
+  }
+  requireCondition(arns.size <= 100, 'Cannot identify NFT writer tasks');
+  return [...arns];
+}
+
+function trackShutdownTasks(state, field, arns) {
+  const tracked = new Set([...(state[field] ?? []), ...arns]);
+  requireCondition(tracked.size <= 100, 'Cannot identify NFT writer tasks');
+  const changed = tracked.size !== (state[field] ?? []).length;
+  state[field] = [...tracked];
+  return changed;
+}
+
+// Only tasks active at writer shutdown are tracked. Each one is proven STOPPED once and never looked up again,
+// so ECS expiring its record cannot block later stages; an unproven task that ECS cannot describe fails closed.
+async function shutdownTasksStopped(aws, state, field) {
+  const tracked = state[field];
+  const provenField = `${field}ProvenStopped`;
+  requireCondition(Array.isArray(tracked) && tracked.length <= 100, 'Cannot identify NFT writer tasks');
+  const proven = new Set((state[provenField] ?? []).filter(arn => tracked.includes(arn)));
+  const unproven = tracked.filter(arn => !proven.has(arn));
+  if (unproven.length) {
+    const result = await aws('ecs', 'describe-tasks', {cluster, tasks: unproven});
+    requireCondition(!result.failures?.length && result.tasks?.length === unproven.length &&
+      result.tasks.every(task => unproven.includes(task.taskArn)), 'NFT task lookup failed');
+    result.tasks.filter(task => task.lastStatus === 'STOPPED').forEach(task => proven.add(task.taskArn));
+  }
+  state[provenField] = tracked.filter(arn => proven.has(arn));
+  return state[provenField].length === tracked.length;
 }
 
 async function asyncService(aws) {
@@ -428,13 +605,17 @@ async function scanQueueEmpty(aws) {
 async function runningCandidateImage(aws, app, definition) {
   const image = definition.containerDefinitions.find(value => value.name === 'prsdb-webapp').image;
   const listed = await aws('ecs', 'list-tasks', {cluster, serviceName: appName});
-  requireCondition(!listed.nextToken && listed.taskArns?.length === 1, 'Candidate app task identity is unverified');
-  const [task] = await describeTasks(aws, listed.taskArns);
-  const container = task.containers?.find(value => value.name === 'prsdb-webapp');
-  requireCondition(task.taskDefinitionArn === app.taskDefinition && task.lastStatus === 'RUNNING' &&
-    container?.image === image && /^sha256:[a-f0-9]{64}$/.test(container.imageDigest ?? ''),
-  'Candidate app image digest is unverified');
-  return `${image.replace(/:[^/]+$/, '')}@${container.imageDigest}`;
+  requireCondition(!listed.nextToken && listed.taskArns?.length > 0 && listed.taskArns.length === app.desiredCount &&
+    app.runningCount === app.desiredCount, 'Candidate app task identity is unverified');
+  const digests = (await describeTasks(aws, listed.taskArns)).map(task => {
+    const container = task.containers?.find(value => value.name === 'prsdb-webapp');
+    requireCondition(task.taskDefinitionArn === app.taskDefinition && task.lastStatus === 'RUNNING' &&
+      container?.image === image && /^sha256:[a-f0-9]{64}$/.test(container.imageDigest ?? ''),
+    'Candidate app image digest is unverified');
+    return container.imageDigest;
+  });
+  requireCondition(new Set(digests).size === 1, 'Candidate app tasks use different image digests');
+  return `${image.replace(/:[^/]+$/, '')}@${digests[0]}`;
 }
 
 async function runningServiceImageDigest(aws, serviceName, service, taskDefinition, containerName) {
@@ -554,15 +735,9 @@ async function stopAsyncWorker(deps) {
     await waitFactory(deps)('NFT scan queue quiescence', () => scanQueueEmpty(aws), true);
   } else requireCondition(await scanQueueEmpty(aws), 'NFT scan queue is not empty; refusing database replacement');
   const revision = service.taskDefinition;
-  const arns = new Set();
-  for (const desiredStatus of ['RUNNING', 'STOPPED']) {
-    const listed = await aws('ecs', 'list-tasks', {cluster, serviceName: asyncName, desiredStatus});
-    requireCondition(!listed.nextToken && Array.isArray(listed.taskArns), 'Cannot identify NFT async tasks');
-    listed.taskArns.forEach(arn => arns.add(arn));
-  }
-  requireCondition(arns.size <= 100 && (service.runningCount === 0 || arns.size > 0),
-    'Cannot identify NFT async tasks');
-  state.asyncTasks = [...arns];
+  const active = await activeServiceTasks(aws, asyncName);
+  requireCondition(service.runningCount === 0 || active.length > 0, 'Cannot identify NFT async tasks');
+  trackShutdownTasks(state, 'asyncTasks', active);
   state.asyncStopAttempted = true;
   state.asyncReady = false;
   await persist();
@@ -570,16 +745,12 @@ async function stopAsyncWorker(deps) {
   await waitFactory(deps)('Actual async task shutdown', async () => {
     const current = await asyncService(aws);
     requireCondition(current.taskDefinition === revision, 'NFT async service revision changed');
-    for (const desiredStatus of ['RUNNING', 'STOPPED']) {
-      const listed = await aws('ecs', 'list-tasks', {cluster, serviceName: asyncName, desiredStatus});
-      requireCondition(!listed.nextToken && Array.isArray(listed.taskArns), 'Cannot identify NFT async tasks');
-      listed.taskArns.forEach(arn => arns.add(arn));
-    }
-    requireCondition(arns.size <= 100, 'Cannot identify NFT async tasks');
-    state.asyncTasks = [...arns];
+    const live = await activeServiceTasks(aws, asyncName);
+    trackShutdownTasks(state, 'asyncTasks', live);
+    const stopped = await shutdownTasksStopped(aws, state, 'asyncTasks');
     await persist();
     return current.desiredCount === 0 && current.runningCount === 0 && current.pendingCount === 0 &&
-      (await describeTasks(aws, state.asyncTasks)).every(task => task.lastStatus === 'STOPPED');
+      live.length === 0 && stopped;
   });
   requireCondition(await scanQueueEmpty(aws), 'NFT scan queue changed during shutdown; refusing database replacement');
   state.asyncQuiescent = true;
@@ -595,7 +766,7 @@ export async function stopNftWriters(config, overrides = {}) {
   await identity(aws);
   requireCertificateCheckpoint(state, config);
   await noScheduledWriters(aws);
-  const {app, simulator} = await servicesFactory(aws)();
+  const {simulator} = await servicesFactory(aws)();
   const asyncWorker = await asyncService(aws);
   requireCondition(simulator.desiredCount === 0 && simulator.runningCount === 0 && simulator.pendingCount === 0,
     'NFT simulator must be stopped');
@@ -609,9 +780,12 @@ export async function stopNftWriters(config, overrides = {}) {
   state.restoreDefinition = restoreDefinition;
   state.runId = config.runId;
   await persist();
+  await suspendAppScaling(deps);
+  const {app} = await servicesFactory(aws)();
   if (!state.originalApp) {
     requireCondition(app.taskDefinition.startsWith(`${taskPrefix}prsdb-webapp-nft:`) &&
-      stable(app, app.taskDefinition, 1), 'NFT app baseline is not stable at one task');
+      withinScalingRange(state, app.desiredCount) && stable(app, app.taskDefinition, app.desiredCount),
+    'NFT app baseline is not stable within its autoscaling range');
     requireCondition(Number.isSafeInteger(asyncWorker.desiredCount) && asyncWorker.desiredCount >= 0 &&
       new RegExp(`^${taskPrefix}prsdb-async-worker-nft:\\d+$`).test(asyncWorker.taskDefinition ?? '') &&
       stable(asyncWorker, asyncWorker.taskDefinition, asyncWorker.desiredCount),
@@ -624,7 +798,7 @@ export async function stopNftWriters(config, overrides = {}) {
       state.resetCompatibility =
         await verifyResetCompatibility(aws, app, asyncWorker, appDefinition, originalAsync, config);
     }
-    state.originalApp = {taskDefinition: app.taskDefinition, desiredCount: 1};
+    state.originalApp = {taskDefinition: app.taskDefinition, desiredCount: app.desiredCount};
     state.originalAsync = {taskDefinition: asyncWorker.taskDefinition, desiredCount: asyncWorker.desiredCount};
     state.network = app.networkConfiguration.awsvpcConfiguration;
     state.taskDefinition = config.taskDefinition;
@@ -642,26 +816,47 @@ export async function stopNftWriters(config, overrides = {}) {
     'Restore state belongs to another run or task definition');
   requireCondition(state.originalAsync, 'NFT async recovery state is missing');
   requireCondition(app.taskDefinition === state.originalApp.taskDefinition, 'NFT app revision changed');
-  requireCondition([0, 1].includes(app.desiredCount), 'NFT app count changed externally');
-  await stopAsyncWorker(deps);
-  const arns = new Set();
-  for (const desiredStatus of ['RUNNING', 'STOPPED']) {
-    const listed = await aws('ecs', 'list-tasks', {cluster, serviceName: appName, desiredStatus});
-    requireCondition(!listed.nextToken, 'Too many app tasks to verify safely');
-    listed.taskArns.forEach(arn => arns.add(arn));
-  }
-  requireCondition(arns.size > 0 && arns.size <= 100, 'Cannot identify NFT application tasks');
-  state.appTasks = [...arns];
+  requireCondition(app.desiredCount === 0 || withinScalingRange(state, app.desiredCount),
+    'NFT app count changed externally');
   state.stopAttempted = true;
+  state.appRestored = false;
+  state.qaVerified = false;
+  state.writersStopped = false;
   await persist();
-  await aws('ecs', 'update-service', {cluster, service: appName, desiredCount: 0});
-  await waitFactory(deps)('Actual app task shutdown', async () => {
-    const tasks = await describeTasks(aws, state.appTasks);
-    const current = (await servicesFactory(aws)()).app;
-    requireCondition(current.taskDefinition === state.originalApp.taskDefinition, 'App changed during shutdown');
-    return current.desiredCount === 0 && current.runningCount === 0 && current.pendingCount === 0 &&
-      tasks.every(task => task.lastStatus === 'STOPPED');
-  });
+  let appStopError;
+  try {
+    let identityError;
+    try {
+      const active = await activeServiceTasks(aws, appName);
+      requireCondition(app.runningCount === 0 || active.length > 0, 'Cannot identify NFT application tasks');
+      trackShutdownTasks(state, 'appTasks', active);
+      await persist();
+    } catch (error) {
+      identityError = error;
+    }
+    // Stop requests zero tasks even when identity is unavailable, then fails closed.
+    await aws('ecs', 'update-service', {cluster, service: appName, desiredCount: 0});
+    if (identityError) throw identityError;
+    await waitFactory(deps)('Actual app task shutdown', async () => {
+      const current = (await servicesFactory(aws)()).app;
+      requireCondition(current.taskDefinition === state.originalApp.taskDefinition, 'App changed during shutdown');
+      const live = await activeServiceTasks(aws, appName);
+      trackShutdownTasks(state, 'appTasks', live);
+      const stopped = await shutdownTasksStopped(aws, state, 'appTasks');
+      await persist();
+      return current.desiredCount === 0 && current.runningCount === 0 && current.pendingCount === 0 &&
+        live.length === 0 && stopped;
+    });
+  } catch (error) {
+    appStopError = error;
+  }
+  try {
+    await stopAsyncWorker(deps);
+  } catch (error) {
+    if (appStopError) throw new AggregateError([appStopError, error], 'Both NFT writer shutdowns failed');
+    throw error;
+  }
+  if (appStopError) throw appStopError;
   await noScheduledWriters(aws);
   state.writersStopped = true;
   await persist();
@@ -716,6 +911,14 @@ export async function cleanupNftEnvironment(config, loadReadiness, overrides = {
     'NFT maintenance schedules are not safely isolated; refusing cleanup and reset');
   deps.log('Cleanup path: full recovery; restoring owned resources and stopping writers before reset.');
   const errors = [];
+  // Freeze the app count before restoring or stopping anything; load may have scaled it out.
+  let scalingSuspended = false;
+  try {
+    await suspendAppScaling(deps);
+    scalingSuspended = true;
+  } catch (error) {
+    errors.push(error);
+  }
   try {
     await stopRestoreTask(deps);
   } catch (error) {
@@ -731,6 +934,7 @@ export async function cleanupNftEnvironment(config, loadReadiness, overrides = {
     try {
       await restoreEnvironment(await loadReadiness(), {
         aws: deps.aws, log: deps.log, timeoutMs: 1200000, appHealthy: app => healthyAppTarget(deps.aws, app),
+        countRange: scalingSuspended ? {min: state.appScaling.MinCapacity, max: state.appScaling.MaxCapacity} : undefined,
       });
       state.environmentRestored = true;
       await deps.persist();
@@ -760,13 +964,15 @@ export function maintenanceRecoveryRequired(state) {
   const appShutdownUnresolved = state.stopAttempted === true && state.appRestored !== true;
   const asyncShutdownUnresolved = state.asyncStopAttempted === true &&
     state.originalAsync?.desiredCount !== 0 && state.asyncRestored !== true;
-  return scheduleMutationUnresolved || appShutdownUnresolved || asyncShutdownUnresolved;
+  const scalingUnresolved = state.scalingSuspendAttempted === true && state.scalingRestored !== true;
+  return scheduleMutationUnresolved || appShutdownUnresolved || asyncShutdownUnresolved || scalingUnresolved;
 }
 
 function failureRecoveryGuidance(state) {
   const progress = state?.maintenanceScheduleProgress;
   const flags = ['recoveryStateUnknown', 'stopAttempted', 'appRestored', 'asyncStopAttempted',
-    'asyncRestored', 'launchAttempted', 'asyncRegistrationAttempted', 'asyncSwitchAttempted', 'readinessAttempted'];
+    'asyncRestored', 'launchAttempted', 'asyncRegistrationAttempted', 'asyncSwitchAttempted', 'readinessAttempted',
+    'scalingSuspendAttempted', 'scalingRestored'];
   if (!state || typeof state !== 'object' || Array.isArray(state) ||
       flags.some(key => state[key] !== undefined && typeof state[key] !== 'boolean') ||
       (progress !== undefined && (!progress || typeof progress !== 'object' || Array.isArray(progress) ||
@@ -777,7 +983,7 @@ function failureRecoveryGuidance(state) {
   if (maintenanceRecoveryRequired(state) || state.launchAttempted === true ||
       state.asyncRegistrationAttempted === true || state.asyncSwitchAttempted === true ||
       state.readinessAttempted === true) {
-    return 'Recovery changes remain unresolved or destructive work may have started; leave paused schedules disabled and do not restart stopped writers until database and service state are verified.';
+    return 'Recovery changes remain unresolved or destructive work may have started; leave paused schedules unchanged, leave app autoscaling suspended at min 0, and do not restart stopped writers or restore the snapshotted autoscaling until database and service state are verified and the app is stable at its original count.';
   }
   return 'No unresolved schedule or writer changes are recorded; do not assume the app was stopped. Verify current state before retrying.';
 }
@@ -821,13 +1027,14 @@ export async function restoreInVpc(config, overrides = {}) {
   requireCondition(state.originalAsync && state.asyncStopAttempted && Array.isArray(state.asyncTasks) &&
     asyncWorker.taskDefinition === state.originalAsync.taskDefinition && asyncWorker.desiredCount === 0 &&
     asyncWorker.runningCount === 0 && asyncWorker.pendingCount === 0 &&
-    (await describeTasks(aws, state.asyncTasks)).every(task => task.lastStatus === 'STOPPED'),
+    (await activeServiceTasks(aws, asyncName)).length === 0 &&
+    await shutdownTasksStopped(aws, state, 'asyncTasks'),
   'NFT async writer must remain stopped');
   requireCondition(app.taskDefinition === state.originalApp.taskDefinition && app.desiredCount === 0 &&
     app.runningCount === 0 && app.pendingCount === 0 && simulator.runningCount === 0 &&
     simulator.desiredCount === 0, 'NFT writers must remain stopped');
-  requireCondition((await describeTasks(aws, state.appTasks)).every(task => task.lastStatus === 'STOPPED'),
-    'App containers are still running');
+  requireCondition((await activeServiceTasks(aws, appName)).length === 0 &&
+    await shutdownTasksStopped(aws, state, 'appTasks'), 'App containers are still running');
   await noScheduledWriters(aws);
   const {taskDefinition} = await aws('ecs', 'describe-task-definition', {taskDefinition: config.taskDefinition});
   const restoreDefinition = restoreDefinitionIdentity(taskDefinition, config.taskDefinition);
@@ -979,7 +1186,8 @@ export async function startAsyncWorker(config, overrides = {}) {
     state.taskDefinition === config.taskDefinition && state.originalAsync && state.asyncStopAttempted,
   'Successful database restore and owned worker state are required');
   const {app} = await servicesFactory(aws)();
-  requireCondition(stable(app, state.originalApp.taskDefinition, 1), 'Candidate app is not stable');
+  requireCondition(stable(app, state.originalApp.taskDefinition, state.originalApp.desiredCount),
+    'Candidate app is not stable');
   const service = await asyncService(aws);
   requireCondition(stable(service, state.originalAsync.taskDefinition, 0), 'NFT async service changed before candidate start');
   const {taskDefinition: baseline} = await aws('ecs', 'describe-task-definition', {taskDefinition: state.originalAsync.taskDefinition});
@@ -1029,12 +1237,17 @@ export async function startAsyncWorker(config, overrides = {}) {
 
 async function healthyAppTarget(aws, app) {
   const listed = await aws('ecs', 'list-tasks', {cluster, serviceName: appName});
-  if (listed.nextToken || listed.taskArns?.length !== 1) return false;
-  const [task] = await describeTasks(aws, listed.taskArns);
-  const ips = task.containers.flatMap(container => (container.networkInterfaces ?? []).map(value => value.privateIpv4Address));
+  if (listed.nextToken || !listed.taskArns?.length || listed.taskArns.length !== app.desiredCount) return false;
+  const tasks = await describeTasks(aws, listed.taskArns);
+  const taskIps = tasks.map(task => task.lastStatus === 'RUNNING'
+    ? task.containers.flatMap(container => (container.networkInterfaces ?? []).map(value => value.privateIpv4Address))
+    : []);
+  const ips = taskIps.flat();
   const health = await aws('elbv2', 'describe-target-health', {TargetGroupArn: app.loadBalancers[0].targetGroupArn});
-  return health.TargetHealthDescriptions?.length === 1 &&
-    health.TargetHealthDescriptions.every(value => ips.includes(value.Target.Id) && value.TargetHealth.State === 'healthy');
+  const targets = health.TargetHealthDescriptions ?? [];
+  return taskIps.every(values => values.length > 0) && targets.length === tasks.length &&
+    targets.every(value => ips.includes(value.Target.Id) && value.TargetHealth.State === 'healthy') &&
+    ips.every(ip => targets.some(value => value.Target.Id === ip));
 }
 
 export async function startNftApp(overrides = {}, {afterReset = false} = {}) {
@@ -1046,11 +1259,18 @@ export async function startNftApp(overrides = {}, {afterReset = false} = {}) {
   requireCondition(state.originalApp && (state.restorePassed || afterReset), 'Successful database operation required');
   const {app} = await servicesFactory(aws)();
   requireCondition(app.taskDefinition === state.originalApp.taskDefinition, 'Refusing to start a different app revision');
-  await aws('ecs', 'update-service', {cluster, service: appName, desiredCount: 1});
+  await requireAppScalingSuspended(deps);
+  const desiredCount = state.originalApp.desiredCount;
+  requireCondition(withinScalingRange(state, desiredCount), 'Original app count is outside its autoscaling range');
+  state.writersStopped = false;
+  state.appRestored = false;
+  state.qaVerified = false;
+  await persist();
+  await aws('ecs', 'update-service', {cluster, service: appName, desiredCount});
   await waitFactory(deps)('App rollout and ALB health', async () => {
     const current = (await servicesFactory(aws)()).app;
     requireCondition(current.taskDefinition === state.originalApp.taskDefinition, 'App changed during startup');
-    if (!stable(current, state.originalApp.taskDefinition, 1)) return false;
+    if (!stable(current, state.originalApp.taskDefinition, desiredCount)) return false;
     return healthyAppTarget(aws, current);
   });
   state.appRestored = true;
@@ -1078,7 +1298,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let failureState;
   try {
     const command = process.argv[2];
-    if (['resolve-task-definition', 'preflight-rds', 'snapshot-maintenance', 'stop', 'resize-up', 'run', 'start', 'start-async'].includes(command)) {
+    if (['resolve-task-definition', 'preflight-rds', 'snapshot-maintenance', 'stop', 'resize-up', 'run', 'start', 'start-async', 'resume-scaling'].includes(command)) {
       requireFreshAttempt();
     }
     const path = process.env.NFT_RESTORE_STATE_PATH ||
@@ -1104,8 +1324,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       throw new SafeRecoveryError('NFT restore state is missing or unreadable; manual recovery required');
     });
     failureState = state;
-    if (command === 'start-async') config.taskDefinition = state.taskDefinition;
-    if (['cleanup', 'pause-maintenance', 'restore-maintenance', 'mark-qa-verified', 'resize-down', 'start-after-reset', 'restore-async'].includes(command)) {
+    if (['start-async', 'resume-scaling'].includes(command)) config.taskDefinition = state.taskDefinition;
+    if (['cleanup', 'pause-maintenance', 'restore-maintenance', 'mark-qa-verified', 'resize-down', 'verify-database-class', 'start-after-reset', 'restore-async'].includes(command)) {
       config.runId = recoveryOwner(state, {
         runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
       });
@@ -1135,7 +1355,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const required = maintenanceRecoveryRequired(state);
       await writeFile(process.env.GITHUB_OUTPUT, `recovery_required=${required}\n`, {flag: 'a'});
     }
-    else if (command === 'preflight-rds') await preflightDatabase(config.runId, deps);
+    else if (command === 'preflight-rds') {
+      requireCondition(['true', 'false'].includes(process.env.NFT_RESIZE_DATABASE),
+        'NFT_RESIZE_DATABASE must be true or false');
+      await preflightDatabase(config.runId, {...deps, resizeEnabled: process.env.NFT_RESIZE_DATABASE === 'true'});
+    }
     else if (command === 'snapshot-maintenance') await snapshotMaintenanceSchedules(config, deps);
     else if (command === 'pause-maintenance') await pauseMaintenanceSchedules(config, deps);
     else if (command === 'restore-maintenance') await restoreMaintenanceSchedules(config, deps);
@@ -1149,9 +1373,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       requireCondition(config.resetVerified, 'A verified NFT reset is required before database recovery');
       await resizeDatabase(config.runId, 'down', withResizeTimeout(deps));
     }
+    else if (command === 'verify-database-class') {
+      requireCondition(config.resetVerified, 'A verified NFT reset is required before database recovery');
+      await verifyDatabaseClassUnchanged(config.runId, deps);
+    }
     else if (command === 'run') await restoreInVpc(config, deps);
     else if (command === 'start') await startNftApp(deps);
     else if (command === 'start-async') await startAsyncWorker(config, deps);
+    else if (command === 'resume-scaling') await resumeAppScaling(config, deps);
     else if (command === 'start-after-reset') await startNftApp(deps, {afterReset: true});
     else if (command === 'restore-async') await restoreAsyncWorker(config, deps);
     else if (command === 'cleanup') {

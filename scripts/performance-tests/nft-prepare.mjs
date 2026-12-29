@@ -36,7 +36,9 @@ export async function prepareEnvironment({runnerIp, runId, expectedSha, failSmok
     state.originalSimulator = {taskDefinition: baseline.simulator.taskDefinition, desiredCount: baseline.simulator.desiredCount};
     requireCondition(state.originalApp.taskDefinition.startsWith(`${taskPrefix}prsdb-webapp-nft:`), 'Wrong app task family');
     requireCondition(state.originalSimulator.taskDefinition.startsWith(`${taskPrefix}prsdb-one-login-simulator-nft:`), 'Wrong simulator task family');
-    requireCondition(stable(baseline.app, state.originalApp.taskDefinition, 1), 'App baseline is not stable at one task');
+    requireCondition(Number.isSafeInteger(state.originalApp.desiredCount) && state.originalApp.desiredCount >= 1 &&
+      stable(baseline.app, state.originalApp.taskDefinition, state.originalApp.desiredCount),
+    'App baseline is not stable at its running task count');
     requireCondition(stable(baseline.simulator, state.originalSimulator.taskDefinition, 0), 'Simulator baseline is not stopped');
     const {taskDefinition: appTask} = await aws('ecs', 'describe-task-definition', {taskDefinition: state.originalApp.taskDefinition});
     const {taskDefinition: simulatorTask} = await aws('ecs', 'describe-task-definition', {taskDefinition: state.originalSimulator.taskDefinition});
@@ -111,7 +113,7 @@ export async function prepareEnvironment({runnerIp, runId, expectedSha, failSmok
       }]});
     }
     const beforeStart = await services();
-    requireCondition(stable(beforeStart.app, state.originalApp.taskDefinition, 1) &&
+    requireCondition(stable(beforeStart.app, state.originalApp.taskDefinition, state.originalApp.desiredCount) &&
       stable(beforeStart.simulator, state.originalSimulator.taskDefinition, 0), 'Services changed during preflight');
     signal?.throwIfAborted();
     state.simulatorStarted = true;
@@ -122,7 +124,8 @@ export async function prepareEnvironment({runnerIp, runId, expectedSha, failSmok
       return stable(simulator, state.originalSimulator.taskDefinition, 1) && (await request(`${simulatorOrigin}/`))?.status === 200;
     }, false, signal);
     const beforeSwitch = await services();
-    requireCondition(stable(beforeSwitch.app, state.originalApp.taskDefinition, 1), 'App task changed before simulator switch');
+    requireCondition(stable(beforeSwitch.app, state.originalApp.taskDefinition, state.originalApp.desiredCount),
+      'App task changed before simulator switch');
     signal?.throwIfAborted();
     log('Registering temporary app revision; if the response is lost, inspect family latest before any NFT deployment.');
     const registered = await aws('ecs', 'register-task-definition', cloned);
