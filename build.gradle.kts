@@ -10,7 +10,7 @@ plugins {
     id("io.spring.dependency-management") version "1.1.7"
     kotlin("plugin.noarg") version "2.3.21"
     id("org.jlleitschuh.gradle.ktlint") version "12.1.1"
-    id("io.gatling.gradle") version "3.16.0"
+    id("io.gatling.gradle") version "3.16.1"
     id("org.flywaydb.flyway") version "12.4.0"
 }
 
